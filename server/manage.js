@@ -693,6 +693,9 @@ export class Management {
         if (thread) {
             const { ok } = await thread.backUp("by-hand");
 
+            // (A backup by hand that failed is told to the owner's alerts, till one works: alerts.js)
+            this.server.alerts?.note("backup-failed", id, !ok, `A backup of ${stored.meta.name} by hand failed: its journal says why.`);
+
             if (!ok) {
                 throw new Refused(500, "unsaved", "It couldn't be backed up: its journal says why.");
             }
@@ -1265,6 +1268,8 @@ export class Management {
             public: publicReady({ nanny: server.nannyReady() }),
             // (Reports of players from its public worlds: how many wait, how many they've muted. access/reports.js)
             reports: server.playerReports?.counts() ?? { waiting: 0, muted: 0 },
+            // (Alerts to the owner: which URLs are set, never the URLs, and what's firing. alerts.js)
+            alerts: server.alerts.status(),
             blocked: server.access.blocks.blocked().map(({ address, until, times }) => ({ address, until: new Date(until).toISOString(), times })),
         };
     }

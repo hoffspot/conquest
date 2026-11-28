@@ -910,6 +910,46 @@ opens its server with them raised, by `limits` among the options of `WorldServer
 file or request raises them, so a server that's run as one (`npm run world-server`, the Mac app)
 never takes more.
 
+### Alerts
+
+The server can tell you when something needs you, and something outside it can tell you when the
+server itself has gone quiet (`server/alerts.js`; the plan's 6A-6). Both are **off until you set
+an address**, on the management page's first tab under **Alerts**, or with
+`POST /api/v1/server/alerts { "webhook": "...", "heartbeat": "..." }` (an empty string takes one
+away). Only `https` addresses are taken. They're kept in the server's token store (the Keychain
+on a Mac, else `certificates/tokens.json`), never in the settings, and never shown or logged
+again: anyone who has such an address can post to it.
+
+**The webhook** gets a plain `POST` for each alert when it begins and another when it's over. The
+body is one sentence; the `Title` header names the server and the alert, and `Tags` is `warning`
+or `white_check_mark`. That is what [ntfy](https://ntfy.sh) takes as it is: install its app,
+subscribe to a topic with a name nobody would guess, and set the webhook to
+`https://ntfy.sh/<that topic>`. **Send a test alert** on the page (or
+`POST /api/v1/server/alerts/test`) sends one by hand. An alert that can't be sent waits and is
+tried again each minute (the latest 50 are kept).
+
+**The heartbeat** is a `GET` each minute while the server runs. Point it at a dead-man's switch
+such as [healthchecks.io](https://healthchecks.io) (a check with a period of 1 minute and a grace
+of 5): it tells you when the fetches stop, which covers a power cut, the network going, and the
+server hanging or stopping. The server can't tell you any of those itself.
+
+| Alert | When |
+|---|---|
+| A world is running slow | its slowest steps (p99) over 50 ms for five minutes |
+| A world couldn't be saved | a save failed, till the next one works |
+| A backup failed | a backup made by hand failed, till one works |
+| A world's backups have stopped | a running world with no backup for more than 26 hours |
+| The disk is nearly full | under 10% of the data folder's disk free |
+| The certificate is running out | under seven days left, and not renewed |
+| A game sent a crash report | for 24 hours after one comes in |
+| Nanny Mode's country file is out of date | Nanny Mode on with no fresh country source |
+| Nanny Mode's country list is due a review | 90 days after its oldest entry's review |
+
+The rules are worked out once a minute. What's firing is shown on the page and in
+`GET /api/v1/server/alerts`, whether or not an address is set. It's kept in memory: a server
+started again tells you afresh of whatever is still wrong. Two of the plan's alerts aren't here
+yet because there's nothing to read: a store mismatch (6D-2) and supply jumping (6D-4).
+
 ### How a world's played, and the replication switch
 
 A world is played in **lockstep** unless it says otherwise: each player's game holds a copy of

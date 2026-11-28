@@ -116,6 +116,9 @@ export const NANNY_FRESH = Object.freeze({ fileDays: 62, reviewDays: 90 });
  *     `missing`: a sentence for each thing it lacks. `review`: the countries whose entries are
  *     due a review, and the oldest review date in the list.
  */
+/** Whether a country source is stale: nothing in front of the server says countries, and there's no fresh country file. */
+export const sourceStale = (source = {}) => source.front !== true && (!source.file || source.file.stale !== false);
+
 export function nannyReady({ settings, source = {}, now = Date.now() }) {
     const missing = [];
     const countries = Array.isArray(settings?.nannyCountries) ? settings.nannyCountries : [];
@@ -127,7 +130,7 @@ export function nannyReady({ settings, source = {}, now = Date.now() }) {
         missing.push("Nanny Mode is off: turn it on in Settings (in public worlds, or in every world).");
     }
 
-    if (source.front !== true && (!source.file || source.file.stale !== false)) {
+    if (sourceStale(source)) {
         missing.push(
             source.file?.month
                 ? `The country file (${source.file.month}) is more than ${NANNY_FRESH.fileDays} days old, so every connection's country is unknown: it's downloaded again while Nanny Mode is on.`

@@ -30,7 +30,8 @@ import { isHome } from "./access/addresses.js";
 import { capReason, capWorld, mayPass, mostFor, publicReady, publicReason } from "./access/cap.js";
 import { ADMIN_PAGE, listenAdmin } from "./admin.js";
 import { AgeChecks } from "./access/agecheck.js";
-import { nannyReady, nannySettings } from "./access/nanny.js";
+import { Alerts, signalsOf } from "./alerts.js";
+import { nannyReady, nannySettings, sourceStale } from "./access/nanny.js";
 import { Reports } from "./access/reports.js";
 import { ServerIdentity } from "./access/identity.js";
 import { Access } from "./access/index.js";
@@ -141,7 +142,7 @@ export class WorldServer {
         return server;
     }
 
-    constructor({ root, folder, access, identity, adminKey = null, awake, interfaces = null, hostname = os.hostname(), name = null, bonjour = null, home = isHome, acme = {}, tokens = null, router = {}, funnel = {}, tunnelPort = null, clientDirectory = CLIENT_DIRECTORY, names = [], onStop = null, onRestart = null, ice = null, update = {}, countries = {}, log = null, limits = {} }) {
+    constructor({ root, folder, access, identity, adminKey = null, awake, interfaces = null, hostname = os.hostname(), name = null, bonjour = null, home = isHome, acme = {}, tokens = null, router = {}, funnel = {}, tunnelPort = null, clientDirectory = CLIENT_DIRECTORY, names = [], onStop = null, onRestart = null, ice = null, update = {}, countries = {}, alerts = {}, log = null, limits = {} }) {
         Object.assign(this, { root, folder, access, identity, adminKey, interfaces, hostname, names, onStop, onRestart, ice });
 
         /** The limits it was opened with in place of its own (open's `limits`: none, on any server that's run as one). */
@@ -210,6 +211,7 @@ export class WorldServer {
                 if (life === "stored") {
                     this.play?.closeWhere((place) => place.world === world, "broken");
                     this.metrics.setAside(world);
+                    this.alerts.gone(world);
                 }
 
                 if (life && life !== (this.lives.get(world) ?? "stored")) {
@@ -219,6 +221,7 @@ export class WorldServer {
             },
             onState: (world, state) => {
                 this.metrics.heard(world, state);
+                this.alerts.heard(world, state);
 
                 // (What its thread says went wrong since it last said: a save that didn't reach the disk, time let go)
                 if (state?.metrics?.failures > 0) {
@@ -272,6 +275,20 @@ export class WorldServer {
         /** Where the server keeps tokens for others' services (the system's keychain, or a file: a DNS host's, an age-check provider's key). */
         this.tokens = tokens ?? tokenStore({ file: tokensFileOf(root) });
         this.certifier = new Certifier(this, { ...acme, tokens: this.tokens });
+
+        /**
+         * Alerts to the owner's webhook, and the heartbeat (alerts.js; the plan's 6A-6): off till
+         * a URL's kept in the token store. Started by serve.js; `alerts` gives a test its fetch,
+         * clock and disk.
+         */
+        this.alerts = new Alerts({
+            tokens: this.tokens,
+            read: (now) => signalsOf(this, { now, ...(alerts.disk ? { disk: alerts.disk } : {}) }),
+            ...(alerts.fetch ? { fetch: alerts.fetch } : {}),
+            ...(alerts.clock ? { clock: alerts.clock } : {}),
+            name: () => this.settings.get("name"),
+            log: this.log,
+        });
 
         /** The home's router, asked to let the internet in while it's answered (router.js; none if `router` is false, as most tests have it). */
         this.router = router === false ? null : new Router(this, router);
@@ -363,10 +380,18 @@ export class WorldServer {
      * nannyReady: on, a fresh country source, a country list reviewed lately). Read-only.
      */
     nannyReady(now = Date.now()) {
-        // (A front that says countries itself, and is what brings the internet in)
-        const front = Boolean(this.settings.get("funnel") && FRONTS[this.front].country && this.frontName);
+        return nannyReady({ settings: nannySettings(this.settings), source: this.#countrySource(), now });
+    }
 
-        return nannyReady({ settings: nannySettings(this.settings), source: { front, file: this.countries.info() }, now });
+    // Where a visitor's country comes from: a front that says countries itself, and is what
+    // brings the internet in; and the country file as it stands
+    #countrySource() {
+        return { front: Boolean(this.settings.get("funnel") && FRONTS[this.front].country && this.frontName), file: this.countries.info() };
+    }
+
+    /** For the alerts (alerts.js): whether Nanny Mode's country source is stale, and its list's review ({ stale, review: { due, last } }). */
+    nannySource(now = Date.now()) {
+        return { stale: sourceStale(this.#countrySource()), review: this.nannyReady(now).review };
     }
 
     /** What's in front of the tunnel listener (the `front` setting: guards.js FRONTS), by name. */
@@ -943,6 +968,7 @@ export class WorldServer {
         await this.history.save();
         this.updater.close();
         this.countries.close();
+        this.alerts.close();
         await this.access.players?.flush();
         await this.chat?.flush();
         await this.playerReports?.flush();

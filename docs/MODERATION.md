@@ -47,6 +47,10 @@ own list keeps its own.
 
 ### When the country file is old
 
+If you've set an alert address (SERVER.md, *Alerts*), the server sends **Nanny Mode's country
+file is out of date** when this happens, and **Nanny Mode's country list is due a review** when
+the list above is due.
+
 The page says so when the file is more than 62 days old. From then every connection's country is
 unknown, so (as shipped) everyone is in Nanny Mode.
 
