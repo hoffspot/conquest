@@ -2385,6 +2385,8 @@ async function renderModeration() {
         const said = () => ({ reason: reason.value, report: report.id });
         const person = about.identity ? { identity: about.identity } : null;
         const inWorld = { world: report.world, player: about.player };
+        const heroOf = select("hero", (report.heroes ?? []).map((hero) => [String(hero.slot), hero.name]), String(report.heroes?.[0]?.slot ?? ""));
+        const newName = h("input", { name: "name", type: "text", maxlength: 20, placeholder: "A new name for the hero" });
 
         return h(
             "article",
@@ -2417,6 +2419,20 @@ async function renderModeration() {
                 ),
                 button("Dismiss", () => act("dismiss", said(), "Dismissed.")),
             ),
+            // (One of their heroes kept in this world given another name: they're sent out first)
+            report.heroes?.length
+                ? h(
+                      "div",
+                      { class: "row", "data-rename": "" },
+                      heroOf,
+                      newName,
+                      button("Rename", async () => {
+                          if (await confirmIt({ title: `Rename ${report.heroes.find((hero) => String(hero.slot) === heroOf.value)?.name}`, note: `They're sent out of the world and come back as ${newName.value.trim()}.`, go: "Rename them" })) {
+                              await act("rename", { ...inWorld, slot: Number(heroOf.value), name: newName.value.trim(), ...said() }, `Renamed ${newName.value.trim()}.`);
+                          }
+                      }),
+                  )
+                : null,
             person ? null : h("p", { class: "muted small" }, "They came in by a key alone, so they can be sent out of this world or banned from it; a mute or a ban from the server needs a player's own identity."),
         );
     };

@@ -718,6 +718,35 @@ parentPort.on("message", async (message) => {
             await keeper.save(message.why);
             post({ type: "saved", id: message.id, ok: !keeper.failed });
             break;
+        case "rename": {
+            // (A hero kept here given another name by whoever runs the server: access/moderation.js.
+            // Their player's been sent out first, so the hero's in its file, not the world: after
+            // whatever's being kept is, read, renamed and kept again)
+            // (Out of the world here too, if word of their leaving hasn't come yet: kept as they go)
+            for (const one of [...peers.values()].filter((other) => other.player === message.player && (other.slot === null || other.slot === message.slot))) {
+                hosting.gone(one.peer);
+            }
+
+            const renamed = kept
+                ? (keeping = keeping.then(async () => {
+                      const character = await stored.heroes.get(message.player, message.slot);
+
+                      if (!character?.hero) {
+                          return false;
+                      }
+
+                      await stored.heroes.keep(message.player, { ...character, hero: { ...character.hero, name: message.name } }, { slot: message.slot });
+
+                      return true;
+                  })).catch(() => false)
+                : Promise.resolve(false);
+            const ok = (await renamed) === true;
+
+            // (The chain goes on, whatever came of this)
+            keeping = keeping.catch(() => {});
+            post({ type: "saved", id: message.id, ok });
+            break;
+        }
         case "backup": {
             // (Saved first, then copied: the copy waits for the save, so it's never taken mid-write)
             await keeper.save(message.why);

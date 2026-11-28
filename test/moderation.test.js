@@ -96,7 +96,7 @@ describe("moderation (server/access/moderation.js, POST /server/moderation/<acti
     });
 
     it("is the admin's alone, and refuses what isn't an action or names nobody", async () => {
-        assert.deepEqual(MODERATION_ACTIONS, ["mute", "unmute", "kick", "ban", "unban", "dismiss"]);
+        assert.deepEqual(MODERATION_ACTIONS, ["mute", "unmute", "kick", "ban", "unban", "rename", "dismiss"]);
         assert.deepEqual([MUTE_FOR, BAN_FOR], [{ hour: HOUR, day: DAY, week: 7 * DAY }, { day: DAY, week: 7 * DAY, month: 30 * DAY, forever: null }]);
         assert.ok((await call("GET", "/server/moderation")).status >= 400);
         assert.ok((await call("POST", "/server/moderation/mute", { body: {} })).status >= 400);
