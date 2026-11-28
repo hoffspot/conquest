@@ -25,6 +25,7 @@ export const REMOTE = Object.freeze({
         chat: "A line said to the player's party, or a direct message (`to`): { ok } or { ok: false, reason }",
         takeDms: "Which direct messages the player takes ({ party, world })",
         report: "A player told of to whoever runs the world (about, why): { ok } or { ok: false, reason }",
+        block: "A player blocked, or no longer, told to whoever runs the world to keep (who, on)",
         clock: "The time (ms), as the link times things by it",
     }),
     /** Read by the game. */

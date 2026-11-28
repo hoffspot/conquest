@@ -22,10 +22,10 @@ export class WorldThread {
      *     whatever the world's says), and { mostPlayers }, taken in place of both, from a server
      *     opened with one (world-server.js open's `limits`); none, on any server that's run as one.
      */
-    constructor(stored, { onSend = () => {}, onClose = () => {}, onState = () => {}, onJournal = () => {}, onExit = () => {}, onBinary = null, onSaid = null, onReport = null } = {}, { mostPlayers = null, ceiling = null, replication = null } = {}) {
+    constructor(stored, { onSend = () => {}, onClose = () => {}, onState = () => {}, onJournal = () => {}, onExit = () => {}, onBinary = null, onSaid = null, onReport = null, onBlock = null } = {}, { mostPlayers = null, ceiling = null, replication = null } = {}) {
         this.stored = stored;
         this.id = stored.id;
-        Object.assign(this, { onSend, onClose, onState, onJournal, onExit, onBinary, onSaid, onReport });
+        Object.assign(this, { onSend, onClose, onState, onJournal, onExit, onBinary, onSaid, onReport, onBlock });
 
         /** How it last said it was (world-worker.js report), and whether its thread's ended. */
         this.state = null;
@@ -98,6 +98,10 @@ export class WorldThread {
                 // (A line said in a public world, for the chat log: who said it, what, and to whom)
                 this.onSaid?.(message.peer, message.line, message.to);
                 break;
+            case "block":
+                // (A player's game saying they've blocked someone there, or no longer)
+                this.onBlock?.(message.peer, { about: message.about, on: message.on === true });
+                break;
             case "report":
                 this.onReport?.(message.peer, { about: message.about, why: message.why, names: message.names, places: message.places });
                 break;
@@ -132,8 +136,13 @@ export class WorldThread {
     }
 
     /** Someone come in by a key (their player's id, their part, and whether they're kept to the quick chat's phrases, and `why`: access/nanny.js). */
-    enter(peer, { player, role, nanny = false, why = null, muted = false }) {
-        this.#post({ type: "enter", peer, player, role, nanny: nanny === true, why: nanny === true ? why : null, muted: muted === true });
+    enter(peer, { player, role, nanny = false, why = null, muted = false, silenced = false, blocks = [] }) {
+        this.#post({ type: "enter", peer, player, role, nanny: nanny === true, why: nanny === true ? why : null, muted: muted === true, silenced: silenced === true, blocks });
+    }
+
+    /** One of those in it: whom they've blocked there now (`blocks`, player ids), or whether they're silenced (a moderator's mute): whichever's given. storage/players.js. */
+    standing(peer, { blocks, silenced } = {}) {
+        this.#post({ type: "standing", peer, ...(Array.isArray(blocks) ? { blocks } : {}), ...(typeof silenced === "boolean" ? { silenced } : {}) });
     }
 
     /** One of those in it muted by reports of them from now, or no longer (`on`): access/reports.js. */

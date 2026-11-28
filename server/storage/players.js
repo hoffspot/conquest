@@ -27,7 +27,7 @@ import { forward, SERVER_VERSION } from "./versions.js";
 export const PLAYERS_FILE = "players.json";
 
 /** players.json's version: bump it, with a step in PLAYERS_STEPS, when what it holds changes. */
-export const PLAYERS_VERSION = 3;
+export const PLAYERS_VERSION = 4;
 
 /** The steps that bring an older server's players.json forward: [n] takes it from version n to n + 1. */
 export const PLAYERS_STEPS = Object.freeze({
@@ -35,10 +35,15 @@ export const PLAYERS_STEPS = Object.freeze({
     1: (players) => Object.fromEntries(Object.entries(players).map(([id, one]) => [id, { ...one, nanny: null }])),
     // (3: a passed age check and the tries at one, `agecheck` and `attempts`, none of anyone known before them)
     2: (players) => Object.fromEntries(Object.entries(players).map(([id, one]) => [id, { ...one, agecheck: null, attempts: null }])),
+    // (4: whom they've blocked, `blocks`, nobody by anyone known before it)
+    3: (players) => Object.fromEntries(Object.entries(players).map(([id, one]) => [id, { ...one, blocks: [] }])),
 });
 
 /** What a record holds, in the order it's written (its id is its key in the file). */
-export const PLAYER_FIELDS = Object.freeze(["key", "name", "firstSeen", "lastSeen", "days", "minutes", "ageBand", "standing", "flags", "nanny", "agecheck", "attempts"]);
+export const PLAYER_FIELDS = Object.freeze(["key", "name", "firstSeen", "lastSeen", "days", "minutes", "ageBand", "standing", "flags", "nanny", "agecheck", "attempts", "blocks"]);
+
+/** How many players one may have blocked: the oldest let go of past it. */
+export const BLOCKS_MOST = 200;
 
 const dayOf = (iso) => iso.slice(0, 10);
 
@@ -115,7 +120,7 @@ export class PlayerStore {
         if (known) {
             Object.assign(known, { key, name, days: known.days + (dayOf(known.lastSeen) === dayOf(now) ? 0 : 1), lastSeen: now });
         } else {
-            this.players[id] = { key, name, firstSeen: now, lastSeen: now, days: 1, minutes: 0, ageBand: null, standing: {}, flags: {}, nanny: null, agecheck: null, attempts: null };
+            this.players[id] = { key, name, firstSeen: now, lastSeen: now, days: 1, minutes: 0, ageBand: null, standing: {}, flags: {}, nanny: null, agecheck: null, attempts: null, blocks: [] };
         }
 
         await this.#write();
@@ -165,6 +170,63 @@ export class PlayerStore {
         this.#write();
 
         return true;
+    }
+
+    /**
+     * Whom a player's blocked (the plan's 6B-5), by who each is to the server (access/reports.js
+     * keyOf: their own identity, else their player id in a world): none, for one it doesn't know.
+     */
+    blocksOf(id) {
+        return Object.hasOwn(this.players, id) ? [...(this.players[id].blocks ?? [])] : [];
+    }
+
+    /** Someone blocked by a player it knows (`on`), or no longer: BLOCKS_MOST at most. Returns whether anything changed. */
+    block(id, whom, on = true) {
+        if (!Object.hasOwn(this.players, id) || typeof whom !== "string" || !whom || whom === id) {
+            return false;
+        }
+
+        const had = this.players[id].blocks ?? [];
+
+        if (had.includes(whom) === (on === true)) {
+            return false;
+        }
+
+        this.players[id].blocks = on === true ? [...had, whom].slice(-BLOCKS_MOST) : had.filter((one) => one !== whom);
+        this.#write();
+
+        return true;
+    }
+
+    /**
+     * A player muted by whoever runs the server (`standing.muted`: { until, by, why }; `until`
+     * ms, or null for till it's lifted), or the mute lifted (`mute` null). Returns whether they're
+     * known.
+     */
+    mute(id, mute) {
+        if (!Object.hasOwn(this.players, id)) {
+            return false;
+        }
+
+        const standing = { ...(this.players[id].standing ?? {}) };
+
+        delete standing.muted;
+
+        if (mute) {
+            standing.muted = { until: Number.isFinite(mute.until) ? mute.until : null, by: String(mute.by ?? ""), why: String(mute.why ?? "") };
+        }
+
+        this.players[id].standing = standing;
+        this.#write();
+
+        return true;
+    }
+
+    /** Whether a player's muted as of `now` (ms): one whose mute has run out isn't. */
+    isMuted(id, now = this.clock()) {
+        const muted = Object.hasOwn(this.players, id) ? this.players[id].standing?.muted : null;
+
+        return Boolean(muted) && (muted.until === null || now < muted.until);
     }
 
     /** A player's hold let go of, whenever it was set: they've passed an age check (6B-22). Returns whether there was one. */

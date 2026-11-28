@@ -12737,6 +12737,12 @@ export class Game {
         this.onBlocked(this.blocked);
         this.sound?.play("tap");
 
+        // (On a world server, kept with the player there too, and their lines never sent: the
+        // plan's 6B-5. A game hosted by a player is never told: the block's this device's alone)
+        if (this.linkAbout?.kind === "server") {
+            this.remote?.block(id, on);
+        }
+
         if (this.partyPanel?.open) {
             this.#showParty();
         }

@@ -495,8 +495,8 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         // One who came in by a key alone, with no identity, has none
         const record = server.access.players.get(id);
 
-        assert.deepEqual(Object.keys(record), ["id", "key", "name", "firstSeen", "lastSeen", "days", "minutes", "ageBand", "standing", "flags", "nanny", "agecheck", "attempts"]);
-        assert.deepEqual({ ...record, firstSeen: null, lastSeen: null }, { id, key: publicKeyOf(secret), name: "Wren", firstSeen: null, lastSeen: null, days: 1, minutes: 0, ageBand: null, standing: {}, flags: {}, nanny: null, agecheck: null, attempts: null });
+        assert.deepEqual(Object.keys(record), ["id", "key", "name", "firstSeen", "lastSeen", "days", "minutes", "ageBand", "standing", "flags", "nanny", "agecheck", "attempts", "blocks"]);
+        assert.deepEqual({ ...record, firstSeen: null, lastSeen: null }, { id, key: publicKeyOf(secret), name: "Wren", firstSeen: null, lastSeen: null, days: 1, minutes: 0, ageBand: null, standing: {}, flags: {}, nanny: null, agecheck: null, attempts: null, blocks: [] });
         assert.ok(Date.parse(record.firstSeen) <= Date.parse(record.lastSeen));
         assert.equal(server.access.players.size, 1);
         assert.deepEqual(Object.keys(JSON.parse(await readFile(path.join(server.root, "players.json"), "utf8")).players), [id]);
@@ -713,6 +713,88 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         await server.manage.changeSettings({ replication: "off" });
         game.close();
         await until(() => server.registry.lifeOf(made.json.world).life === "stored", "set aside");
+    });
+
+    it("keeps a player's blocks with them and never sends them a blocked player's lines; and says nothing for one whoever runs the server has muted, till it's lifted or runs out (6B-5)", async () => {
+        const made = await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Blockwick", race: "human", seed: 9 } });
+        const id = made.json.world;
+        // (Each by their own identity, so the server has a record to keep their blocks with)
+        const come = async (name) => {
+            const secret = newPlayerSecret();
+            const entered = await server.call("POST", "/enter", { body: { world: id, key: made.json.playerKey, net: NET_VERSION, player: proofOf(secret, { server: server.identity.id, name }) } });
+
+            assert.equal(entered.status, 200, JSON.stringify(entered.json));
+
+            return { identity: playerIdOf(publicKeyOf(secret)), game: await play(server, id, entered.json.session, { character: { hero: { ...HERO, name } } }) };
+        };
+        const wren = await come("Wren");
+        const ash = await come("Ash");
+        const chats = (game) => game.messages.filter((message) => message.kind === "chat").map((message) => message.text);
+        const unsaid = (game) => game.messages.filter((message) => message.kind === "unsaid").map((message) => message.reason);
+        const places = () => [...server.play.places.values()].filter((place) => place.world === id);
+        const inWorld = async (identity) => {
+            const one = () => server.registry.entries.get(id).thread.state?.players.find((player) => player.player === places().find((place) => place.identity === identity)?.player)?.id;
+
+            await until(one, "their id in the world", ENTERING);
+
+            return one();
+        };
+        // (Said till it's heard, or till it's refused: the world hears of a block or a mute a moment after the server does)
+        const shouts = async (who, text, done, what) => until(() => {
+            who.game.say({ kind: "chat", text: `${text} ${Math.random()}`, shout: true });
+
+            return done();
+        }, what, ENTERING);
+
+        await until(() => places().length === 2, "both in the world", ENTERING);
+        await shouts(ash, "Hello", () => chats(wren.game).some((text) => text.startsWith("Hello")), "Ash heard by Wren");
+
+        // Wren blocks Ash: kept with Wren on the server, by who Ash is; Ash's lines no longer sent
+        // her, and Ash none the wiser (their own line heard back, nothing refused)
+        wren.game.say({ kind: "block", who: await inWorld(ash.identity), on: true });
+        await until(() => server.access.players.blocksOf(wren.identity).length === 1, "the block kept", ENTERING);
+        assert.deepEqual(server.access.players.blocksOf(wren.identity), [ash.identity]);
+        await until(() => places().find((place) => place.identity === wren.identity).blocks.length === 1, "her world told", ENTERING);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        const before = chats(wren.game).length;
+
+        ash.game.say({ kind: "chat", text: "Can you hear me?", shout: true });
+        await until(() => chats(ash.game).includes("Can you hear me?"), "Ash's own line heard back", ENTERING);
+        wren.game.say({ kind: "chat", text: "Anyone?", shout: true });
+        await until(() => chats(ash.game).includes("Anyone?"), "Wren heard by Ash still", ENTERING);
+        assert.deepEqual(chats(wren.game).slice(before), ["Anyone?"]);
+        assert.deepEqual(unsaid(ash.game), []);
+
+        // (Blocking themselves, or nobody there: nothing kept)
+        wren.game.say({ kind: "block", who: await inWorld(wren.identity), on: true });
+        wren.game.say({ kind: "block", who: "nobody.1", on: true });
+
+        // Unblocked: heard again
+        wren.game.say({ kind: "block", who: await inWorld(ash.identity), on: false });
+        await until(() => server.access.players.blocksOf(wren.identity).length === 0, "the block let go of", ENTERING);
+        await shouts(ash, "Again", () => chats(wren.game).some((text) => text.startsWith("Again")), "Ash heard by Wren again");
+
+        // Muted by whoever runs the server (their standing, as the moderation page will set it:
+        // 6B-7): nothing of Ash's said, on any channel; lifted, said again
+        assert.equal(server.access.players.isMuted(ash.identity), false);
+        server.access.players.mute(ash.identity, { until: null, by: "the admin", why: "abuse" });
+        server.play.restand();
+        await shouts(ash, "Muted?", () => unsaid(ash.game).includes("silenced"), "Ash's line refused");
+        assert.deepEqual(server.access.players.get(ash.identity).standing, { muted: { until: null, by: "the admin", why: "abuse" } });
+        server.access.players.mute(ash.identity, null);
+        server.play.restand();
+        await shouts(ash, "Lifted", () => chats(wren.game).some((text) => text.startsWith("Lifted")), "Ash heard once it's lifted");
+
+        // A mute with an end: over when it's run out, with nobody lifting it
+        server.access.players.mute(ash.identity, { until: Date.now() + 1500, by: "the admin", why: "spam" });
+        server.play.restand();
+        await shouts(ash, "Timed", () => unsaid(ash.game).filter((reason) => reason === "silenced").length > 1, "Ash's line refused again");
+        await shouts(ash, "Over", () => chats(wren.game).some((text) => text.startsWith("Over")), "Ash heard once it's run out");
+
+        wren.game.close();
+        ash.game.close();
+        await until(() => server.registry.lifeOf(id).life === "stored", "set aside");
     });
 
     it("keeps what's said in a public world and takes reports of its players (6B-6): nothing kept or taken in any other; a report kept with the lines between the two and where they stood; the third player to report someone mutes them, till the admin's looked and lifted it", async () => {

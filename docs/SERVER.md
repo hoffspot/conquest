@@ -1088,12 +1088,22 @@ ban that holds to a person, a mute, Nanny Mode's hold, a passed age check).
   were first and last seen, on how many days (UTC) and for how many minutes they've played, an
   age band (none till they're asked), their standing and flags (empty till something sets them),
   Nanny Mode's hold (`nanny`: the listed country they were last seen from, and when; or none),
-  a passed age check (`agecheck`: four things, below; or none) and how many they've tried lately
-  (`attempts`).
+  a passed age check (`agecheck`: four things, below; or none), how many they've tried lately
+  (`attempts`), and whom they've blocked (`blocks`, 200 at most: each by their own identity, or
+  by their player id in a world if they have none).
+- **Blocks and mutes** (the plan's 6B-5). A game on this server says when its player blocks
+  someone or unblocks them; the server keeps it here and tells each world the player is in whom
+  they've blocked there (`{ type: "standing", peer, blocks }`), and that world never sends them
+  the blocked player's lines (core/netplay.js Session `blocks`). `standing.muted`
+  (`{ until, by, why }`) is a mute by whoever runs the server: while it holds, nothing the
+  player says is sent on any channel (`mayChat`; their game is told `silenced`), in every world
+  here. It ends when it's lifted or `until` passes. Setting one is the moderation page's
+  (6B-7); till then nothing sets it.
 - **What it doesn't**: no email, no birth date, no address. One who comes in by a key and
   ticket alone, with no identity, has no record.
-- **Written** as someone comes into a world and as they leave it. **Read** for Nanny Mode's hold
-  alone (above), and only while Nanny Mode is on.
+- **Written** as someone comes into a world and as they leave it, and as they block someone.
+  **Read** as they come in, for their blocks and any mute, and for Nanny Mode's hold (above)
+  while Nanny Mode is on.
 - **Versioned** as the folder's other files are (`playersVersion`): an older server's is brought
   forward a step at a time, a newer server's refused. It's in the server's archives; the
   country file (`geoip/`) isn't, since any server fetches its own.

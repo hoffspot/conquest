@@ -238,6 +238,24 @@ hosting.restricted = (id) => {
 
     return false;
 };
+// (Blocks and a moderator's mute, kept by the supervisor with each player and said of each as
+// they come in and as either changes: the plan's 6B-5; storage/players.js. `blocks`: the players
+// they've blocked, by their player ids here; `silenced`: they may say nothing)
+const oneOf = (id) => [...peers.values()].find((one) => hosting.players.get(one.peer) === id);
+
+hosting.blocks = (member, from) => {
+    const [theirs, sayer] = [oneOf(member), oneOf(from)];
+
+    return Boolean(theirs?.blocks && sayer && theirs.blocks.has(sayer.player));
+};
+hosting.mayChat = (id) => oneOf(id)?.silenced !== true;
+hosting.onBlock = (peer, { who, on }) => {
+    const about = oneOf(who)?.peer;
+
+    if (about !== undefined) {
+        post({ type: "block", peer, about, on });
+    }
+};
 // (Who's muted by reports of them, as the supervisor says: access/reports.js, Session `muted`)
 hosting.muted = (id) => [...peers.values()].some((one) => one.muted && hosting.players.get(one.peer) === id);
 
@@ -619,12 +637,27 @@ setTimeout(tick, WORKER.tick);
 parentPort.on("message", async (message) => {
     switch (message.type) {
         case "enter":
-            peers.set(message.peer, { peer: message.peer, player: message.player, role: message.role, nanny: message.nanny === true, why: message.nanny === true ? (message.why ?? null) : null, muted: message.muted === true, slot: null, linked: true, ready: false, hidden: false, held: false, since: clock(), character: null, asked: false });
+            peers.set(message.peer, { peer: message.peer, player: message.player, role: message.role, nanny: message.nanny === true, why: message.nanny === true ? (message.why ?? null) : null, muted: message.muted === true, silenced: message.silenced === true, blocks: new Set(Array.isArray(message.blocks) ? message.blocks : []), slot: null, linked: true, ready: false, hidden: false, held: false, since: clock(), character: null, asked: false });
             look();
             break;
         case "muted":
             if (peers.has(message.peer)) {
                 peers.get(message.peer).muted = message.on === true;
+            }
+
+            break;
+        case "standing":
+            // (Their blocks, or whether they're silenced, changed: whichever's said)
+            if (peers.has(message.peer)) {
+                const one = peers.get(message.peer);
+
+                if (Array.isArray(message.blocks)) {
+                    one.blocks = new Set(message.blocks);
+                }
+
+                if (typeof message.silenced === "boolean") {
+                    one.silenced = message.silenced;
+                }
             }
 
             break;

@@ -80,6 +80,9 @@
 //                                                    them)
 //                    { kind: "dms", party, world, shout, nanny }      (which lines they take: shouts, and direct messages from
 //                                                    their party, from anyone else in the world)
+//                    { kind: "block", who, on }                (a player blocked, or no longer, for
+//                                                    whoever runs the world to keep: Session
+//                                                    `onBlock`. Said only to a world server)
 //                    { kind: "report", about, why }            (a player told of to whoever runs the
 //                                                    world: `about` their id, `why` one of
 //                                                    REPORT_WHYS. Only where the world's said it
@@ -395,7 +398,7 @@ export const CHAT = Object.freeze({ most: 200, burst: 5, burstMs: 10000, kept: 5
  * Why a line wasn't said (as host.js REFUSALS names them): nothing to say, in no party, too many too
  * quickly; a direct message to no one in the world, or to one not taking that kind ("closed").
  */
-export const CHAT_REFUSED = Object.freeze(["empty", "unpartied", "chatty", "nobody", "closed", "shoutsOff", "repeated", "areaOff", "squadless", "noPhrase", "nanny", "muted"]);
+export const CHAT_REFUSED = Object.freeze(["empty", "unpartied", "chatty", "nobody", "closed", "shoutsOff", "repeated", "areaOff", "squadless", "noPhrase", "nanny", "muted", "silenced"]);
 
 /**
  * Reports of players (the scaling plan's 6B-6): why one can be told of to whoever runs the world,
@@ -812,6 +815,19 @@ export class Session {
         this.reports = false;
         this.onReport = null;
         this.reportsTold = new Map();
+
+        /**
+         * For whoever runs the world to keep blocks and mutes (the plan's 6B-5; a world server's,
+         * server/world-worker.js). `blocks(member, from)`: whether `member` has blocked `from`,
+         * whose lines are then never sent them, on any channel, the sayer none the wiser.
+         * `mayChat(id)`: whether a player may say anything at all (false: "silenced", every
+         * channel, typed or a phrase: a moderator's mute). `onBlock(peer, { by, who, on })`: a
+         * player's game saying they've blocked someone, or no longer. Nobody's blocked or
+         * silenced, and nothing's kept, unless whoever runs the world says otherwise.
+         */
+        this.blocks = () => false;
+        this.mayChat = () => true;
+        this.onBlock = null;
     }
 
     /** Every game told whether the world takes reports of players, where that's not what it was last told (nothing said of none to one never told). */
@@ -1031,6 +1047,15 @@ export class Session {
                 this.#report(peer, message);
 
                 break;
+            case "block": {
+                const by = this.players.get(peer);
+
+                if (by && typeof message.who === "string" && message.who !== by && this.host.players.has(message.who)) {
+                    this.onBlock?.(peer, { by, who: message.who, on: message.on !== false });
+                }
+
+                break;
+            }
             case SHADOW_KIND:
                 // (Their frames beside lockstep, to hold to their own copy: core/shadow.js. Only
                 // a player's, and only where the feed's run: elsewhere it's as any kind unknown)
@@ -1103,6 +1128,11 @@ export class Session {
             return { ok: false, reason: "empty" };
         }
 
+        // (One silenced by whoever runs the world: nothing said, anywhere)
+        if (this.mayChat(id) !== true) {
+            return { ok: false, reason: "silenced" };
+        }
+
         if (area && !this.areaChat) {
             return { ok: false, reason: "areaOff" };
         }
@@ -1160,6 +1190,11 @@ export class Session {
         const heard = [];
 
         for (const member of members) {
+            // (One who's blocked the sayer: never sent it, and nobody told)
+            if (member !== id && this.blocks(member, id) === true) {
+                continue;
+            }
+
             if (member !== id && line.quick === undefined && this.kept(member)) {
                 missed++;
 
@@ -1206,6 +1241,11 @@ export class Session {
 
         if (!text) {
             return { ok: false, reason: "empty" };
+        }
+
+        // (One silenced by whoever runs the world: nothing said, to anyone)
+        if (this.mayChat(id) !== true) {
+            return { ok: false, reason: "silenced" };
         }
 
         if (squad && !this.host.squadFor(id)) {
@@ -2346,7 +2386,7 @@ export class Hosting {
 
 // Each of a hosting's parts' own, as the hosting's own: read and set there as they always were
 for (const [part, keys] of [
-    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold"]],
+    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock"]],
     ["feed", ["ops", "steps", "checkDue", "motionDue", "sendsPlaces", "asked", "worlds", "sparing", "taken"]],
 ]) {
     for (const key of keys) {
@@ -2756,6 +2796,13 @@ export class Joining {
         this.send(encode({ kind: "chat", text: line, ...(quick !== null ? { quick } : {}), ...(shout ? { shout: true } : area ? { area: true } : squad ? { squad: true } : typeof to === "string" ? { to } : {}) }));
 
         return { ok: true, pending: true };
+    }
+
+    /** Tell whoever runs the world its player's blocked someone (`who`, their id), or no longer (`on`): a world server keeps it with the player. */
+    block(who, on = true) {
+        if (typeof who === "string") {
+            this.send(encode({ kind: "block", who, on: on !== false }));
+        }
     }
 
     /**

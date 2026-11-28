@@ -1723,6 +1723,100 @@ describe("playing together (netplay.js)", () => {
         assert.deepEqual(heard.bryn.slice(-2), [{ from: HOST_PLAYER, name: "Ada", text: "Over here!", shout: true, quick: 9 }, { from: HOST_PLAYER, name: "Ada", text: "Thanks!", to: "guest-1", toName: "Bryn", dm: "party", quick: 6 }]);
     });
 
+    it("never sends a line to one who's blocked its sayer, and says nothing for one who may not chat, where whoever runs the world says so (the scaling plan's 6B-5): nobody by default; a game's block handed on", () => {
+        const { host, hosting, join, deliver } = opened();
+        const [bryn, cass] = ["Bryn", "Cass"].map((name) => join(guest(name)));
+        const heard = { host: [], bryn: [], cass: [] };
+        const unsaid = { bryn: [], cass: [] };
+        const missed = [];
+        // (Who heard what's been said since; and the world moved on, past its hold on how much one says at once)
+        const told = () => {
+            deliver();
+
+            const lines = Object.fromEntries(Object.entries(heard).map(([who, lines]) => [who, lines.splice(0)]));
+
+            host.advance(15000);
+            deliver();
+
+            return Object.entries(lines).filter(([, lines]) => lines.length).map(([who]) => who);
+        };
+
+        hosting.onChat = (line) => heard.host.push(line.text);
+
+        for (const [who, { joining }] of [["bryn", bryn], ["cass", cass]]) {
+            joining.onChat = (line) => heard[who].push(line.text);
+            joining.onUnsaid = (reason) => unsaid[who].push(reason);
+        }
+
+        bryn.joining.onMissed = (count) => missed.push(count);
+        host.command(HOST_PLAYER, { type: "party", do: "invite", who: "guest-1" });
+        bryn.joining.command({ type: "party", do: "accept" });
+        deliver();
+        assert.ok(CHAT_REFUSED.includes("silenced") && REFUSALS.silenced);
+        assert.deepEqual([hosting.blocks("guest-2", "guest-1"), hosting.mayChat("guest-1"), hosting.onBlock], [false, true, null]);
+
+        // Nobody blocked: a shout to everyone near, a party line to the party, a message to one
+        bryn.joining.chat("A shout", { shout: true });
+        assert.deepEqual(told(), ["host", "bryn", "cass"]);
+
+        // Cass and the host have blocked Bryn: his shout is his alone to hear, his party line
+        // (the host's in his party) too, and a message to Cass goes nowhere. He's told nothing:
+        // each looks said, none "missed"
+        const blocked = new Set(["guest-2 guest-1", `${HOST_PLAYER} guest-1`]);
+        const said = [];
+
+        hosting.blocks = (member, from) => blocked.has(`${member} ${from}`);
+        hosting.onSaid = (line, to) => said.push([line.text, [...to].sort()]);
+        bryn.joining.chat("Shouted", { shout: true });
+        assert.deepEqual(told(), ["bryn"]);
+        bryn.joining.chat("To my party");
+        assert.deepEqual(told(), ["bryn"]);
+        bryn.joining.chat("To Cass", { to: "guest-2" });
+        assert.deepEqual(told(), ["bryn"]);
+        bryn.joining.chat("", { shout: true, quick: 13 });
+        assert.deepEqual(told(), ["bryn"], "(a phrase neither)");
+        assert.deepEqual([unsaid.bryn, missed], [[], []]);
+        assert.deepEqual(said.map(([, to]) => to), Array(4).fill(["guest-1"]), "(and whoever keeps what's said is told who it went to)");
+
+        // The other way it's as ever: a block is one way
+        cass.joining.chat("Cass shouts", { shout: true });
+        assert.deepEqual(told(), ["host", "bryn", "cass"]);
+        hosting.chat("The host to the party");
+        assert.deepEqual(told(), ["host", "bryn"]);
+        blocked.clear();
+        bryn.joining.chat("Heard again", { shout: true });
+        assert.deepEqual(told(), ["host", "bryn", "cass"]);
+
+        // One who may not chat: nothing said on any channel, typed or a phrase; they hear as ever
+        hosting.mayChat = (id) => id !== "guest-1";
+        bryn.joining.chat("Shouted", { shout: true });
+        bryn.joining.chat("To the area", { area: true });
+        bryn.joining.chat("To my party");
+        bryn.joining.chat("To Cass", { to: "guest-2" });
+        bryn.joining.chat("", { quick: 13 });
+        assert.deepEqual(told(), []);
+        assert.deepEqual(unsaid.bryn, Array(5).fill("silenced"));
+        cass.joining.chat("Cass shouts again", { shout: true });
+        assert.deepEqual(told(), ["host", "bryn", "cass"]);
+        hosting.mayChat = () => true;
+
+        // A game says it's blocked someone, or no longer: handed to whoever runs the world, if
+        // it's someone else there; nothing kept here
+        const blocks = [];
+
+        bryn.joining.block("guest-2");
+        deliver();
+        assert.deepEqual(blocks, [], "(nobody's keeping them: let go of)");
+        hosting.onBlock = (peer, block) => blocks.push(block);
+        bryn.joining.block("guest-2");
+        bryn.joining.block("guest-2", false);
+        bryn.joining.block("guest-1");
+        bryn.joining.block("guest-9");
+        bryn.joining.block(7);
+        deliver();
+        assert.deepEqual(blocks, [{ by: "guest-1", who: "guest-2", on: true }, { by: "guest-1", who: "guest-2", on: false }]);
+    });
+
     it("takes reports of players and tells whoever runs the world what's said (the scaling plan's 6B-6): nothing till the world says it takes them, each game told as it does and as it stops; a report of someone else for a reason there is handed on and answered; one muted has nothing shouted or said to the area; a game that knows none of it plays as before", () => {
         const { host, hosting, join, deliver } = opened();
         const [bryn, cass] = ["Bryn", "Cass"].map((name) => join(guest(name)));
