@@ -309,8 +309,9 @@ export class Access {
     }
 
     /** A player banned from a world (ticket for good, address for a day). Returns { banned, ended (their sessions) }. */
-    async ban(world, player, { address = null, by = null } = {}) {
-        const banned = await this.world(world).ban(player, { address }, this.#now());
+    async ban(world, player, { address = null, by = null, until = null } = {}) {
+        // (`until`, ms: a ban with an end, access/world.js lapse)
+        const banned = await this.world(world).ban(player, { address, until }, this.#now());
 
         if (!banned) {
             return { banned, ended: [] };

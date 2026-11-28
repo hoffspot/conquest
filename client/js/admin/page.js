@@ -812,7 +812,7 @@ async function renderOverview() {
                       ["Waiting to be looked at", String(overview.reports.waiting)],
                       ["Players muted by reports", String(overview.reports.muted)],
                   ]),
-                  h("p", { class: "small", "data-reports": "" }, "How to read them and lift a mute: docs/MODERATION.md, Reports."),
+                  h("p", { class: "small", "data-reports": "" }, "Read them, and do something about them, on the Moderation tab."),
               )
             : null,
         alertsPanel(overview.alerts),
@@ -2357,6 +2357,102 @@ async function followOn() {
 
 // ---- What's happened
 
+// Moderation (server/access/moderation.js; the scaling plan's 6B-7): the reports that wait, with
+// what was said, and what can be done about whoever each is about; who's muted or banned, to
+// lift it; and the audit log of what's been done
+const REPORT_WHY = { abuse: "Abuse or harassment", spam: "Spam or adverts", cheating: "Cheating", underage: "May be under age", other: "Something else" };
+const MUTE_WORDS = { hour: "1 hour", day: "1 day", week: "7 days" };
+const BAN_WORDS = { day: "1 day", week: "7 days", month: "30 days", forever: "For good" };
+const AUDIT_WORDS = { mute: "Muted", unmute: "Mute lifted", kick: "Sent out", ban: "Banned", unban: "Ban lifted", rename: "Renamed", dismiss: "Report dismissed" };
+
+async function renderModeration() {
+    const shown = await call("GET", "/server/moderation");
+    const status = h("p", { class: "warning", role: "status" });
+    const act = async (action, body, done) => {
+        if (await doing(() => call("POST", `/server/moderation/${action}`, body), { status, done })) {
+            await renderModeration();
+            $("#moderation [role=status]").textContent = done;
+        }
+    };
+    const till = (until) => (until ? `till ${when(until)}` : "till it's lifted");
+    const waiting = shown.reports.filter((report) => !report.reviewed);
+
+    const reportCard = (report) => {
+        const { about } = report;
+        const reason = h("input", { name: "reason", type: "text", maxlength: 200, placeholder: "Why (kept in the audit log)" });
+        const muteFor = select("mute", shown.muteFor.map((length) => [length, MUTE_WORDS[length] ?? length]), "day");
+        const banFor = select("ban", shown.banFor.map((length) => [length, BAN_WORDS[length] ?? length]), "week");
+        const said = () => ({ reason: reason.value, report: report.id });
+        const person = about.identity ? { identity: about.identity } : null;
+        const inWorld = { world: report.world, player: about.player };
+
+        return h(
+            "article",
+            { class: "card", dataset: { report: report.id } },
+            h("h3", {}, `${about.name || about.player}: ${REPORT_WHY[report.why] ?? report.why}`),
+            h("p", { class: "muted small" }, `Reported by ${report.by.name || report.by.player} in ${shown.worlds?.[report.world] ?? report.world}, ${when(report.at)}.`),
+            report.lines.length
+                ? h("ol", { class: "activity", "data-report-lines": "" }, report.lines.map((line) => h("li", {}, h("time", { datetime: line.at }, when(line.at)), ` ${line.name || line.from} (${line.channel}): ${line.text}`)))
+                : h("p", { class: "muted small" }, "Nothing was said between them lately."),
+            field("Why", reason),
+            h(
+                "div",
+                { class: "actions" },
+                h("span", { class: "row" }, muteFor, button("Mute", () => act("mute", { ...person, for: muteFor.value, ...said() }, `${about.name} can say nothing for ${MUTE_WORDS[muteFor.value]}.`))),
+                button("Send out", () => act("kick", { ...(person ?? inWorld), ...said() }, "Sent out.")),
+                h(
+                    "span",
+                    { class: "row" },
+                    banFor,
+                    button("Ban from this world", async () => {
+                        if (await confirmIt({ title: `Ban ${about.name || about.player} from this world`, note: "They're sent out and can't come back into this world till the ban's over or lifted.", go: "Ban them" })) {
+                            await act("ban", { ...inWorld, for: banFor.value, ...said() }, "Banned from the world.");
+                        }
+                    }, "danger"),
+                    button("Ban from the server", async () => {
+                        if (await confirmIt({ title: `Ban ${about.name || about.player} from the server`, note: "They're sent out of every world here and can't come into any till the ban's over or lifted.", go: "Ban them" })) {
+                            await act("ban", { ...person, for: banFor.value, ...said() }, "Banned from the server.");
+                        }
+                    }, "danger"),
+                ),
+                button("Dismiss", () => act("dismiss", said(), "Dismissed.")),
+            ),
+            person ? null : h("p", { class: "muted small" }, "They came in by a key alone, so they can be sent out of this world or banned from it; a mute or a ban from the server needs a player's own identity."),
+        );
+    };
+
+    const held = [
+        ...shown.standing.flatMap((one) => [
+            one.muted ? [`${one.name}: muted ${till(one.muted.until)}`, one.muted.why, () => act("unmute", { identity: one.id }, "Mute lifted.")] : null,
+            one.banned ? [`${one.name}: banned from the server ${till(one.banned.until)}`, one.banned.why, () => act("unban", { identity: one.id }, "Ban lifted.")] : null,
+        ]),
+        ...shown.muted.map((mute) => [`${mute.name || mute.key}: muted in shouts and the area by reports`, `${mute.reports.length} reports`, () => act("dismiss", { report: mute.reports.at(-1) }, "Mute lifted.")]),
+    ].filter(Boolean);
+
+    $("#moderation").replaceChildren(
+        status,
+        panel(
+            "Reports",
+            h("p", { class: "muted" }, "What players in your public worlds have reported. Each shows what was said between the two. Whatever you do is kept in the audit log below."),
+            waiting.length ? h("div", { "data-reports-waiting": "" }, waiting.map(reportCard)) : h("p", { class: "good", "data-reports-waiting": "" }, "No reports are waiting."),
+            button("Again", () => renderModeration()),
+        ),
+        panel(
+            "Muted and banned",
+            held.length
+                ? h("ul", { "data-held": "" }, held.map(([words, why, lift]) => h("li", {}, `${words}${why ? ` (${why})` : ""} `, button("Lift", lift))))
+                : h("p", { class: "muted", "data-held": "" }, "Nobody is."),
+            h("p", { class: "muted small" }, "A ban from one world is lifted in that world's Players."),
+        ),
+        panel(
+            "What's been done",
+            shown.audit.length
+                ? h("ol", { class: "activity", "data-audit": "" }, shown.audit.map((line) => h("li", {}, h("time", { datetime: line.at }, when(line.at)), ` ${AUDIT_WORDS[line.action] ?? line.action}: ${line.target.name || line.target.player || line.target.identity}${line.until ? `, till ${when(line.until)}` : ""}${line.reason ? `. ${line.reason}` : ""} (${line.by}${line.report ? `, report ${line.report}` : ""})`)))
+                : h("p", { class: "muted", "data-audit": "" }, "Nothing yet."),
+        ),
+    );
+}
+
 async function renderActivity() {
     const { activity } = await call("GET", "/server/journal");
     const shown = $("#activityfrom")?.value ?? "";
@@ -2652,7 +2748,7 @@ function charts() {
 
 // ---- The sections
 
-const RENDER = { overview: renderOverview, worlds: renderWorlds, new: async () => {}, settings: renderSettings, activity: renderActivity, health: renderHealth };
+const RENDER = { overview: renderOverview, worlds: renderWorlds, new: async () => {}, settings: renderSettings, moderation: renderModeration, activity: renderActivity, health: renderHealth };
 
 // (Shown again every so often, while they're on screen: not the forms)
 const LIVE = new Set(["overview", "worlds", "health"]);

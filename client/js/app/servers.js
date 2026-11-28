@@ -84,6 +84,7 @@ export const SERVER_REFUSALS = Object.freeze({
     "no-world": "There's no such world on that server.",
     key: "That key doesn't open this world (or no longer does).",
     banned: "You've been banned from this world.",
+    banished: "You've been banned from this server.",
     locked: "That world's locked: only its owner can come in just now.",
     offline: "That world's offline for upkeep: try again later.",
     home: "That key only works at home, on the server's own Wi-Fi.",
