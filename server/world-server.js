@@ -238,6 +238,8 @@ export class WorldServer {
             // (What's said in a public world, for the chat log, and a report made in one: play.js)
             onSaid: (world, peer, line, to) => this.play?.said(world, peer, line, to),
             onReport: (world, peer, report) => this.play?.report(world, peer, report),
+            // (A player's game saying they've blocked someone, kept with the player: play.js)
+            onBlock: (world, peer, block) => this.play?.block(world, peer, block),
         });
 
         this.static = createStaticHandler(clientDirectory);

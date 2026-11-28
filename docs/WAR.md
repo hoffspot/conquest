@@ -3794,6 +3794,11 @@ party*). Players play together as a party of up to four (`PARTY.most`):
   (`whoIs`: on a world server the player its tickets know, whichever of their heroes; elsewhere
   their hero's own id, core/guid.js), kept on the device (app/save.js `blocksOf`, 200 at most) and
   with a hero a world server keeps (that world's alone: main.js `keptSettings`).
+  **On a world server** the block is told to the server too (`{ kind: "block", who, on }`; the
+  scaling plan's 6B-5), which keeps it with the player if they came in by their own identity
+  (docs/SERVER.md, *The server's players*). From then the world never sends them a line of the
+  blocked player's, on any channel: shouts, the area, the party, the squad, direct messages. The
+  one blocked still isn't told. A game a player hosts is never told of a block.
 
 **When the link falters** (`app/together.js` `RelayLink`, `LINK_TIMING`). A phone moving from Wi-Fi
 to its mobile network, or losing its signal a moment, needn't end the game:

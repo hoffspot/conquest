@@ -1375,6 +1375,7 @@ export const REFUSALS = Object.freeze({
     noPhrase: "That's no phrase this world knows.",
     nanny: "You can say the quick phrases only here: nothing typed.",
     muted: "You've been muted in this world's shouts and its area channel till whoever runs it has looked at the reports of you.",
+    silenced: "You've been muted by whoever runs this server: nothing you say is sent.",
     reportsOff: "Reports aren't taken in this world.",
     reportWho: "There's nobody by that name in the world to report.",
     reportWhy: "Choose why you're reporting them.",

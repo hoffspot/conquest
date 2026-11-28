@@ -187,6 +187,33 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
     // Into a world, by a session: let in (waiting its turn if it must), given a place
     const isPublic = (world) => server.metaOf(world)?.settings?.public === true;
 
+    // What's kept with a player themselves (storage/players.js; the plan's 6B-5), for one come in
+    // by their own identity: whether whoever runs the server has muted them, and whom they've
+    // blocked, as the player ids of those in the same world now
+    const silencedOf = (place) => Boolean(place.identity) && server.access.players?.isMuted(place.identity, clock()) === true;
+    const blocksOf = (place) => {
+        const blocked = place.identity ? (server.access.players?.blocksOf(place.identity) ?? []) : [];
+
+        return blocked.length ? [...places.values()].filter((other) => other.world === place.world && other !== place && blocked.includes(keyOf(other))).map((other) => other.player) : [];
+    };
+    // Each in a world (but `skip`) told again whom they've blocked there and whether they're
+    // silenced, where either's changed
+    const restand = (world = null, skip = null) => {
+        for (const place of places.values()) {
+            if ((world !== null && place.world !== world) || place === skip) {
+                continue;
+            }
+
+            const [silenced, blocks] = [silencedOf(place), blocksOf(place)];
+            const changed = { ...(silenced !== place.silenced ? { silenced } : {}), ...(blocks.join(" ") !== (place.blocks ?? []).join(" ") ? { blocks } : {}) };
+
+            if (Object.keys(changed).length) {
+                Object.assign(place, changed);
+                registry.entries.get(place.world)?.thread?.standing(place.peer, changed);
+            }
+        }
+    };
+
     // Whether one coming into a world from a country's kept to the quick chat's phrases (access/nanny.js)
     // (and why, as they're told in the chat panel: { why, code, threshold })
     // The server's own record of them (`identity`: their player id, storage/players.js) is read
@@ -272,8 +299,13 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
 
         // (Muted by reports of them, till the owner's looked: access/reports.js)
         place.muted = server.playerReports?.isMuted(keyOf(place)) === true;
+        // (And what's kept with the player themselves: a moderator's mute, and whom they've blocked: 6B-5)
+        place.silenced = silencedOf(place);
         places.set(placeKey(world, peer), place);
-        thread.enter(peer, { player: place.player, role: place.role, nanny: place.nanny, why: place.nannyWhy, muted: place.muted });
+        place.blocks = blocksOf(place);
+        thread.enter(peer, { player: place.player, role: place.role, nanny: place.nanny, why: place.nannyWhy, muted: place.muted, silenced: place.silenced, blocks: place.blocks });
+        // (Whoever's there already may have blocked the one come in)
+        restand(world, place);
         playing(place);
         socket.send(`entered ${peer} ${token}`);
     };
@@ -432,6 +464,9 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
     const pinging = setInterval(() => {
         const now = Date.now();
 
+        // (A moderator's mute that's run out: lifted where they stand)
+        restand();
+
         for (const socket of sockets) {
             if (now - socket.heardAt > limits.timeout) {
                 socket.close(1001);
@@ -469,6 +504,22 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
                     place.muted = on;
                     registry.entries.get(place.world)?.thread?.muted(place.peer, on);
                 }
+            }
+        },
+
+        /** Whom each has blocked and who's silenced worked out again (a mute given, lifted or run out): each world told of whoever's changed. */
+        restand: () => restand(),
+
+        /**
+         * A player's game saying they've blocked someone in their world (`about`, their peer), or
+         * no longer: kept with the player, if they came in by their own identity (else it's
+         * their device's alone, as it always was), and their world told.
+         */
+        block(world, peer, { about, on } = {}) {
+            const [by, subject] = [places.get(placeKey(world, peer)), places.get(placeKey(world, about))];
+
+            if (by?.identity && subject && subject !== by && server.access.players?.block(by.identity, keyOf(subject), on === true)) {
+                restand(world);
             }
         },
 

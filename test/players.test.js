@@ -7,7 +7,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 
 import { newPlayerSecret, playerIdOf, publicKeyOf } from "../client/js/core/player.js";
-import { PLAYER_FIELDS, PLAYERS_FILE, PLAYERS_STEPS, PLAYERS_VERSION, PlayerStore } from "../server/storage/players.js";
+import { BLOCKS_MOST, PLAYER_FIELDS, PLAYERS_FILE, PLAYERS_STEPS, PLAYERS_VERSION, PlayerStore } from "../server/storage/players.js";
 import { NewerDataError, SERVER_VERSION } from "../server/storage/versions.js";
 
 const someone = (name) => {
@@ -27,13 +27,13 @@ describe("the server's players (storage/players.js)", () => {
             const ash = someone("Ash");
 
             assert.deepEqual([store.size, store.get(wren.id)], [0, null]);
-            assert.deepEqual(PLAYER_FIELDS, ["key", "name", "firstSeen", "lastSeen", "days", "minutes", "ageBand", "standing", "flags", "nanny", "agecheck", "attempts"]);
+            assert.deepEqual(PLAYER_FIELDS, ["key", "name", "firstSeen", "lastSeen", "days", "minutes", "ageBand", "standing", "flags", "nanny", "agecheck", "attempts", "blocks"]);
 
             // Seen for the first time
-            assert.deepEqual(await store.seen(wren, at("2026-11-27T22:00:00Z")), { id: wren.id, key: wren.key, name: "Wren", firstSeen: "2026-11-27T22:00:00.000Z", lastSeen: "2026-11-27T22:00:00.000Z", days: 1, minutes: 0, ageBand: null, standing: {}, flags: {}, nanny: null, agecheck: null, attempts: null });
+            assert.deepEqual(await store.seen(wren, at("2026-11-27T22:00:00Z")), { id: wren.id, key: wren.key, name: "Wren", firstSeen: "2026-11-27T22:00:00.000Z", lastSeen: "2026-11-27T22:00:00.000Z", days: 1, minutes: 0, ageBand: null, standing: {}, flags: {}, nanny: null, agecheck: null, attempts: null, blocks: [] });
 
             // Again the same day, under another name: no day more
-            assert.deepEqual(await store.seen({ ...wren, name: "Wren the Bold" }, at("2026-11-27T23:30:00Z")), { id: wren.id, key: wren.key, name: "Wren the Bold", firstSeen: "2026-11-27T22:00:00.000Z", lastSeen: "2026-11-27T23:30:00.000Z", days: 1, minutes: 0, ageBand: null, standing: {}, flags: {}, nanny: null, agecheck: null, attempts: null });
+            assert.deepEqual(await store.seen({ ...wren, name: "Wren the Bold" }, at("2026-11-27T23:30:00Z")), { id: wren.id, key: wren.key, name: "Wren the Bold", firstSeen: "2026-11-27T22:00:00.000Z", lastSeen: "2026-11-27T23:30:00.000Z", days: 1, minutes: 0, ageBand: null, standing: {}, flags: {}, nanny: null, agecheck: null, attempts: null, blocks: [] });
 
             // The next day (UTC), and a week on: a day more each
             assert.equal((await store.seen(wren, at("2026-11-28T00:10:00Z"))).days, 2);
@@ -128,6 +128,52 @@ describe("the server's players (storage/players.js)", () => {
         }
     });
 
+    it("keeps whom a player's blocked, 200 at most, and a mute by whoever runs the server, till it's lifted or runs out (6B-5)", async () => {
+        const root = await mkdtemp(path.join(os.tmpdir(), "pellagos-players-"));
+
+        try {
+            let now = Date.parse("2026-11-28T12:00:00Z");
+            const store = await PlayerStore.open(root, { clock: () => now });
+            const [wren, ash] = [someone("Wren"), someone("Ash")];
+
+            await store.seen(wren);
+
+            // Blocks: by who each is to the server; nothing of one it doesn't know, or of themselves
+            assert.equal(BLOCKS_MOST, 200);
+            assert.deepEqual([store.blocksOf(wren.id), store.blocksOf(ash.id)], [[], []]);
+            assert.deepEqual([store.block(wren.id, ash.id), store.block(wren.id, ash.id), store.block(wren.id, "w1/K7Q2MXD4RT")], [true, false, true]);
+            assert.deepEqual([store.block(ash.id, wren.id), store.block(wren.id, wren.id), store.block(wren.id, ""), store.block(wren.id, 7)], [false, false, false, false]);
+            assert.deepEqual(store.blocksOf(wren.id), [ash.id, "w1/K7Q2MXD4RT"]);
+            assert.deepEqual([store.block(wren.id, ash.id, false), store.block(wren.id, ash.id, false)], [true, false]);
+            assert.deepEqual(store.blocksOf(wren.id), ["w1/K7Q2MXD4RT"]);
+
+            for (let one = 0; one < BLOCKS_MOST + 5; one++) {
+                store.block(wren.id, `w2/P${one}`);
+            }
+
+            assert.deepEqual([store.blocksOf(wren.id).length, store.blocksOf(wren.id)[0], store.blocksOf(wren.id).at(-1)], [BLOCKS_MOST, "w2/P5", `w2/P${BLOCKS_MOST + 4}`]);
+
+            // A mute: in their standing, with who gave it and why; over when it's run out or lifted
+            assert.deepEqual([store.isMuted(wren.id), store.mute(ash.id, { until: null })], [false, false]);
+            assert.equal(store.mute(wren.id, { until: now + 3600000, by: "the admin", why: "spam" }), true);
+            assert.deepEqual(store.get(wren.id).standing, { muted: { until: now + 3600000, by: "the admin", why: "spam" } });
+            assert.equal(store.isMuted(wren.id), true);
+            now += 3600000;
+            assert.equal(store.isMuted(wren.id), false);
+            store.mute(wren.id, { by: "the admin", why: "abuse" });
+            now += 365 * 86400000;
+            assert.deepEqual([store.isMuted(wren.id), store.get(wren.id).standing.muted.until], [true, null]);
+            store.mute(wren.id, null);
+            assert.deepEqual([store.isMuted(wren.id), store.get(wren.id).standing], [false, {}]);
+
+            // Read again by a server started later
+            await store.flush();
+            assert.equal((await PlayerStore.open(root)).blocksOf(wren.id).length, BLOCKS_MOST);
+        } finally {
+            await rm(root, { recursive: true, force: true });
+        }
+    });
+
     it("brings an older server's file forward a step at a time and writes it again; refuses a newer server's, and one with a step missing or no version", async () => {
         const root = await mkdtemp(path.join(os.tmpdir(), "pellagos-players-"));
         const file = path.join(root, PLAYERS_FILE);
@@ -138,32 +184,36 @@ describe("the server's players (storage/players.js)", () => {
             await writeFile(file, JSON.stringify({ playersVersion: 1, writtenBy: "0.0.1", players: { [wren.id]: old } }));
 
             // Version 1 (before Nanny Mode's hold, and before age checks) to this server's, a step at
-            // a time: no hold, pass or tries of anyone known then, and the file written at 3
+            // a time: no hold, pass, tries or blocks of anyone known then, and the file written at 4
             const opened = await PlayerStore.open(root);
 
-            assert.equal(PLAYERS_VERSION, 3);
-            assert.deepEqual(opened.get(wren.id), { id: wren.id, ...old, nanny: null, agecheck: null, attempts: null });
-            assert.deepEqual([JSON.parse(await readFile(file, "utf8")).playersVersion, Object.keys(JSON.parse(await readFile(file, "utf8")).players[wren.id])], [3, PLAYER_FIELDS]);
+            assert.equal(PLAYERS_VERSION, 4);
+            assert.deepEqual(opened.get(wren.id), { id: wren.id, ...old, nanny: null, agecheck: null, attempts: null, blocks: [] });
+            assert.deepEqual([JSON.parse(await readFile(file, "utf8")).playersVersion, Object.keys(JSON.parse(await readFile(file, "utf8")).players[wren.id])], [4, PLAYER_FIELDS]);
 
             // Version 2 (with a hold, before age checks): its hold kept
             await writeFile(file, JSON.stringify({ playersVersion: 2, writtenBy: "0.0.2", players: { [wren.id]: { ...old, nanny: { seen: "GB", at: 1 } } } }));
-            assert.deepEqual((await PlayerStore.open(root)).get(wren.id), { id: wren.id, ...old, nanny: { seen: "GB", at: 1 }, agecheck: null, attempts: null });
+            assert.deepEqual((await PlayerStore.open(root)).get(wren.id), { id: wren.id, ...old, nanny: { seen: "GB", at: 1 }, agecheck: null, attempts: null, blocks: [] });
 
-            // A step on to a version 4 that names each record's hours: taken after this server's own, and written at 4
+            // Version 3 (before blocks were kept, 6B-5): nobody blocked by anyone known then
+            await writeFile(file, JSON.stringify({ playersVersion: 3, writtenBy: "0.0.3", players: { [wren.id]: { ...old, nanny: null, agecheck: null, attempts: null } } }));
+            assert.deepEqual((await PlayerStore.open(root)).get(wren.id).blocks, []);
+
+            // A step on to a version 5 that names each record's hours: taken after this server's own, and written at 5
             await writeFile(file, JSON.stringify({ playersVersion: 1, writtenBy: "0.0.1", players: { [wren.id]: old } }));
 
-            const steps = { ...PLAYERS_STEPS, 3: (players) => Object.fromEntries(Object.entries(players).map(([id, one]) => [id, { ...one, hours: one.minutes / 60 }])) };
-            const stepped = await PlayerStore.open(root, { steps, version: 4 });
+            const steps = { ...PLAYERS_STEPS, 4: (players) => Object.fromEntries(Object.entries(players).map(([id, one]) => [id, { ...one, hours: one.minutes / 60 }])) };
+            const stepped = await PlayerStore.open(root, { steps, version: 5 });
 
-            assert.deepEqual([stepped.get(wren.id).hours, stepped.get(wren.id).nanny, stepped.get(wren.id).agecheck], [5 / 60, null, null]);
-            assert.deepEqual([JSON.parse(await readFile(file, "utf8")).playersVersion, JSON.parse(await readFile(file, "utf8")).players[wren.id].hours], [4, 5 / 60]);
+            assert.deepEqual([stepped.get(wren.id).hours, stepped.get(wren.id).nanny, stepped.get(wren.id).agecheck, stepped.get(wren.id).blocks], [5 / 60, null, null, []]);
+            assert.deepEqual([JSON.parse(await readFile(file, "utf8")).playersVersion, JSON.parse(await readFile(file, "utf8")).players[wren.id].hours], [5, 5 / 60]);
 
             // That file, to this server: a newer server's, refused, untouched
             await assert.rejects(() => PlayerStore.open(root), NewerDataError);
-            assert.equal(JSON.parse(await readFile(file, "utf8")).playersVersion, 4);
+            assert.equal(JSON.parse(await readFile(file, "utf8")).playersVersion, 5);
 
             // A step missing; and no version at all
-            await assert.rejects(() => PlayerStore.open(root, { steps: {}, version: 5 }), /step's missing/);
+            await assert.rejects(() => PlayerStore.open(root, { steps: {}, version: 6 }), /step's missing/);
             await writeFile(file, JSON.stringify({ players: {} }));
             await assert.rejects(() => PlayerStore.open(root), /no version/);
         } finally {
