@@ -815,6 +815,7 @@ async function renderOverview() {
                   h("p", { class: "small", "data-reports": "" }, "How to read them and lift a mute: docs/MODERATION.md, Reports."),
               )
             : null,
+        alertsPanel(overview.alerts),
         overview.blocked.length
             ? panel(
                   "Addresses blocked a while",
@@ -1106,6 +1107,62 @@ function countryFile(countries) {
     }
 
     return h("p", { class: "muted small", "data-countries": "" }, countryFileWords(countries), " ", h("a", { href: countries.credit.href, target: "_blank", rel: "noopener" }, countries.credit.text), ".");
+}
+
+// Alerts to the owner (server/alerts.js; the scaling plan's 6A-6): what's firing, and the two
+// addresses they go to, which are set here and never shown again
+function alertsPanel(alerts) {
+    if (!alerts) {
+        return null;
+    }
+
+    const status = h("p", { class: "warning", role: "status" });
+    const webhook = h("input", { name: "webhook", type: "password", autocomplete: "off", spellcheck: "false", placeholder: alerts.webhook ? "Set: type a new one to change it" : "https://ntfy.sh/your-topic" });
+    const heartbeat = h("input", { name: "heartbeat", type: "password", autocomplete: "off", spellcheck: "false", placeholder: alerts.heartbeat ? "Set: type a new one to change it" : "https://hc-ping.com/your-check" });
+    const save = async (body, done) => {
+        if (await doing(() => call("POST", "/server/alerts", body), { status, done })) {
+            await renderOverview();
+        }
+    };
+    const form = h(
+        "form",
+        { class: "alerts", "data-alerts": "" },
+        field("Send alerts to (a webhook: ntfy, or anything that takes a POST)", webhook),
+        field("Heartbeat (an address fetched each minute, so a check elsewhere can tell you when the server's gone quiet)", heartbeat),
+        h(
+            "div",
+            { class: "actions" },
+            button("Save", () => save({ ...(webhook.value.trim() ? { webhook: webhook.value } : {}), ...(heartbeat.value.trim() ? { heartbeat: heartbeat.value } : {}) }, "Saved.")),
+            alerts.webhook
+                ? button("Send a test alert", async () => {
+                      const sent = await doing(() => call("POST", "/server/alerts/test", {}), { status });
+
+                      if (sent) {
+                          status.textContent = sent.ok ? "Sent: it should reach you in a moment." : "It couldn't be sent: check the address.";
+                      }
+                  })
+                : null,
+            alerts.webhook ? button("Stop alerts", () => save({ webhook: "" }, "Alerts are off.")) : null,
+            alerts.heartbeat ? button("Stop the heartbeat", () => save({ heartbeat: "" }, "The heartbeat is off.")) : null,
+        ),
+        status,
+    );
+
+    form.addEventListener("submit", (event) => event.preventDefault());
+
+    return panel(
+        "Alerts",
+        h("p", { class: "muted" }, "The server can tell you when something needs you: a world running slow, a save or backup that failed, the disk nearly full, the certificate running out, a crash report, Nanny Mode's country file or list out of date. Each is sent once when it begins and once when it's over."),
+        alerts.firing.length
+            ? h("ul", { class: "warning", "data-alerts-firing": "" }, alerts.firing.map((alert) => h("li", {}, `${alert.title}, since ${when(alert.since)}. ${alert.text}`)))
+            : h("p", { class: "good", "data-alerts-firing": "" }, "Nothing's wrong that it knows of."),
+        facts([
+            ["Alerts", alerts.webhook ? (alerts.last ? `On. Last sent ${when(alerts.last.at)}${alerts.last.ok ? "" : ": it couldn't be reached"}${alerts.waiting ? ` (${alerts.waiting} waiting)` : ""}` : "On. None sent yet") : "Off: no address set"],
+            ["Heartbeat", alerts.heartbeat ? (alerts.beat ? `On. Last sent ${when(alerts.beat.at)}${alerts.beat.ok ? "" : ": it couldn't be reached"}` : "On") : "Off: no address set"],
+        ]),
+        // (Open, the page leaves this tab alone, so an address half typed isn't taken away)
+        h("details", { "data-alerts-set": "" }, h("summary", {}, "Where they're sent"), form),
+    );
 }
 
 // What Nanny Mode lacks to be fit for public worlds (server/access/nanny.js nannyReady), under its

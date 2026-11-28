@@ -69,6 +69,8 @@
 //   POST   /server/session                  the admin key traded for a session (the page, from the Wi-Fi)
 //   GET    /server                          its overview, settings (and what each is), the worlds' rules and peoples
 //   PATCH  /server {settings}               settings changed
+//   GET    /server/alerts                   alerts: which URLs are set (never the URLs), what's firing, the last sent
+//   POST   /server/alerts {webhook?, heartbeat?}  the URLs set ("" takes one away); POST …/alerts/test sends a test alert
 //   GET    /server/reports                  reports of players from its public worlds, newest first, and who they've muted
 //   POST   /server/reports/:id/review {lift} one looked at; `lift`: the mute on whoever it's about lifted
 //   GET    /server/worlds                   every world, as GET /worlds/:id
@@ -467,6 +469,32 @@ export function apiHandler(server, { mac = false } = {}) {
             admin(request);
 
             return { again: server.ages.again(identity) };
+        }],
+        // Alerts to the owner's webhook and the heartbeat (alerts.js; the plan's 6A-6): what's set
+        // and firing (never a URL), the URLs set or taken away, and a test alert sent by hand
+        ["GET", /^\/server\/alerts$/, { server: true }, async (request) => {
+            admin(request);
+
+            return server.alerts.status();
+        }],
+        ["POST", /^\/server\/alerts$/, { server: true }, async (request, body) => {
+            const principal = admin(request);
+            let status;
+
+            try {
+                status = await server.alerts.use({ webhook: body?.webhook, heartbeat: body?.heartbeat });
+            } catch (error) {
+                throw new Refusal(400, "bad-request", error.message);
+            }
+
+            await manage.journal(`Alerts changed by ${byOf(principal)}: the webhook ${status.webhook ? "set" : "not set"}, the heartbeat ${status.heartbeat ? "set" : "not set"}.`);
+
+            return status;
+        }],
+        ["POST", /^\/server\/alerts\/test$/, { server: true }, async (request) => {
+            admin(request);
+
+            return server.alerts.test();
         }],
         // Reports of players from the public worlds (access/reports.js; the plan's 6B-6): read by
         // the server's admin, and one marked looked at, the mute on whoever it's about lifted

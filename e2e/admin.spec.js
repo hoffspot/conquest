@@ -71,6 +71,28 @@ test("the management page on the server's computer: a world made, started, set a
     await expect(page.locator("#overview")).toContainText(server.adminKey);
     await expect(page.locator("#overview")).toContainText(server.identity.id);
 
+    // Alerts (the scaling plan's 6A-6): off till an address is set; one that isn't https is
+    // refused with why; set, it's never shown again; and stopped. (Nothing's sent here: the
+    // rules are worked out by the server as it's run, server/serve.js)
+    const alerts = page.locator("#overview section", { has: page.locator("[data-alerts]") });
+
+    await expect(alerts.locator("[data-alerts-firing]")).toHaveText("Nothing's wrong that it knows of.");
+    await expect(alerts).toContainText("Off: no address set");
+    await alerts.locator("summary").click();
+    await alerts.locator('input[name="webhook"]').fill("http://alerts.example.invalid/thornhold");
+    await alerts.getByRole("button", { name: "Save" }).click();
+    await expect(alerts.locator('[role="status"]')).toContainText("Only an https address is taken");
+    await alerts.locator('input[name="webhook"]').fill("https://alerts.example.invalid/thornhold");
+    await alerts.getByRole("button", { name: "Save" }).click();
+    await expect(alerts).toContainText("On. None sent yet");
+    await expect(page.locator("#overview")).not.toContainText("alerts.example.invalid");
+    expect(await server.tokens.get("alerts:webhook")).toBe("alerts.example.invalid/thornhold");
+    await alerts.locator("summary").click();
+    await expect(alerts.getByRole("button", { name: "Send a test alert" })).toBeVisible();
+    await alerts.getByRole("button", { name: "Stop alerts" }).click();
+    await expect(alerts).toContainText("Off: no address set");
+    expect(await server.tokens.get("alerts:webhook")).toBe(null);
+
     // A world made
     await page.locator('[data-tab="new"]').click();
     await page.locator('#new [name="name"]').fill("Ashby");
