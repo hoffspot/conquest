@@ -71,6 +71,9 @@
 //   PATCH  /server {settings}               settings changed
 //   GET    /server/alerts                   alerts: which URLs are set (never the URLs), what's firing, the last sent
 //   POST   /server/alerts {webhook?, heartbeat?}  the URLs set ("" takes one away); POST …/alerts/test sends a test alert
+//   GET    /server/moderation               the Moderation tab: reports, who's muted or banned, who's here, the audit log
+//   POST   /server/moderation/:action {identity? | world, player; for?, reason?, report?}   mute, unmute, kick, ban,
+//                                           unban or dismiss (access/moderation.js), each an audit line
 //   GET    /server/reports                  reports of players from its public worlds, newest first, and who they've muted
 //   POST   /server/reports/:id/review {lift} one looked at; `lift`: the mute on whoever it's about lifted
 //   GET    /server/worlds                   every world, as GET /worlds/:id
@@ -104,6 +107,7 @@ import { NETCODES, NET_VERSION, speaksOf } from "../client/js/core/netplay.js";
 import { playerOfProof, PROOF_MINUTES } from "../client/js/core/player.js";
 import { RACE } from "../client/js/core/worldplan/plan.js";
 import { AGECHECK, AgeRefusal } from "./access/agecheck.js";
+import { ModerationRefused } from "./access/moderation.js";
 import { plainAddress } from "./access/addresses.js";
 import { Rate } from "./access/limits.js";
 import { REFUSED } from "./access/policy.js";
@@ -141,7 +145,7 @@ export class Download {
 }
 
 // What each refusal is, as HTTP says it
-const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, locked: 403, offline: 409, home: 403, role: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, "made-each": 409, "made-most": 409 });
+const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, "made-each": 409, "made-most": 409 });
 
 // The status each age check's refusal answers with (access/agecheck.js AGE_REFUSED)
 const AGE_STATUS = Object.freeze({ "no-provider": 404, "no-identity": 403, "age-passed": 409, "age-tries": 429, "age-session": 409, "age-provider": 502 });
@@ -519,6 +523,26 @@ export function apiHandler(server, { mac = false } = {}) {
             await manage.journal(`Report ${id} of ${reviewed.report.about.name || reviewed.report.about.player} looked at by ${byOf(principal)}${reviewed.lifted ? ": their mute lifted" : ""}.`);
 
             return reviewed;
+        }],
+        // Moderation (access/moderation.js; the plan's 6B-7): what the Moderation tab shows, and
+        // each thing it can do about a player, an audit line apiece (storage/audit.js)
+        ["GET", /^\/server\/moderation$/, { server: true }, async (request) => {
+            admin(request);
+
+            return server.moderation.overview();
+        }],
+        ["POST", /^\/server\/moderation\/([a-z]+)$/, { server: true }, async (request, body, [, action]) => {
+            const principal = admin(request);
+
+            try {
+                return await server.moderation.act(action, body ?? {}, { by: byOf(principal) });
+            } catch (error) {
+                if (error instanceof ModerationRefused) {
+                    throw new Refusal(error.status, error.error, error.message);
+                }
+
+                throw error;
+            }
         }],
         ["GET", /^\/health$/, { game: true }, async () => {
             const slow = registry.going.some((entry) => (entry.thread?.state?.steps?.p99 ?? 0) > 50);

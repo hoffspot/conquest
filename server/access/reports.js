@@ -39,6 +39,9 @@ export const REPORTS_VERSION = 1;
  */
 export const REPORTS = Object.freeze({ hour: 5, hourMs: 3600000, lines: 20, reporters: 3, withinMs: 600000, months: 12, most: 2000 });
 
+/** How a report can be answered by whoever runs the server. */
+export const REPORT_OUTCOMES = Object.freeze(["upheld", "dismissed"]);
+
 /** Who someone is to the reports: their own identity, else their player id in that world. */
 export const keyOf = ({ world, player, identity = null } = {}) => identity ?? `${world}/${player}`;
 
@@ -147,6 +150,25 @@ export class Reports {
         return Object.hasOwn(this.muted, key);
     }
 
+    /** The mute reports put on someone (keyOf) lifted, whichever report it was. Returns whether there was one. */
+    async lift(key) {
+        if (!this.isMuted(key)) {
+            return false;
+        }
+
+        delete this.muted[key];
+        await this.#write();
+
+        return true;
+    }
+
+    /** A report by its id (a copy), or null. */
+    get(id) {
+        const report = this.reports.find((one) => one.id === id);
+
+        return report ? structuredClone(report) : null;
+    }
+
     /** How many reports wait to be looked at, and how many players are muted by them. */
     counts() {
         return { waiting: this.reports.filter((report) => report.reviewed === null).length, muted: Object.keys(this.muted).length };
@@ -166,7 +188,7 @@ export class Reports {
      * report (a copy) and whether a mute was lifted ({ report, lifted }), or null for none by
      * that id.
      */
-    async review(id, { by = "", lift = false } = {}) {
+    async review(id, { by = "", lift = false, outcome = null } = {}) {
         const report = this.reports.find((one) => one.id === id);
 
         if (!report) {
@@ -176,7 +198,8 @@ export class Reports {
         const key = keyOf({ world: report.world, ...report.about });
         const lifted = lift === true && this.isMuted(key);
 
-        report.reviewed = { at: new Date(this.clock()).toISOString(), by: String(by), lift: lift === true };
+        // (`outcome`: "upheld", something was done about who it's about; "dismissed", nothing was: the plan's 6B-7)
+        report.reviewed = { at: new Date(this.clock()).toISOString(), by: String(by), lift: lift === true, ...(REPORT_OUTCOMES.includes(outcome) ? { outcome } : {}) };
 
         if (lifted) {
             delete this.muted[key];

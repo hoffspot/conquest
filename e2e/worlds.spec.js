@@ -1190,3 +1190,100 @@ test("You: the player's own name and id, the same on every server; their code ca
     await first.close();
     await second.close();
 });
+
+test("moderation: a player's shout reported from the Players tab, read on the management page's Moderation tab with what was said, the player muted from there and their next line refused; what was done in the audit log", async ({ browser }) => {
+    test.setTimeout(480000);
+
+    const contexts = await Promise.all([browser.newContext(), browser.newContext(), browser.newContext()]);
+    const [ada, bryn, admin] = await Promise.all(contexts.map((context) => context.newPage()));
+
+    await ready(ada, save("Ada", "human", "sword"));
+    await ready(bryn, save("Bryn", "human", "bow"));
+
+    // A public world. (No world can be made public from the page yet: server/access/cap.js. Its
+    // setting's written here as the management will write it, before its thread's started)
+    const made = await server.createWorld({ name: "Courtfield", seed: 46, race: "human", heroes: "brought", settings: { open: true } });
+    const stored = server.worlds.get(made.world);
+
+    await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+
+    for (const [page, name] of [[ada, "Ada"], [bryn, "Bryn"]]) {
+        await page.goto(`${base}/`);
+        await page.locator(`#titleserver li[data-world="${made.world}"]`).getByRole("button").click();
+        await page.locator("#worldask").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+        await playing(page, null, LONGER);
+    }
+
+    await expect(ada.locator("#banner")).toContainText("Bryn has come into the world", { timeout: 60000 });
+
+    // Ada shouts; Bryn hears it
+    const menu = ada.getByRole("dialog", { name: "Party" });
+    const theirs = bryn.getByRole("dialog", { name: "Party" });
+    const shout = async (text) => {
+        await menu.getByRole("combobox", { name: "Who to say it to" }).selectOption({ label: "Shout (nearby)" });
+        await menu.getByRole("textbox", { name: "Something to shout to everyone nearby" }).fill(text);
+        await menu.getByRole("textbox", { name: "Something to shout to everyone nearby" }).press("Enter");
+    };
+
+    await ada.locator("#partybutton").click();
+    await menu.getByRole("tab", { name: "Chat" }).click();
+    await shout("Bryn is a fool");
+    await expect(menu.locator(".chat-line.shout.mine").last()).toHaveText("You shout: Bryn is a fool", { timeout: 30000 });
+    await bryn.locator("#partybutton").click();
+    await theirs.getByRole("tab", { name: "Chat" }).click();
+    await expect(theirs.locator(".chat-line.shout").last()).toContainText("Bryn is a fool", { timeout: 30000 });
+
+    // Bryn reports Ada from the Players tab: the world takes reports, being public
+    await theirs.getByRole("tab", { name: "Players" }).click();
+
+    const row = theirs.locator(".party-everyone-list .party-player", { hasText: "Ada" });
+
+    await row.locator(".party-report").click();
+    await theirs.locator('.party-report-why[data-why="abuse"]').click();
+    await expect(bryn.locator("#banner")).toContainText("Reported. Whoever runs this world will look at it.", { timeout: 30000 });
+    await expect.poll(() => server.playerReports.counts().waiting).toBe(1);
+
+    // The management page, on the server's own computer: the report on its Moderation tab, with
+    // the line between them; Ada muted for an hour from there
+    if (!server.adminPort) {
+        await server.listenAdmin(0);
+    }
+
+    await admin.goto(`http://localhost:${server.adminPort}/`);
+    await expect(admin.locator("#overview")).toContainText("Reports from players");
+    await admin.locator('[data-tab="moderation"]').click();
+
+    const card = admin.locator("#moderation [data-report]");
+
+    await expect(card).toHaveCount(1);
+    await expect(card.locator("h3")).toHaveText("Ada: Abuse or harassment");
+    await expect(card).toContainText("Reported by Bryn in Courtfield");
+    await expect(card.locator("[data-report-lines]")).toContainText("Ada (shout): Bryn is a fool");
+    await card.locator('input[name="reason"]').fill("Name-calling in the shouts");
+    await card.locator('select[name="mute"]').selectOption("hour");
+    await card.getByRole("button", { name: "Mute", exact: true }).click();
+    await expect(admin.locator("#moderation [role=status]")).toHaveText("Ada can say nothing for 1 hour.");
+    await expect(admin.locator("#moderation [data-reports-waiting]")).toHaveText("No reports are waiting.");
+    await expect(admin.locator("#moderation [data-held]")).toContainText("Ada: muted till");
+    await expect(admin.locator("#moderation [data-audit] li")).toHaveCount(1);
+    await expect(admin.locator("#moderation [data-audit]")).toContainText("Muted: Ada");
+    await expect(admin.locator("#moderation [data-audit]")).toContainText("Name-calling in the shouts (the admin, on the server's computer, report r1)");
+
+    // Ada's next line: refused, and she's told why
+    await expect(async () => {
+        await shout("Can anyone hear me?");
+        await expect(ada.locator("#banner")).toContainText("You've been muted by whoever runs this server", { timeout: 5000 });
+    }).toPass({ timeout: 60000 });
+    await expect(theirs.locator(".chat-line.shout")).toHaveCount(1);
+
+    // Lifted from the page: said again, and that's in the audit log too
+    await admin.locator("#moderation [data-held]").getByRole("button", { name: "Lift" }).click();
+    await expect(admin.locator("#moderation [data-held]")).toHaveText("Nobody is.");
+    await expect(admin.locator("#moderation [data-audit] li")).toHaveCount(2);
+    await expect(async () => {
+        await shout("Sorry, Bryn");
+        await expect(menu.locator(".chat-line.shout.mine").last()).toHaveText("You shout: Sorry, Bryn", { timeout: 5000 });
+    }).toPass({ timeout: 60000 });
+
+    await Promise.all(contexts.map((context) => context.close()));
+});

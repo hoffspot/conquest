@@ -32,6 +32,7 @@ import { ADMIN_PAGE, listenAdmin } from "./admin.js";
 import { AgeChecks } from "./access/agecheck.js";
 import { Alerts, signalsOf } from "./alerts.js";
 import { nannyReady, nannySettings, sourceStale } from "./access/nanny.js";
+import { Moderation } from "./access/moderation.js";
 import { Reports } from "./access/reports.js";
 import { ServerIdentity } from "./access/identity.js";
 import { Access } from "./access/index.js";
@@ -55,6 +56,7 @@ import { Registry } from "./registry.js";
 import { Router } from "./router.js";
 import { createStaticHandler } from "./static.js";
 import { CertificateStore } from "./storage/certificates.js";
+import { AuditLog } from "./storage/audit.js";
 import { ChatLog } from "./storage/chatlog.js";
 import { DataFolder } from "./storage/folder.js";
 import { PlayerStore } from "./storage/players.js";
@@ -132,6 +134,9 @@ export class WorldServer {
         // (Reports of players, and what's said in public worlds, for them: access/reports.js)
         server.chat = await ChatLog.open(root, options.clock ? { clock: options.clock } : {});
         server.playerReports = await Reports.open(root, options.clock ? { clock: options.clock } : {});
+        // (What whoever runs it does about a player, and the line each leaves: access/moderation.js, storage/audit.js)
+        server.audit = await AuditLog.open(root, options.clock ? { clock: options.clock } : {});
+        server.moderation = new Moderation(server, options.clock ? { clock: options.clock } : {});
 
         for (const id of await folder.worlds.ids()) {
             await server.#add(await folder.worlds.open(id));
@@ -974,6 +979,7 @@ export class WorldServer {
         await this.access.players?.flush();
         await this.chat?.flush();
         await this.playerReports?.flush();
+        await this.audit?.flush();
         this.nearby.stop();
         await this.certifier.close();
         await this.router?.close();

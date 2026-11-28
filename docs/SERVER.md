@@ -639,6 +639,7 @@ certificates/            its certificates, and the DNS host's token where there'
 journal.log              what's happened to the server
 players.json             the players it knows, across its worlds
 reports.json             reports of players from its public worlds (kept 12 months)
+audit.jsonl              what's been done about players on the Moderation tab (kept 12 months)
 chat/<world>/            what's said in its public worlds, a file a day (kept 30 days)
 history.json.gz          how it's been running, for Health's charts (the last day and week)
 worlds/<id>/             each world: world.json, state/ (its save and autosaves), heroes/,
@@ -1176,6 +1177,19 @@ the admin reviews a report of them and lifts it (`GET /api/v1/server/reports`,
 `POST /api/v1/server/reports/<id>/review`). The overview carries `reports: { waiting, muted }`.
 No world can be public yet, so none of this runs outside the tests. What to do with a report is
 in [MODERATION.md](MODERATION.md).
+
+**Moderation and the audit log** (the plan's 6B-7; `server/access/moderation.js`,
+`server/storage/audit.js`). The management page's Moderation tab (`GET /api/v1/server/moderation`,
+`POST /api/v1/server/moderation/<action>`, the admin's alone) can mute a player for an hour, a
+day or seven (their record's `standing.muted`, read by every world's `mayChat`), send them out,
+ban them from one world (that world's own ban, now with an optional end: `banned.until`, lifted
+as they're next looked at once it's passed) or from the server by who they are
+(`standing.banned`; refused at every world's door and on the play socket as `banished`), lift
+any of those, and dismiss a report. Each writes one line to `audit.jsonl`
+(`{ at, by, action, target, reason, report, until }`, scrubbed as the log is, kept 12 months, in
+the archives) and one to the server's journal. An action that names a report marks it looked at
+and `upheld`; a dismissal marks it `dismissed`. What to do when is in
+[MODERATION.md](MODERATION.md).
 
 **What's kept of an age check** (for the privacy page, when there is one: 6B-11). Of a pass,
 four things on the server's record of the player: that they passed, the age it was for, the date,

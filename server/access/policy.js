@@ -32,6 +32,7 @@ export const REFUSED = Object.freeze({
     "no-world": "There's no world here by that name.",
     key: "That key doesn't open this world.",
     banned: "You've been banned from this world.",
+    banished: "You've been banned from this server.",
     locked: "This world is locked: nobody may come in for now.",
     offline: "This world's offline for upkeep: nobody may come in till it's brought back online.",
     home: "That can only be done from home: the Mac itself or its Wi-Fi.",
@@ -79,10 +80,19 @@ export class KeyPolicy {
             }
 
             const access = this.access.world(going.world);
+
+            // (A ban with an end that's passed: lifted as they're next looked at)
+            access?.lapse(going.player, new Date(this.access.clock()));
+
             const player = access?.player(going.player);
 
             if (!player || player.role === "banned") {
                 return { principal: { kind: "refused", why: "banned", ...where }, proofs: ["session"] };
+            }
+
+            // (Banned from the server, by who they are: the plan's 6B-7, storage/players.js)
+            if (player.identity && this.access.players?.isBanned(player.identity, this.access.clock())) {
+                return { principal: { kind: "refused", why: "banished", ...where }, proofs: ["session"] };
             }
 
             return { principal: { kind: "player", world: going.world, player, key: null, role: player.role, via: going.via, ...where }, proofs: ["session"] };
@@ -120,8 +130,20 @@ export class KeyPolicy {
         const proofs = [...(shown ? ["key"] : []), ...(byTicket ? ["ticket"] : []), ...(known ? ["identity"] : [])];
         const as = identity ? { identity } : {};
 
+        // (A ban with an end that's passed: lifted as they're next looked at)
+        if (player && access.lapse(player.id, now)) {
+            player.role = access.player(player.id)?.role ?? player.role;
+        }
+
         if (player?.role === "banned" || access.addressBanned(address, now)) {
             return { principal: { kind: "refused", why: "banned", ...where }, proofs };
+        }
+
+        // (Banned from the server, by who they are: storage/players.js)
+        const whose = identity?.id ?? player?.identity ?? null;
+
+        if (whose && this.access.players?.isBanned(whose, now.getTime())) {
+            return { principal: { kind: "refused", why: "banished", ...where }, proofs };
         }
 
         const opens = shown && WorldAccess.works(shown, now) && (player || WorldAccess.admits(shown, now));

@@ -622,6 +622,8 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
      for 6B-25's `nanny` in the broker's word: said only for one a server's rules keep to them.
      And for 6B-5's `block` (a player's block told to a world server, which a game says only
      to one) and the refusal `silenced` (a moderator's mute, which nothing sets by default).
+     And for 6B-7's refusal `banished` (a ban from the whole server), which only a server that
+     has banned someone says.
      And for 6B-6's `reports`, `report` and `reported` (reports of players) and the refusal
      `muted`: a game says `report` only to a world that's told it `reports`, which only a
      server's public world does; a world that knows none of it reads past a `report`.

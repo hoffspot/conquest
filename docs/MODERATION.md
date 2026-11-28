@@ -2,8 +2,8 @@
 
 What the owner of a world server does to keep its players safe, and when. This is the runbook the
 scaling plan asks for (`generated/multiplayer_scaling_plan.md`, 6B-13 and 6B-23). It covers Nanny
-Mode and reports from players today. Mutes by hand, bans and the rest are added here as they are
-built (6B-5 to 6B-10).
+Mode, reports from players, and what you can do about a player today. The rest is added here
+as it's built (6B-8 to 6B-10).
 
 How each thing works is in [SERVER.md](SERVER.md) (*Nanny Mode*); this says what to do.
 
@@ -103,18 +103,33 @@ reports or keeps what's said.
   party and their direct messages still work. They stay muted until you lift it.
 - Nobody is banned or sent out of a world by a report. That is yours to decide.
 
-### Reading them
+### Reading them, and doing something about them
 
-The management page shows **Reports from players** on its first tab while any wait or anyone is
-muted. Reading and answering them is through the server's API for now, with the admin key, from
-the server's computer or its Wi-Fi (a page for it is the plan's 6B-7):
+The management page's **Moderation** tab lists the reports that wait. Each shows who reported
+whom, why, and the lines said between the two. Under it:
 
-1. `GET /api/v1/server/reports` lists every report, newest first, and who is muted.
-2. Read the lines. A report is one player's word; the lines are what was said.
-3. `POST /api/v1/server/reports/<report id>/review` marks it looked at. Send `{ "lift": true }`
-   to lift the mute on the player it is about. Without it the mute stays, and you can lift it
-   later the same way.
-4. If more is needed, send them out or ban them from the world's Players table.
+1. Read the lines. A report is one player's word; the lines are what was said.
+2. Write **why** you're doing what you do. It's kept in the audit log.
+3. Choose one:
+   - **Mute** for 1 hour, 1 day or 7 days: nothing they say is sent, in any world here, on any
+     channel. They're told they've been muted. It ends by itself.
+   - **Send out**: they leave every world here at once, and can come straight back.
+   - **Ban from this world**, for 1 day, 7 days, 30 days or for good.
+   - **Ban from the server**, for the same lengths: they can't come into any world here.
+   - **Dismiss**: nothing's done, and any mute the reports put on them is lifted.
+4. **Muted and banned** lists who is, with **Lift** beside each. A ban from one world is
+   lifted in that world's Players table.
+
+A mute and a ban from the server hold to a person, so they need the player to have come in by
+their own identity. One who came in by a key alone can be sent out of a world or banned from it.
+
+**What's been done** at the foot of the tab is the audit log: who did what, to whom, why, about
+which report, and till when. A forced rename isn't built yet.
+
+The same is in the API, with the admin key from the server's computer or its Wi-Fi:
+`GET /api/v1/server/moderation`, and `POST /api/v1/server/moderation/<mute|unmute|kick|ban|unban|dismiss>`
+with `{ identity }` or `{ world, player }`, and `for`, `reason` and `report` as they apply.
+(`GET /api/v1/server/reports` and `POST /api/v1/server/reports/<report id>/review` still work.)
 
 ### What is kept, and how long
 
@@ -122,5 +137,7 @@ the server's computer or its Wi-Fi (a page for it is the plan's 6B-7):
   and who it went to. Each day's file is deleted when it is 30 days old. It is left out of the
   server's archives.
 - **Reports** (`reports.json`): kept 12 months. A mute stays until it's lifted.
+- **The audit log** (`audit.jsonl`): a line for each thing done on the Moderation tab, kept 12
+  months.
 - Anything in a line that looks like a key, a token or a whole address is taken out before it's
   written.

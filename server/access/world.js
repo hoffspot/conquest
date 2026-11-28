@@ -524,14 +524,15 @@ export class WorldAccess {
      * A player banned: by their ticket for good, and the address they last came from (or
      * `address`) for ADDRESS_BAN_HOURS. Returns whether they're a player of it.
      */
-    async ban(id, { address = null } = {}, when = new Date()) {
+    async ban(id, { address = null, until = null } = {}, when = new Date()) {
         const player = this.data.players[id];
 
         if (!player) {
             return false;
         }
 
-        player.banned = { role: player.banned?.role ?? player.role, at: iso(when) };
+        // (`until`, ms: a ban with an end, lifted by whoever next looks once it's passed: lapse)
+        player.banned = { role: player.banned?.role ?? player.role, at: iso(when), ...(Number.isFinite(until) ? { until: iso(new Date(until)) } : {}) };
         player.role = "banned";
 
         const from = address ?? player.address;
@@ -542,6 +543,19 @@ export class WorldAccess {
         }
 
         await this.#write();
+
+        return true;
+    }
+
+    /** A ban with an end that's passed, lifted (the data changed at once, written in its turn). Returns whether one was. */
+    lapse(id, now = new Date()) {
+        const banned = this.data.players[id]?.banned;
+
+        if (!banned?.until || !past(banned.until, now)) {
+            return false;
+        }
+
+        this.unban(id).catch(() => {});
 
         return true;
     }

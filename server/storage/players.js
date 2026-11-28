@@ -222,6 +222,44 @@ export class PlayerStore {
         return true;
     }
 
+    /**
+     * A player banned from the server by whoever runs it (`standing.banned`: { until, by, why };
+     * `until` ms, or null for good), or the ban lifted (`ban` null): the plan's 6B-7. Returns
+     * whether they're known.
+     */
+    ban(id, ban) {
+        if (!Object.hasOwn(this.players, id)) {
+            return false;
+        }
+
+        const standing = { ...(this.players[id].standing ?? {}) };
+
+        delete standing.banned;
+
+        if (ban) {
+            standing.banned = { until: Number.isFinite(ban.until) ? ban.until : null, by: String(ban.by ?? ""), why: String(ban.why ?? "") };
+        }
+
+        this.players[id].standing = standing;
+        this.#write();
+
+        return true;
+    }
+
+    /** Whether a player's banned from the server as of `now` (ms): one whose ban has run out isn't. */
+    isBanned(id, now = this.clock()) {
+        const banned = Object.hasOwn(this.players, id) ? this.players[id].standing?.banned : null;
+
+        return Boolean(banned) && (banned.until === null || now < banned.until);
+    }
+
+    /** Everyone with a mute or a ban that still holds as of `now`: [{ id, name, muted, banned }] (each { until, by, why }, or null). */
+    standing(now = this.clock()) {
+        return Object.entries(this.players)
+            .map(([id, one]) => ({ id, name: one.name, muted: this.isMuted(id, now) ? { ...one.standing.muted } : null, banned: this.isBanned(id, now) ? { ...one.standing.banned } : null }))
+            .filter((one) => one.muted || one.banned);
+    }
+
     /** Whether a player's muted as of `now` (ms): one whose mute has run out isn't. */
     isMuted(id, now = this.clock()) {
         const muted = Object.hasOwn(this.players, id) ? this.players[id].standing?.muted : null;
