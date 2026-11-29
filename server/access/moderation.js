@@ -63,6 +63,20 @@ export class Moderation {
         return this.server.access.players;
     }
 
+    // The address a player last came from, if it was the internet's: where they are now, else
+    // the latest any world keeps of them. Null for one who only ever came from home
+    #lastInternetAddress(identity) {
+        const here = [...(this.server.play?.places.values() ?? [])].find((place) => place.identity === identity);
+
+        if (here) {
+            return here.from === "internet" ? here.address : null;
+        }
+
+        const kept = [...this.server.worlds.keys()].map((world) => this.server.access.world(world)?.playerByIdentity(identity)).filter((player) => player?.address).sort((a, b) => Date.parse(b.seen) - Date.parse(a.seen))[0];
+
+        return kept && !this.server.isHome(kept.address) ? kept.address : null;
+    }
+
     // Who an action's about: someone the server knows by their own identity, or a world's player
     #target({ identity = null, world = null, player = null, report = null } = {}, { person = false } = {}) {
         if (identity !== null) {
@@ -227,6 +241,8 @@ export class Moderation {
 
             if (target.identity) {
                 this.#players.ban(target.identity, { until, by, why: reason });
+                // (Their network closed to newcomers a while, if they last came from the internet: networks.js)
+                this.server.networks?.ban(this.#lastInternetAddress(target.identity), target.identity);
                 this.server.closePlaces((place) => place.identity === target.identity, "banished");
             } else {
                 await this.server.access.ban(target.world, target.player, { by, until });
@@ -238,6 +254,11 @@ export class Moderation {
 
         // (unban)
         const target = this.#target(asked);
+
+        if (target.identity) {
+            this.server.networks?.lift(target.identity);
+        }
+
         const unbanned = target.identity ? this.#players.isBanned(target.identity, now) && this.#players.ban(target.identity, null) : await this.server.access.unban(target.world, target.player, { by });
 
         return { audit: await this.#done({ by, action, target, reason }, `${target.name || target.player}'s ban from ${target.identity ? "the server" : `world ${target.world}`} lifted by ${by}.`), unbanned: Boolean(unbanned) };

@@ -144,6 +144,13 @@ whom, why, and the lines said between the two. Under it:
 4. **Muted and banned** lists who is, with **Lift** beside each. A ban from one world is
    lifted in that world's Players table.
 
+A ban from the server also closes the banned player's network (the addresses beside the one
+they last came from) to **new** players for 24 hours, in public worlds, so they can't walk
+straight back in under a new code. Players you already knew aren't affected. For a week after,
+anyone new from that network starts muted for a day: they're in **Muted and banned** as muted
+by "the server", and you can lift it if they're plainly someone else. Lifting the ban opens the
+network again at once.
+
 A mute and a ban from the server hold to a person, so they need the player to have come in by
 their own identity. One who came in by a key alone can be sent out of a world or banned from it.
 

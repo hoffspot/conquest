@@ -120,6 +120,8 @@ export const SERVER_REFUSALS = Object.freeze({
     proof: "That server couldn't prove who it is, so nothing was sent to it.",
     maker: "Making worlds on that server needs a creator key from its owner, or its admin key on its own Wi-Fi.",
     unproved: "That server needs your player identity for that, and the game couldn't show it: reload the game and try again.",
+    network: "Nobody new can come into public worlds from your network just now. Try again tomorrow.",
+    manyNew: "Too many new players have come from your network address today. Try again tomorrow.",
     ageAsked: "That's a public world: it asks when you were born before you first go in. Go in from Multiplayer, Join a World Hosted on a Server.",
     tooYoung: "You can't go into public worlds. You can still play on your own, or in a world someone you know invites you to.",
     born: "Choose the month and the year you were born.",
