@@ -120,6 +120,10 @@ export const SERVER_REFUSALS = Object.freeze({
     proof: "That server couldn't prove who it is, so nothing was sent to it.",
     maker: "Making worlds on that server needs a creator key from its owner, or its admin key on its own Wi-Fi.",
     unproved: "That server needs your player identity for that, and the game couldn't show it: reload the game and try again.",
+    ageAsked: "That's a public world: it asks when you were born before you first go in. Go in from Multiplayer, Join a World Hosted on a Server.",
+    tooYoung: "You can't go into public worlds. You can still play on your own, or in a world someone you know invites you to.",
+    born: "Choose the month and the year you were born.",
+    rules: "A public world needs your word that you'll keep to its rules.",
     "made-each": "You've made as many worlds on that server as each player may. Ask its owner for a creator key to make more.",
     netcode: "That world's played in a way this version of the game can't join. Reload this page for the newest version, or open the game from the server itself (it always matches).",
     replication: "That world's way of playing is turned off on its server for now. It's saved: try again later, or ask the server's owner.",
@@ -739,6 +743,17 @@ export class ServerClient {
      * newPlayerCode); the new one's is `player`'s. Proves the server first. Returns { rekeyed }:
      * false, the server didn't know them.
      */
+    /**
+     * What a public world asks before they first go in (the scaling plan's 6B-4): the month (1
+     * to 12) and the year they were born, and their word to keep to its rules. The server keeps
+     * an age band of it alone. Throws ServerRefusal "tooYoung" for an answer under 13.
+     */
+    async age({ month, year }) {
+        await this.prove();
+
+        return this.#call("POST", "/players/age", { body: { ...(this.player ? { player: this.player(this.proven) } : {}), month, year, rules: true } });
+    }
+
     async rekey(was) {
         await this.prove();
 

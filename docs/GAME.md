@@ -7677,7 +7677,12 @@ the Bindings page till one's chosen.
      says how many do and how many couldn't be reached. Kept in `pellagos.player`
      (`{ version, secret, name, created, saved }`; `saved`: they've said they saved the code,
      or brought it from another device).
-     Going into a **public world** (docs/SERVER.md) for the first time, before who plays is
+     A **public world** (docs/SERVER.md) asks two things the first time, in this order. First
+     **Before you go into a public world**: the month and the year they were born (nothing
+     chosen for them, nothing saying which answers are let in), its five rules, and a box to
+     tick, **I'll keep to these rules**; only an age range is kept by the server. An answer
+     that keeps them out says so plainly, and is remembered on the device (`pellagos.age`) as
+     well as by the server: it isn't asked again. Then, before who plays is
      chosen, they're shown the code to save (**Save your player code first**: it, **Copy my
      code**, **Save my code as a file**, and **I've saved it** to go on), since in a public
      world the code is the only way back to their heroes from another device. Asked once.

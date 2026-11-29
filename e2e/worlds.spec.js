@@ -1212,7 +1212,8 @@ test("moderation: a player's shout reported from the Players tab, read on the ma
     for (const [page, name] of [[ada, "Ada"], [bryn, "Bryn"]]) {
         await page.goto(`${base}/`);
         await page.locator(`#titleserver li[data-world="${made.world}"]`).getByRole("button").click();
-        // (A public world: their player code to save first, asked once)
+        // (A public world: when they were born and its rules, then their player code to save, each asked once)
+        await answerAge(page);
         await expect(page.locator("#worldasktitle")).toHaveText("Save your player code first", { timeout: 60000 });
         await page.locator("#worldaskgo").click();
         await expect(page.locator("#createtitle")).toHaveText("Your character for Courtfield", { timeout: 60000 });
@@ -1298,6 +1299,16 @@ test("moderation: a player's shout reported from the Players tab, read on the ma
     await Promise.all(contexts.map((context) => context.close()));
 });
 
+// What a public world asks before a player first goes in (the scaling plan's 6B-4), answered:
+// born long ago, and their word on its rules
+async function answerAge(page, { month = "6", year = "1990" } = {}) {
+    await expect(page.locator("#worldasktitle")).toHaveText("Before you go into a public world", { timeout: 60000 });
+    await page.locator("#worldaskmonth").selectOption(month);
+    await page.locator("#worldaskyear").selectOption(year);
+    await page.locator("#worldaskagree").check();
+    await page.locator("#worldaskgo").click();
+}
+
 test("a public world: a newcomer's player code shown to save first, once; a new code made under You moves who they are on the server; that code on a second browser profile is the same player", async ({ browser }) => {
     test.setTimeout(480000);
 
@@ -1319,6 +1330,7 @@ test("a public world: a newcomer's player code shown to save first, once; a new 
     // Their code first: shown, with why it matters; nothing more till they say it's saved
     await page.goto(`${base}/`);
     await door(page).getByRole("button").click();
+    await answerAge(page);
     await expect(page.locator("#worldasktitle")).toHaveText("Save your player code first", { timeout: 60000 });
     await expect(page.locator("#worldasknote")).toContainText("Codefield is a public world. In it you're known by your player code alone");
     await expect(page.locator("#worldasksavecode")).toHaveText(code);
@@ -1388,4 +1400,75 @@ test("a public world: a newcomer's player code shown to save first, once; a new 
 
     await first.close();
     await second.close();
+});
+
+test("a public world: asked the month and year they were born and its rules before first going in; an answer under 13 kept out, and remembered on the device", async ({ browser }) => {
+    test.setTimeout(240000);
+
+    const context = await browser.newContext();
+    const page = await context.newPage();
+
+    await ready(page, null);
+
+    // (Public, written as the management will write it: server/access/cap.js)
+    const made = await server.createWorld({ name: "Agefield", seed: 48, race: "human", characters: "own", settings: { open: true } });
+    const stored = server.worlds.get(made.world);
+    const door = page.locator(`#titleserver li[data-world="${made.world}"]`);
+    const young = "You can't go into public worlds. You can still play on your own, or in a world someone you know invites you to.";
+    const year = new Date().getFullYear();
+    // (How many players the server knows, and how many of them it keeps as under 13: other
+    // tests' players are there too)
+    const known = () => Object.values(server.access.players.players).length;
+    const kept = () => Object.values(server.access.players.players).filter((player) => player.ageBand === "under13").length;
+    const before = known();
+
+    await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+    await page.goto(`${base}/`);
+    await door.getByRole("button").click();
+
+    // The question: neutral (nothing chosen for them, nothing saying which answers are let in), with the rules
+    await expect(page.locator("#worldasktitle")).toHaveText("Before you go into a public world", { timeout: 60000 });
+    await expect(page.locator("#worldasknote")).toHaveText("A public world is open to people you don't know. Tell us the month and the year you were born. Only an age range is kept, never the date.");
+    await expect(page.locator("#worldaskmonth")).toHaveValue("");
+    await expect(page.locator("#worldaskyear")).toHaveValue("");
+    await expect(page.locator("#worldaskmonth option")).toHaveCount(13);
+    await expect(page.locator("#worldaskyear option")).toHaveCount(122);
+    await expect(page.locator("#worldaskyear option").nth(1)).toHaveText(String(year));
+    await expect(page.locator("#worldaskrules li")).toHaveCount(5);
+    for (const part of ["#worldasknote", "#worldaskrules", ".ask-agree"]) {
+        await expect(page.locator(`#worldask ${part}`)).not.toContainText(/13|thirteen|old enough|too young|under/i);
+    }
+
+    // Nothing goes anywhere without a month, a year and their word on the rules
+    await page.locator("#worldaskgo").click();
+    await expect(page.locator("#worldaskstatus")).toHaveText("Choose the month and the year you were born.");
+    await page.locator("#worldaskmonth").selectOption("6");
+    await page.locator("#worldaskyear").selectOption(String(year - 9));
+    await page.locator("#worldaskgo").click();
+    await expect(page.locator("#worldaskstatus")).toHaveText("A public world needs your word that you'll keep to its rules.");
+    expect([known(), kept()]).toEqual([before, 0]);
+
+    // Under 13: told they can't, the world not gone into; the server keeps the band alone
+    await page.locator("#worldaskagree").check();
+    await page.locator("#worldaskgo").click();
+    await expect(page.locator("#worldask")).toBeHidden({ timeout: 30000 });
+    await expect(page.locator("#worldsstatus")).toHaveText(young);
+    await expect.poll(() => [known(), kept()]).toEqual([before + 1, 1]);
+    expect(server.access.world(made.world).players()).toEqual([]);
+
+    // Remembered: asked for the world again, they're told the same, and not asked
+    await page.locator("#worldsback").click();
+    await door.getByRole("button").click();
+    await expect(page.locator("#worldsstatus")).toHaveText(young, { timeout: 30000 });
+    await expect(page.locator("#worldask")).toBeHidden();
+
+    // Remembered on the device too: as someone new (their identity gone), the question isn't asked again
+    await page.evaluate(() => localStorage.removeItem("pellagos.player"));
+    await page.goto(`${base}/`);
+    await door.getByRole("button").click();
+    await expect(page.locator("#worldsstatus")).toHaveText(young, { timeout: 30000 });
+    await expect(page.locator("#worldask")).toBeHidden();
+    expect([known(), kept()]).toEqual([before + 1, 1]);
+
+    await context.close();
 });

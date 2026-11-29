@@ -1190,6 +1190,24 @@ players, each off or unused till a world is public:
   player the world already knows by one (`unproved`, 401, from `policy.allows`). Its owner and the
   admin too. A world that isn't public still takes a key and ticket alone.
 
+**What a public world asks first** (the plan's 6B-4; `server/access/age.js`). Before a player
+first goes into a public world they're asked the month and the year they were born, on a screen
+that says nothing of which answers are let in, and shown its rules, which they agree to
+(`POST /api/v1/players/age { player, month, year, rules: true }`, their proof fresh). The server
+works out a band (`under13`, `13to15`, `16to17`, `adult`; in the month of a birthday it takes
+the younger) and keeps the band alone on its record of them (`ageBand`), with the day they
+agreed (`flags.rules`): never the month, the year or a date. The first answer stands; answering
+again changes nothing.
+
+- One who hasn't answered is refused at a public world's door as `ageAsked` (403): the game
+  shows the screen, then goes in as they were going. Being asked isn't counted against their
+  address as a refused entry is.
+- An answer under 13 is refused as `tooYoung` (403), and so is every public world's door for
+  that player from then on. The game remembers it on the device too (`pellagos.age`), apart
+  from the identity, so a new code there isn't asked afresh.
+- A world that isn't public asks nothing of anyone. The name they go by is read by the public
+  worlds' filter here too (`name`, 400).
+
 A player can make themselves a **new code** if theirs may have been seen:
 `POST /api/v1/players/rekey { player, next }`, both proofs fresh (the old key's and the new).
 Everything the server keeps of them moves to the new identity: their record in `players.json`,

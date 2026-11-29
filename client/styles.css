@@ -10138,3 +10138,23 @@ body[data-text="larger"] {
 body[data-text] :is(dialog, .screen > .card, .hud-top, #party, #banner, #netstatus, .readying, #playerplate, .hint, .hud-bottom, .quickbar, .bossbar, section.pack, section.journal, section.talk, section.reader, section.fate, .padmark, .padprompts, .padring, .padkeys, .padcode) {
     zoom: var(--ui-zoom, 1);
 }
+
+/* What a public world asks before a player first goes in (main.js askAge) */
+#worldask .ask-rules {
+    margin: 10px 0 6px;
+    padding-left: 20px;
+    color: var(--ink-soft, inherit);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+#worldask .ask-rules li {
+    margin: 4px 0;
+}
+
+#worldask .ask-agree {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 2px;
+}

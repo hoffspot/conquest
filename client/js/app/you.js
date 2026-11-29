@@ -85,6 +85,28 @@ export function usePlayerCode(code, { name = null } = {}) {
     return { player: write({ version: 1, secret: textOf(secret), name: cleanPlayerName(name) ?? loadPlayer().name, created: new Date().toISOString(), saved: true }) };
 }
 
+// What a public world's question came to on this device (the scaling plan's 6B-4): kept apart
+// from the identity, so that a new code, or the answer given again, doesn't ask it afresh
+const AGE_KEY = "pellagos.age";
+
+/** Whether an answer on this device kept them out of public worlds. */
+export function tooYoung() {
+    try {
+        return JSON.parse(localStorage.getItem(AGE_KEY) ?? "null")?.young === true;
+    } catch {
+        return false;
+    }
+}
+
+/** An answer that keeps them out of public worlds, remembered on this device. */
+export function keepTooYoung() {
+    try {
+        localStorage.setItem(AGE_KEY, JSON.stringify({ version: 1, young: true }));
+    } catch {
+        // (No storage: the server remembers it of their code all the same)
+    }
+}
+
 /** Whether they've said they've saved their code (asked before their first public world). */
 export const codeSaved = () => read()?.saved === true;
 

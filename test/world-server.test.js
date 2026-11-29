@@ -796,6 +796,9 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         assert.deepEqual([refused.status, refused.json.error], [401, "unproved"]);
         assert.match(refused.json.message, /needs your player identity/);
         assert.equal((await enter({ player: { ...proof(wren), signature: "AAAA" } })).json.error, "unproved", "(a proof that proves nothing)");
+        // (And asked when they were born, once, before they first go in: 6B-4, below)
+        assert.equal((await enter({ player: proof(wren) })).json.error, "ageAsked");
+        assert.deepEqual((await server.call("POST", "/players/age", { body: { player: proof(wren), month: 3, year: 1988, rules: true } })).json, { asked: true });
         assert.deepEqual([(await enter({ player: proof(wren) })).json.player, (await enter({ ticket: first.json.ticket })).json.player], [first.json.player, first.json.player], "(by their identity; or by a ticket known by it from before)");
 
         // A new code: both proved, what's kept of them moved to the new one, in the server's
@@ -815,6 +818,10 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         // The old code: nobody the server knows now. Used again, it's a newcomer; rekeyed again, nothing moves
         assert.deepEqual((await rekey({ player: proof(wren), next: proof(newPlayerSecret()) })).json, { rekeyed: false });
 
+        // (A newcomer to a public world, so asked their age as any is)
+        assert.equal((await enter({ player: proof(wren, "Not Wren") })).json.error, "ageAsked");
+        assert.equal((await server.call("POST", "/players/age", { body: { player: proof(wren, "Not Wren"), month: 3, year: 1988, rules: true } })).status, 200);
+
         const stranger = await enter({ player: proof(wren, "Not Wren") });
 
         assert.notEqual(stranger.json.player, first.json.player);
@@ -831,7 +838,21 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         const made = await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Filterwick", race: "human", seed: 14 } });
         const id = made.json.world;
         const come = async (hero, player = null) => {
-            const entered = await server.call("POST", "/enter", { body: { world: id, key: made.json.playerKey, net: NET_VERSION, ...(player ? { player: proofOf(newPlayerSecret(), { server: server.identity.id, name: player }) } : {}) } });
+            const secret = newPlayerSecret();
+            const enter = () => server.call("POST", "/enter", { body: { world: id, key: made.json.playerKey, net: NET_VERSION, ...(player ? { player: proofOf(secret, { server: server.identity.id, name: player }) } : {}) } });
+            let entered = await enter();
+
+            // (A public world asks their age first, once: 6B-4)
+            if (entered.json.error === "ageAsked") {
+                const asked = await server.call("POST", "/players/age", { body: { player: proofOf(secret, { server: server.identity.id, name: player }), month: 6, year: 1990, rules: true } });
+
+                // (A name the filter won't have is refused there too, the same way)
+                if (asked.status !== 200) {
+                    return asked;
+                }
+
+                entered = await enter();
+            }
 
             return entered.status === 200 ? play(server, id, entered.json.session, { character: { hero: { ...HERO, name: hero } } }) : entered;
         };
@@ -1757,5 +1778,68 @@ describe("a flood, and the door's caps (the scaling plan's 6B-3; server/play.js)
         }, "room again");
         one.close();
         three.close();
+    });
+});
+
+describe("what a public world asks before a player first goes in (the scaling plan's 6B-4; server/access/age.js)", () => {
+    it("asks the month and year they were born and their word on its rules, once; keeps a band alone; and keeps out one who answers under 13, for good", async () => {
+        const server = await serve();
+        const made = (await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Askmere", race: "human", seed: 3 } })).json;
+        const other = (await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Homemere", race: "human", seed: 4 } })).json;
+        const stored = server.worlds.get(made.world);
+        const [wren, kit] = [newPlayerSecret(), newPlayerSecret()];
+        const proof = (secret, name) => proofOf(secret, { server: server.identity.id, name });
+        const enter = (secret, name, world = made) => server.call("POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, player: proof(secret, name) } });
+        const age = (body) => server.call("POST", "/players/age", { body });
+        const year = new Date().getUTCFullYear();
+        const idOf = (secret) => playerIdOf(publicKeyOf(secret));
+
+        await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+
+        // Not asked yet: refused at the door, saying so
+        const asked = await enter(wren, "Wren");
+
+        assert.deepEqual([asked.status, asked.json.error], [403, "ageAsked"]);
+        assert.match(asked.json.message, /asks when you were born/);
+
+        // (Being asked isn't a try that failed: more newcomers than an address's strikes meet it, and none is made to wait)
+        for (let k = 0; k < 25; k++) {
+            assert.equal((await enter(newPlayerSecret(), `Newcomer ${k}`)).json.error, "ageAsked");
+        }
+
+        assert.equal((await enter(wren, "Wren")).json.error, "ageAsked");
+
+        // An answer needs who they are, a month and a year, and their word on the rules
+        assert.deepEqual([(await age({ month: 6, year: year - 30, rules: true })).status, (await age({ player: proof(wren, "Wren"), month: 13, year: year - 30, rules: true })).json.error], [401, "born"]);
+        assert.equal((await age({ player: proof(wren, "Wren"), month: 6, year: year + 1, rules: true })).json.error, "born");
+        assert.equal((await age({ player: proof(wren, "Wren"), month: 6, year: year - 30 })).json.error, "rules");
+        assert.equal(server.access.players.get(idOf(wren))?.ageBand ?? null, null, "nothing kept of any of those");
+
+        // Answered: a band kept, and the day; in from then on, and never asked again
+        assert.deepEqual((await age({ player: proof(wren, "Wren"), month: 6, year: year - 30, rules: true })).json, { asked: true });
+        assert.deepEqual([server.access.players.get(idOf(wren)).ageBand, server.access.players.get(idOf(wren)).flags.rules], ["adult", new Date().toISOString().slice(0, 10)]);
+        assert.equal((await enter(wren, "Wren")).status, 200);
+        assert.deepEqual((await age({ player: proof(wren, "Wren"), month: 6, year: year - 5, rules: true })).json, { asked: true }, "(another answer changes nothing)");
+        assert.equal(server.access.players.get(idOf(wren)).ageBand, "adult");
+        assert.equal((await enter(wren, "Wren")).status, 200);
+
+        // Under 13: told so, and kept out of the public world from then on, whatever they answer next
+        const young = await age({ player: proof(kit, "Kit"), month: 6, year: year - 9, rules: true });
+
+        assert.deepEqual([young.status, young.json.error], [403, "tooYoung"]);
+        assert.match(young.json.message, /can't go into public worlds/);
+        assert.equal(server.access.players.get(idOf(kit)).ageBand, "under13");
+        assert.deepEqual([(await enter(kit, "Kit")).status, (await enter(kit, "Kit")).json.error], [403, "tooYoung"]);
+        assert.equal((await age({ player: proof(kit, "Kit"), month: 6, year: year - 30, rules: true })).json.error, "tooYoung", "(remembered)");
+        assert.equal((await enter(kit, "Kit")).json.error, "tooYoung");
+
+        // A world that isn't public asks nothing of anyone
+        assert.equal((await enter(kit, "Kit", other)).status, 200);
+        assert.equal((await enter(newPlayerSecret(), "Ada", other)).status, 200);
+
+        // Nothing of the month or the year is written anywhere
+        await server.access.players.flush();
+        assert.doesNotMatch(await readFile(path.join(server.root, "players.json"), "utf8"), new RegExp(`${year - 9}|${year - 30}|month|born`));
+        assert.doesNotMatch(await readFile(path.join(server.root, "journal.log"), "utf8").catch(() => ""), new RegExp(`${year - 9}|born in`));
     });
 });
