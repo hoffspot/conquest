@@ -2363,7 +2363,7 @@ async function followOn() {
 const REPORT_WHY = { abuse: "Abuse or harassment", spam: "Spam or adverts", cheating: "Cheating", underage: "May be under age", other: "Something else" };
 const MUTE_WORDS = { hour: "1 hour", day: "1 day", week: "7 days" };
 const BAN_WORDS = { day: "1 day", week: "7 days", month: "30 days", forever: "For good" };
-const AUDIT_WORDS = { mute: "Muted", unmute: "Mute lifted", kick: "Sent out", ban: "Banned", unban: "Ban lifted", rename: "Renamed", dismiss: "Report dismissed" };
+const AUDIT_WORDS = { mute: "Muted", unmute: "Mute lifted", kick: "Sent out", ban: "Banned", unban: "Ban lifted", rename: "Renamed", dismiss: "Report dismissed", flood: "Sent out by the server" };
 
 async function renderModeration() {
     const shown = await call("GET", "/server/moderation");

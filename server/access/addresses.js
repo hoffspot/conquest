@@ -32,6 +32,30 @@ export function plainAddress(address) {
     return isIP(plain) ? plain : null;
 }
 
+/**
+ * The network an address is in, for counting connections by (limits.js): an IPv4 address's
+ * /24, an IPv6 address's /64 (one home or one phone has a whole /64). The address itself for
+ * what isn't one.
+ */
+export function prefixOf(address) {
+    const plain = plainAddress(address);
+
+    if (plain === null) {
+        return String(address);
+    }
+
+    if (isIP(plain) === 4) {
+        return `${plain.split(".").slice(0, 3).join(".")}.0/24`;
+    }
+
+    const [head, tail] = plain.split("::");
+    const before = head ? head.split(":") : [];
+    const after = tail ? tail.split(":") : [];
+    const groups = tail === undefined ? before : [...before, ...Array(Math.max(0, 8 - before.length - after.length)).fill("0"), ...after];
+
+    return `${groups.slice(0, 4).map((group) => (Number.parseInt(group, 16) || 0).toString(16)).join(":")}::/64`;
+}
+
 /** Whether an address is at home (the Wi-Fi, or the machine itself), not the internet. */
 export function isHome(address) {
     const plain = plainAddress(address);

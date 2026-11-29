@@ -10,7 +10,7 @@
 //                    "data\n..."                 to the world (core/netplay.js: hello, command...)
 //                    "ping"                      still there?  -> "pong"
 //   server -> game   "data\n..."                 from the world (welcome, ops, state, paused...)
-//                    "closed REASON"             out, and why: kicked, afk, elsewhere (their character
+//                    "closed REASON"             out, and why: kicked, afk, flood (saying too much for too long), elsewhere (their character
 //                                                taken over on another device), banned, key-revoked,
 //                                                world-deleted, server-stopping, or a refusal
 //
@@ -26,7 +26,8 @@ import { keyOf, REPORTS } from "./access/reports.js";
 import { channelOf } from "./storage/chatlog.js";
 import { createHash } from "node:crypto";
 import { connectionOf, guard, Refusal, urlOf } from "./guards.js";
-import { Counts, LIMITS, Rate } from "./access/limits.js";
+import { prefixOf } from "./access/addresses.js";
+import { Counts, LIMITS, Rate, Sustained } from "./access/limits.js";
 import { hashOf, newToken, sameHash } from "./access/tokens.js";
 import { DEFLATE_ACCEPTED, deflateOffered, RECONNECTING, Socket } from "./relay.js";
 
@@ -86,6 +87,21 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
     const perAddress = new Counts(server.limits?.socketsPerAddress ?? LIMITS.socketsPerAddress);
     const perTicket = new Counts(LIMITS.socketsPerTicket);
     const rate = new Rate(LIMITS.commands, { clock });
+    // (The plan's 6B-3: connections by their network too, and those not yet in a world by
+    // address and in all; never fewer than a server's own limit for one address, a soak's)
+    const perPrefix = new Counts(server.limits?.socketsPerPrefix ?? Math.max(LIMITS.socketsPerPrefix, perAddress.most));
+    const waiting = new Counts(server.limits?.waitingPerAddress ?? Math.max(LIMITS.waitingPerAddress, server.limits?.socketsPerAddress ?? 0));
+    const mostWaiting = server.limits?.socketsWaiting ?? Math.max(LIMITS.socketsWaiting, server.limits?.socketsPerAddress ?? 0);
+    const flooding = new Sustained(LIMITS.flood, LIMITS.floodWindow, { clock });
+    /** How many times a player's said too much for too long (and been sent out for it, where `floodKicks` is on). */
+    const floods = { seen: 0, kicked: 0 };
+    let unentered = 0;
+
+    // A socket closed: its address's and its network's count given back
+    const gone = (address) => {
+        perAddress.give(address);
+        perPrefix.give(prefixOf(address));
+    };
     const closed = new Map();
     const traffic = new Map();
     let next = 1;
@@ -120,6 +136,7 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
         }
         perTicket.give(`${place.world} ${place.player}`);
         rate.forget(place);
+        flooding.forget(place);
         registry.entries.get(place.world)?.thread?.leave(place.peer);
         policy.on("left", { world: place.world, player: place.player });
     };
@@ -129,6 +146,29 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
         closed.set(reason, (closed.get(reason) ?? 0) + 1);
         socket.send(`closed ${reason}`);
         socket.close(1000);
+    };
+
+    // One who's said too much for too long (`kind`: what tipped it; "message", anything at all,
+    // counted here; a world's own kinds, core/netplay.js FLOOD). Counted; and, where the
+    // server's `floodKicks` is on, sent out with a line in the audit log. Returns whether they were
+    const flooded = (place, kind) => {
+        floods.seen++;
+
+        if (server.settings?.get("floodKicks") !== true) {
+            return false;
+        }
+
+        floods.kicked++;
+        server.audit?.add({
+            by: "the server",
+            action: "flood",
+            target: { identity: place.identity ?? null, world: place.world, player: place.player, name: (place.identity && server.access.players?.get(place.identity)?.name) || "" },
+            reason: `Sent out for flooding: far more of what a game says (${String(kind).replace(/[^a-z]/g, "")}) than a game sends, for ten seconds`,
+        });
+        leave(place);
+        shut(place.socket, "flood");
+
+        return true;
     };
 
     // A place's socket: what it says goes to the world; dropped, its place kept a while
@@ -145,6 +185,8 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
 
                 if (rate.allow(place)) {
                     thread?.data(place.peer, rest);
+                } else if (flooding.strike(place)) {
+                    flooded(place, "message");
                 }
             } else if (line === "ping") {
                 socket.send("pong");
@@ -162,11 +204,13 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
                 socket.close(1008);
             } else if (rate.allow(place)) {
                 socket.sendBinary(bytes);
+            } else if (flooding.strike(place)) {
+                flooded(place, "message");
             }
         };
         socket.onClose = () => {
             sockets.delete(socket);
-            perAddress.give(place.address);
+            gone(place.address);
 
             if (places.get(placeKey(place.world, place.peer)) !== place || place.socket !== socket) {
                 return;
@@ -334,7 +378,7 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
             old.onMessage = () => {};
             old.onClose = () => {
                 sockets.delete(old);
-                perAddress.give(old.address);
+                gone(old.address);
             };
             old.close(RECONNECTING);
         }
@@ -347,6 +391,15 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
     // Someone new: proving the server, then into a world (or back into one)
     const welcome = (socket, address) => {
         const late = setTimeout(() => socket.close(1008), limits.enterWithin);
+        let unsettled = true;
+        // (Into a world, or gone: no longer one of those waiting to)
+        const settled = () => {
+            if (unsettled) {
+                unsettled = false;
+                unentered--;
+                waiting.give(address);
+            }
+        };
 
         late.unref?.();
         socket.onMessage = (text) => {
@@ -363,10 +416,12 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
                 }
             } else if (what === "enter" && rest.length === 2) {
                 clearTimeout(late);
+                settled();
                 socket.onMessage = () => {};
                 enter(socket, address, rest[0], rest[1]);
             } else if (what === "reenter" && rest.length === 3) {
                 clearTimeout(late);
+                settled();
                 reenter(socket, address, ...rest);
             } else if (what === "ping") {
                 socket.send("pong");
@@ -377,8 +432,9 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
         };
         socket.onClose = () => {
             clearTimeout(late);
+            settled();
             sockets.delete(socket);
-            perAddress.give(address);
+            gone(address);
         };
     };
 
@@ -422,11 +478,17 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
             return;
         }
 
-        if (!perAddress.take(address)) {
+        // (Too many from one address or one network, or too many that haven't entered a world yet)
+        if (perAddress.count(address) >= perAddress.most || perPrefix.count(prefixOf(address)) >= perPrefix.most || waiting.count(address) >= waiting.most || unentered >= mostWaiting) {
             refuse(429, "Too Many");
 
             return;
         }
+
+        perAddress.take(address);
+        perPrefix.take(prefixOf(address));
+        waiting.take(address);
+        unentered++;
 
         const accept = createHash("sha1").update(key + MAGIC).digest("base64");
         // (Bytes too, for a game that offers them: PLAY_BINARY)
@@ -647,6 +709,16 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
             counted.bytes += sent.bytes - had;
             counted.wire += sent.wire - wire;
         },
+
+        /** A world saying a player's game says too much for too long (the plan's 6B-3): `flooded`, above. Returns whether they were sent out. */
+        flooded(world, peer, kind) {
+            const place = places.get(placeKey(world, peer));
+
+            return place ? flooded(place, kind) : false;
+        },
+
+        /** How many times that's happened, and how many were sent out for it. */
+        floods,
 
         /** A player a world's sent out (afk): their socket closed, saying why. */
         kicked(world, peer, reason) {

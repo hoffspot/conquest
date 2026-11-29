@@ -101,6 +101,7 @@ export const SERVER_REFUSALS = Object.freeze({
     gone: "Your place in that world wasn't kept.",
     kicked: "You were sent out of the world.",
     afk: "You were away too long, so you were sent out of the world.",
+    flood: "Your game was sending far more than it should, so the server let go of it. Come back in when you're ready.",
     elsewhere: "You went into this world on another device, so this one has let go.",
     // (A replicated world's, when its server's replication's turned off while they're in it;
     // /enter's refusal of the same name, below, says as much to one coming in)

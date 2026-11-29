@@ -8,10 +8,10 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
-import { isHome, plainAddress } from "../server/access/addresses.js";
+import { isHome, plainAddress, prefixOf } from "../server/access/addresses.js";
 import { fingerprintOf, IDENTITY_FILE, ServerIdentity, verifyIdentity } from "../server/access/identity.js";
 import { Access } from "../server/access/index.js";
-import { AddressBlocks, CodeGuard, Counts, LIMITS, Rate } from "../server/access/limits.js";
+import { AddressBlocks, CodeGuard, Counts, LIMITS, Rate, Sustained } from "../server/access/limits.js";
 import { ACTIONS } from "../server/access/policy.js";
 import { SECRETS_FILE, ServerSecrets } from "../server/access/secrets.js";
 import { SESSION, Sessions } from "../server/access/sessions.js";
@@ -543,6 +543,51 @@ describe("how much the server takes, and from whom (server/access/limits.js)", (
         assert.ok(counts.take("ticket"));
         assert.equal(counts.count("ticket"), 3);
         assert.deepEqual([LIMITS.socketsPerTicket, LIMITS.socketsPerAddress, LIMITS.players], [3, 32, 64]);
+    });
+
+    it("counts connections by their network too: an IPv4 address's /24, an IPv6 address's /64 (6B-3)", () => {
+        assert.equal(prefixOf("203.0.113.7"), "203.0.113.0/24");
+        assert.equal(prefixOf("203.0.113.200"), prefixOf("203.0.113.7"));
+        assert.notEqual(prefixOf("203.0.114.7"), prefixOf("203.0.113.7"));
+        assert.equal(prefixOf("::ffff:203.0.113.9"), "203.0.113.0/24", "(an IPv4 address written as IPv6)");
+        assert.equal(prefixOf("2001:db8:12:3400::1"), "2001:db8:12:3400::/64");
+        assert.equal(prefixOf("2001:DB8:12:3400:aaaa:bbbb:cccc:dddd"), "2001:db8:12:3400::/64");
+        assert.equal(prefixOf("2001:db8::1"), "2001:db8:0:0::/64");
+        assert.equal(prefixOf("::1"), "0:0:0:0::/64");
+        assert.notEqual(prefixOf("2001:db8:12:3401::1"), prefixOf("2001:db8:12:3400::1"));
+        assert.equal(prefixOf("nonsense"), "nonsense");
+        // (Each above what one address may hold, and what real play reaches)
+        assert.ok(LIMITS.socketsPerPrefix >= LIMITS.socketsPerAddress && LIMITS.socketsPerPrefix >= LIMITS.players);
+        assert.ok(LIMITS.waitingPerAddress >= 8 && LIMITS.socketsWaiting >= LIMITS.players * 2);
+    });
+
+    it("knows too much for too long: so many strikes within a while, told once in each (6B-3)", () => {
+        const time = { now: 0 };
+        const flooding = new Sustained(5, 1000, { clock: () => time.now });
+        const told = [];
+
+        for (let k = 0; k < 8; k++) {
+            told.push(flooding.strike("ada"));
+            time.now += 100;
+        }
+
+        assert.deepEqual(told, [false, false, false, false, true, false, false, false], "the fifth, and not again in that while");
+        assert.equal(flooding.strike("syl"), false, "each their own");
+
+        // Spread thin, it's never too much: four in each while
+        time.now += 5000;
+
+        for (let k = 0; k < 40; k++) {
+            assert.equal(flooding.strike("bryn"), false);
+            time.now += 260;
+        }
+
+        // A new while, and it's told again; forgotten, counted from nothing
+        time.now += 1000;
+        assert.deepEqual([1, 2, 3, 4, 5].map(() => flooding.strike("ada")), [false, false, false, false, true]);
+        flooding.forget("ada");
+        assert.equal(flooding.strike("ada"), false);
+        assert.deepEqual([LIMITS.flood, LIMITS.floodWindow], [300, 10000]);
     });
 
     it("lets through so many messages a minute, filling up again as the minute goes", () => {
