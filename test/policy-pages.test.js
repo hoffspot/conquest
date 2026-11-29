@@ -91,3 +91,40 @@ describe("how to reach whoever runs a server (the `contact` setting)", () => {
         }
     });
 });
+
+describe("public worlds, listed (the scaling plan's 6B-12)", () => {
+    it("names the official server in the game's own list, as an address the game can read", async () => {
+        const { DEFAULT_SERVERS } = await import("../client/js/app/servers.js");
+        const { addressOf } = await import("../client/js/app/invites.js");
+        const list = JSON.parse(await read("public-servers.json"));
+
+        assert.equal(list.version, 1);
+        assert.deepEqual(list.servers.map((server) => server.address), [...DEFAULT_SERVERS]);
+
+        for (const server of list.servers) {
+            assert.ok(server.name && addressOf(server.address)?.secure === true, server.address);
+        }
+    });
+
+    it("has a server list every public world in /status, marked so, whatever else it's set to; none while none is public", async () => {
+        const root = await mkdtemp(path.join(os.tmpdir(), "pellagos-public-"));
+
+        folders.push(root);
+
+        const server = await WorldServer.open(root, { cost: CHEAP, awake: () => ({ stop() {} }) });
+
+        await server.listen(0, "127.0.0.1");
+        servers.push(server);
+
+        const worlds = async () => (await (await fetch(`http://127.0.0.1:${server.port}/api/v1/status`)).json()).worlds.map((world) => [world.name, world.public]);
+        const [quiet, listed] = [await server.createWorld({ name: "Quietmere", seed: 5, race: "human" }), await server.createWorld({ name: "Listmere", seed: 6, race: "human", settings: { listed: true } })];
+
+        assert.deepEqual(await worlds(), [["Listmere", false]], "an unlisted world isn't told of; none is public");
+
+        const stored = server.worlds.get(quiet.world);
+
+        await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+        assert.deepEqual((await worlds()).sort(), [["Listmere", false], ["Quietmere", true]]);
+        assert.ok(listed.world);
+    });
+});

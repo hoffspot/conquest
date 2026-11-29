@@ -1,0 +1,5 @@
+{
+    "version": 1,
+    "about": "The servers whose public worlds every game looks for (Multiplayer, Public Worlds): the official one. A server not here shows its public worlds to those who know it (Known Servers).",
+    "servers": [{ "name": "Pellagos", "address": "https://pellagos.duckdns.org:8480" }]
+}

@@ -350,6 +350,7 @@
     "war.spec.js › plays the war on: forces march and camp, the news tells of it, and the players' might brings on the next age": 3.6,
     "world-map.spec.js › lays out another world from another seed, and zooms in and out": 4.3,
     "world-map.spec.js › lays out the world for a seed and draws it, with where a player of each people starts": 2.2,
+    "worlds.spec.js › Multiplayer, Public Worlds: a server's public worlds listed, with none that isn't public; one tapped is asked what a public world asks, and gone into": 70,
     "worlds.spec.js › You: the player's own name and id, the same on every server; their code carries them to a new device, where the world knows them as the same player, ticket or none": 15.8,
     "worlds.spec.js › a crash in a world on a server: the debug log sent to the server as the player comes straight back in, once, and kept there; with Send crash reports turned off, nothing sent": 55.4,
     "worlds.spec.js › a newcomer with no character follows a world's invite link: makes a character, told it's for that world, and goes straight in": 33.4,

@@ -1310,6 +1310,14 @@ of a player code can ask either of that player.
   server's banned or muted, their id and that standing till it ends, or deleting would be the
   way round a ban.
 
+**Public worlds, listed** (the plan's 6B-12). `/api/v1/status` lists every public world among
+its `worlds`, each card's `public` true, whatever its `listed` and `open` settings say: a
+public world is one anyone may find. (`GET /api/v1/worlds` likewise.) The game's Multiplayer
+screen has **Public Worlds**, which asks the servers it knows, and those named in its own
+static list, `client/public-servers.json` (`{ version, servers: [{ name, address }] }`: the
+official server), and shows their public worlds together. The list is empty till a world is
+public, and none can be yet.
+
 **The privacy and rules pages** (the plan's 6B-11; `client/privacy.html`, `client/rules.html`,
 `client/pages.css`, `client/js/app/policy-page.js`). Two plain pages every server serves, at
 `/privacy.html` and `/rules.html`. They read the same on every server, since they say what the
