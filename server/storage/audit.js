@@ -103,6 +103,32 @@ export class AuditLog {
         return line;
     }
 
+    /** Lines past their year let go of now (server/retention.js). Returns how many went. */
+    prune() {
+        const oldest = this.clock() - AUDIT.months * 30 * DAY;
+        const kept = this.lines.filter((line) => Date.parse(line?.at) >= oldest);
+        const gone = this.lines.length - kept.length;
+
+        if (gone > 0) {
+            this.lines = kept;
+            this.writing = this.writing.then(() => writeAtomic(this.file, kept.map((line) => `${JSON.stringify(line)}\n`).join(""))).then(
+                () => {
+                    this.error = null;
+                },
+                (error) => {
+                    this.error = error.message;
+                },
+            );
+        }
+
+        return gone;
+    }
+
+    /** What's been done about a player (their identity), oldest first (copies): for them to have, as they ask. */
+    about(identity) {
+        return structuredClone(this.lines.filter((line) => line.target?.identity === identity)).map(({ at, action, reason, until }) => ({ at, action, reason, until }));
+    }
+
     /** The latest lines, newest first (`most` of them; copies). */
     list(most = 100) {
         return structuredClone(this.lines.slice(-most)).reverse();

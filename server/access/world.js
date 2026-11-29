@@ -450,6 +450,53 @@ export class WorldAccess {
         return true;
     }
 
+    /**
+     * What's kept of who a player is let go of, as they've asked (the plan's 6B-11): their
+     * identity, the name they go by and their address. Their place in the world stays, by its
+     * ticket alone. Returns their player id here, or null for nobody known by that identity.
+     */
+    async unlink(identity) {
+        const found = Object.entries(this.data.players).find(([, player]) => player.identity === identity);
+
+        if (!found || !isPlayerId(identity)) {
+            return null;
+        }
+
+        delete found[1].identity;
+        delete found[1].playerName;
+        found[1].address = null;
+        await this.#write();
+
+        return found[0];
+    }
+
+    /**
+     * Addresses no longer needed let go of (the plan's 6B-11, server/retention.js): of every
+     * player not seen since `before` (a Date), and every address ban that's run out. Returns
+     * how many addresses went.
+     */
+    async forgetAddresses(before, now = new Date()) {
+        let gone = 0;
+
+        for (const player of Object.values(this.data.players)) {
+            if (player.address && Date.parse(player.seen ?? player.made) < before.getTime()) {
+                player.address = null;
+                gone++;
+            }
+        }
+
+        const bans = this.data.bans.filter((ban) => !past(ban.until, now));
+
+        gone += this.data.bans.length - bans.length;
+
+        if (gone > 0) {
+            this.data.bans = bans;
+            await this.#write();
+        }
+
+        return gone;
+    }
+
     /** The player known by their own identity (client/js/core/player.js: its id): { id, ...record }, or null. */
     playerByIdentity(identity) {
         if (!isPlayerId(identity)) {

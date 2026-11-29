@@ -247,3 +247,5 @@ server.updater.start();
 server.countries.start();
 // (And the alerts and the heartbeat: nothing's sent till the owner's set a URL. alerts.js)
 server.alerts.start();
+// (And what's past its time let go of, now and every few hours: retention.js)
+server.retention.start();

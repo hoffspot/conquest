@@ -100,6 +100,20 @@ export class CrashReports {
         });
     }
 
+    /** Reports received before `before` (a Date) let go of (server/retention.js). Returns how many went. */
+    age(before) {
+        return this.#change(async () => {
+            const reports = await this.list();
+            const kept = reports.filter((report) => !(Date.parse(report.received) < before.getTime()));
+
+            if (kept.length !== reports.length) {
+                await (kept.length ? writeJSON(this.file, { reports: kept }) : rm(this.file, { force: true }));
+            }
+
+            return reports.length - kept.length;
+        });
+    }
+
     /** Every report let go of. Returns how many there were. */
     clear() {
         return this.#change(async () => {

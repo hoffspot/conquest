@@ -1266,7 +1266,7 @@ export class Management {
             countries: server.countries.info(),
             // (Whether Nanny Mode's fit for public worlds, and what it lacks; and what public worlds lack altogether: access/nanny.js, access/cap.js)
             nanny: server.nannyReady(),
-            public: publicReady({ nanny: server.nannyReady() }),
+            public: publicReady({ nanny: server.nannyReady(), retention: server.retention?.state() ?? null }),
             // (Reports of players from its public worlds: how many wait, how many they've muted. access/reports.js)
             reports: server.playerReports?.counts() ?? { waiting: 0, muted: 0 },
             // (Alerts to the owner: which URLs are set, never the URLs, and what's firing. alerts.js)
