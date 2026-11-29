@@ -73,7 +73,7 @@
 //   POST   /server/alerts {webhook?, heartbeat?}  the URLs set ("" takes one away); POST …/alerts/test sends a test alert
 //   GET    /server/moderation               the Moderation tab: reports, who's muted or banned, who's here, the audit log
 //   POST   /server/moderation/:action {identity? | world, player; for?, reason?, report?}   mute, unmute, kick, ban,
-//                                           unban or dismiss (access/moderation.js), each an audit line
+//                                           unban, rename ({slot, name}) or dismiss (access/moderation.js), each an audit line
 //   GET    /server/reports                  reports of players from its public worlds, newest first, and who they've muted
 //   POST   /server/reports/:id/review {lift} one looked at; `lift`: the mute on whoever it's about lifted
 //   GET    /server/worlds                   every world, as GET /worlds/:id

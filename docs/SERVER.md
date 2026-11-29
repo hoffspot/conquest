@@ -1185,7 +1185,10 @@ day or seven (their record's `standing.muted`, read by every world's `mayChat`),
 ban them from one world (that world's own ban, now with an optional end: `banned.until`, lifted
 as they're next looked at once it's passed) or from the server by who they are
 (`standing.banned`; refused at every world's door and on the play socket as `banished`), lift
-any of those, and dismiss a report. Each writes one line to `audit.jsonl`
+any of those, rename a hero a world keeps (the player's sent out first; the world's own thread
+renames the kept hero after whatever it's keeping, `{ type: "rename", player, slot, name }`, or
+the file is renamed where it lies with the world set aside; never a hero in the world, whose
+name every game's copy holds), and dismiss a report. Each writes one line to `audit.jsonl`
 (`{ at, by, action, target, reason, report, until }`, scrubbed as the log is, kept 12 months, in
 the archives) and one to the server's journal. An action that names a report marks it looked at
 and `upheld`; a dismissal marks it `dismissed`. What to do when is in

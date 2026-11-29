@@ -257,6 +257,54 @@ test("the management page on the server's computer: a world made, started, set a
     expect(errors).toEqual([]);
 });
 
+test("Moderation: a report of a player whose hero the world keeps; the hero renamed from there, by its new name in the world's keeping and in the audit log; the report then dismissed", async ({ page }) => {
+    const made = await server.createWorld({ name: "Namefield", seed: 51, race: "human", heroes: "kept" });
+    const [rude, other] = [await enter({ world: made.world, key: made.playerKey }), await enter({ world: made.world, key: made.playerKey })];
+    const heroes = server.worlds.get(made.world).heroes;
+
+    await heroes.keep(rude.json.player, { hero: { name: "Rudeword", race: "human", weapon: "sword", shape: { macro: {} }, look: { skin: {}, hair: {} } }, progress: { gold: 3 } });
+
+    const report = server.playerReports.make({ world: made.world, why: "other", by: { player: other.json.player, identity: null, name: "Wren" }, about: { player: rude.json.player, identity: null, name: "Rudeword" } });
+
+    await page.goto(`http://localhost:${server.adminPort}/`);
+    await page.locator('[data-tab="moderation"]').click();
+
+    const card = page.locator(`#moderation [data-report="${report.id}"]`);
+
+    await expect(card.locator("h3")).toHaveText("Rudeword: Something else");
+    await expect(card).toContainText("Reported by Wren in Namefield");
+    await expect(card).toContainText("They came in by a key alone");
+    await expect(card.locator('[data-rename] select[name="hero"] option')).toHaveText(["Rudeword"]);
+
+    // A name that isn't one: refused, said so, nothing changed
+    await card.locator('input[name="reason"]').fill("An offensive name");
+    await card.locator('[data-rename] input[name="name"]').fill("B4d!");
+    await card.getByRole("button", { name: "Rename" }).click();
+    await page.locator("#confirmgo").click();
+    await expect(page.locator("#moderation [role=status]")).toContainText("A hero's name is 2 to 20 letters");
+    expect((await heroes.list(rude.json.player)).map(({ name }) => name)).toEqual(["Rudeword"]);
+
+    // Renamed: kept by the new name, the report upheld, and a line in the audit log
+    await card.locator('[data-rename] input[name="name"]').fill("Bramble");
+    await card.getByRole("button", { name: "Rename" }).click();
+    await expect(page.locator("#confirmtitle")).toHaveText("Rename Rudeword");
+    await page.locator("#confirmgo").click();
+    await expect(page.locator("#moderation [role=status]")).toHaveText("Renamed Bramble.");
+    expect((await heroes.list(rude.json.player)).map(({ name }) => name)).toEqual(["Bramble"]);
+    await expect(page.locator("#moderation [data-audit]")).toContainText("Renamed: Rudeword. An offensive name");
+    await expect(page.locator(`#moderation [data-report="${report.id}"]`)).toHaveCount(0);
+    expect(server.playerReports.get(report.id).reviewed.outcome).toBe("upheld");
+
+    // Another report, dismissed: gone from the tab, and that's in the log too
+    const second = server.playerReports.make({ world: made.world, why: "spam", by: { player: rude.json.player, identity: null, name: "Bramble" }, about: { player: other.json.player, identity: null, name: "Wren" } });
+
+    await page.locator("#moderation").getByRole("button", { name: "Again" }).click();
+    await page.locator(`#moderation [data-report="${second.id}"]`).getByRole("button", { name: "Dismiss" }).click();
+    await expect(page.locator("#moderation [role=status]")).toHaveText("Dismissed.");
+    await expect(page.locator("#moderation [data-audit] li").first()).toContainText("Report dismissed: Wren");
+    expect(server.playerReports.get(second.id).reviewed.outcome).toBe("dismissed");
+});
+
 test("from the Wi-Fi, the page at /admin asks for the admin key first", async ({ page }) => {
     await page.goto(`http://127.0.0.1:${server.port}/admin`);
     await expect(page.locator("#signin")).toBeVisible();

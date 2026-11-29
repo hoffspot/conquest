@@ -12,6 +12,9 @@
 //                                               week, thirty days, or for good (BAN_FOR)
 //            { world, player, for, reason, report }   from one world: its own ban (access/world.js)
 //   unban    { identity } or { world, player }   either lifted
+//   rename   { world, player, slot, name, reason, report }   one of their heroes kept in a world
+//                                               given another name: they're sent out of it first,
+//                                               and come back as that
 //   dismiss  { report, reason }                  a report answered with nothing done: marked so,
 //                                               and the mute it put on whoever it's about lifted
 //
@@ -32,7 +35,13 @@ export const MUTE_FOR = Object.freeze({ hour: HOUR, day: DAY, week: 7 * DAY });
 export const BAN_FOR = Object.freeze({ day: DAY, week: 7 * DAY, month: 30 * DAY, forever: null });
 
 /** What the page can ask for. */
-export const MODERATION_ACTIONS = Object.freeze(["mute", "unmute", "kick", "ban", "unban", "dismiss"]);
+export const MODERATION_ACTIONS = Object.freeze(["mute", "unmute", "kick", "ban", "unban", "rename", "dismiss"]);
+
+/**
+ * A hero's name as the game keeps one (client/js/app/hero-basics.js cleanName: letters, spaces,
+ * apostrophes and hyphens, single-spaced, 20 at most), or "" for none.
+ */
+export const heroName = (name) => String(name ?? "").replace(/[^\p{L}\p{M}' -]/gu, "").replace(/\s+/g, " ").trim().slice(0, 20).trim();
 
 /** Refused: `status` and `error` as the API says them. */
 export class ModerationRefused extends Error {
@@ -162,6 +171,48 @@ export class Moderation {
             return { audit: await this.#done({ by, action, target, reason, report: await this.#upheld(asked.report, by) }, `${target.name || target.player} sent out by ${by}.`), kicked };
         }
 
+        if (action === "rename") {
+            const target = this.#target({ world: asked.world, player: asked.player });
+            const stored = this.server.worlds.get(target.world);
+            const name = heroName(asked.name);
+            const slot = Number(asked.slot);
+
+            if (stored.meta.heroes !== "kept") {
+                throw bad("This world's heroes are brought from their players' devices, so a new name wouldn't hold: mute or ban them instead.");
+            }
+
+            if (name.length < 2 || name !== String(asked.name ?? "").trim()) {
+                throw bad("A hero's name is 2 to 20 letters, with spaces, apostrophes and hyphens.");
+            }
+
+            const thread = this.server.registry.entries.get(target.world)?.thread;
+            const inPlay = (thread?.state?.players ?? []).find((one) => one.player === target.player && one.slot === slot)?.name ?? null;
+            const was = (await stored.heroes.list(target.player)).find((hero) => hero.slot === slot)?.name ?? inPlay;
+
+            if (was === null) {
+                throw new ModerationRefused(404, "no-hero", "They've no hero kept in that world by that number.");
+            }
+
+            // (Out of the world first: a hero in it is the world's, and its name every game's copy's)
+            this.server.closePlaces((place) => place.world === target.world && place.player === target.player, "kicked");
+
+            // (By the world's own thread while it runs, after whatever it's keeping; else where the file lies)
+            const renameFile = async () => {
+                const character = await stored.heroes.get(target.player, slot);
+
+                await stored.heroes.keep(target.player, { ...character, hero: { ...character.hero, name } }, { slot });
+
+                return true;
+            };
+            const ok = thread ? (await thread.rename(target.player, slot, name)).ok : await renameFile();
+
+            if (!ok) {
+                throw new ModerationRefused(404, "no-hero", "They've no hero kept in that world by that number.");
+            }
+
+            return { audit: await this.#done({ by, action, target: { ...target, name: target.name || was || "" }, reason: reason || `${was ?? "A hero"} renamed ${name}`, report: await this.#upheld(asked.report, by) }, `${was ?? "A hero"} of ${target.name || target.player} in world ${target.world} renamed ${name} by ${by}.`), renamed: { slot, was, name } };
+        }
+
         if (action === "ban") {
             if (!Object.hasOwn(BAN_FOR, asked.for)) {
                 throw bad("A ban is for a day, a week, a month, or for good.");
@@ -194,8 +245,20 @@ export class Moderation {
      * banned by whoever runs the server; who's in a world now, by their identity; the worlds'
      * names; and the audit log's latest lines.
      */
-    overview() {
+    async overview() {
         const reports = this.server.playerReports?.list() ?? { reports: [], muted: [] };
+
+        // (The heroes whoever each waiting report is about has kept in its world, to rename one)
+        for (const report of reports.reports.filter((one) => !one.reviewed)) {
+            const stored = this.server.worlds.get(report.world);
+
+            const keptThere = stored?.meta.heroes === "kept" ? (await stored.heroes.list(report.about.player).catch(() => [])).map(({ slot, name }) => ({ slot, name })) : [];
+            // (And one in the world now that's never been kept yet: as its thread says)
+            const inPlay = stored?.meta.heroes === "kept" ? (this.server.registry.entries.get(report.world)?.thread?.state?.players ?? []).filter((one) => one.player === report.about.player && Number.isInteger(one.slot) && !keptThere.some(({ slot }) => slot === one.slot)).map(({ slot, name }) => ({ slot, name })) : [];
+
+            report.heroes = [...keptThere, ...inPlay];
+        }
+
         const here = [...(this.server.play?.places.values() ?? [])].map((place) => ({ world: place.world, player: place.player, identity: place.identity ?? null }));
 
         return { ...reports, standing: this.#players?.standing(this.clock()).map((one) => ({ ...one, muted: untilOf(one.muted), banned: untilOf(one.banned) })) ?? [], here, worlds: Object.fromEntries([...this.server.worlds].map(([id, stored]) => [id, stored.meta?.name ?? id])), audit: this.server.audit.list(50), muteFor: Object.keys(MUTE_FOR), banFor: Object.keys(BAN_FOR) };

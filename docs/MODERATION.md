@@ -116,6 +116,8 @@ whom, why, and the lines said between the two. Under it:
    - **Send out**: they leave every world here at once, and can come straight back.
    - **Ban from this world**, for 1 day, 7 days, 30 days or for good.
    - **Ban from the server**, for the same lengths: they can't come into any world here.
+   - **Rename**, where the world keeps its players' heroes: choose which hero and type a new
+     name (2 to 20 letters). They're sent out of the world and come back by the new name.
    - **Dismiss**: nothing's done, and any mute the reports put on them is lifted.
 4. **Muted and banned** lists who is, with **Lift** beside each. A ban from one world is
    lifted in that world's Players table.
@@ -124,11 +126,12 @@ A mute and a ban from the server hold to a person, so they need the player to ha
 their own identity. One who came in by a key alone can be sent out of a world or banned from it.
 
 **What's been done** at the foot of the tab is the audit log: who did what, to whom, why, about
-which report, and till when. A forced rename isn't built yet.
+which report, and till when.
 
 The same is in the API, with the admin key from the server's computer or its Wi-Fi:
-`GET /api/v1/server/moderation`, and `POST /api/v1/server/moderation/<mute|unmute|kick|ban|unban|dismiss>`
-with `{ identity }` or `{ world, player }`, and `for`, `reason` and `report` as they apply.
+`GET /api/v1/server/moderation`, and `POST /api/v1/server/moderation/<mute|unmute|kick|ban|unban|rename|dismiss>`
+with `{ identity }` or `{ world, player }`, and `for`, `slot`, `name`, `reason` and `report` as
+they apply.
 (`GET /api/v1/server/reports` and `POST /api/v1/server/reports/<report id>/review` still work.)
 
 ### What is kept, and how long

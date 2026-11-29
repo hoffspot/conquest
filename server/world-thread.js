@@ -216,6 +216,11 @@ export class WorldThread {
         return this.#ask("backup", { why });
     }
 
+    /** A hero it keeps given another name (their player out of the world first): { ok }. access/moderation.js. */
+    rename(player, slot, name) {
+        return this.#ask("rename", { player, slot, name });
+    }
+
     /** Everyone out, the world saved, and its thread ended. Returns { ok } (whether the save reached the disk). */
     async stop(why = "set aside") {
         const done = await this.#ask("stop", { why });

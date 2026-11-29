@@ -20,6 +20,8 @@ import { SHADOW_KIND } from "../client/js/core/viewfeed.js";
 import { newPlayerSecret, playerIdOf, proofOf, publicKeyOf } from "../client/js/core/player.js";
 import { decode, encode } from "../client/js/core/wire.js";
 import { verifyIdentity } from "../server/access/identity.js";
+import { heroName } from "../server/access/moderation.js";
+import { cleanName } from "../client/js/app/hero-basics.js";
 import { MADE_PER_HOUR } from "../server/api.js";
 import { newToken } from "../server/access/tokens.js";
 import { guard, hostsOf, originsOf, Refusal } from "../server/guards.js";
@@ -713,6 +715,59 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         await server.manage.changeSettings({ replication: "off" });
         game.close();
         await until(() => server.registry.lifeOf(made.json.world).life === "stored", "set aside");
+    });
+
+    it("renames a hero a world keeps, by whoever runs the server (6B-7): their player sent out first, the hero back by its new name; done as well with the world set aside; an audit line each", async () => {
+        const made = await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Namewick", race: "human", seed: 13 } });
+        const id = made.json.world;
+        const entered = await server.call("POST", "/enter", { body: { world: id, key: made.json.playerKey, net: NET_VERSION } });
+        const { player } = entered.json;
+        const stored = server.worlds.get(id);
+        const named = () => server.registry.entries.get(id)?.thread?.state?.players.find((one) => one.player === player)?.name;
+        let game = await play(server, id, entered.json.session, { character: { hero: { ...HERO, name: "Rudeword" } } });
+
+        assert.equal(stored.meta.heroes, "kept");
+        await until(() => named() === "Rudeword", "them in the world by that name", ENTERING);
+
+        // What can't be: a name that isn't one, a hero they haven't
+        const refused = async (asked) => server.moderation.act("rename", { world: id, player, slot: 1, name: "Bramble", ...asked }).then(() => null, (error) => error.error);
+
+        assert.deepEqual([await refused({ name: "X" }), await refused({ name: "Br@mble 9" }), await refused({ name: "" }), await refused({ player: "NOBODY0000" })], ["bad-request", "bad-request", "bad-request", "no-player"]);
+        assert.equal(heroName("  Bramble   o'the-Hill!!  "), "Bramble o'the-Hill");
+
+        // (As the game's own maker cleans a name: the same for any)
+        for (const name of ["  Bramble   o'the-Hill!!  ", "Élodie-Zoë", "x".repeat(40), "a  b", "12 Monkeys", " - ", ""]) {
+            assert.equal(heroName(name), cleanName(name).trim(), JSON.stringify(name));
+        }
+
+        // In the world: sent out, and the hero kept by its new name
+        const before = server.audit.list(1000).length;
+        const done = await server.moderation.act("rename", { world: id, player, slot: 1, name: "Bramble", reason: "An offensive name" }, { by: "the admin" });
+
+        assert.deepEqual(done.renamed, { slot: 1, was: done.renamed.was, name: "Bramble" });
+        await until(() => game.closed !== null || game.line("closed"), "their game sent out", ENTERING);
+        assert.deepEqual((await stored.heroes.list(player)).map(({ slot, name }) => [slot, name]), [[1, "Bramble"]]);
+        assert.deepEqual([server.audit.list(1)[0].action, server.audit.list(1)[0].reason, server.audit.list(1)[0].target.world, server.audit.list(1)[0].target.player, server.audit.list(1000).length], ["rename", "An offensive name", id, player, before + 1]);
+
+        // Back in as that hero: by the new name, to everyone
+        const again = await server.call("POST", "/enter", { body: { world: id, key: made.json.playerKey, ticket: entered.json.ticket, net: NET_VERSION } });
+
+        assert.deepEqual(again.json.heroes.map(({ slot, name }) => [slot, name]), [[1, "Bramble"]]);
+        game = await play(server, id, again.json.session, { hero: 1 });
+        await until(() => named() === "Bramble", "them back by the new name", ENTERING);
+        // (A hero they haven't: nothing renamed, and they're left where they are)
+        assert.equal(await refused({ slot: 4, name: "Thistle" }), "no-hero");
+        assert.equal(game.closed, null);
+        game.close();
+        await until(() => server.registry.lifeOf(id).life === "stored", "the world set aside", ENTERING);
+
+        // With the world set aside: its file renamed where it lies
+        const quiet = await server.moderation.act("rename", { world: id, player, slot: 1, name: "Thistle" }, { by: "the admin" });
+
+        assert.deepEqual(quiet.renamed, { slot: 1, was: "Bramble", name: "Thistle" });
+        assert.deepEqual((await stored.heroes.list(player)).map(({ name }) => name), ["Thistle"]);
+        assert.equal(server.audit.list(1)[0].reason, "Bramble renamed Thistle", "(with no reason given, what was done)");
+        assert.match(await readFile(path.join(server.root, "journal.log"), "utf8"), /Bramble of .+ in world .+ renamed Thistle by the admin\./);
     });
 
     it("keeps a player's blocks with them and never sends them a blocked player's lines; and says nothing for one whoever runs the server has muted, till it's lifted or runs out (6B-5)", async () => {
