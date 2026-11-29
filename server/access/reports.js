@@ -175,6 +175,13 @@ export class Reports {
         return true;
     }
 
+    /** When a report of someone (keyOf) was last upheld (ms), or null: what holds back their trust (trust.js). */
+    upheldAt(key) {
+        const times = this.reports.filter((report) => report.reviewed?.outcome === "upheld" && keyOf({ world: report.world, ...report.about }) === key).map((report) => Date.parse(report.reviewed.at));
+
+        return times.length ? Math.max(...times) : null;
+    }
+
     /** A report by its id (a copy), or null. */
     get(id) {
         const report = this.reports.find((one) => one.id === id);

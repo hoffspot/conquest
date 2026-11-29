@@ -749,6 +749,57 @@ describe("playing together (netplay.js)", () => {
         assert.equal(freely.length, 100);
     });
 
+    it("holds a trade asked by, or of, one who may not trade yet, said with the command so every copy refuses it alike (6B-9)", () => {
+        const { host, hosting, join, post } = opened();
+        const bryn = join(guest("Bryn"));
+        const cole = join(guest("Cole"));
+        const [brynId, coleId] = [hosting.players.get(bryn.peer), hosting.players.get(cole.peer)];
+        const given = [];
+        const command = host.command.bind(host);
+        let seq = 0;
+
+        host.command = (id, order) => {
+            const result = command(id, order);
+
+            given.push([id, order, result]);
+
+            return result;
+        };
+
+        const trade = (from, other, extra = {}) => {
+            hosting.hear(from.peer, encode({ kind: "command", seq: ++seq, command: { type: "trade", with: other, ...extra } }));
+
+            return given.at(-1);
+        };
+
+        // No one's said who may trade: a trade's given as it was asked, and what a game says of `held` is never taken
+        assert.deepEqual(trade(bryn, coleId).slice(0, 2), [brynId, { type: "trade", with: coleId }]);
+        assert.notEqual(given.at(-1)[2].reason, "tooNew");
+        assert.deepEqual(trade(bryn, coleId, { held: "them" })[1], { type: "trade", with: coleId });
+        host.command(brynId, { type: "cancel" });
+
+        // Bryn may not: what she asks is held, and what's asked of her
+        hosting.mayTrade = (id) => id !== brynId;
+        assert.deepEqual(trade(bryn, coleId), [brynId, { type: "trade", with: coleId, held: "you" }, { ok: false, reason: "tooNew" }]);
+        assert.deepEqual(trade(cole, brynId), [coleId, { type: "trade", with: brynId, held: "them" }, { ok: false, reason: "tooNewThem" }]);
+        assert.deepEqual(trade(cole, brynId, { held: "nonsense" }).slice(1), [{ type: "trade", with: brynId, held: "them" }, { ok: false, reason: "tooNewThem" }]);
+        assert.match(REFUSALS.tooNew, /once you've played a couple of hours over two days/);
+        assert.match(REFUSALS.tooNewThem, /can't trade with other players yet/);
+        // (And the world goes on: every game's told the command as it was held)
+        post.length = 0;
+        host.advance(100);
+        hosting.flush();
+        assert.ok(post.some(({ text }) => typeof text === "string" && text.includes('"held":"them"')), "the held command's among what's told");
+
+        // (No one there: refused as it always was, nothing held)
+        assert.deepEqual(trade(cole, "nobody").slice(1), [{ type: "trade", with: "nobody" }, { ok: false, reason: "target" }]);
+
+        // Both may: as ever
+        hosting.mayTrade = () => true;
+        assert.deepEqual(trade(cole, brynId)[1], { type: "trade", with: brynId });
+        assert.notEqual(given.at(-1)[2].reason, "tooNewThem");
+    });
+
     it("takes commands from one who's joined no faster than HEARD allows, and nothing longer than a character: more is let go of, the world none the worse", () => {
         let now = 0;
         const { host, hosting, join, post } = opened({ clock: () => now });

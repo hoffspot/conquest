@@ -1843,3 +1843,68 @@ describe("what a public world asks before a player first goes in (the scaling pl
         assert.doesNotMatch(await readFile(path.join(server.root, "journal.log"), "utf8").catch(() => ""), new RegExp(`${year - 9}|born in`));
     });
 });
+
+describe("trust tiers in a public world (the scaling plan's 6B-9; server/access/trust.js, play.js)", () => {
+    it("marks a player new till they've played two hours over two days with no report upheld of them, holds a new player's trade, and reads no tier in a world that isn't public", async () => {
+        const server = await serve();
+        const made = (await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Trustmere", race: "human", seed: 3 } })).json;
+        const other = (await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Kinmere", race: "human", seed: 4 } })).json;
+        const stored = server.worlds.get(made.world);
+        const [ada, bryn] = [newPlayerSecret(), newPlayerSecret()];
+        const proof = (secret, name) => proofOf(secret, { server: server.identity.id, name });
+        const idOf = (secret) => playerIdOf(publicKeyOf(secret));
+        const come = async (secret, name, world = made) => {
+            if (world === made) {
+                assert.equal((await server.call("POST", "/players/age", { body: { player: proof(secret, name), month: 6, year: 1990, rules: true } })).status, 200);
+            }
+
+            const entered = await server.call("POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, player: proof(secret, name) } });
+
+            assert.equal(entered.status, 200);
+
+            return play(server, world.world, entered.json.session, { character: { hero: { ...HERO, name } } });
+        };
+        const placeOf = (secret, world = made) => [...server.play.places.values()].find((place) => place.world === world.world && place.identity === idOf(secret));
+
+        await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+
+        const [adaGame, brynGame] = [await come(ada, "Ada"), await come(bryn, "Bryn")];
+
+        await until(() => adaGame.message("welcome") && brynGame.message("welcome"), "both welcomed", ENTERING);
+        await until(async () => (await server.manage.players(made.world)).filter((one) => one.here).length === 2, "both in the world", ENTERING);
+        assert.deepEqual([placeOf(ada).fresh, placeOf(bryn).fresh], [true, true], "new, both");
+
+        // A new player's trade is held: every game's told the command as held, to refuse alike
+        const inWorld = (secret) => server.registry.entries.get(made.world).thread.state?.players.find((player) => player.player === placeOf(secret).player)?.id;
+
+        await until(() => inWorld(ada) && inWorld(bryn), "their ids in the world", ENTERING);
+        brynGame.say({ kind: "command", seq: 1, command: { type: "trade", with: inWorld(ada) } });
+        await until(() => adaGame.messages.some((message) => JSON.stringify(message).includes('"held":"you"')), "the held trade told", ENTERING);
+
+        // Ada's played two hours over two days: established, as the server next looks
+        Object.assign(server.access.players.players[idOf(ada)], { minutes: 120, days: 2 });
+        server.play.restand();
+        assert.deepEqual([placeOf(ada).fresh, placeOf(bryn).fresh], [false, true]);
+
+        // Still held: the one she's asked isn't
+        adaGame.say({ kind: "command", seq: 1, command: { type: "trade", with: inWorld(bryn) } });
+        await until(() => brynGame.messages.some((message) => JSON.stringify(message).includes('"held":"them"')), "held for who's asked", ENTERING);
+
+        // A report of her upheld: new again for a while
+        const report = server.playerReports.make({ world: made.world, by: { player: placeOf(bryn).player, identity: idOf(bryn), name: "Bryn" }, about: { player: placeOf(ada).player, identity: idOf(ada), name: "Ada" }, why: "cheating" });
+
+        await server.playerReports.review(report.id, { by: "the admin", outcome: "upheld" });
+        server.play.restand();
+        assert.equal(placeOf(ada).fresh, true);
+
+        // A world that isn't public reads no tier: nobody's new there
+        const kin = await come(newPlayerSecret(), "Cole", other);
+
+        await until(() => kin.message("welcome"), "welcomed", ENTERING);
+        assert.equal([...server.play.places.values()].find((place) => place.world === other.world).fresh, false);
+
+        for (const game of [adaGame, brynGame, kin]) {
+            game.close();
+        }
+    });
+});

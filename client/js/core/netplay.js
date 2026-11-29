@@ -163,7 +163,7 @@ import { WARY } from "./wary.js";
  * Bumped whenever what's said changes: a game of another version can't join. (Not for what's
  * added and opted into: contribution.md, section 3.)
  */
-export const NET_VERSION = 263;
+export const NET_VERSION = 264;
 
 /**
  * The ways a world can be played with those who join it (its netcode): `lockstep`, each game
@@ -695,6 +695,12 @@ export class Session {
         this.overflow = new Map();
         /** Told of one who's said too much for too long (peer, the kind that tipped it: FLOOD). */
         this.onFlood = null;
+        /**
+         * Whether a player may trade with another (their id): whoever hosts says. One who may
+         * not, or who asks one who may not, has their `trade` command held (`held`: "you" or
+         * "them"), refused alike on every copy. None: everyone may. The scaling plan's 6B-9.
+         */
+        this.mayTrade = null;
         this.dropped = 0;
 
         /** How many commands have been let go of for coming out of their turn (a number no higher than the last: #command), and how many refused for their shape (core/commandshape.js). */
@@ -1720,7 +1726,12 @@ export class Session {
 
         // (No further at once than HEARD.walk: every copy's told where that came to)
         const walker = !wrong && command.type === "move" ? this.host.battle.actor(id) : null;
-        const given = wrong ? MISSHAPEN : walker ? { ...command, to: nearer(walker, command.to, HEARD.walk) } : command;
+        // (A trade asked by, or of, one who may not trade yet: held, and said so with the
+        // command. What a game says of `held` itself is never taken)
+        const trading = !wrong && command.type === "trade";
+        const held = !trading || !this.mayTrade ? null : !this.mayTrade(id) ? "you" : this.host.players.has(command.with) && !this.mayTrade(command.with) ? "them" : null;
+        const trade = trading && (held || Object.hasOwn(command, "held")) ? { type: "trade", with: command.with, ...(held ? { held } : {}) } : null;
+        const given = wrong ? MISSHAPEN : walker ? { ...command, to: nearer(walker, command.to, HEARD.walk) } : (trade ?? command);
 
         let result;
 
@@ -2457,7 +2468,7 @@ export class Hosting {
 
 // Each of a hosting's parts' own, as the hosting's own: read and set there as they always were
 for (const [part, keys] of [
-    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "allowances", "overflow", "onFlood", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock", "filter"]],
+    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "allowances", "overflow", "onFlood", "mayTrade", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock", "filter"]],
     ["feed", ["ops", "steps", "checkDue", "motionDue", "sendsPlaces", "asked", "worlds", "sparing", "taken"]],
 ]) {
     for (const key of keys) {
