@@ -22,6 +22,7 @@
 //
 // and each says where it came from: `from` ("mac", "home" or "internet") and its `address`.
 
+import { TOO_YOUNG } from "./age.js";
 import { higherRole, OPEN, VIA_ADMIN, WorldAccess } from "./world.js";
 
 /** What may be done, by name. */
@@ -40,6 +41,8 @@ export const REFUSED = Object.freeze({
     busy: "Too many newcomers have come into this world lately: try again in an hour or so.",
     maker: "Making worlds here needs a creator key from the server's owner, or its admin key on its own Wi-Fi.",
     unproved: "That needs your player identity here, and the game couldn't show it: reload the game and try again.",
+    ageAsked: "This is a public world: it asks when you were born before you first go in. Go in from Multiplayer, Join a World Hosted on a Server.",
+    tooYoung: "You can't go into public worlds here. You can still play on your own, or in a world someone you know invites you to.",
     "made-each": "You've made as many worlds here as each player may. Ask the server's owner for a creator key to make more.",
     "made-most": "Players have made as many worlds here as the server's owner allows. Ask them for a creator key.",
 });
@@ -246,8 +249,19 @@ export class KeyPolicy {
         if (action === "world.enter") {
             // (A public world: nobody in but by their own identity, proved now or known from before.
             // The plan's 6B-2; a world that isn't public takes a key and ticket alone, as ever)
-            if (target.meta?.settings?.public === true && !(principal.identity?.id ?? principal.player?.identity)) {
-                return no("unproved");
+            if (target.meta?.settings?.public === true) {
+                const identity = principal.identity?.id ?? principal.player?.identity;
+
+                if (!identity) {
+                    return no("unproved");
+                }
+
+                // (And asked their age once, an answer under 13 kept out: the plan's 6B-4, age.js)
+                const band = this.access.players?.get(identity)?.ageBand ?? null;
+
+                if (this.access.players && (band === null || band === TOO_YOUNG)) {
+                    return no(band === null ? "ageAsked" : "tooYoung");
+                }
             }
 
             return target.meta?.state === "offline" ? no("offline") : target.meta?.state === "locked" && role !== "owner" ? no("locked") : { yes: true, role, why: null };

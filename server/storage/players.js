@@ -17,6 +17,7 @@
 // Nanny Mode's on (play.js). One file in the data folder, players.json, till the server has a
 // database (6D-2).
 
+import { AGE_BANDS } from "../access/age.js";
 import path from "node:path";
 
 import { isPlayerId } from "../../client/js/core/player.js";
@@ -126,6 +127,28 @@ export class PlayerStore {
         await this.#write();
 
         return this.get(id);
+    }
+
+    /**
+     * The age band a player's answer came to (access/age.js AGE_BANDS; the plan's 6B-4), and the
+     * day they agreed to the public worlds' rules (`flags.rules`, YYYY-MM-DD). Kept only if no
+     * band's kept of them yet: an answer isn't changed by answering again. Returns the band
+     * kept of them now, or null for a player it doesn't know or a band there isn't.
+     */
+    aged(id, band, when = new Date(this.clock())) {
+        if (!Object.hasOwn(this.players, id) || !AGE_BANDS.includes(band)) {
+            return null;
+        }
+
+        const player = this.players[id];
+
+        if (player.ageBand === null) {
+            player.ageBand = band;
+            player.flags = { ...player.flags, rules: when.toISOString().slice(0, 10) };
+            this.#write();
+        }
+
+        return player.ageBand;
     }
 
     /** So many minutes more played by a player it knows (as they leave a world), to a tenth of one. Written in its turn: `writing` says when. */

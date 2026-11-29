@@ -10,6 +10,8 @@
 //   POST   /reachability {results}          what a game found reaching it from elsewhere ("Test this
 //                                           server"): kept for the management page (manage.js report)
 //   POST   /players/rekey {player, next}    a player's new code: both proved, what's kept of them moved to the new
+//   POST   /players/age {player, month,     the month and year a player says they were born, and that they'll keep to
+//          year, rules}                     the public worlds' rules: only a band kept of it (access/age.js): { asked }
 //   GET    /health                          "ok", or "slow" if any world's steps are
 //   POST   /enter {world, key?, ticket?,    into a world: { session, ticket?, role, world, card (as
 //          player?}                         /status lists it), player, identity, heroes, life,
@@ -103,6 +105,7 @@
 // `Authorization: Key <key>` (the admin key, or a creator key), or a key in the body; on the
 // computer's own listener (admin.js), it's the server's admin.
 
+import { bandOf, TOO_YOUNG } from "./access/age.js";
 import { randomInt } from "node:crypto";
 import { NETCODES, NET_VERSION, speaksOf } from "../client/js/core/netplay.js";
 import { playerOfProof, PROOF_MINUTES } from "../client/js/core/player.js";
@@ -146,7 +149,7 @@ export class Download {
 }
 
 // What each refusal is, as HTTP says it
-const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, "made-each": 409, "made-most": 409 });
+const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, ageAsked: 403, tooYoung: 403, "made-each": 409, "made-most": 409 });
 
 // The status each age check's refusal answers with (access/agecheck.js AGE_REFUSED)
 const AGE_STATUS = Object.freeze({ "no-provider": 404, "no-identity": 403, "age-passed": 409, "age-tries": 429, "age-session": 409, "age-provider": 502 });
@@ -299,7 +302,12 @@ export function apiHandler(server, { mac = false } = {}) {
         const allowed = policy.allows(principal, "world.enter", { world, meta });
 
         if (!allowed.yes) {
-            policy.on("refused", { why: allowed.why, world, address: principal.address });
+            // (A public world's question isn't a try that failed: every newcomer meets it once,
+            // and a household's or a carrier's one address isn't to be blocked for it. 6B-4)
+            if (allowed.why !== "ageAsked") {
+                policy.on("refused", { why: allowed.why, world, address: principal.address });
+            }
+
             throw refuse(allowed.why);
         }
 
@@ -560,6 +568,40 @@ export function apiHandler(server, { mac = false } = {}) {
             }
 
             return { rekeyed };
+        }],
+        // What a public world asks before a player first goes in (access/age.js; the plan's
+        // 6B-4): the month and the year they were born, and their word to keep to its rules.
+        // A band alone is kept of it; one already kept isn't changed. Under 13: refused, as
+        // every public world's door then refuses them
+        ["POST", /^\/players\/age$/, { game: true }, async (request, body) => {
+            const who = identityOf(body?.player);
+
+            if (!who || !access.players) {
+                throw refuse("unproved");
+            }
+
+            const band = bandOf(body?.month, body?.year, new Date(access.clock()));
+
+            if (band === null) {
+                throw new Refusal(400, "born", "Choose the month and the year you were born.");
+            }
+
+            if (body?.rules !== true) {
+                throw new Refusal(400, "rules", "A public world needs your word that you'll keep to its rules.");
+            }
+
+            // (Known from here on by a name a public world would have: its filter's, 6B-8)
+            if (server.words && !server.words.nameAllowed(who.name)) {
+                throw new Refusal(400, "name", "The name you go by can't be used in a public world: change it under You, on the title page.");
+            }
+
+            await access.players.seen(who);
+
+            if (access.players.aged(who.id, band) === TOO_YOUNG) {
+                throw refuse("tooYoung");
+            }
+
+            return { asked: true };
         }],
         // Moderation (access/moderation.js; the plan's 6B-7): what the Moderation tab shows, and
         // each thing it can do about a player, an audit line apiece (storage/audit.js)

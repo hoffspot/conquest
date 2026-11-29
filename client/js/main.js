@@ -4960,7 +4960,17 @@ async function enterServerWorld(record, world, { key = null, code = null, ticket
             return;
         }
 
-        $("#worldsstatus").textContent = error.message;
+        // (A public world, before they first go in: when they were born, and its rules. Asked
+        // once; then in as they were going. The scaling plan's 6B-4)
+        if (error.error === "ageAsked" && !state.you.tooYoung()) {
+            $("#worldsstatus").textContent = "";
+            showWorlds();
+            askAge(client, () => enterServerWorld(record, world, { key, code, ticket, expect }));
+
+            return;
+        }
+
+        $("#worldsstatus").textContent = error.error === "ageAsked" ? TOO_YOUNG_WORDS : error.message;
         showWorlds();
 
         return;
@@ -5757,6 +5767,75 @@ $("#youcopy").addEventListener("click", () => {
 $("#youfile").addEventListener("click", () => saveCodeFile());
 // Their code shown before a first public world, to be saved (the scaling plan's 6B-2): in such a
 // world they're who their code says, so without it a lost device is a lost player. Asked once
+// What a public world asks before a player first goes in (the scaling plan's 6B-4): the month
+// and the year they were born, with nothing that says which answers are let in, and its rules.
+// The server keeps an age band of it alone (server/access/age.js). An answer that keeps them
+// out is remembered on this device too, and isn't asked again
+const TOO_YOUNG_WORDS = "You can't go into public worlds. You can still play on your own, or in a world someone you know invites you to.";
+const PUBLIC_RULES = [
+    "Be decent to the people you meet. No abuse, threats, hate or harassment.",
+    "Keep yourself safe: don't share your real name, where you live, your school, or accounts elsewhere, and don't ask others for theirs.",
+    "No cheating, and no spam or adverts.",
+    "What's said in a public world is kept for 30 days so that reports can be looked into. You can report or block anyone from the chat panel's Players tab.",
+    "Whoever runs the server can mute, send out or ban anyone who breaks these rules.",
+];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function askAge(client, then) {
+    const thisYear = new Date().getFullYear();
+    const month = selectField("worldaskmonth", [["", "Month"], ...MONTHS.map((name, index) => [String(index + 1), name])]);
+    const year = selectField("worldaskyear", [["", "Year"], ...Array.from({ length: 121 }, (_, back) => [String(thisYear - back), String(thisYear - back)])]);
+    const rules = Object.assign(document.createElement("ul"), { id: "worldaskrules", className: "ask-rules" });
+    const agreed = Object.assign(document.createElement("input"), { type: "checkbox", id: "worldaskagree" });
+    const agree = Object.assign(document.createElement("label"), { className: "ask-agree", htmlFor: "worldaskagree" });
+
+    rules.append(...PUBLIC_RULES.map((rule) => Object.assign(document.createElement("li"), { textContent: rule })));
+    agree.append(agreed, " I'll keep to these rules");
+    askWorld({
+        title: "Before you go into a public world",
+        note: "A public world is open to people you don't know. Tell us the month and the year you were born. Only an age range is kept, never the date.",
+        fields: [worldField("The month you were born", month), worldField("The year you were born", year), rules, agree],
+        go: "Go on",
+        onGo: async () => {
+            const status = $("#worldaskstatus");
+
+            if (!month.value || !year.value) {
+                status.textContent = "Choose the month and the year you were born.";
+
+                return false;
+            }
+
+            if (!agreed.checked) {
+                status.textContent = "A public world needs your word that you'll keep to its rules.";
+
+                return false;
+            }
+
+            status.textContent = "Asking the server…";
+
+            try {
+                await client.age({ month: Number(month.value), year: Number(year.value) });
+            } catch (error) {
+                if (error.error !== "tooYoung") {
+                    status.textContent = error.message;
+
+                    return false;
+                }
+
+                state.you.keepTooYoung();
+                $("#worldsstatus").textContent = TOO_YOUNG_WORDS;
+                showWorlds();
+
+                return true;
+            }
+
+            then();
+
+            return true;
+        },
+    });
+}
+
 function askToSaveCode(world, then) {
     const code = state.you.playerCode();
     const text = Object.assign(document.createElement("p"), { id: "worldasksavecode", className: "you-code-text", textContent: code });
