@@ -39,7 +39,7 @@ export const REFUSED = Object.freeze({
     role: "You may not do that in this world.",
     busy: "Too many newcomers have come into this world lately: try again in an hour or so.",
     maker: "Making worlds here needs a creator key from the server's owner, or its admin key on its own Wi-Fi.",
-    unproved: "Making a world here needs your player identity, and the game couldn't show it: reload the game and try again.",
+    unproved: "That needs your player identity here, and the game couldn't show it: reload the game and try again.",
     "made-each": "You've made as many worlds here as each player may. Ask the server's owner for a creator key to make more.",
     "made-most": "Players have made as many worlds here as the server's owner allows. Ask them for a creator key.",
 });
@@ -244,6 +244,12 @@ export class KeyPolicy {
 
         // (Offline for upkeep, nobody: its owners neither, whose management needs no entering)
         if (action === "world.enter") {
+            // (A public world: nobody in but by their own identity, proved now or known from before.
+            // The plan's 6B-2; a world that isn't public takes a key and ticket alone, as ever)
+            if (target.meta?.settings?.public === true && !(principal.identity?.id ?? principal.player?.identity)) {
+                return no("unproved");
+            }
+
             return target.meta?.state === "offline" ? no("offline") : target.meta?.state === "locked" && role !== "owner" ? no("locked") : { yes: true, role, why: null };
         }
 

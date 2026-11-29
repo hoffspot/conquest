@@ -9,6 +9,7 @@
 //                                           make worlds with no creator key (`server.makers`)
 //   POST   /reachability {results}          what a game found reaching it from elsewhere ("Test this
 //                                           server"): kept for the management page (manage.js report)
+//   POST   /players/rekey {player, next}    a player's new code: both proved, what's kept of them moved to the new
 //   GET    /health                          "ok", or "slow" if any world's steps are
 //   POST   /enter {world, key?, ticket?,    into a world: { session, ticket?, role, world, card (as
 //          player?}                         /status lists it), player, identity, heroes, life,
@@ -528,6 +529,35 @@ export function apiHandler(server, { mac = false } = {}) {
             await manage.journal(`Report ${id} of ${reviewed.report.about.name || reviewed.report.about.player} looked at by ${byOf(principal)}${reviewed.lifted ? ": their mute lifted" : ""}.`);
 
             return reviewed;
+        }],
+        // A player's new code (the plan's 6B-2): they've made themselves a new key, and prove both
+        // the old (`player`) and the new (`next`). Everything the server keeps of them moves to
+        // the new one, in every world; the old code is nobody in particular's from then on
+        ["POST", /^\/players\/rekey$/, { game: true }, async (request, body) => {
+            const [old, next] = [identityOf(body?.player), identityOf(body?.next)];
+
+            if (!old || !next || old.id === next.id) {
+                throw refuse("unproved");
+            }
+
+            if (access.players?.get(next.id)) {
+                throw new Refusal(409, "known", "That new code is someone the server knows already.");
+            }
+
+            const rekeyed = access.players?.rekey(old.id, next) === true;
+
+            if (rekeyed) {
+                for (const world of server.worlds.keys()) {
+                    await access.world(world)?.rekeyed(old.id, next.id);
+                }
+
+                await server.playerReports?.rekeyed(old.id, next.id);
+                // (Whoever's in a world now under the old one: out, to come back by the new)
+                server.closePlaces((place) => place.identity === old.id, "kicked");
+                await manage.journal(`${old.name} made themselves a new player code: what's kept of them goes by it now.`);
+            }
+
+            return { rekeyed };
         }],
         // Moderation (access/moderation.js; the plan's 6B-7): what the Moderation tab shows, and
         // each thing it can do about a player, an audit line apiece (storage/audit.js)

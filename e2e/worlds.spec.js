@@ -1197,20 +1197,26 @@ test("moderation: a player's shout reported from the Players tab, read on the ma
     const contexts = await Promise.all([browser.newContext(), browser.newContext(), browser.newContext()]);
     const [ada, bryn, admin] = await Promise.all(contexts.map((context) => context.newPage()));
 
-    await ready(ada, save("Ada", "human", "sword"));
-    await ready(bryn, save("Bryn", "human", "bow"));
+    await ready(ada, null);
+    await ready(bryn, null);
 
-    // A public world. (No world can be made public from the page yet: server/access/cap.js. Its
-    // setting's written here as the management will write it, before its thread's started)
-    const made = await server.createWorld({ name: "Courtfield", seed: 46, race: "human", heroes: "brought", settings: { open: true } });
+    // A public world, which keeps its players' own heroes, made in it. (No world can be made
+    // public from the page yet: server/access/cap.js. Its setting's written here as the
+    // management will write it, before its thread's started)
+    const made = await server.createWorld({ name: "Courtfield", seed: 46, race: "human", characters: "own", settings: { open: true } });
     const stored = server.worlds.get(made.world);
 
     await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
 
+    // Each in by their own identity (the game shows it by itself), their hero made for the world
     for (const [page, name] of [[ada, "Ada"], [bryn, "Bryn"]]) {
         await page.goto(`${base}/`);
         await page.locator(`#titleserver li[data-world="${made.world}"]`).getByRole("button").click();
-        await page.locator("#worldask").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+        await expect(page.locator("#createtitle")).toHaveText("Your character for Courtfield", { timeout: 60000 });
+        await page.getByRole("button", { name: "Next: weapon" }).click();
+        await page.getByRole("button", { name: "Next: name" }).click();
+        await page.locator("#nameinput").fill(name);
+        await page.getByRole("button", { name: "Begin" }).click();
         await playing(page, null, LONGER);
     }
 
@@ -1264,9 +1270,10 @@ test("moderation: a player's shout reported from the Players tab, read on the ma
     await card.getByRole("button", { name: "Mute", exact: true }).click();
     await expect(admin.locator("#moderation [role=status]")).toHaveText("Ada can say nothing for 1 hour.");
     await expect(admin.locator("#moderation [data-reports-waiting]")).toHaveText("No reports are waiting.");
-    await expect(admin.locator("#moderation [data-held]")).toContainText("Ada: muted till");
+    // (By the name she goes by as a player, which the server's record of her holds: "Player", never changed here)
+    await expect(admin.locator("#moderation [data-held]")).toContainText("Player: muted till");
     await expect(admin.locator("#moderation [data-audit] li")).toHaveCount(1);
-    await expect(admin.locator("#moderation [data-audit]")).toContainText("Muted: Ada");
+    await expect(admin.locator("#moderation [data-audit]")).toContainText("Muted: Ada (Player)");
     await expect(admin.locator("#moderation [data-audit]")).toContainText("Name-calling in the shouts (the admin, on the server's computer, report r1)");
 
     // Ada's next line: refused, and she's told why

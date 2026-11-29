@@ -166,9 +166,25 @@ describe("the server's players (storage/players.js)", () => {
             store.mute(wren.id, null);
             assert.deepEqual([store.isMuted(wren.id), store.get(wren.id).standing], [false, {}]);
 
+            // A new key of theirs (6B-2): everything kept of them moves to it, and whoever had
+            // blocked them has still; not onto someone it knows, nor for someone it doesn't
+            const [next, other] = [someone("Wren"), someone("Bram")];
+
+            await store.seen(ash);
+            await store.seen(other);
+            store.block(ash.id, wren.id);
+            store.mute(wren.id, { until: null, by: "the admin", why: "spam" });
+            assert.deepEqual([store.rekey(wren.id, other), store.rekey(next.id, wren), store.rekey(wren.id, wren), store.rekey(wren.id, { id: "nobody", key: "k" })], [false, false, false, false]);
+
+            const before = store.get(wren.id);
+
+            assert.equal(store.rekey(wren.id, next), true);
+            assert.deepEqual([store.get(wren.id), store.get(next.id)], [null, { ...before, id: next.id, key: next.key }]);
+            assert.deepEqual([store.blocksOf(ash.id), store.isMuted(next.id), store.isMuted(wren.id)], [[next.id], true, false]);
+
             // Read again by a server started later
             await store.flush();
-            assert.equal((await PlayerStore.open(root)).blocksOf(wren.id).length, BLOCKS_MOST);
+            assert.equal((await PlayerStore.open(root)).blocksOf(next.id).length, BLOCKS_MOST);
         } finally {
             await rm(root, { recursive: true, force: true });
         }

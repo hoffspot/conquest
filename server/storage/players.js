@@ -173,6 +173,31 @@ export class PlayerStore {
     }
 
     /**
+     * A player's record moved to a new identity of theirs ({ id, key }: a new key they've made,
+     * their old code no longer theirs alone; the plan's 6B-2): everything kept of them goes with
+     * it, and whoever had blocked them by the old one has by the new. Returns whether it moved:
+     * not for one it doesn't know, nor onto an identity it knows already.
+     */
+    rekey(from, { id, key } = {}) {
+        if (!Object.hasOwn(this.players, from) || !isPlayerId(id) || typeof key !== "string" || id === from || Object.hasOwn(this.players, id)) {
+            return false;
+        }
+
+        this.players[id] = { ...this.players[from], key };
+        delete this.players[from];
+
+        for (const one of Object.values(this.players)) {
+            if (one.blocks?.includes(from)) {
+                one.blocks = one.blocks.map((whom) => (whom === from ? id : whom));
+            }
+        }
+
+        this.#write();
+
+        return true;
+    }
+
+    /**
      * Whom a player's blocked (the plan's 6B-5), by who each is to the server (access/reports.js
      * keyOf: their own identity, else their player id in a world): none, for one it doesn't know.
      */

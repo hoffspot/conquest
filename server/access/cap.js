@@ -88,11 +88,23 @@ export function capWorld(settings) {
 /**
  * Why a world can't be public (`world`: its settings, as they'd be; `ready`: publicReady()), or
  * null: a public world plays by the shared preset (the plan's 2-1), on a server ready for public
- * worlds (gate (b)). One that isn't asked to be public can be whatever else it likes.
+ * worlds (gate (b)) whose `publicWorlds` is on, and keeps its players' own heroes (`rule`:
+ * storage/worlds.js ruleOf; the plan's 6B-2). One that isn't asked to be public can be whatever
+ * else it likes.
  */
-export function publicReason(world, ready = publicReady()) {
+export function publicReason(world, ready = publicReady(), { publicWorlds = true, rule = "own" } = {}) {
     if (world?.public !== true) {
         return null;
+    }
+
+    // (The server's own switch for them, off as it ships: the plan's 6B-2)
+    if (publicWorlds !== true) {
+        return "Public worlds are turned off on this server: turn publicWorlds on in its Settings first.";
+    }
+
+    // (Its players' heroes its own, made there and kept there: none brought from a device, none copied in)
+    if (rule !== "own") {
+        return "A public world keeps its players' own heroes, made in it: set its characters to own with it.";
     }
 
     if (world.preset !== "shared") {

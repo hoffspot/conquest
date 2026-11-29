@@ -263,7 +263,8 @@ export class Management {
             // (No more players than the server lets a world take, unless that's what it has already)
             settings?.mostPlayers === stored.meta.settings.mostPlayers ? null : this.server.overCeiling(settings, stored.meta.settings),
             // (Public only by the shared preset, on a server ready for public worlds)
-            settings === undefined ? null : this.server.notPublic(settings, stored.meta.settings),
+            // (and keeping its players' own heroes: so asked of a change to those as of one to its settings)
+            settings === undefined && heroes === undefined && firstHero === undefined ? null : this.server.notPublic(settings ?? {}, stored.meta.settings, { heroes: heroes ?? stored.meta.heroes, firstHero: firstHero ?? stored.meta.firstHero }),
             ...Object.keys(changes)
                 .filter((key) => !["name", "description", "heroes", "firstHero", "settings"].includes(key))
                 .map((key) => `A world has nothing called "${key}" to change.`),
