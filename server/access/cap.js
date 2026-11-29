@@ -30,8 +30,11 @@ export const PUBLIC_NEEDS = Object.freeze([
  * Nanny Mode stands (`nanny`: access/nanny.js nannyReady, the plan's 6B-23), what that lacks is
  * named too: the country source's and the country list's freshness are part of being ready.
  */
-export function publicReady({ nanny = null } = {}) {
-    return Object.freeze({ ready: false, missing: Object.freeze([...PUBLIC_NEEDS, ...(nanny && !nanny.ready ? nanny.missing : [])]) });
+export function publicReady({ nanny = null, retention = null } = {}) {
+    // (And the retention job run in the last day: server/retention.js, the plan's 6B-11)
+    const stale = retention && retention.fresh !== true ? ["the retention job run in the last day (it hasn't: restart the server, or look at its log)"] : [];
+
+    return Object.freeze({ ready: false, missing: Object.freeze([...PUBLIC_NEEDS, ...stale, ...(nanny && !nanny.ready ? nanny.missing : [])]) });
 }
 
 /**

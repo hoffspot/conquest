@@ -97,7 +97,11 @@ export class Reports {
         const before = this.reports.length;
         const oldest = this.clock() - REPORTS.months * 30 * DAY;
 
-        this.reports = this.reports.filter((report) => Date.parse(report.at) >= oldest).slice(-REPORTS.most);
+        // (One held is kept whatever its age, and beside the most that are: `hold`)
+        const held = this.reports.filter((report) => report.held === true);
+        const aged = this.reports.filter((report) => report.held !== true && Date.parse(report.at) >= oldest).slice(-REPORTS.most);
+
+        this.reports = this.reports.filter((report) => held.includes(report) || aged.includes(report));
 
         return this.reports.length !== before;
     }
@@ -180,6 +184,67 @@ export class Reports {
         const times = this.reports.filter((report) => report.reviewed?.outcome === "upheld" && keyOf({ world: report.world, ...report.about }) === key).map((report) => Date.parse(report.reviewed.at));
 
         return times.length ? Math.max(...times) : null;
+    }
+
+    /**
+     * A report held (`on`), or let go of again: one held is kept past its twelve months, with
+     * the lines it carries, till it's let go of. For what's reported as against the law, kept
+     * for whoever must see it (the plan's 6B-11). Returns the report (a copy), or null.
+     */
+    async hold(id, on = true) {
+        const report = this.reports.find((one) => one.id === id);
+
+        if (!report) {
+            return null;
+        }
+
+        if (on === true) {
+            report.held = true;
+        } else {
+            delete report.held;
+        }
+
+        await this.#write();
+
+        return structuredClone(report);
+    }
+
+    /** Reports past their time let go of now (server/retention.js). Returns how many went. */
+    async age() {
+        const before = this.reports.length;
+
+        if (this.#age()) {
+            await this.#write();
+        }
+
+        return before - this.reports.length;
+    }
+
+    /** The reports someone made (keyOf), as kept (copies), and how many there are of them: for them to have, as they ask. */
+    of(key) {
+        return {
+            made: structuredClone(this.reports.filter((report) => keyOf({ world: report.world, ...report.by }) === key)).map(({ id, at, world, why, lines, places }) => ({ id, at, world, why, lines, place: places?.by ?? null })),
+            about: this.reports.filter((report) => keyOf({ world: report.world, ...report.about }) === key).length,
+        };
+    }
+
+    /**
+     * Who made a player's reports let go of, as they've asked: each report they made stays, to
+     * be looked into, and no longer says who made it. Reports of them are kept as they are, for
+     * as long as any report is. Returns how many they'd made.
+     */
+    async forget(identity) {
+        const made = this.reports.filter((report) => report.by.identity === identity);
+
+        for (const report of made) {
+            report.by = { player: report.by.player, identity: null, name: "" };
+        }
+
+        if (made.length) {
+            await this.#write();
+        }
+
+        return made.length;
     }
 
     /** A report by its id (a copy), or null. */

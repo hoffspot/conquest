@@ -1276,6 +1276,40 @@ entered a world yet** and 256 of those in all (each has ten seconds to enter, as
 more than any of those is refused as the address cap always was (429). A server opened with
 limits of its own (a soak's) never has these lower than its limit for one address.
 
+**What's kept, and for how long** (the plan's 6B-11; `server/retention.js`). The retention job
+runs as the server starts and every 6 hours, and only ever lets go of what's past its time:
+
+| What | Kept |
+|---|---|
+| The address a player last came from (`access.json`), and an address ban | 30 days after they were last seen in that world; a ban till it's run out |
+| The chat log (public worlds) | 30 days |
+| Crash reports | 30 days |
+| Reports of players, and the audit log | 12 months |
+| A network a ban closed, and newcomers by address (`networks.json`) | 7 days, and a day |
+
+A report can be **held** (`POST /api/v1/server/reports/<id>/hold { on }`, the admin's): one
+held is kept past its 12 months, with the lines it carries, till it's let go of again. That's
+for what's reported as against the law, kept for whoever must see it.
+`GET /api/v1/server/retention` says when the job last ran and what went. Public worlds need it
+to have run in the last day (`publicReady`'s `missing` says so when it hasn't).
+
+**A player's own export and deletion** (the plan's 6B-11; `server/access/personal.js`). Both
+are asked by the player's own identity's proof, as coming into a world is, so only the holder
+of a player code can ask either of that player.
+
+- `POST /api/v1/players/export { player }` gives `{ kept }`: the server's record of them; who
+  they are in each world (their id there, part, first and last coming, last address, heroes by
+  name); every line of theirs still in the chat log; the reports they made, and how many were
+  made of them (never who by); what's been done about them (the audit log's lines); and whether
+  a ban of them has closed a network. `null` for someone it knows nothing of.
+- `POST /api/v1/players/delete { player, confirm: "delete" }` lets go of it: the record; in
+  each world their identity, name and address (their place and heroes stay, by the ticket
+  alone, with no one's name to them); who said their chat lines and who made their reports.
+  Anyone in a world by that identity is sent out first. It answers with what's still kept:
+  reports of them and the audit log's lines, for as long as any are kept; and, for one the
+  server's banned or muted, their id and that standing till it ends, or deleting would be the
+  way round a ban.
+
 **Trust tiers** (the plan's 6B-9; `server/access/trust.js`). In a public world every player
 is `new` till they've played 2 hours across 2 days on the server (its own record of them:
 `minutes`, `days`), with no report of them upheld in the last 30 days; then `established`. A

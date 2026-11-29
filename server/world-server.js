@@ -35,6 +35,7 @@ import { Alerts, signalsOf } from "./alerts.js";
 import { nannyReady, nannySettings, sourceStale } from "./access/nanny.js";
 import { Moderation } from "./access/moderation.js";
 import { Networks } from "./access/networks.js";
+import { Retention } from "./retention.js";
 import { Reports } from "./access/reports.js";
 import { BLOCKED_WORDS_FILE, WordFilter, wordsOf } from "./access/wordfilter.js";
 import { ServerIdentity } from "./access/identity.js";
@@ -145,6 +146,8 @@ export class WorldServer {
         server.moderation = new Moderation(server, options.clock ? { clock: options.clock } : {});
         // (The networks a ban closes to newcomers, and how many newcomers an address brings: access/networks.js)
         server.networks = await Networks.open(root, options.clock ? { clock: options.clock } : {});
+        // (And what's past its time let go of: retention.js. Started by serve.js)
+        server.retention = new Retention(server, options.clock ? { clock: options.clock } : {});
 
         for (const id of await folder.worlds.ids()) {
             await server.#add(await folder.worlds.open(id));
@@ -551,7 +554,7 @@ export class WorldServer {
      * a server ready for public worlds.
      */
     notPublic(settings, kept = {}, modes = RULE_MODES.own) {
-        return settings !== null && typeof settings === "object" && !Array.isArray(settings) ? publicReason({ ...kept, ...settings }, publicReady({ nanny: this.nannyReady() }), { publicWorlds: this.settings.get("publicWorlds") === true, rule: ruleOf(modes) }) : null;
+        return settings !== null && typeof settings === "object" && !Array.isArray(settings) ? publicReason({ ...kept, ...settings }, publicReady({ nanny: this.nannyReady(), retention: this.retention?.state() ?? null }), { publicWorlds: this.settings.get("publicWorlds") === true, rule: ruleOf(modes) }) : null;
     }
 
     async createWorld({ name, description = "", seed, race, heroes = "kept", firstHero = "new", characters = null, settings = {} }, { creator = null, maker = null } = {}) {
@@ -985,6 +988,8 @@ export class WorldServer {
         this.updater.close();
         this.countries.close();
         this.alerts.close();
+        this.retention?.stop();
+        await this.networks?.flush();
         await this.access.players?.flush();
         await this.chat?.flush();
         await this.playerReports?.flush();

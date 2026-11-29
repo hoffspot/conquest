@@ -10,6 +10,8 @@
 //   POST   /reachability {results}          what a game found reaching it from elsewhere ("Test this
 //                                           server"): kept for the management page (manage.js report)
 //   POST   /players/rekey {player, next}    a player's new code: both proved, what's kept of them moved to the new
+//   POST   /players/export {player}         everything the server keeps of a player, for them to have (access/personal.js)
+//   POST   /players/delete {player, confirm: "delete"}   and let go of: { deleted, record, worlds, said, reports, kept }
 //   POST   /players/age {player, month,     the month and year a player says they were born, and that they'll keep to
 //          year, rules}                     the public worlds' rules: only a band kept of it (access/age.js): { asked }
 //   GET    /health                          "ok", or "slow" if any world's steps are
@@ -79,6 +81,8 @@
 //                                           unban, rename ({slot, name}) or dismiss (access/moderation.js), each an audit line
 //   GET    /server/reports                  reports of players from its public worlds, newest first, and who they've muted
 //   POST   /server/reports/:id/review {lift} one looked at; `lift`: the mute on whoever it's about lifted
+//   POST   /server/reports/:id/hold {on}    one held past its twelve months (reported as against the law), or let go of again
+//   GET    /server/retention                when the retention job last ran, and what went (retention.js)
 //   GET    /server/worlds                   every world, as GET /worlds/:id
 //   GET, DELETE /server/worlds/:id/crashes   the crash reports a world keeps (its last CRASHES.kept), and cleared
 //   GET, DELETE /server/worlds/:id/measures  the measured runs a world keeps (its last MEASURES.kept), and cleared
@@ -105,6 +109,7 @@
 // `Authorization: Key <key>` (the admin key, or a creator key), or a key in the body; on the
 // computer's own listener (admin.js), it's the server's admin.
 
+import { deleteOf, exportOf } from "./access/personal.js";
 import { NETWORKS } from "./access/networks.js";
 import { bandOf, TOO_YOUNG } from "./access/age.js";
 import { randomInt } from "node:crypto";
@@ -580,6 +585,53 @@ export function apiHandler(server, { mac = false } = {}) {
             }
 
             return { rekeyed };
+        }],
+        // What the server keeps of a player, theirs to have and to have let go of (access/
+        // personal.js; the plan's 6B-11): asked by their own identity's proof, as coming in is
+        ["POST", /^\/players\/export$/, { game: true }, async (request, body) => {
+            const who = identityOf(body?.player);
+
+            if (!who) {
+                throw refuse("unproved");
+            }
+
+            return { kept: await exportOf(server, who.id) };
+        }],
+        ["POST", /^\/players\/delete$/, { game: true }, async (request, body) => {
+            const who = identityOf(body?.player);
+
+            if (!who) {
+                throw refuse("unproved");
+            }
+
+            if (body?.confirm !== "delete") {
+                throw new Refusal(400, "confirm", "Say so plainly to have it deleted: confirm \"delete\".");
+            }
+
+            const done = await deleteOf(server, who.id);
+
+            if (done.deleted) {
+                await manage.journal("A player had what the server kept of them deleted, by their own asking.");
+            }
+
+            return done;
+        }],
+        ["POST", /^\/server\/reports\/(r\d{1,12})\/hold$/, { server: true }, async (request, body, [, id]) => {
+            const principal = admin(request);
+            const report = await server.playerReports.hold(id, body?.on !== false);
+
+            if (!report) {
+                throw new Refusal(404, "no-report", "There's no report by that id.");
+            }
+
+            await manage.journal(`Report ${id} ${report.held ? "held (kept till it's let go of)" : "no longer held"} by ${byOf(principal)}.`);
+
+            return { report };
+        }],
+        ["GET", /^\/server\/retention$/, { server: true }, async (request) => {
+            admin(request);
+
+            return server.retention.state();
         }],
         // What a public world asks before a player first goes in (access/age.js; the plan's
         // 6B-4): the month and the year they were born, and their word to keep to its rules.

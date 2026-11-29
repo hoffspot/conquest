@@ -16,11 +16,11 @@
 // as each new day's first line is written). The folder is left out of the server's archive
 // (storage/archive.js), so no backup keeps a line longer than that.
 
-import { appendFile, readdir, rm } from "node:fs/promises";
+import { appendFile, readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 
 import { scrub } from "../log.js";
-import { ensureFolder, exists, FILE_MODE } from "./files.js";
+import { ensureFolder, exists, FILE_MODE, writeAtomic } from "./files.js";
 
 const DAY = 86400000;
 
@@ -133,6 +133,85 @@ export class ChatLog {
         }
 
         return gone;
+    }
+
+    // Every line kept, a file at a time: `each(lines, world, file)` given a file's lines, and
+    // returning them changed to have the file written again
+    async #files(each) {
+        if (!(await exists(this.folder))) {
+            return;
+        }
+
+        for (const world of await readdir(this.folder, { withFileTypes: true })) {
+            if (!world.isDirectory()) {
+                continue;
+            }
+
+            for (const name of (await readdir(path.join(this.folder, world.name))).filter((one) => one.endsWith(".jsonl")).sort()) {
+                const file = path.join(this.folder, world.name, name);
+                const lines = (await readFile(file, "utf8")).split("\n").filter(Boolean).flatMap((line) => {
+                    try {
+                        return [JSON.parse(line)];
+                    } catch {
+                        return [];
+                    }
+                });
+                const changed = await each(lines, world.name);
+
+                if (changed) {
+                    await writeAtomic(file, changed.map((line) => `${JSON.stringify(line)}\n`).join(""));
+                }
+            }
+        }
+    }
+
+    /** Every line a player said that's still kept (by their own identity), oldest first, each with its `world`: for them to have, as they ask (the plan's 6B-11). */
+    saidBy(identity) {
+        const said = [];
+
+        this.writing = this.writing.then(() =>
+            this.#files((lines, world) => {
+                said.push(...lines.filter((line) => line.identity === identity).map((line) => ({ world, ...line })));
+
+                return null;
+            }),
+        ).catch((error) => {
+            this.error = error.message;
+        });
+
+        return this.writing.then(() => said);
+    }
+
+    /**
+     * Who said a player's lines let go of, as they've asked (the plan's 6B-11): each line of
+     * theirs keeps its words, for a report of it to be looked into till it's a month old, and
+     * no longer says whose it was (their identity and their name). Returns how many lines.
+     */
+    forget(identity) {
+        let count = 0;
+        const anonymous = (line) => {
+            if (line.identity !== identity) {
+                return false;
+            }
+
+            Object.assign(line, { identity: null, name: "" });
+            count++;
+
+            return true;
+        };
+
+        for (const lines of this.recent.values()) {
+            lines.forEach(anonymous);
+        }
+
+        const inMemory = count;
+
+        count = 0;
+        this.writing = this.writing.then(() => this.#files((lines) => (lines.filter(anonymous).length ? lines : null))).catch((error) => {
+            this.error = error.message;
+        });
+
+        return this.writing.then(() => Math.max(count, inMemory));
     }
 
     /** Every day's file more than CHATLOG.days old deleted, in its turn. Returns how many. */

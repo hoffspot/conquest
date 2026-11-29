@@ -81,6 +81,21 @@ export class Networks {
         return this.writing;
     }
 
+    /** What's too old to matter let go of now (server/retention.js). Returns how many lines went. */
+    age() {
+        const before = this.bans.length + this.newcomers.length;
+
+        this.#age();
+
+        const gone = before - this.bans.length - this.newcomers.length;
+
+        if (gone > 0) {
+            this.#write();
+        }
+
+        return gone;
+    }
+
     /** A player banned from the server (`identity`), last seen at `address`: its network closed to newcomers from now. Returns the ban's line, or null with no address. */
     ban(address, identity, now = this.clock()) {
         if (typeof address !== "string" || !address) {

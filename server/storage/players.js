@@ -221,6 +221,38 @@ export class PlayerStore {
     }
 
     /**
+     * A player's record let go of, as they've asked (the plan's 6B-11; access/personal.js).
+     * One the server's banned or muted keeps what holds that to them, and nothing else: their
+     * id, key and standing, till it's run out or lifted (`release` then lets the rest go).
+     * Whoever had blocked them no longer has. Returns "gone", "held" (the standing kept), or
+     * null for one it doesn't know.
+     */
+    forget(id, now = this.clock()) {
+        if (!Object.hasOwn(this.players, id)) {
+            return null;
+        }
+
+        const { key, firstSeen, standing } = this.players[id];
+        const held = this.isBanned(id, now) || this.isMuted(id, now);
+
+        if (held) {
+            this.players[id] = { key, name: "", firstSeen, lastSeen: firstSeen, days: 0, minutes: 0, ageBand: null, standing, flags: { forgotten: new Date(now).toISOString().slice(0, 10) }, nanny: null, agecheck: null, attempts: null, blocks: [] };
+        } else {
+            delete this.players[id];
+        }
+
+        for (const one of Object.values(this.players)) {
+            if (one.blocks?.includes(id)) {
+                one.blocks = one.blocks.filter((whom) => whom !== id);
+            }
+        }
+
+        this.#write();
+
+        return held ? "held" : "gone";
+    }
+
+    /**
      * Whom a player's blocked (the plan's 6B-5), by who each is to the server (access/reports.js
      * keyOf: their own identity, else their player id in a world): none, for one it doesn't know.
      */
