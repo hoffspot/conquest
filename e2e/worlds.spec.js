@@ -1571,3 +1571,53 @@ test("under You: a file of what the servers they play on keep of them, then dele
 
     await context.close();
 });
+
+test("Multiplayer, Public Worlds: a server's public worlds listed, with none that isn't public; one tapped is asked what a public world asks, and gone into", async ({ browser }) => {
+    test.setTimeout(360000);
+
+    const context = await browser.newContext();
+    const page = await context.newPage();
+
+    await ready(page, null);
+    // (The game's own list of servers names the official one, which isn't here: this server's own, for the test)
+    await page.route("**/public-servers.json", (route) => route.fulfill({ json: { version: 1, servers: [{ name: "Here", address: base }] } }));
+
+    const made = await server.createWorld({ name: "Listfield", seed: 50, race: "human", characters: "own", settings: { open: true } });
+    const other = await server.createWorld({ name: "Hearthfield", seed: 51, race: "human", characters: "own", settings: { open: true } });
+    const stored = server.worlds.get(made.world);
+    const row = (world) => page.locator(`#publicslist li[data-world="${world.world}"]`);
+
+    // Not public yet: neither's among the public worlds (others' may be, from the tests before)
+    await page.goto(`${base}/`);
+    await page.locator("#multiplayerbutton").click();
+    await page.locator("#mppublic").click();
+    await expect(page.locator("#publicstitle")).toHaveText("Public Worlds");
+    await expect(page.locator("#publicsnote")).not.toHaveText("Looking for public worlds…", { timeout: 30000 });
+    await expect(row(made)).toHaveCount(0);
+    await expect(row(other)).toHaveCount(0);
+    await page.locator("#publicsback").click();
+
+    // Made public: listed, by its name, its server and who's in; the other still isn't
+    await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+    await page.locator("#mppublic").click();
+    await expect(row(made).locator(".name")).toHaveText("Listfield", { timeout: 30000 });
+    await expect(row(made).locator(".badge")).toContainText("Public");
+    await expect(row(made).locator(".about")).toHaveText(/^On .+ · 0 of \d+ in$/);
+    await expect(row(other)).toHaveCount(0);
+
+    // Tapped: what a public world asks first, then their hero, and in
+    await row(made).getByRole("button").click();
+    await expect(page.locator("#publics")).toBeHidden();
+    await answerAge(page);
+    await expect(page.locator("#worldasktitle")).toHaveText("Save your player code first", { timeout: 60000 });
+    await page.locator("#worldaskgo").click();
+    await expect(page.locator("#createtitle")).toHaveText("Your character for Listfield", { timeout: 60000 });
+    await page.getByRole("button", { name: "Next: weapon" }).click();
+    await page.getByRole("button", { name: "Next: name" }).click();
+    await page.locator("#nameinput").fill("Wren");
+    await page.getByRole("button", { name: "Begin" }).click();
+    await playing(page, null, LONGER);
+    expect(server.access.world(made.world).players().length).toBe(1);
+
+    await context.close();
+});

@@ -3983,6 +3983,91 @@ async function showWorlds() {
     $("#worldsnote").hidden = rows.length > 0;
 }
 
+// Public Worlds (the scaling plan's 6B-12): every public world of the servers this game knows,
+// and of those its own list names (client/public-servers.json: the official server), which
+// needn't be known. Each server's asked as the list opens, and the list drawn again as each
+// answers. Tapping a world goes in as Join a World Hosted on a Server does, the server known
+// from then on
+let publicServersAsked = null;
+
+async function publicServers() {
+    const { addressOf } = await serversOf();
+
+    publicServersAsked ??= fetch("public-servers.json")
+        .then((response) => (response.ok ? response.json() : { servers: [] }))
+        .then(({ servers }) => (Array.isArray(servers) ? servers : []).map((one) => addressOf(one?.address)).filter(Boolean))
+        .catch(() => []);
+
+    return publicServersAsked;
+}
+
+function showPublics(named = []) {
+    const known = state.servers.list();
+    const records = [...known, ...named.filter((address) => !known.some((record) => record.key === address.key))];
+    const rows = [];
+    let waiting = 0;
+
+    for (const record of records) {
+        const now = serverState(record);
+
+        waiting += now.state === "checking" ? 1 : 0;
+
+        // (Only where this page can play: a server of another version, or one it can't reach, shows none)
+        for (const world of now.state === "up" ? (now.card?.worlds ?? []).filter((one) => one.public === true) : []) {
+            rows.push(
+                rowOf(
+                    worldCard({
+                        name: world.name,
+                        badge: badgeOf(world),
+                        about: `On ${now.name} · ${world.players} of ${world.most} in`,
+                        when: world.offline ? "Offline for upkeep" : world.life === "running" ? "Going now" : "Waiting for someone to come in",
+                        disabled: world.offline === true,
+                        onClick: async () => {
+                            const kept = state.servers.get(record.key) ?? state.servers.remember(record);
+
+                            $("#publics").close();
+                            await openWorlds();
+                            joinServerWorld(kept, world.id, world);
+                        },
+                    }),
+                    { world: world.id, server: record.key },
+                ),
+            );
+        }
+    }
+
+    $("#publicslist").replaceChildren(...rows);
+    $("#publicsnote").hidden = rows.length > 0;
+    $("#publicsnote").textContent = waiting ? "Looking for public worlds…" : "There are no public worlds just now.";
+}
+
+async function openPublics() {
+    await serversOf();
+
+    const named = await publicServers();
+    const known = state.servers.list();
+    const extra = named.filter((address) => !known.some((record) => record.key === address.key));
+
+    // (Asked afresh each time it's opened: what was heard before isn't shown as now)
+    for (const record of [...known, ...extra]) {
+        serverCards.delete(record.key);
+    }
+
+    showPublics(named);
+
+    if (!$("#publics").open) {
+        $("#publics").showModal();
+    }
+
+    await Promise.all([...known, ...extra].map(async (record) => {
+        await askServer(record);
+
+        if ($("#publics").open) {
+            showPublics(named);
+        }
+    }));
+}
+
 // Known Servers: every server known, how it stands and what it does, with Check again, Test from
 // outside, Open the game from this server (where this page can't play there) and Forget; those
 // found near them; and the default server, if it's been forgotten, offered back
@@ -4989,7 +5074,7 @@ const ruleOfCard = (card) => card?.characters ?? (card?.heroes !== "kept" ? "vis
 const RULE_BADGES = Object.freeze({ visiting: "Visit as your own", copies: "Copies stay here", own: "Made here" });
 
 // A world's badge in a list: its character rule, and that it's experimental if its owner's marked it so (a world server's WORLD_SETTINGS)
-const badgeOf = (card) => `${RULE_BADGES[ruleOfCard(card)]}${card?.experimental === true ? " · Experimental" : ""}`;
+const badgeOf = (card) => `${RULE_BADGES[ruleOfCard(card)]}${card?.experimental === true ? " · Experimental" : ""}${card?.public === true ? " · Public" : ""}`;
 
 // Each character rule, as a world's maker chooses it
 const RULE_CHOICES = Object.freeze([
@@ -5680,6 +5765,8 @@ $("#multiplayerbutton").addEventListener("click", openMultiplayer);
 $("#multiplayerback").addEventListener("click", () => $("#multiplayer").close());
 $("#mpabout").addEventListener("click", () => openGuide("mpguide"));
 $("#mpjoindevice").addEventListener("click", () => openJoin());
+$("#mppublic").addEventListener("click", () => openPublics());
+$("#publicsback").addEventListener("click", () => $("#publics").close());
 $("#mpjoinserver").addEventListener("click", () => openWorlds());
 $("#mpservers").addEventListener("click", () => openServers());
 $("#mphostdevice").addEventListener("click", () => openHostHere());

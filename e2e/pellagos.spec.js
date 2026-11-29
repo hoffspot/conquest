@@ -694,7 +694,7 @@ test("Multiplayer: every way to join or host a world in one menu; About Multipla
     const menu = page.locator("#multiplayer");
 
     await expect(menu).toBeVisible();
-    await expect(menu.locator(".mp-choice .name")).toHaveText(["About Multiplayer", "Join a World on another Device", "Join a World Hosted on a Server", "Known Servers", "Host on this Device", "Host on a Server"]);
+    await expect(menu.locator(".mp-choice .name")).toHaveText(["About Multiplayer", "Public Worlds", "Join a World on another Device", "Join a World Hosted on a Server", "Known Servers", "Host on this Device", "Host on a Server"]);
 
     // (Over Multiplayer, which stays open under it)
     await menu.getByRole("button", { name: /^About Multiplayer/ }).click();
@@ -707,7 +707,7 @@ test("Multiplayer: every way to join or host a world in one menu; About Multipla
     await expect(guide).toBeVisible();
     await expect(menu).toBeVisible();
     await expect(page.locator("#mpguidetitle")).toHaveText("About Multiplayer");
-    await expect(page.locator("#mpguidebody h3")).toHaveText(["Which way?", "Two kinds of world", "Join a World on another Device", "Join a World Hosted on a Server", "Known Servers", "Host on this Device", "Host on a Server", "Your characters in a world on a server", "Coming back, and other devices", "When it won't join", "Running a server"]);
+    await expect(page.locator("#mpguidebody h3")).toHaveText(["Which way?", "Two kinds of world", "Public Worlds", "Join a World on another Device", "Join a World Hosted on a Server", "Known Servers", "Host on this Device", "Host on a Server", "Your characters in a world on a server", "Coming back, and other devices", "When it won't join", "Running a server"]);
     expect(await body.evaluate((element) => element.scrollTop)).toBe(0);
 
     // Pictures of who links to whom, each saying so in words too

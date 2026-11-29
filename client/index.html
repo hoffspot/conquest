@@ -32,7 +32,7 @@
                     "three/addons/utils/BufferGeometryUtils.js": "./vendor/three-r186/addons/utils/BufferGeometryUtils.js?h=aba9507c8d",
                     "three/addons/utils/SkeletonUtils.js": "./vendor/three-r186/addons/utils/SkeletonUtils.js?h=6c660e1682",
                     "three/addons/utils/WorkerPool.js": "./vendor/three-r186/addons/utils/WorkerPool.js?h=d46dc565a8",
-                    "./js/app/assets.js": "./js/app/assets.js?h=df17cb323f",
+                    "./js/app/assets.js": "./js/app/assets.js?h=595342606c",
                     "./js/app/backdrop.js": "./js/app/backdrop.js?h=c9aa55b56c",
                     "./js/app/battlemap.js": "./js/app/battlemap.js?h=7d6695a2ef",
                     "./js/app/bestiary.js": "./js/app/bestiary.js?h=3f8049c082",
@@ -362,7 +362,7 @@
                     "./js/core/worldplan/terrain.js": "./js/core/worldplan/terrain.js?h=d0b35d7867",
                     "./js/core/worldview.js": "./js/core/worldview.js?h=464d88a860",
                     "./js/core/writings.js": "./js/core/writings.js?h=aea4ce4f29",
-                    "./js/main.js": "./js/main.js?h=31894021f4",
+                    "./js/main.js": "./js/main.js?h=4c238c57e3",
                     "./js/world/ailments3d.js": "./js/world/ailments3d.js?h=1d60de08f8",
                     "./js/world/art/engine/atlas.js": "./js/world/art/engine/atlas.js?h=5086c15ffa",
                     "./js/world/art/engine/corners.js": "./js/world/art/engine/corners.js?h=cdfc8fe165",
@@ -542,7 +542,7 @@
                 }
             }
         </script>
-        <link rel="modulepreload" href="js/app/assets.js?h=df17cb323f">
+        <link rel="modulepreload" href="js/app/assets.js?h=595342606c">
         <link rel="modulepreload" href="js/app/shadowing.js?h=3b441bc05e">
         <link rel="modulepreload" href="js/core/blinkers.js?h=a0fe987cd1">
         <link rel="modulepreload" href="js/app/backdrop.js?h=c9aa55b56c">
@@ -656,7 +656,7 @@
                 }
             }
         </script>
-        <script type="module" src="js/main.js?h=31894021f4"></script>
+        <script type="module" src="js/main.js?h=4c238c57e3"></script>
     </head>
     <body>
         <!-- The world, and the character being made, are drawn here, behind every screen -->
@@ -949,6 +949,7 @@
             <p class="note">Play in a world with others: a friend's, hosted on their own device while they play it, or one kept on a world server, which goes on when everyone's left.</p>
             <div class="mp-menu">
                 <button type="button" class="mp-choice mp-about" id="mpabout"><span class="name">About Multiplayer</span><span class="about">Every way to join or host a world, with pictures</span></button>
+                <button type="button" class="mp-choice" id="mppublic"><span class="name">Public Worlds</span><span class="about">Worlds open to anyone, on the servers that host them</span></button>
                 <button type="button" class="mp-choice" id="mpjoindevice"><span class="name">Join a World on another Device</span><span class="about">A friend's world, open while they play: the code or link they give you</span></button>
                 <button type="button" class="mp-choice" id="mpjoinserver"><span class="name">Join a World Hosted on a Server</span><span class="about">Worlds kept on a server: invite links, short codes, keys and open worlds</span></button>
                 <button type="button" class="mp-choice" id="mpservers"><span class="name">Known Servers</span><span class="about">The servers this game knows: add one, and see which are up</span></button>
@@ -1003,6 +1004,18 @@
         <!-- Worlds kept on world servers (generated/world_server_plan.md §8.1): the servers known,
              each's worlds (those listed, and those a key or ticket's held for), servers added by an
              address, and short codes and invite links; worlds made; servers and tickets carried -->
+        <!-- Public Worlds: every public world of the servers known and of those the game's own
+             list names (client/public-servers.json; the scaling plan's 6B-12): tap one to go in -->
+        <dialog id="publics" class="together characters worlds" aria-labelledby="publicstitle">
+            <h2 class="lettering" id="publicstitle">Public Worlds</h2>
+            <p class="note">Worlds open to anyone, with people you don't know in them. Tap one to go in. A public world asks a couple of things the first time, and has rules everyone keeps to.</p>
+            <ul class="character-list world-list" id="publicslist"></ul>
+            <p class="note" id="publicsnote">Looking for public worlds…</p>
+            <div class="menu">
+                <button type="button" class="button" id="publicsback">Back</button>
+            </div>
+        </dialog>
+
         <dialog id="worlds" class="together characters worlds" aria-labelledby="worldstitle">
             <h2 class="lettering" id="worldstitle">Join a World Hosted on a Server</h2>
             <p class="note">Worlds kept on a world server, a Mac at home or a friend's, that go on when everyone's left and wait for you to come back. Each known server's worlds are below it: tap one to go in.</p>
@@ -1116,6 +1129,7 @@
             <nav class="about-contents" aria-label="Contents">
                 <button type="button" data-to="mp-ways">Which way?</button>
                 <button type="button" data-to="mp-kinds">Two kinds</button>
+                <button type="button" data-to="mp-public">Public worlds</button>
                 <button type="button" data-to="mp-joindevice">Join a device's</button>
                 <button type="button" data-to="mp-joinserver">Join a server's</button>
                 <button type="button" data-to="mp-servers">Known Servers</button>
@@ -1195,6 +1209,12 @@
                         </svg>
                         <figcaption>A world on a server: it goes on when everyone's left, and waits for you all.</figcaption>
                     </figure>
+                </section>
+                <section id="mp-public">
+                    <h3>Public Worlds</h3>
+                    <p>A public world is open to anyone, so the people in it are people you don't know. <strong>Public Worlds</strong> lists every one the game can find: those of the servers it knows, and of the official server. Tap one to go in.</p>
+                    <p>The first time, a public world asks a couple of things and shows its rules, and it asks you to save your <strong>player code</strong> (under <strong>You</strong>, on the title page): in a public world the code is the only way back to your heroes from another device. Your heroes there are made for that world and stay in it.</p>
+                    <p>You can report or block anyone from the chat panel's Players tab. The server's own pages say <a href="rules.html" target="_blank" rel="noopener">the rules</a> and <a href="privacy.html" target="_blank" rel="noopener">what it keeps about you</a>.</p>
                 </section>
                 <section id="mp-joindevice">
                     <h3>Join a World on another Device</h3>

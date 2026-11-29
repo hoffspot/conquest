@@ -7483,6 +7483,12 @@ the Bindings page till one's chosen.
        (docs/WAR.md M11), by its four-letter code, **looked for on** the server it's open through
        (a choice of servers, below); and the worlds their hosts have listed on the servers known,
        each joined with a tap (its code put in, looked for where it's listed).
+     - **Public Worlds** (`#publics`; the scaling plan's 6B-12): every public world of the
+       servers this game knows, and of those its own list names (`client/public-servers.json`:
+       the official server, which needn't be known). Each server's asked as the list opens, and
+       the list drawn again as each answers: a world's name, its badge (with **Public**), the
+       server it's on, and how many are in. None: "There are no public worlds just now." Tapping
+       one goes in as Join a World Hosted on a Server does, the server known from then on.
      - **Join a World Hosted on a Server** (`#worlds`): each known server's worlds (those it
        lists, those open to anyone, and those a key or ticket's held for here), an invite link
        pasted, **Enter a short code** on a server, a key for a world; who comes.

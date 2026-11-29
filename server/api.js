@@ -426,7 +426,8 @@ export function apiHandler(server, { mac = false } = {}) {
             }
 
             // (Those listed, and those open to anyone: they're shown to anyone)
-            const listed = [...server.worlds.keys()].filter((id) => server.metaOf(id).settings.listed || server.metaOf(id).settings.open);
+            // (Listed: those it's set to list, those open to anyone, and every public world: the plan's 6B-12)
+            const listed = [...server.worlds.keys()].filter((id) => server.metaOf(id).settings.listed || server.metaOf(id).settings.open || server.metaOf(id).settings.public === true);
 
             // (Where the caller seems to be: at the server's home if it came from there, or from the
             // home's own public address the long way round; the game tries home addresses first then)
@@ -757,7 +758,7 @@ export function apiHandler(server, { mac = false } = {}) {
             }
 
             const own = principal.kind === "admin" ? [...server.worlds.keys()] : principal.world ? [principal.world] : [];
-            const ids = new Set([...[...server.worlds.keys()].filter((id) => server.metaOf(id).settings.listed), ...own]);
+            const ids = new Set([...[...server.worlds.keys()].filter((id) => server.metaOf(id).settings.listed || server.metaOf(id).settings.public === true), ...own]);
 
             return { worlds: [...ids].map(cardOf) };
         }],
