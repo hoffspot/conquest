@@ -732,6 +732,18 @@ export class ServerClient {
         return this.#entered(answer.world, answer, answer.key);
     }
 
+    /**
+     * What the server keeps of the player moved to their new code (server/api.js POST
+     * /players/rekey): `was(id)`, the old key's proof for the server by its id (app/you.js
+     * newPlayerCode); the new one's is `player`'s. Proves the server first. Returns { rekeyed }:
+     * false, the server didn't know them.
+     */
+    async rekey(was) {
+        await this.prove();
+
+        return this.#call("POST", "/players/rekey", { body: { player: was(this.proven), ...(this.player ? { next: this.player(this.proven) } : {}) } });
+    }
+
     /** The worlds it lists, and those the caller holds a key for (a session, or a creator or admin key). */
     async worlds({ session = null, key = null } = {}) {
         await this.prove();

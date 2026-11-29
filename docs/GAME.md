@@ -7671,7 +7671,16 @@ the Bindings page till one's chosen.
      to scan, **Copy my code**, **Save my code as a file**, with a warning that whoever has it can
      play as them); and **Use my code from another device**, which asks first, as this device's
      own identity is replaced, and asks the name they go by (as they do there: a code is the key
-     alone). Kept in `pellagos.player` (`{ version, secret, name, created }`).
+     alone). **Make a new code**, for when someone else may have seen theirs: pressed twice
+     (it says first what it does), it makes a new identity and asks every server this device
+     has played on to know them by it instead (docs/SERVER.md, `POST /players/rekey`), then
+     says how many do and how many couldn't be reached. Kept in `pellagos.player`
+     (`{ version, secret, name, created, saved }`; `saved`: they've said they saved the code,
+     or brought it from another device).
+     Going into a **public world** (docs/SERVER.md) for the first time, before who plays is
+     chosen, they're shown the code to save (**Save your player code first**: it, **Copy my
+     code**, **Save my code as a file**, and **I've saved it** to go on), since in a public
+     world the code is the only way back to their heroes from another device. Asked once.
      Loaded only once it's wanted, with the signing it brings (vendored noble-ed25519), so the
      title doesn't wait for it.
 3. **Making a character** (app/creator.js): the character stands on a plinth, lit from the front
