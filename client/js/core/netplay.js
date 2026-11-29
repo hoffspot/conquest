@@ -278,6 +278,26 @@ const HOLE_TEXT = JSON.stringify(HOLE);
  */
 export const HEARD = Object.freeze({ most: 256 * 1024, commands: 30, burst: 60, rtt: 60000, walk: 128 });
 
+/**
+ * How much else one who's joined may say, each kind held apart from their commands (the scaling
+ * plan's 6B-3), so that neither can use up the other's: `chat`, lines said and which lines they
+ * take; `report`, reports made and players blocked. `rate` a second, `burst` at once, by the
+ * host's clock as HEARD's commands are; one more than that is let go of and counted. Each is far
+ * above what a game sends: nobody types five lines a second.
+ */
+export const HEARD_KINDS = Object.freeze({
+    command: Object.freeze({ rate: HEARD.commands, burst: HEARD.burst }),
+    chat: Object.freeze({ rate: 5, burst: 30 }),
+    report: Object.freeze({ rate: 1, burst: 20 }),
+});
+
+/**
+ * Too much for too long: `most` of what one who's joined said let go of (any kind) within `ms`
+ * is a flood, told to whoever hosts (Session `onFlood`), once for each such while. A world
+ * server may send them out for it (server/play.js `flooded`); a game hosting does nothing.
+ */
+export const FLOOD = Object.freeze({ most: 300, ms: 10000 });
+
 /** The most players in a world (its host too). */
 export const MOST_PLAYERS = 8;
 
@@ -670,6 +690,11 @@ export class Session {
 
         /** How many commands each may still give just now (by peer: { left, at }: HEARD), and how many have been let go of. */
         this.allowance = new Map();
+        /** The same for what else they say, each kind apart (HEARD_KINDS: by kind, then peer), and how much of each one's was let go of lately (FLOOD: { since, count, told }). */
+        this.allowances = { chat: new Map(), report: new Map() };
+        this.overflow = new Map();
+        /** Told of one who's said too much for too long (peer, the kind that tipped it: FLOOD). */
+        this.onFlood = null;
         this.dropped = 0;
 
         /** How many commands have been let go of for coming out of their turn (a number no higher than the last: #command), and how many refused for their shape (core/commandshape.js). */
@@ -1031,6 +1056,11 @@ export class Session {
 
                 break;
             case "chat": {
+                // (Faster than anyone says anything: let go of, HEARD_KINDS)
+                if (this.players.has(peer) && !this.#allowed(peer, "chat")) {
+                    break;
+                }
+
                 const id = this.players.get(peer);
                 // (A phrase chosen, by its id: the table's words said, whatever came with it, and the
                 // line marked so; an id that's no phrase's refused. core/quickchat.js)
@@ -1047,19 +1077,21 @@ export class Session {
                 break;
             }
             case "dms":
-                if (this.players.has(peer)) {
+                if (this.players.has(peer) && this.#allowed(peer, "chat")) {
                     this.takeDms(this.players.get(peer), message);
                 }
 
                 break;
             case "report":
-                this.#report(peer, message);
+                if (!this.players.has(peer) || this.#allowed(peer, "report")) {
+                    this.#report(peer, message);
+                }
 
                 break;
             case "block": {
                 const by = this.players.get(peer);
 
-                if (by && typeof message.who === "string" && message.who !== by && this.host.players.has(message.who)) {
+                if (by && this.#allowed(peer, "report") && typeof message.who === "string" && message.who !== by && this.host.players.has(message.who)) {
                     this.onBlock?.(peer, { by, who: message.who, on: message.on !== false });
                 }
 
@@ -1712,23 +1744,38 @@ export class Session {
     // Whether one who's joined may give another command just now (HEARD: `commands` a second,
     // `burst` at once, by the clock; with no clock, always): one more than that is let go of,
     // counted (dropped), as the world server lets go of what comes too fast (server/play.js)
-    #allowed(peer) {
+    // (`kind`: what else they say is held apart, HEARD_KINDS; too much let go of for too long
+    // is told, FLOOD)
+    #allowed(peer, kind = "command") {
         if (!this.clock) {
             return true;
         }
 
         const now = this.clock();
-        const had = this.allowance.get(peer) ?? { left: HEARD.burst, at: now };
-        const left = Math.min(HEARD.burst, had.left + ((now - had.at) * HEARD.commands) / 1000);
+        const { rate, burst } = HEARD_KINDS[kind];
+        const allowance = kind === "command" ? this.allowance : this.allowances[kind];
+        const had = allowance.get(peer) ?? { left: burst, at: now };
+        const left = Math.min(burst, had.left + ((now - had.at) * rate) / 1000);
 
         if (left < 1) {
-            this.allowance.set(peer, { left, at: now });
+            allowance.set(peer, { left, at: now });
             this.dropped++;
+
+            const over = this.overflow.get(peer);
+            const lately = over && now - over.since < FLOOD.ms ? over : { since: now, count: 0, told: false };
+
+            lately.count++;
+            this.overflow.set(peer, lately);
+
+            if (lately.count >= FLOOD.most && !lately.told) {
+                lately.told = true;
+                this.onFlood?.(peer, kind);
+            }
 
             return false;
         }
 
-        this.allowance.set(peer, { left: left - 1, at: now });
+        allowance.set(peer, { left: left - 1, at: now });
 
         return true;
     }
@@ -1876,6 +1923,9 @@ export class Session {
         this.quieted.delete(peer);
         this.feed.forget(peer);
         this.allowance.delete(peer);
+        this.allowances.chat.delete(peer);
+        this.allowances.report.delete(peer);
+        this.overflow.delete(peer);
         this.hidden.delete(peer);
         this.loading.delete(peer);
         this.#entering.delete(peer);
@@ -2407,7 +2457,7 @@ export class Hosting {
 
 // Each of a hosting's parts' own, as the hosting's own: read and set there as they always were
 for (const [part, keys] of [
-    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock", "filter"]],
+    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "allowances", "overflow", "onFlood", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock", "filter"]],
     ["feed", ["ops", "steps", "checkDue", "motionDue", "sendsPlaces", "asked", "worlds", "sparing", "taken"]],
 ]) {
     for (const key of keys) {

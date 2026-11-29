@@ -17,7 +17,7 @@ import { newGuid } from "../client/js/core/guid.js";
 import { HOST_PLAYER, Host, OWN, REFUSALS } from "../client/js/core/host.js";
 import { Navigation } from "../client/js/core/navigation.js";
 import { MOTION } from "../client/js/core/motion.js";
-import { AGAIN, AREA_CHAT, CHAT, CHAT_REFUSED, REPORT_REFUSED, REPORT_WHYS, chatLine, DMS_TAKEN, NANNIED_MOST, NANNY_WHYS, nannyWhy, SHOUT, characterFrom, CHECK_EVERY, HEARD, Hosting, Joining, LATELY, MOST_PLAYERS, NET_KICKS, NET_VERSION, PACE, PLAYOUT, QUIET, SELF, spawnFor, versionShort, versionWords } from "../client/js/core/netplay.js";
+import { AGAIN, AREA_CHAT, CHAT, CHAT_REFUSED, REPORT_REFUSED, REPORT_WHYS, chatLine, DMS_TAKEN, NANNIED_MOST, NANNY_WHYS, nannyWhy, SHOUT, characterFrom, CHECK_EVERY, HEARD, HEARD_KINDS, FLOOD, Hosting, Joining, LATELY, MOST_PLAYERS, NET_KICKS, NET_VERSION, PACE, PLAYOUT, QUIET, SELF, spawnFor, versionShort, versionWords } from "../client/js/core/netplay.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { selfOf } from "../client/js/core/selfstate.js";
 import { QUICK_CHAT, QUICK_MOST, QUICK_SHOWN, quickShown, quickText } from "../client/js/core/quickchat.js";
@@ -639,6 +639,114 @@ describe("playing together (netplay.js)", () => {
         // One gone and come back isn't held to what they asked before
         hosting.gone(bryn.peer);
         assert.equal(hosting.worlds.has(bryn.peer), false);
+    });
+
+    it("holds what's said, and reports and blocks, each apart from commands; too much let go of for too long is told once (6B-3)", () => {
+        let now = 0;
+        const { host, hosting, join } = opened({ clock: () => now });
+        const bryn = join(guest("Bryn"));
+        const cole = join(guest("Cole"));
+        const done = [];
+        const command = host.command.bind(host);
+        const taken = [];
+        const takeDms = hosting.session.takeDms.bind(hosting.session);
+        const blocked = [];
+        const floods = [];
+
+        host.command = (id, order) => {
+            done.push(id);
+
+            return command(id, order);
+        };
+        hosting.session.takeDms = (id, message) => {
+            taken.push(id);
+
+            return takeDms(id, message);
+        };
+        hosting.onBlock = (peer, block) => blocked.push(block.on);
+        hosting.onFlood = (peer, kind) => floods.push([peer, kind]);
+
+        assert.deepEqual(HEARD_KINDS, { command: { rate: HEARD.commands, burst: HEARD.burst }, chat: { rate: 5, burst: 30 }, report: { rate: 1, burst: 20 } });
+        assert.deepEqual(FLOOD, { most: 300, ms: 10000 });
+
+        // Chat's own bucket: its burst taken, the rest let go of; commands none the fewer for it
+        for (let k = 0; k < HEARD_KINDS.chat.burst + 10; k++) {
+            hosting.hear(bryn.peer, encode({ kind: "dms", party: true, world: k % 2 === 0, shout: true }));
+        }
+
+        assert.equal(taken.length, HEARD_KINDS.chat.burst);
+        assert.equal(hosting.dropped, 10);
+
+        for (let seq = 1; seq <= HEARD.burst; seq++) {
+            hosting.hear(bryn.peer, encode({ kind: "command", seq, command: { type: "stop" } }));
+        }
+
+        assert.equal(done.length, HEARD.burst, "every command still done");
+
+        // Reports' and blocks' own: and what's said none the fewer for those, a second on
+        for (let k = 0; k < HEARD_KINDS.report.burst + 5; k++) {
+            hosting.hear(bryn.peer, encode({ kind: "block", who: hosting.players.get(cole.peer), on: k % 2 === 0 }));
+        }
+
+        assert.equal(blocked.length, HEARD_KINDS.report.burst);
+        assert.equal(hosting.dropped, 15);
+        now += 1000;
+        taken.length = 0;
+
+        for (let k = 0; k < 10; k++) {
+            hosting.hear(bryn.peer, encode({ kind: "dms", party: true }));
+        }
+
+        assert.equal(taken.length, HEARD_KINDS.chat.rate, "a second's worth more");
+        assert.equal(hosting.dropped, 20);
+        // (Each player's their own)
+        hosting.hear(cole.peer, encode({ kind: "dms", party: true }));
+        assert.equal(taken.at(-1), hosting.players.get(cole.peer));
+        assert.deepEqual(floods, [], "nothing like a flood yet");
+
+        // A flood: FLOOD.most let go of within FLOOD.ms, told once, by what tipped it
+        for (let k = 0; k < FLOOD.most; k++) {
+            hosting.hear(bryn.peer, encode({ kind: "chat", text: "x" }));
+        }
+
+        assert.deepEqual(floods, [[bryn.peer, "chat"]]);
+
+        for (let k = 0; k < FLOOD.most; k++) {
+            hosting.hear(bryn.peer, encode({ kind: "chat", text: "x" }));
+        }
+
+        assert.equal(floods.length, 1, "once in a while");
+
+        // The same again after it: told again. Never, for what's let go of slowly
+        now += FLOOD.ms;
+
+        for (let k = 0; k < FLOOD.most + HEARD_KINDS.chat.burst; k++) {
+            hosting.hear(bryn.peer, encode({ kind: "chat", text: "x" }));
+        }
+
+        assert.equal(floods.length, 2);
+
+        for (let k = 0; k < FLOOD.most * 2; k++) {
+            now += FLOOD.ms / 100;
+            hosting.hear(cole.peer, encode({ kind: "chat", text: "x" }));
+            hosting.hear(cole.peer, encode({ kind: "chat", text: "y" }));
+            hosting.hear(cole.peer, encode({ kind: "chat", text: "z" }));
+        }
+
+        assert.equal(floods.length, 2, "a hundred or so let go of in each while isn't one");
+
+        // With no clock (a game with none to go by), nothing's held
+        const free = opened();
+        const dana = free.join(guest("Dana"));
+        const freely = [];
+
+        free.hosting.onBlock = () => freely.push(1);
+
+        for (let k = 0; k < 100; k++) {
+            free.hosting.hear(dana.peer, encode({ kind: "block", who: HOST_PLAYER, on: true }));
+        }
+
+        assert.equal(freely.length, 100);
     });
 
     it("takes commands from one who's joined no faster than HEARD allows, and nothing longer than a character: more is let go of, the world none the worse", () => {

@@ -7,7 +7,8 @@
 //
 //   { at, by, action, target, reason, report, until }
 //
-// `by` is who did it, as the journals say it ("the admin"); `action`, one of AUDIT_ACTIONS;
+// `by` is who did it, as the journals say it ("the admin"; "the server", for a player it sent out
+// itself for flooding, `flood`: the plan's 6B-3, play.js); `action`, one of AUDIT_ACTIONS;
 // `target`, { identity, world, player, name }: whichever of those say who (an identity for what's
 // server-wide, a world and its player for what's one world's); `reason`, the moderator's own
 // words, scrubbed as the log's are (log.js `scrub`: nothing shaped like a key, a token or a whole
@@ -31,7 +32,7 @@ export const AUDIT_FILE = "audit.jsonl";
 export const AUDIT = Object.freeze({ months: 12, reason: 200 });
 
 /** What can be done about a player, by name. */
-export const AUDIT_ACTIONS = Object.freeze(["mute", "unmute", "kick", "ban", "unban", "rename", "dismiss"]);
+export const AUDIT_ACTIONS = Object.freeze(["mute", "unmute", "kick", "ban", "unban", "rename", "dismiss", "flood"]);
 
 export class AuditLog {
     constructor(file, lines = [], { clock = Date.now } = {}) {

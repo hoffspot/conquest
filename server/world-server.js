@@ -156,7 +156,7 @@ export class WorldServer {
         Object.assign(this, { root, folder, access, identity, adminKey, interfaces, hostname, names, onStop, onRestart, ice });
 
         /** The limits it was opened with in place of its own (open's `limits`: none, on any server that's run as one). */
-        this.limits = Object.freeze(Object.fromEntries(["mostPlayers", "players", "socketsPerAddress"].filter((key) => Number.isInteger(limits?.[key]) && limits[key] > 0).map((key) => [key, limits[key]])));
+        this.limits = Object.freeze(Object.fromEntries(["mostPlayers", "players", "socketsPerAddress", "socketsPerPrefix", "waitingPerAddress", "socketsWaiting"].filter((key) => Number.isInteger(limits?.[key]) && limits[key] > 0).map((key) => [key, limits[key]])));
 
         /** Whether an address is at home (the guards ask it). */
         this.isHome = home;
@@ -250,6 +250,7 @@ export class WorldServer {
             onReport: (world, peer, report) => this.play?.report(world, peer, report),
             // (A player's game saying they've blocked someone, kept with the player: play.js)
             onBlock: (world, peer, block) => this.play?.block(world, peer, block),
+            onFlood: (world, peer, kind) => this.play?.flooded(world, peer, kind),
         });
 
         this.static = createStaticHandler(clientDirectory);

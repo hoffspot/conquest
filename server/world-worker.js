@@ -337,6 +337,8 @@ hosting.onHold = (peer, held) => {
 };
 // (One sent out, told why: away too long, "afk"; or their character taken over on another device,
 // "elsewhere", left in the world as it stands: core/netplay.js Hosting #takeOver)
+// (One who's said too much for too long, core/netplay.js FLOOD: the supervisor's to act on)
+hosting.onFlood = (peer, kind) => post({ type: "flood", peer, kind });
 hosting.onKick = (peer, reason = "afk") => {
     peers.delete(peer);
     post({ type: "close", peer, reason });

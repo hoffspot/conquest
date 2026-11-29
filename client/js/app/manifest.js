@@ -233,7 +233,7 @@ export const MANIFEST = Object.freeze([
             ["js/core/navigation/squares.js", 2271, "e757cacef2"],
             ["js/core/navigation/tiles.js", 16092, "f3d4f32ede"],
             ["js/core/navigation/walk.js", 2668, "53daf90e1d"],
-            ["js/core/netplay.js", 144425, "59fd4fa067"],
+            ["js/core/netplay.js", 147023, "fea1effa65"],
             ["js/core/noise.js", 2506, "bcaaa4faa1"],
             ["js/core/overworld.js", 129419, "4c9520a069"],
             ["js/core/playout.js", 3112, "c241e0e836"],

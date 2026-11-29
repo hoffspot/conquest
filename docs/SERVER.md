@@ -639,7 +639,7 @@ certificates/            its certificates, and the DNS host's token where there'
 journal.log              what's happened to the server
 players.json             the players it knows, across its worlds
 reports.json             reports of players from its public worlds (kept 12 months)
-audit.jsonl              what's been done about players on the Moderation tab (kept 12 months)
+audit.jsonl              what's been done about players on the Moderation tab, or by the server to one flooding (kept 12 months)
 blocked-words.txt        your own words for the public worlds' filter, one a line (optional)
 chat/<world>/            what's said in its public worlds, a file a day (kept 30 days)
 history.json.gz          how it's been running, for Health's charts (the last day and week)
@@ -797,7 +797,7 @@ address or a key.
 | `play_sent_bytes_total`, `play_sent_wire_bytes_total`, `play_sent_messages_total`, `play_received_bytes_total` | A world's traffic: sent as said, sent as it went on the wire (compressed), and heard |
 | `joins_total` | Players let into a world |
 | `refusals_total` | What was refused, by `reason` (`key`, `code`, `bad-request`...) |
-| `play_closed_total` | Games sent out or refused at the play socket, by `reason` (`afk`, `full`, `server-stopping`...) |
+| `play_closed_total` | Games sent out or refused at the play socket, by `reason` (`afk`, `flood`, `full`, `server-stopping`...) |
 | `worlds` | The server's worlds by how they are (`kind`: `stored`, `running`, `empty`...) |
 | `event_loop_utilization` | How busy the server's own thread was, lately (0 to 1) |
 | `rss_bytes`, `start_time_seconds` | The whole server's memory, and when it started |
@@ -1234,6 +1234,28 @@ name every game's copy holds), and dismiss a report. Each writes one line to `au
 the archives) and one to the server's journal. An action that names a report marks it looked at
 and `upheld`; a dismissal marks it `dismissed`. What to do when is in
 [MODERATION.md](MODERATION.md).
+
+**Floods, and the door's caps** (the plan's 6B-3; `server/access/limits.js`, `server/play.js`,
+core/netplay.js `HEARD_KINDS` and `FLOOD`). What a player's game says to its world is held to
+three allowances, each apart so none can use up another's: commands (30 a second, 60 at once,
+as since #697), chat (lines said and which lines they take: 5 a second, 30 at once) and reports
+and blocks (1 a second, 20 at once). More than that is let go of and counted, as it always was;
+every allowance is far above what a game sends. Under those, the play socket lets through 1,200
+messages a minute from each player, of any kind.
+
+A game whose messages are let go of 300 times within ten seconds, by the world or by the
+socket, is **flooding**. The server counts it (`play.floods`: `{ seen, kicked }`). With the
+server's `floodKicks` setting on (off as it ships: a switch, with its expiry date in
+`test/netcode.test.js`), it sends that player out (`closed flood`; they can come straight back
+in) and writes a line to `audit.jsonl`: `by` "the server", `action` `flood`, the world and the
+player, and what kind tipped it. The Moderation tab shows it as "Sent out by the server". A
+game hosting in a browser is only told (`Session.onFlood`) and does nothing.
+
+The door counts sockets three more ways, beside 32 from one address: 64 from one **network** (an
+IPv4 address's /24, an IPv6 address's /64: `prefixOf`), 16 from one address that **haven't
+entered a world yet** and 256 of those in all (each has ten seconds to enter, as before). One
+more than any of those is refused as the address cap always was (429). A server opened with
+limits of its own (a soak's) never has these lower than its limit for one address.
 
 **What's kept of an age check** (for the privacy page, when there is one: 6B-11). Of a pass,
 four things on the server's record of the player: that they passed, the age it was for, the date,

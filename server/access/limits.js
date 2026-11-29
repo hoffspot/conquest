@@ -5,6 +5,11 @@
 //   behind one carrier-grade NAT address share it), then across the server (Counts).
 // - Messages are counted per player (Rate): chat and signalling at about 100 a minute, game
 //   commands at more.
+// - Connections are also counted per address prefix (a /24, or a /64: addresses.js prefixOf),
+//   and those that haven't entered a world yet per address and in all, so one network can't
+//   hold the door (the scaling plan's 6B-3). Each is set above what real play reaches.
+// - One whose messages are let go of LIMITS.flood times within LIMITS.floodWindow is flooding
+//   (Sustained): sent out, with a line in the audit log, where the server's `floodKicks` is on.
 // - An address with LIMITS.strikes refused entries or bad requests in LIMITS.strikeWindow is
 //   blocked for LIMITS.block, longer each time it happens again within a day (AddressBlocks).
 // - Wrong short codes are counted across the server, not per address (a CGNAT address is many
@@ -19,6 +24,12 @@
 export const LIMITS = Object.freeze({
     socketsPerTicket: 3,
     socketsPerAddress: 32,
+    socketsPerPrefix: 64,
+    // Sockets that haven't entered a world yet (each has PLAY_LIMITS.enterWithin to)
+    waitingPerAddress: 16,
+    socketsWaiting: 256,
+    flood: 300,
+    floodWindow: 10 * 1000,
     players: 64,
     strikes: 20,
     strikeWindow: 10 * 60 * 1000,
@@ -106,6 +117,40 @@ export class Rate {
     /** One that's gone, forgotten. */
     forget(key) {
         this.buckets.delete(key);
+    }
+}
+
+/**
+ * Too much for too long: `most` strikes by one key within `within` (ms). `strike` returns true
+ * the once it's reached, in each such while.
+ */
+export class Sustained {
+    constructor(most, within, { clock = Date.now } = {}) {
+        Object.assign(this, { most, within, clock });
+        this.struck = new Map();
+    }
+
+    /** One more by `key`. Returns whether that made it too many (once a while). */
+    strike(key) {
+        const now = this.clock();
+        const had = this.struck.get(key);
+        const lately = had && now - had.since < this.within ? had : { since: now, count: 0, told: false };
+
+        lately.count++;
+        this.struck.set(key, lately);
+
+        if (lately.count >= this.most && !lately.told) {
+            lately.told = true;
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /** One that's gone, forgotten. */
+    forget(key) {
+        this.struck.delete(key);
     }
 }
 

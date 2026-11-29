@@ -29,7 +29,7 @@ describe("the audit log (server/storage/audit.js)", () => {
             const clock = () => now;
             let audit = await AuditLog.open(root, { clock });
 
-            assert.deepEqual(AUDIT_ACTIONS, ["mute", "unmute", "kick", "ban", "unban", "rename", "dismiss"]);
+            assert.deepEqual(AUDIT_ACTIONS, ["mute", "unmute", "kick", "ban", "unban", "rename", "dismiss", "flood"]);
             assert.deepEqual(AUDIT, { months: 12, reason: 200 });
             assert.deepEqual(audit.list(), []);
             assert.deepEqual(audit.add({ by: "the admin", action: "mute", target: { identity: "id-a", name: "Ada" }, reason: "Posted the key ABCDE-FGHIJ-KLMNO from 203.0.113.77", report: "r3", until: now + HOUR }), {

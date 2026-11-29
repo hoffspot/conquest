@@ -1670,3 +1670,92 @@ describe("the hand-written WebSocket frames, fuzzed (server/relay.js Socket)", (
         }
     });
 });
+
+describe("a flood, and the door's caps (the scaling plan's 6B-3; server/play.js)", () => {
+    it("sends out a player whose game floods, with a line in the audit log, only where floodKicks is on", async () => {
+        const server = await serve({ floodKicks: true });
+        const made = (await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Floodmere", race: "human", seed: 3 } })).json;
+        const entered = (await server.call("POST", "/enter", { body: { world: made.world, key: made.playerKey, net: NET_VERSION } })).json;
+        const game = await play(server, made.world, entered.session);
+
+        assert.ok(game.message("welcome"));
+        assert.deepEqual(server.play.floods, { seen: 0, kicked: 0 });
+
+        // Far more said than anyone says, at once: let go of, then sent out for it
+        for (let k = 0; k < 400; k++) {
+            game.say({ kind: "chat", text: "x" });
+        }
+
+        await until(() => game.line("closed"), "sent out");
+        assert.equal(game.line("closed"), "closed flood");
+        assert.deepEqual(server.play.floods, { seen: 1, kicked: 1 });
+        await server.audit.flush();
+
+        const line = server.audit.lines.at(-1);
+
+        assert.deepEqual([line.by, line.action, line.target.world, line.target.player, line.until], ["the server", "flood", made.world, entered.player, null]);
+        assert.match(line.reason, /^Sent out for flooding: .*\(chat\)/);
+
+        // Off, as it ships: only counted, and they play on
+        await server.settings.change({ floodKicks: false });
+
+        const again = (await server.call("POST", "/enter", { body: { world: made.world, key: made.playerKey, ticket: entered.ticket } })).json;
+        const back = await play(server, made.world, again.session, { hero: 1 });
+
+        assert.ok(back.message("welcome"), "they can come back");
+
+        for (let k = 0; k < 400; k++) {
+            back.say({ kind: "chat", text: "x" });
+        }
+
+        await until(() => server.play.floods.seen === 2, "counted");
+        back.send("ping");
+        await until(() => back.line("pong"), "still there");
+        assert.equal(back.line("closed"), null);
+        assert.deepEqual(server.play.floods, { seen: 2, kicked: 1 });
+        assert.equal(server.audit.lines.length, 1);
+        back.close();
+    });
+
+    it("takes no more sockets from one network than its cap, nor more waiting at the door from one address", async () => {
+        const server = await WorldServer.open(await scratch(), { cost: CHEAP, awake: () => ({ stop() {} }), limits: { socketsPerPrefix: 3, waitingPerAddress: 2 } });
+
+        await server.settings.change({ setAsideMinutes: 0 });
+        await server.listen(0, "127.0.0.1");
+        servers.push(server);
+
+        const base = `http://127.0.0.1:${server.port}/api/v1`;
+        const call = async (route, body, auth) => (await fetch(base + route, { method: "POST", headers: { "Content-Type": "application/json", ...(auth ? { Authorization: auth } : {}) }, body: JSON.stringify(body) })).json();
+        const made = await call("/worlds", { name: "Doormere", race: "human", seed: 3 }, `Key ${server.adminKey}`);
+        const entered = await call("/enter", { world: made.world, key: made.playerKey, net: NET_VERSION });
+
+        // Two waiting at the door: a third from the same address is refused
+        const [one, two] = [await connect(server), await connect(server)];
+
+        await assert.rejects(connect(server), "no third waiting");
+
+        // One of them into the world: no longer waiting, so another may come to the door
+        one.send(`enter ${made.world} ${entered.session}`);
+        await until(() => one.line("entered"), "entered", ENTERING);
+
+        const three = await connect(server);
+
+        // Three from the one network now: no more, though only two wait
+        await assert.rejects(connect(server), "no fourth from the network");
+
+        // One gone: room for one again
+        two.close();
+        await until(() => two.closed !== null, "closed");
+        await until(async () => {
+            try {
+                (await connect(server)).close();
+
+                return true;
+            } catch {
+                return false;
+            }
+        }, "room again");
+        one.close();
+        three.close();
+    });
+});

@@ -22,10 +22,10 @@ export class WorldThread {
      *     whatever the world's says), and { mostPlayers }, taken in place of both, from a server
      *     opened with one (world-server.js open's `limits`); none, on any server that's run as one.
      */
-    constructor(stored, { onSend = () => {}, onClose = () => {}, onState = () => {}, onJournal = () => {}, onExit = () => {}, onBinary = null, onSaid = null, onReport = null, onBlock = null } = {}, { words = null, mostPlayers = null, ceiling = null, replication = null } = {}) {
+    constructor(stored, { onSend = () => {}, onClose = () => {}, onState = () => {}, onJournal = () => {}, onExit = () => {}, onBinary = null, onSaid = null, onReport = null, onBlock = null, onFlood = null } = {}, { words = null, mostPlayers = null, ceiling = null, replication = null } = {}) {
         this.stored = stored;
         this.id = stored.id;
-        Object.assign(this, { onSend, onClose, onState, onJournal, onExit, onBinary, onSaid, onReport, onBlock });
+        Object.assign(this, { onSend, onClose, onState, onJournal, onExit, onBinary, onSaid, onReport, onBlock, onFlood });
 
         /** How it last said it was (world-worker.js report), and whether its thread's ended. */
         this.state = null;
@@ -97,6 +97,10 @@ export class WorldThread {
             case "said":
                 // (A line said in a public world, for the chat log: who said it, what, and to whom)
                 this.onSaid?.(message.peer, message.line, message.to);
+                break;
+            case "flood":
+                // (A player's game saying too much for too long: core/netplay.js FLOOD)
+                this.onFlood?.(message.peer, message.kind);
                 break;
             case "block":
                 // (A player's game saying they've blocked someone there, or no longer)
