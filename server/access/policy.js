@@ -41,6 +41,8 @@ export const REFUSED = Object.freeze({
     busy: "Too many newcomers have come into this world lately: try again in an hour or so.",
     maker: "Making worlds here needs a creator key from the server's owner, or its admin key on its own Wi-Fi.",
     unproved: "That needs your player identity here, and the game couldn't show it: reload the game and try again.",
+    network: "Nobody new can come into public worlds from your network just now. Try again tomorrow.",
+    manyNew: "Too many new players have come from your network address today. Try again tomorrow.",
     ageAsked: "This is a public world: it asks when you were born before you first go in. Go in from Multiplayer, Join a World Hosted on a Server.",
     tooYoung: "You can't go into public worlds here. You can still play on your own, or in a world someone you know invites you to.",
     "made-each": "You've made as many worlds here as each player may. Ask the server's owner for a creator key to make more.",

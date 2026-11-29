@@ -34,6 +34,7 @@ import { AgeChecks } from "./access/agecheck.js";
 import { Alerts, signalsOf } from "./alerts.js";
 import { nannyReady, nannySettings, sourceStale } from "./access/nanny.js";
 import { Moderation } from "./access/moderation.js";
+import { Networks } from "./access/networks.js";
 import { Reports } from "./access/reports.js";
 import { BLOCKED_WORDS_FILE, WordFilter, wordsOf } from "./access/wordfilter.js";
 import { ServerIdentity } from "./access/identity.js";
@@ -142,6 +143,8 @@ export class WorldServer {
         // (What whoever runs it does about a player, and the line each leaves: access/moderation.js, storage/audit.js)
         server.audit = await AuditLog.open(root, options.clock ? { clock: options.clock } : {});
         server.moderation = new Moderation(server, options.clock ? { clock: options.clock } : {});
+        // (The networks a ban closes to newcomers, and how many newcomers an address brings: access/networks.js)
+        server.networks = await Networks.open(root, options.clock ? { clock: options.clock } : {});
 
         for (const id of await folder.worlds.ids()) {
             await server.#add(await folder.worlds.open(id));

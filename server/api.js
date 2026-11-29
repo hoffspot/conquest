@@ -105,6 +105,7 @@
 // `Authorization: Key <key>` (the admin key, or a creator key), or a key in the body; on the
 // computer's own listener (admin.js), it's the server's admin.
 
+import { NETWORKS } from "./access/networks.js";
 import { bandOf, TOO_YOUNG } from "./access/age.js";
 import { randomInt } from "node:crypto";
 import { NETCODES, NET_VERSION, speaksOf } from "../client/js/core/netplay.js";
@@ -149,7 +150,7 @@ export class Download {
 }
 
 // What each refusal is, as HTTP says it
-const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, ageAsked: 403, tooYoung: 403, "made-each": 409, "made-most": 409 });
+const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, ageAsked: 403, tooYoung: 403, network: 403, manyNew: 429, "made-each": 409, "made-most": 409 });
 
 // The status each age check's refusal answers with (access/agecheck.js AGE_REFUSED)
 const AGE_STATUS = Object.freeze({ "no-provider": 404, "no-identity": 403, "age-passed": 409, "age-tries": 429, "age-session": 409, "age-provider": 502 });
@@ -314,6 +315,17 @@ export function apiHandler(server, { mac = false } = {}) {
         // (A public world: the name they go by read by the filter, access/wordfilter.js; the plan's 6B-8)
         if (meta?.settings?.public === true && principal.identity?.name && server.words && !server.words.nameAllowed(principal.identity.name)) {
             throw new Refusal(400, "name", "The name you go by can't be used in this world: change it under You, on the title page.");
+        }
+
+        // (A public world, from the internet: a network a ban's closed lets in nobody the server
+        // didn't know before that ban. The plan's 6B-10, access/networks.js)
+        if (meta?.settings?.public === true && principal.from === "internet") {
+            const closed = server.networks?.closed(principal.address);
+            const known = access.players?.get(principal.identity?.id ?? principal.player?.identity ?? "");
+
+            if (closed && !(known && Date.parse(known.firstSeen) < closed.at)) {
+                throw refuse("network");
+            }
         }
 
         if (body.net !== undefined && body.net !== NET_VERSION) {
@@ -595,7 +607,33 @@ export function apiHandler(server, { mac = false } = {}) {
                 throw new Refusal(400, "name", "The name you go by can't be used in a public world: change it under You, on the title page.");
             }
 
+            // (Someone the server's never known, from the internet: none from a network a ban's
+            // closed, no more than a few from one address in a day, and one from a network
+            // lately banned from starts muted. The plan's 6B-10, access/networks.js)
+            const fresh = !access.players.get(who.id) && request.from === "internet" && server.networks ? server.networks : null;
+
+            if (fresh?.closed(request.address)) {
+                throw refuse("network");
+            }
+
+            if (fresh && fresh.newcomersFrom(request.address) >= NETWORKS.newcomersADay) {
+                throw refuse("manyNew");
+            }
+
             await access.players.seen(who);
+
+            if (fresh) {
+                fresh.met(request.address);
+
+                if (fresh.recent(request.address)) {
+                    const until = access.clock() + NETWORKS.muteHours * 3600000;
+                    const why = "New, from a network someone was lately banned from";
+
+                    access.players.mute(who.id, { until, by: "the server", why });
+                    server.audit?.add({ by: "the server", action: "mute", target: { identity: who.id, name: who.name }, reason: why, until });
+                    server.play?.restand?.();
+                }
+            }
 
             if (access.players.aged(who.id, band) === TOO_YOUNG) {
                 throw refuse("tooYoung");

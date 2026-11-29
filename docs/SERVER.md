@@ -640,6 +640,7 @@ journal.log              what's happened to the server
 players.json             the players it knows, across its worlds
 reports.json             reports of players from its public worlds (kept 12 months)
 audit.jsonl              what's been done about players on the Moderation tab, or by the server to one flooding (kept 12 months)
+networks.json            networks a ban has closed to newcomers (kept 7 days), and newcomers by address (kept a day)
 blocked-words.txt        your own words for the public worlds' filter, one a line (optional)
 chat/<world>/            what's said in its public worlds, a file a day (kept 30 days)
 history.json.gz          how it's been running, for Health's charts (the last day and week)
@@ -1274,6 +1275,24 @@ IPv4 address's /24, an IPv6 address's /64: `prefixOf`), 16 from one address that
 entered a world yet** and 256 of those in all (each has ten seconds to enter, as before). One
 more than any of those is refused as the address cap always was (429). A server opened with
 limits of its own (a soak's) never has these lower than its limit for one address.
+
+**Networks and newcomers** (the plan's 6B-10; `server/access/networks.js`). Two rules for
+public worlds, each about players the server hasn't known before, and each only of visitors
+from the internet (never the server's own Wi-Fi or machine, where one address is a household):
+
+- **A ban from the server closes the banned player's network to newcomers for 24 hours.** The
+  network is the prefix of the address they last came from (an IPv4 /24, an IPv6 /64). Nobody
+  the server didn't know before the ban comes into a public world from it meanwhile (`network`,
+  403). For 7 days after the ban, a new identity from that network **starts muted for 24 hours**
+  (by "the server", with a line in the audit log); a moderator can lift it. Players known
+  before the ban come and go as ever: a network is many homes. Lifting the ban opens the
+  network at once.
+- **No more than 3 new identities are met from one address in a day** (`manyNew`, 429): the
+  open door's three-an-hour rule, made the server's. One it knows already is never counted.
+
+`networks.json` keeps a ban's prefix (never the address) for 7 days and a newcomer's address
+for a day. A world's own ban (its ticket for good, its address for 24 hours) is unchanged, and
+so is a world that isn't public.
 
 **What's kept of an age check** (for the privacy page, when there is one: 6B-11). Of a pass,
 four things on the server's record of the player: that they passed, the age it was for, the date,
