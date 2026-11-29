@@ -140,13 +140,13 @@ export class WorldThread {
     }
 
     /** Someone come in by a key (their player's id, their part, and whether they're kept to the quick chat's phrases, and `why`: access/nanny.js). */
-    enter(peer, { player, role, nanny = false, why = null, muted = false, silenced = false, blocks = [] }) {
-        this.#post({ type: "enter", peer, player, role, nanny: nanny === true, why: nanny === true ? why : null, muted: muted === true, silenced: silenced === true, blocks });
+    enter(peer, { player, role, nanny = false, why = null, muted = false, silenced = false, blocks = [], fresh = false }) {
+        this.#post({ type: "enter", peer, player, role, nanny: nanny === true, why: nanny === true ? why : null, muted: muted === true, silenced: silenced === true, blocks, fresh: fresh === true });
     }
 
     /** One of those in it: whom they've blocked there now (`blocks`, player ids), or whether they're silenced (a moderator's mute): whichever's given. storage/players.js. */
-    standing(peer, { blocks, silenced } = {}) {
-        this.#post({ type: "standing", peer, ...(Array.isArray(blocks) ? { blocks } : {}), ...(typeof silenced === "boolean" ? { silenced } : {}) });
+    standing(peer, { blocks, silenced, fresh } = {}) {
+        this.#post({ type: "standing", peer, ...(Array.isArray(blocks) ? { blocks } : {}), ...(typeof silenced === "boolean" ? { silenced } : {}), ...(typeof fresh === "boolean" ? { fresh } : {}) });
     }
 
     /** One of those in it muted by reports of them from now, or no longer (`on`): access/reports.js. */

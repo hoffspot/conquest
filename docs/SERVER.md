@@ -1276,6 +1276,17 @@ entered a world yet** and 256 of those in all (each has ten seconds to enter, as
 more than any of those is refused as the address cap always was (429). A server opened with
 limits of its own (a soak's) never has these lower than its limit for one address.
 
+**Trust tiers** (the plan's 6B-9; `server/access/trust.js`). In a public world every player
+is `new` till they've played 2 hours across 2 days on the server (its own record of them:
+`minutes`, `days`), with no report of them upheld in the last 30 days; then `established`. A
+new player **can't trade with another player**, either way: the world is told who's new as
+they come in and whenever the server next looks (`{ type: "standing", peer, fresh }`), and a
+trade asked by or of one is held (core/netplay.js Session `mayTrade`; the command goes to every
+copy as `{ type: "trade", with, held: "you" | "them" }`, refused alike as `tooNew` or
+`tooNewThem`; `NET_VERSION` 264). Shops, the party and chat aren't held back by a tier. Time
+played is added as a player leaves a world, so the tier changes at their next coming in. A
+world that isn't public reads no tier.
+
 **Networks and newcomers** (the plan's 6B-10; `server/access/networks.js`). Two rules for
 public worlds, each about players the server hasn't known before, and each only of visitors
 from the internet (never the server's own Wi-Fi or machine, where one address is a household):

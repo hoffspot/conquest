@@ -1313,6 +1313,8 @@ export const REFUSALS = Object.freeze({
     wanted: "They don't buy that: the adventurers' guild buys everything.",
     trade: "You're not trading with anyone.",
     trading: "You're trading with someone already.",
+    tooNew: "You're new here: you can trade with other players once you've played a couple of hours over two days.",
+    tooNewThem: "They're new here, and can't trade with other players yet.",
     elsewhere: "They're trading with someone else.",
     changed: "Something offered isn't there any more: look again.",
     reoffered: "The offer changed as you agreed: look again.",
@@ -2851,7 +2853,7 @@ export class Host {
             case "emote":
                 return this.#emote(actor, command.emote);
             case "trade":
-                return this.#trade(player, actor, command.with);
+                return this.#trade(player, actor, command.with, command.held);
             case "offer":
                 return this.#offer(player, command);
             case "agree":
@@ -6284,12 +6286,19 @@ export class Host {
     }
 
     // Ask another player to trade: or, if they've asked already, it's begun
-    #trade(player, actor, withId) {
+    #trade(player, actor, withId, held = null) {
         const other = this.players.get(withId);
         const them = other && this.battle.actor(other.id);
 
         if (!them || other === player) {
             return refuse("target");
+        }
+
+        // (Held back by whoever hosts, said with the command so that every copy refuses it
+        // alike: one of the two is too new to the server to trade yet. core/netplay.js Session
+        // `mayTrade`; the scaling plan's 6B-9)
+        if (held === "you" || held === "them") {
+            return refuse(held === "you" ? "tooNew" : "tooNewThem");
         }
 
         if (actor.dead || them.dead) {

@@ -250,6 +250,8 @@ hosting.blocks = (member, from) => {
     return Boolean(theirs?.blocks && sayer && theirs.blocks.has(sayer.player));
 };
 hosting.mayChat = (id) => oneOf(id)?.silenced !== true;
+// (Too new to the server to trade with another player yet, as the supervisor says: access/trust.js)
+hosting.mayTrade = (id) => oneOf(id)?.fresh !== true;
 hosting.onBlock = (peer, { who, on }) => {
     const about = oneOf(who)?.peer;
 
@@ -656,7 +658,7 @@ setTimeout(tick, WORKER.tick);
 parentPort.on("message", async (message) => {
     switch (message.type) {
         case "enter":
-            peers.set(message.peer, { peer: message.peer, player: message.player, role: message.role, nanny: message.nanny === true, why: message.nanny === true ? (message.why ?? null) : null, muted: message.muted === true, silenced: message.silenced === true, blocks: new Set(Array.isArray(message.blocks) ? message.blocks : []), slot: null, linked: true, ready: false, hidden: false, held: false, since: clock(), character: null, asked: false });
+            peers.set(message.peer, { peer: message.peer, player: message.player, role: message.role, nanny: message.nanny === true, why: message.nanny === true ? (message.why ?? null) : null, muted: message.muted === true, silenced: message.silenced === true, fresh: message.fresh === true, blocks: new Set(Array.isArray(message.blocks) ? message.blocks : []), slot: null, linked: true, ready: false, hidden: false, held: false, since: clock(), character: null, asked: false });
             look();
             break;
         case "muted":
@@ -676,6 +678,10 @@ parentPort.on("message", async (message) => {
 
                 if (typeof message.silenced === "boolean") {
                     one.silenced = message.silenced;
+                }
+
+                if (typeof message.fresh === "boolean") {
+                    one.fresh = message.fresh;
                 }
             }
 

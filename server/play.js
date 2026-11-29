@@ -27,6 +27,7 @@ import { channelOf } from "./storage/chatlog.js";
 import { createHash } from "node:crypto";
 import { connectionOf, guard, Refusal, urlOf } from "./guards.js";
 import { prefixOf } from "./access/addresses.js";
+import { tierOf } from "./access/trust.js";
 import { Counts, LIMITS, Rate, Sustained } from "./access/limits.js";
 import { hashOf, newToken, sameHash } from "./access/tokens.js";
 import { DEFLATE_ACCEPTED, deflateOffered, RECONNECTING, Socket } from "./relay.js";
@@ -235,6 +236,9 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
     // by their own identity: whether whoever runs the server has muted them, and whom they've
     // blocked, as the player ids of those in the same world now
     const silencedOf = (place) => Boolean(place.identity) && server.access.players?.isMuted(place.identity, clock()) === true;
+    // Whether they're too new to the server to trade with another player yet: in a public world
+    // alone, by its record of them and any report upheld of them (access/trust.js; the plan's 6B-9)
+    const freshOf = (place) => isPublic(place.world) && Boolean(place.identity) && tierOf(server.access.players?.get(place.identity), { upheld: server.playerReports?.upheldAt(place.identity) ?? null, now: clock() }) === "new";
     const blocksOf = (place) => {
         const blocked = place.identity ? (server.access.players?.blocksOf(place.identity) ?? []) : [];
 
@@ -248,8 +252,8 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
                 continue;
             }
 
-            const [silenced, blocks] = [silencedOf(place), blocksOf(place)];
-            const changed = { ...(silenced !== place.silenced ? { silenced } : {}), ...(blocks.join(" ") !== (place.blocks ?? []).join(" ") ? { blocks } : {}) };
+            const [silenced, blocks, fresh] = [silencedOf(place), blocksOf(place), freshOf(place)];
+            const changed = { ...(silenced !== place.silenced ? { silenced } : {}), ...(blocks.join(" ") !== (place.blocks ?? []).join(" ") ? { blocks } : {}), ...(fresh !== (place.fresh ?? false) ? { fresh } : {}) };
 
             if (Object.keys(changed).length) {
                 Object.assign(place, changed);
@@ -345,9 +349,10 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
         place.muted = server.playerReports?.isMuted(keyOf(place)) === true;
         // (And what's kept with the player themselves: a moderator's mute, and whom they've blocked: 6B-5)
         place.silenced = silencedOf(place);
+        place.fresh = freshOf(place);
         places.set(placeKey(world, peer), place);
         place.blocks = blocksOf(place);
-        thread.enter(peer, { player: place.player, role: place.role, nanny: place.nanny, why: place.nannyWhy, muted: place.muted, silenced: place.silenced, blocks: place.blocks });
+        thread.enter(peer, { player: place.player, role: place.role, nanny: place.nanny, why: place.nannyWhy, muted: place.muted, silenced: place.silenced, blocks: place.blocks, fresh: place.fresh });
         // (Whoever's there already may have blocked the one come in)
         restand(world, place);
         playing(place);
