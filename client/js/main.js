@@ -5769,6 +5769,8 @@ $("#youfile").addEventListener("click", () => saveCodeFile());
 // world they're who their code says, so without it a lost device is a lost player. Asked once
 // What a public world asks before a player first goes in (the scaling plan's 6B-4): the month
 // and the year they were born, with nothing that says which answers are let in, and its rules.
+// (No link from here to the server's rules and privacy pages, which say who public worlds are
+// for: they're under You.)
 // The server keeps an age band of it alone (server/access/age.js). An answer that keeps them
 // out is remembered on this device too, and isn't asked again
 const TOO_YOUNG_WORDS = "You can't go into public worlds. You can still play on your own, or in a world someone you know invites you to.";
@@ -5791,6 +5793,7 @@ function askAge(client, then) {
 
     rules.append(...PUBLIC_RULES.map((rule) => Object.assign(document.createElement("li"), { textContent: rule })));
     agree.append(agreed, " I'll keep to these rules");
+
     askWorld({
         title: "Before you go into a public world",
         note: "A public world is open to people you don't know. Tell us the month and the year you were born. Only an age range is kept, never the date.",
@@ -5903,6 +5906,66 @@ $("#younew").addEventListener("click", async () => {
     await openYou();
     $("#younew").disabled = false;
     $("#youstatus").textContent = `You have a new code. ${moved === 1 ? "1 server knows" : `${moved} servers know`} you by it now${unreached ? `; ${unreached === 1 ? "1 couldn't be reached and" : `${unreached} couldn't be reached and each`} will meet you as a newcomer` : ""}. Show it and save it: the old one is no use to you now.`;
+});
+
+// What the servers they've played on keep of them (the scaling plan's 6B-11; server/access/
+// personal.js): saved as a file, or let go of (pressed twice). Each is asked by their own
+// identity's proof; one that can't be reached is said so
+const playedOn = () => state.servers.list().filter((record) => Object.keys(record.worlds ?? {}).length > 0);
+const serversCount = (count) => (count === 1 ? "1 server" : `${count} servers`);
+let forgetAsked = 0;
+
+$("#youkept").addEventListener("click", async () => {
+    $("#youkept").disabled = true;
+    $("#youstatus").textContent = "Asking the servers you play on…";
+
+    const { ServerClient } = await serversOf();
+    const { name, id } = state.you.loadPlayer();
+    const asked = await Promise.all(
+        playedOn().map((record) =>
+            new ServerClient(record, { servers: state.servers, player: state.you.proving })
+                .kept()
+                .then(({ kept }) => ({ server: record.name ?? record.host, address: record.host, kept }), () => ({ server: record.name ?? record.host, address: record.host, unreached: true })),
+        ),
+    );
+    const [answered, unreached] = [asked.filter((one) => !one.unreached), asked.filter((one) => one.unreached).length];
+
+    $("#youkept").disabled = false;
+
+    if (!asked.length) {
+        $("#youstatus").textContent = "You haven't played on any server from this device, so none keeps anything of you.";
+
+        return;
+    }
+
+    if (answered.length) {
+        download(`Pellagos-kept-${name.replace(/[^\p{L}\p{N}-]+/gu, "-")}.json`, `${JSON.stringify({ player: id, asked: new Date().toISOString(), servers: asked }, null, 2)}\n`);
+    }
+
+    $("#youstatus").textContent = `${answered.length ? `Saved what ${serversCount(answered.length)} ${answered.length === 1 ? "keeps" : "keep"} of you as a file` : "No server could be reached"}${unreached && answered.length ? `; ${serversCount(unreached)} couldn't be reached` : ""}.`;
+});
+
+$("#youforget").addEventListener("click", async () => {
+    if (Date.now() - forgetAsked > 8000) {
+        forgetAsked = Date.now();
+        $("#youstatus").textContent = "This has every server you've played on from this device delete what it keeps of you. Your heroes there stay, with no name to them, and you'd come back as someone new. Your code stays on this device. Press Delete what servers keep of me again to go on.";
+
+        return;
+    }
+
+    forgetAsked = 0;
+    $("#youforget").disabled = true;
+    $("#youstatus").textContent = "Asking the servers you play on…";
+
+    const { ServerClient } = await serversOf();
+    const asked = await Promise.all(playedOn().map((record) => new ServerClient(record, { servers: state.servers, player: state.you.proving }).forget().then((done) => done, () => null)));
+    const [done, unreached] = [asked.filter(Boolean), asked.filter((one) => one === null).length];
+    const held = done.some((one) => one.record === "held");
+
+    $("#youforget").disabled = false;
+    $("#youstatus").textContent = !asked.length
+        ? "You haven't played on any server from this device, so none keeps anything of you."
+        : `${done.length ? `${serversCount(done.length)} deleted what ${done.length === 1 ? "it" : "they"} kept of you` : "No server could be reached"}${unreached && done.length ? `; ${serversCount(unreached)} couldn't be reached, and still ${unreached === 1 ? "keeps" : "keep"} it` : ""}.${done.length ? ` Still kept: reports others made of you, for up to 12 months${held ? "; and a ban or mute that's still running, till it ends" : ""}.` : ""}`;
 });
 
 $("#youuse").addEventListener("click", () => {

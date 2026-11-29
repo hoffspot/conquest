@@ -440,6 +440,8 @@ export function apiHandler(server, { mac = false } = {}) {
                     publicKey: server.identity.publicKey,
                     version: SERVER_VERSION,
                     net: NET_VERSION,
+                    // (How to reach whoever runs it, if they've said: its privacy and rules pages show it)
+                    ...(server.settings.get("contact") ? { contact: server.settings.get("contact") } : {}),
                     // (The most players a world here may take at once: what a game offers one making a world)
                     mostPlayers: server.mostPlayersCeiling,
                     play: { path: PLAY_PATH, protocol: PLAY_PROTOCOL },

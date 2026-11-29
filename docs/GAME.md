@@ -7686,6 +7686,13 @@ the Bindings page till one's chosen.
      chosen, they're shown the code to save (**Save your player code first**: it, **Copy my
      code**, **Save my code as a file**, and **I've saved it** to go on), since in a public
      world the code is the only way back to their heroes from another device. Asked once.
+     **See what servers keep of me** asks every server this device has played on for what it
+     keeps by their player id and saves the answers as one file; **Delete what servers keep of
+     me**, pressed twice (it says first what it does), has each let go of it, and says what's
+     still kept (docs/SERVER.md, *A player's own export and deletion*). Their code stays on the
+     device either way. Two links under the buttons open the server's own pages: **What a
+     server keeps about you** (`privacy.html`) and **The rules of public worlds**
+     (`rules.html`).
      Loaded only once it's wanted, with the signing it brings (vendored noble-ed25519), so the
      title doesn't wait for it.
 3. **Making a character** (app/creator.js): the character stands on a plinth, lit from the front

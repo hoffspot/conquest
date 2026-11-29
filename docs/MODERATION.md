@@ -151,6 +151,11 @@ anyone new from that network starts muted for a day: they're in **Muted and bann
 by "the server", and you can lift it if they're plainly someone else. Lifting the ban opens the
 network again at once.
 
+**Hold (against the law)**, on a report, keeps it past its 12 months, with the lines it
+carries, till you press **Stop holding**. Use it when what's reported may be a crime, so that
+the record is there for whoever must see it. The reports you're holding are listed under the
+waiting ones.
+
 A mute and a ban from the server hold to a person, so they need the player to have come in by
 their own identity. One who came in by a key alone can be sent out of a world or banned from it.
 

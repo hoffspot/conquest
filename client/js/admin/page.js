@@ -2377,6 +2377,16 @@ async function renderModeration() {
     const till = (until) => (until ? `till ${when(until)}` : "till it's lifted");
     const waiting = shown.reports.filter((report) => !report.reviewed);
 
+    // A report held, or let go of again: one held is kept past its twelve months
+    const holdButton = (report) =>
+        button(report.held ? "Stop holding" : "Hold (against the law)", async () => {
+            if (await doing(() => call("POST", `/server/reports/${report.id}/hold`, { on: !report.held }), { status })) {
+                await renderModeration();
+                $("#moderation [role=status]").textContent = report.held ? "No longer held: it goes when it's 12 months old." : "Held: kept, with the lines it carries, till you stop holding it.";
+            }
+        });
+    const heldReports = shown.reports.filter((report) => report.held);
+
     const reportCard = (report) => {
         const { about } = report;
         const reason = h("input", { name: "reason", type: "text", maxlength: 200, placeholder: "Why (kept in the audit log)" });
@@ -2418,6 +2428,8 @@ async function renderModeration() {
                     }, "danger"),
                 ),
                 button("Dismiss", () => act("dismiss", said(), "Dismissed.")),
+                // (Kept past its twelve months, for what's reported as against the law: server/retention.js)
+                holdButton(report),
             ),
             // (One of their heroes kept in this world given another name: they're sent out first)
             report.heroes?.length
@@ -2451,6 +2463,12 @@ async function renderModeration() {
             "Reports",
             h("p", { class: "muted" }, "What players in your public worlds have reported. Each shows what was said between the two. Whatever you do is kept in the audit log below."),
             waiting.length ? h("div", { "data-reports-waiting": "" }, waiting.map(reportCard)) : h("p", { class: "good", "data-reports-waiting": "" }, "No reports are waiting."),
+            heldReports.length
+                ? h("ul", { "data-reports-held": "" }, heldReports.map((report) => h("li", {}, `Held: ${report.about.name || report.about.player}, ${REPORT_WHY[report.why] ?? report.why}, ${when(report.at)} `, holdButton(report))))
+                : null,
+            shown.retention
+                ? h("p", { class: shown.retention.fresh ? "muted small" : "warning small", "data-retention": "" }, shown.retention.ranAt ? `What's past its time was last let go of ${when(shown.retention.ranAt)}${shown.retention.error ? ` (it went wrong: ${shown.retention.error})` : ""}. Addresses, chat and crash reports are kept 30 days; reports and this log, 12 months.` : "What's past its time hasn't been let go of since the server started.")
+                : null,
             button("Again", () => renderModeration()),
         ),
         panel(

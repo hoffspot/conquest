@@ -756,6 +756,20 @@ export class ServerClient {
         return this.#call("POST", "/players/age", { body: { ...(this.player ? { player: this.player(this.proven) } : {}), month, year, rules: true } });
     }
 
+    /** Everything the server keeps of them, by their own identity's proof (the scaling plan's 6B-11): `{ kept }`, null for one it knows nothing of. */
+    async kept() {
+        await this.prove();
+
+        return this.#call("POST", "/players/export", { body: this.player ? { player: this.player(this.proven) } : {} });
+    }
+
+    /** And let go of, as they ask: { deleted, record, worlds, said, reports, kept (what's still held, in words) }. */
+    async forget() {
+        await this.prove();
+
+        return this.#call("POST", "/players/delete", { body: { ...(this.player ? { player: this.player(this.proven) } : {}), confirm: "delete" } });
+    }
+
     async rekey(was) {
         await this.prove();
 

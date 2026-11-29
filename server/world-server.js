@@ -554,7 +554,7 @@ export class WorldServer {
      * a server ready for public worlds.
      */
     notPublic(settings, kept = {}, modes = RULE_MODES.own) {
-        return settings !== null && typeof settings === "object" && !Array.isArray(settings) ? publicReason({ ...kept, ...settings }, publicReady({ nanny: this.nannyReady(), retention: this.retention?.state() ?? null }), { publicWorlds: this.settings.get("publicWorlds") === true, rule: ruleOf(modes) }) : null;
+        return settings !== null && typeof settings === "object" && !Array.isArray(settings) ? publicReason({ ...kept, ...settings }, publicReady({ nanny: this.nannyReady(), retention: this.retention?.state() ?? null, contact: this.settings.get("contact") }), { publicWorlds: this.settings.get("publicWorlds") === true, rule: ruleOf(modes) }) : null;
     }
 
     async createWorld({ name, description = "", seed, race, heroes = "kept", firstHero = "new", characters = null, settings = {} }, { creator = null, maker = null } = {}) {
