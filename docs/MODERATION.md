@@ -79,6 +79,28 @@ A player can switch Nanny Mode on for themselves in Game options, under Chat and
 lock it with a code. That lock is kept on their device: clearing the browser's data forgets it.
 It is a parent's tool, and it doesn't replace the server's.
 
+## The filter
+
+In a **public** world the server reads three things before letting them through: what is
+shouted, what is said to the area channel, and the names of heroes and players.
+
+- **Blocked words.** A short list ships with the server, kept as hashes so the words themselves
+  aren't in the code. It covers the slurs and threats nobody should have to read from a
+  stranger. It reads through the usual dressing-up: capitals, accents, digits and symbols
+  standing for letters, look-alike letters from other alphabets, dots or spaces between letters,
+  and letters repeated. A shout or area line with a blocked word isn't said, and the player is
+  told so. A hero or a player by such a name can't come in.
+- **Your own words.** Put them in `blocked-words.txt` in the server's data folder, one a line;
+  `#` begins a note. They're read when the server starts, and a world uses them from the next
+  time it's started.
+- **Names that read as yours.** A hero or player can't be called anything with "admin",
+  "moderator", "sysop", "official" or the game's name in it.
+- **Links.** Web addresses are taken out of shouts and area lines ("[link]"); the rest is said.
+
+The filter is short on purpose. Words of three to six letters are only matched whole, so
+"therapist" and "grape" pass; that lets some dressing-up through. It doesn't read party or squad
+chat, direct messages, or the quick phrases. What it misses is what reports are for.
+
 ## Reports from players
 
 In a **public** world, each player's row in the Players tab has a **Report** button. The player

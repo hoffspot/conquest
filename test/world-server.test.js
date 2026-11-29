@@ -21,6 +21,7 @@ import { newPlayerSecret, playerIdOf, proofOf, publicKeyOf } from "../client/js/
 import { decode, encode } from "../client/js/core/wire.js";
 import { verifyIdentity } from "../server/access/identity.js";
 import { heroName } from "../server/access/moderation.js";
+import { WordFilter } from "../server/access/wordfilter.js";
 import { cleanName } from "../client/js/app/hero-basics.js";
 import { MADE_PER_HOUR } from "../server/api.js";
 import { newToken } from "../server/access/tokens.js";
@@ -770,6 +771,80 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         assert.match(await readFile(path.join(server.root, "journal.log"), "utf8"), /Bramble of .+ in world .+ renamed Thistle by the admin\./);
     });
 
+    it("reads names and what's shouted in a public world by its filter (6B-8): a hero or a player by a blocked or reserved name refused, a shout with a blocked word refused, its links taken out, the area channel on; none of it in a world that isn't public", async () => {
+        // (A word of the server's own, as its blocked-words.txt would give it: read as the server's opened)
+        server.blockedWords = ["grobnar"];
+        server.words = new WordFilter(server.blockedWords);
+
+        const made = await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Filterwick", race: "human", seed: 14 } });
+        const id = made.json.world;
+        const come = async (hero, player = null) => {
+            const entered = await server.call("POST", "/enter", { body: { world: id, key: made.json.playerKey, net: NET_VERSION, ...(player ? { player: proofOf(newPlayerSecret(), { server: server.identity.id, name: player }) } : {}) } });
+
+            return entered.status === 200 ? play(server, id, entered.json.session, { character: { hero: { ...HERO, name: hero } } }) : entered;
+        };
+        const kinds = (game, kind) => game.messages.filter((message) => message.kind === kind);
+
+        // Not public: any name, anything shouted
+        const first = await come("Grobnar", "Admin Tom");
+
+        await until(() => first.message("welcome"), "a hero by any name in", ENTERING);
+        first.say({ kind: "chat", text: "you grobnar, see example.com", shout: true });
+        await until(() => kinds(first, "chat").length === 1, "the shout said as it was", ENTERING);
+        assert.equal(kinds(first, "chat")[0].text, "you grobnar, see example.com");
+        first.close();
+        await until(() => server.registry.lifeOf(id).life === "stored", "set aside", ENTERING);
+
+        // Made public (as the other tests make one): the filter reads names and shouts
+        const stored = server.worlds.get(id);
+
+        await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+
+        // A player by a name that reads as the server's own, or with a blocked word: refused at the door
+        const refused = await come("Bramble", "Admin Tom");
+
+        assert.deepEqual([refused.status, refused.json.error], [400, "name"]);
+        assert.equal((await come("Bramble", "Sir Gr0bnar")).json.error, "name");
+
+        // A hero by such a name: refused, saying so; by another, in
+        const rude = await come("Grobnar", "Wren");
+
+        await until(() => rude.message("refused") || rude.message("welcome"), "the hero answered", ENTERING);
+        assert.equal(rude.message("refused")?.reason, "name");
+        rude.close();
+
+        const ada = await come("Ada", "Ada");
+        const bryn = await come("Bryn", "Bryn");
+
+        await until(() => ada.message("welcome") && bryn.message("welcome"), "two in by names it'll have", ENTERING);
+        await until(async () => (await server.manage.players(id)).filter((one) => one.here).length === 2, "both in the world", ENTERING);
+
+        // A shout with a blocked word: refused. One with a link: said without it. The area channel's on
+        await until(() => {
+            ada.say({ kind: "chat", text: `you gr0bnar ${Math.random()}`, shout: true });
+
+            return kinds(ada, "unsaid").some((message) => message.reason === "filtered");
+        }, "her shout refused", ENTERING);
+        await until(() => {
+            ada.say({ kind: "chat", text: `Gold at cheap-gold.shop/deal ${Math.random()}`, shout: true });
+
+            return kinds(bryn, "chat").some((message) => message.text.startsWith("Gold at [link] "));
+        }, "her link taken out", ENTERING);
+        await until(() => {
+            ada.say({ kind: "chat", text: `To the area ${Math.random()}`, area: true });
+
+            return kinds(bryn, "chat").some((message) => message.text.startsWith("To the area"));
+        }, "the area channel on", ENTERING);
+        assert.equal(kinds(ada, "unsaid").some((message) => message.reason === "areaOff"), false);
+        assert.equal(kinds(bryn, "chat").some((message) => /gr0bnar/.test(message.text)), false);
+
+        ada.close();
+        bryn.close();
+        await until(() => server.registry.lifeOf(id).life === "stored", "set aside");
+        server.blockedWords = [];
+        server.words = new WordFilter();
+    });
+
     it("keeps a player's blocks with them and never sends them a blocked player's lines; and says nothing for one whoever runs the server has muted, till it's lifted or runs out (6B-5)", async () => {
         const made = await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Blockwick", race: "human", seed: 9 } });
         const id = made.json.world;
@@ -885,7 +960,7 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         bryn.say({ kind: "report", about: await idOf(adaPlace), why: "spam" });
         await until(() => kinds(bryn, "reported").length === 1, "the refusal", ENTERING);
         assert.deepEqual(kinds(bryn, "reported")[0], { kind: "reported", ok: false, reason: "reportsOff" });
-        assert.deepEqual([kinds(ada, "reports"), kinds(bryn, "reports"), server.chat.recent.size, server.playerReports.counts()], [[], [], 0, { waiting: 0, muted: 0 }]);
+        assert.deepEqual([kinds(ada, "reports"), kinds(bryn, "reports"), server.chat.recent.has(id), server.playerReports.counts()], [[], [], false, { waiting: 0, muted: 0 }]);
 
         // Made public. (No world can be yet: access/cap.js. Its setting's written here as the
         // management will write it, and its thread told the same way)

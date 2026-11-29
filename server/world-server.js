@@ -24,6 +24,7 @@ import net from "node:net";
 import os from "node:os";
 import tls from "node:tls";
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { NET_VERSION } from "../client/js/core/netplay.js";
 import { isHome } from "./access/addresses.js";
@@ -34,6 +35,7 @@ import { Alerts, signalsOf } from "./alerts.js";
 import { nannyReady, nannySettings, sourceStale } from "./access/nanny.js";
 import { Moderation } from "./access/moderation.js";
 import { Reports } from "./access/reports.js";
+import { BLOCKED_WORDS_FILE, WordFilter, wordsOf } from "./access/wordfilter.js";
 import { ServerIdentity } from "./access/identity.js";
 import { Access } from "./access/index.js";
 import { API_PATH, apiHandler } from "./api.js";
@@ -131,6 +133,9 @@ export class WorldServer {
         // ships, so none's offered unless one's given, as the tests give theirs)
         server.ages = new AgeChecks({ players: access.players, provider: options.ageProvider ?? null, ...(options.clock ? { clock: options.clock } : {}), onPassed: () => server.play?.renanny() });
 
+        // (The server's own blocked words, beside the shipped ones, for its public worlds: access/wordfilter.js)
+        server.blockedWords = wordsOf(await readFile(path.join(root, BLOCKED_WORDS_FILE), "utf8").catch(() => ""));
+        server.words = new WordFilter(server.blockedWords);
         // (Reports of players, and what's said in public worlds, for them: access/reports.js)
         server.chat = await ChatLog.open(root, options.clock ? { clock: options.clock } : {});
         server.playerReports = await Reports.open(root, options.clock ? { clock: options.clock } : {});
@@ -205,7 +210,7 @@ export class WorldServer {
             ...(awake ? { awake } : {}),
             // (Its worlds' threads told the most players they take: no more than the server's ceiling
             // as it stands when they're started; or, opened with one in place of their own setting's, that)
-            spawn: (stored, hooks) => new WorldThread(stored, hooks, { mostPlayers: this.limits.mostPlayers ?? null, ceiling: this.ceilingFor(stored.meta.settings), replication: this.settings.get("replication") }),
+            spawn: (stored, hooks) => new WorldThread(stored, hooks, { words: this.blockedWords, mostPlayers: this.limits.mostPlayers ?? null, ceiling: this.ceilingFor(stored.meta.settings), replication: this.settings.get("replication") }),
             onSend: (world, peer, text) => this.play?.send(world, peer, text),
             onBinary: (world, peer, bytes) => this.play?.sendBinary(world, peer, bytes),
             onClose: (world, peer, reason) => this.play?.kicked(world, peer, reason),

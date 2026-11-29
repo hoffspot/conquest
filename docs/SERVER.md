@@ -640,6 +640,7 @@ journal.log              what's happened to the server
 players.json             the players it knows, across its worlds
 reports.json             reports of players from its public worlds (kept 12 months)
 audit.jsonl              what's been done about players on the Moderation tab (kept 12 months)
+blocked-words.txt        your own words for the public worlds' filter, one a line (optional)
 chat/<world>/            what's said in its public worlds, a file a day (kept 30 days)
 history.json.gz          how it's been running, for Health's charts (the last day and week)
 worlds/<id>/             each world: world.json, state/ (its save and autosaves), heroes/,
@@ -1177,6 +1178,20 @@ the admin reviews a report of them and lifts it (`GET /api/v1/server/reports`,
 `POST /api/v1/server/reports/<id>/review`). The overview carries `reports: { waiting, muted }`.
 No world can be public yet, so none of this runs outside the tests. What to do with a report is
 in [MODERATION.md](MODERATION.md).
+
+**The filter for public worlds** (the plan's 6B-8; `server/access/wordfilter.js`). In a public
+world a typed shout or area line is read before it's said (core/netplay.js Session `filter`,
+set by the world's thread): one with a blocked word is refused (`filtered`), and the rest has
+its web addresses replaced with "[link]". A hero's name is read as they come in (refused
+`name`), and a player's name at `/enter` (400 `name`). The shipped words are hashes of each
+word as the filter reads it (`BLOCKED_HASHES`), never the words; the owner's own come from
+`blocked-words.txt` in the data folder, read as the server opens and given to each world's
+thread as it starts. Text is read as letters alone: lower case, accents off, look-alikes and
+digits as the letters they stand for, a letter repeated three times read twice (and, a second
+way, any repeat read once). A word is matched whole, with a common ending, or spelled out in
+single letters; only words of seven letters or more are looked for inside longer ones. The area
+channel is on in public worlds from this change. What it's for and isn't is in
+[MODERATION.md](MODERATION.md).
 
 **Moderation and the audit log** (the plan's 6B-7; `server/access/moderation.js`,
 `server/storage/audit.js`). The management page's Moderation tab (`GET /api/v1/server/moderation`,

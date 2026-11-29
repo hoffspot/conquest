@@ -62,6 +62,7 @@ import { decode } from "../client/js/core/wire.js";
 import { Ahead } from "./ahead.js";
 import { Keeper } from "./keeper.js";
 import { areaChatFor, openWorld, runsCappedFor } from "./reopen.js";
+import { WordFilter } from "./access/wordfilter.js";
 import { MOST_HEROES } from "./storage/heroes.js";
 import { StoredWorld, WORLD_SETTINGS } from "./storage/worlds.js";
 import { WorldMetrics } from "./world-metrics.js";
@@ -270,6 +271,11 @@ const whereOf = (id) => {
     return place ? { x: Math.round(place.x), y: Math.round(place.y), map: host.battle.actor(id)?.map ?? null } : null;
 };
 const takesReports = () => settings.public === true;
+// (And what's shouted or said to the area there is read first, and a hero's name as they come
+// in: access/wordfilter.js, the plan's 6B-8. The server's own words come with the thread)
+const words = new WordFilter(workerData.words ?? []);
+
+hosting.filter = (text) => (takesReports() ? words.line(text) : { ok: true, text });
 
 hosting.reports = takesReports();
 hosting.onSaid = (line, heard) => {
@@ -469,6 +475,11 @@ async function heard(peer, text) {
 
     try {
         one.character = await characterFor(one, message);
+
+        // (In a public world, a hero whose name the filter won't have: refused, saying so)
+        if (takesReports() && one.character?.hero && !words.nameAllowed(one.character.hero.name)) {
+            one.character = { refused: "name" };
+        }
     } catch (error) {
         one.character = null;
         await stored.journal(`Couldn't bring a hero in for ${one.player}: ${error.message}`).catch(() => {});

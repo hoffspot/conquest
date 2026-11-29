@@ -3773,9 +3773,16 @@ party*). Players play together as a party of up to four (`PARTY.most`):
   and back to the sayer (`{ kind: "chat", from, name, text, area: true }`). It's counted with a
   player's shouts (three of either in 10 seconds, the same line not again), and it goes by the
   same switch: one who's turned **Hear shouts** off is sent none of the area's and can't say to
-  it (`shoutsOff`). A world can have it off (`Session.areaChat`, `areaOff`): a public world's is,
-  till its typed chat is filtered and can be reported (`areaChatFor`, server/reopen.js; the
-  plan's 6B-5 and 6B-6), though no world can be public yet. `NET_VERSION` 256.
+  it (`shoutsOff`). A world can have it off (`Session.areaChat`, `areaOff`); none has now. A
+  public world's was off till its typed chat could be blocked, reported and filtered (the plan's
+  6B-5, 6B-6 and 6B-8; `areaChatFor`, server/reopen.js). `NET_VERSION` 256.
+- **The filter, in a public world** (the scaling plan's 6B-8; server/access/wordfilter.js). A
+  typed shout or area line is read by the server before it's said (`Session.filter`): one with a
+  blocked word is refused (`filtered`: "That can't be shouted or said to the area in this
+  world."), and web addresses are taken out of the rest ("[link]"). The party's and the squad's
+  lines, direct messages and the quick phrases aren't read. A hero whose name has a blocked word,
+  or reads as the server's own, is refused at the door (`name`), as is a player who goes by such
+  a name. No world can be public yet.
 - **Report** (the party menu's Players tab; the scaling plan's 6B-6). Only in a world that's
   told its games it takes reports (`reports`: a world server's public world, and no world can be
   public yet). Report asks why under the list (core/netplay.js `REPORT_WHYS`, in

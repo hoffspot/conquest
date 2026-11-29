@@ -300,6 +300,11 @@ export function apiHandler(server, { mac = false } = {}) {
             throw refuse(allowed.why);
         }
 
+        // (A public world: the name they go by read by the filter, access/wordfilter.js; the plan's 6B-8)
+        if (meta?.settings?.public === true && principal.identity?.name && server.words && !server.words.nameAllowed(principal.identity.name)) {
+            throw new Refusal(400, "name", "The name you go by can't be used in this world: change it under You, on the title page.");
+        }
+
         if (body.net !== undefined && body.net !== NET_VERSION) {
             // (With its version, for the game to say which is the newer: netplay.js versionWords)
             throw refuse("version", { message: "That server plays another version of the game than yours: open the game from the server itself.", net: NET_VERSION, version: SERVER_VERSION });

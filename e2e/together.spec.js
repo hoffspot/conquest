@@ -2505,13 +2505,20 @@ test("a request shared with the party from the journal: in a party, each request
 
     // Shared from the journal: Bryn given it as it stands (2 of 4 felled), and told by whom
     // (Every line each is told is kept as it's said: the banner holds one at a time, and a
-    // messenger's coming, said just after, takes the share's place before it's read here)
+    // messenger's coming, said just after, takes the share's place before it's read here. Kept
+    // where it's said, app/hud.js `message`, not by watching the banner: two lines said in the
+    // same moment leave a watcher only the second)
     for (const page of [host, guest]) {
         await page.evaluate(() => {
-            const banner = document.querySelector("#banner");
+            const { hud } = window.pellagos.game;
+            const say = hud.message.bind(hud);
 
             window.told = [];
-            new MutationObserver(() => window.told.push(banner.textContent)).observe(banner, { childList: true, characterData: true, subtree: true });
+            hud.message = (text, ...rest) => {
+                window.told.push(String(text ?? ""));
+
+                return say(text, ...rest);
+            };
         });
     }
 
