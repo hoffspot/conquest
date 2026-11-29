@@ -288,6 +288,8 @@ export function apiHandler(server, { mac = false } = {}) {
             offline: isOffline(meta),
             netcode: netcodeOf(meta),
             experimental: meta.settings.experimental === true,
+            // (A world for strangers: the game asks a newcomer to save their player code first, 6B-2)
+            public: meta.settings.public === true,
         };
     };
 

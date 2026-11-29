@@ -5001,6 +5001,13 @@ const copyName = (hero, world) => (hero.origin ? `${hero.name} · ${world}'s cop
 // - own: one of theirs there, or a new one; or one taken home (asked first: it leaves the world
 //   for good, kept on this device)
 function chooseHero(client, entered) {
+    // (A public world, where they're known by their player code alone: saved first, asked once)
+    if (entered.card?.public === true && !state.you.codeSaved()) {
+        askToSaveCode(entered.card.name ?? "this world", () => chooseHero(client, entered));
+
+        return;
+    }
+
     const save = state.joinAs;
     const { card, heroes } = entered;
     const name = card?.name ?? entered.world;
@@ -5747,11 +5754,78 @@ $("#youcopy").addEventListener("click", () => {
         () => ($("#youstatus").textContent = "It couldn't be copied: write it down, or save it as a file."),
     );
 });
-$("#youfile").addEventListener("click", () => {
+$("#youfile").addEventListener("click", () => saveCodeFile());
+// Their code shown before a first public world, to be saved (the scaling plan's 6B-2): in such a
+// world they're who their code says, so without it a lost device is a lost player. Asked once
+function askToSaveCode(world, then) {
+    const code = state.you.playerCode();
+    const text = Object.assign(document.createElement("p"), { id: "worldasksavecode", className: "you-code-text", textContent: code });
+    const copy = Object.assign(document.createElement("button"), { type: "button", className: "button", id: "worldaskcopycode", textContent: "Copy my code" });
+    const file = Object.assign(document.createElement("button"), { type: "button", className: "button", id: "worldaskfilecode", textContent: "Save my code as a file" });
+
+    copy.addEventListener("click", () => {
+        navigator.clipboard?.writeText(code).then(
+            () => ($("#worldaskstatus").textContent = "Copied: paste it somewhere safe."),
+            () => ($("#worldaskstatus").textContent = "It couldn't be copied: write it down, or save it as a file."),
+        );
+    });
+    file.addEventListener("click", () => saveCodeFile());
+    askWorld({
+        title: "Save your player code first",
+        note: `${world} is a public world. In it you're known by your player code alone: with it you're the same player on any device, and without it nobody can give you your heroes back. Anyone who has it can play as you, so keep it to yourself.`,
+        fields: [text, copy, file],
+        go: "I've saved it",
+        onGo: async () => {
+            state.you.keepCodeSaved();
+            then();
+
+            return true;
+        },
+    });
+}
+
+// The player's code as a file to keep
+function saveCodeFile() {
     const { name, id } = state.you.loadPlayer();
 
     download(`Pellagos-player-${name.replace(/[^\p{L}\p{N}-]+/gu, "-")}.txt`, `Your Pellagos player code (${name}, player id ${id}). Anyone who has it can play as you: keep it to yourself.\n\n${state.you.playerCode()}\n`);
+}
+
+// A new code (You, Make a new code: pressed twice): a new key on this device, and every server
+// this device knows asked to move what it keeps of them to it (app/you.js newPlayerCode, app/
+// servers.js ServerClient rekey). One that can't be reached meets them as a newcomer
+let newCodeAsked = 0;
+
+$("#younew").addEventListener("click", async () => {
+    if (Date.now() - newCodeAsked > 8000) {
+        newCodeAsked = Date.now();
+        $("#youstatus").textContent = "A new code makes your old one stop being you on the servers you've played on from this device. Use it if someone else may have seen your code. Press Make a new code again to go on.";
+
+        return;
+    }
+
+    newCodeAsked = 0;
+    $("#younew").disabled = true;
+    $("#youstatus").textContent = "Making a new code, and telling the servers you play on…";
+
+    const { ServerClient } = await serversOf();
+    const { was } = state.you.newPlayerCode();
+    // (Those they've played on: one only listed here knows nothing of them to move)
+    const told = await Promise.all(
+        state.servers.list().filter((record) => Object.keys(record.worlds ?? {}).length > 0).map((record) =>
+            new ServerClient(record, { servers: state.servers, player: state.you.proving })
+                .rekey(was)
+                .then(({ rekeyed }) => (rekeyed ? "moved" : "unknown"), () => "unreached"),
+        ),
+    );
+    const count = (how) => told.filter((one) => one === how).length;
+    const [moved, unreached] = [count("moved"), count("unreached")];
+
+    await openYou();
+    $("#younew").disabled = false;
+    $("#youstatus").textContent = `You have a new code. ${moved === 1 ? "1 server knows" : `${moved} servers know`} you by it now${unreached ? `; ${unreached === 1 ? "1 couldn't be reached and" : `${unreached} couldn't be reached and each`} will meet you as a newcomer` : ""}. Show it and save it: the old one is no use to you now.`;
 });
+
 $("#youuse").addEventListener("click", () => {
     const code = Object.assign(document.createElement("textarea"), { id: "worldaskplayercode", spellcheck: false, placeholder: "ABCDEF-GHJKMN-…" });
     const name = textField("worldaskplayername", { maxLength: 24, value: state.you.loadPlayer().name, autocapitalize: "words" });

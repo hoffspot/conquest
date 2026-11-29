@@ -1,6 +1,7 @@
 // The player's own identity on this device (core/player.js: the same on every server; docs/GAME.md,
 // "You"), in the browser's local storage, "pellagos.player": { version, secret (base64url), name,
-// created }. Made the first time it's wanted; kept for this page alone if the browser won't keep
+// created, saved }. `saved`: they've said they've saved their code (asked once, before their first
+// public world: the scaling plan's 6B-2). Made the first time it's wanted; kept for this page alone if the browser won't keep
 // it. Loaded only once it's wanted (a world on a server, or the You panel), with the signing it
 // brings.
 
@@ -58,7 +59,7 @@ export function namePlayer(name) {
     const player = loadPlayer();
 
     if (named) {
-        write({ version: 1, secret: textOf(player.secret), name: named, created: player.created });
+        write({ version: 1, secret: textOf(player.secret), name: named, created: player.created, ...(codeSaved() ? { saved: true } : {}) });
     }
 
     return Boolean(named);
@@ -80,7 +81,33 @@ export function usePlayerCode(code, { name = null } = {}) {
         return { error: "code" };
     }
 
-    return { player: write({ version: 1, secret: textOf(secret), name: cleanPlayerName(name) ?? loadPlayer().name, created: new Date().toISOString() }) };
+    // (Brought from where they have it: saved already)
+    return { player: write({ version: 1, secret: textOf(secret), name: cleanPlayerName(name) ?? loadPlayer().name, created: new Date().toISOString(), saved: true }) };
+}
+
+/** Whether they've said they've saved their code (asked before their first public world). */
+export const codeSaved = () => read()?.saved === true;
+
+/** They've saved their code: not asked again, till they make a new one. */
+export function keepCodeSaved() {
+    const player = loadPlayer();
+
+    write({ version: 1, secret: textOf(player.secret), name: player.name, created: player.created, saved: true });
+}
+
+/**
+ * A new code made (their old one seen by someone, say): a new key on this device, by the same
+ * name, its code not yet saved. Returns `was(server)`: the proof of the old key for a server, by
+ * its id, which with the new one's (`proving`) lets that server move what it keeps of them to the
+ * new (server/api.js POST /players/rekey). The old key isn't kept: a server not told now meets
+ * them as a newcomer.
+ */
+export function newPlayerCode() {
+    const old = loadPlayer();
+
+    write({ version: 1, secret: textOf(newPlayerSecret()), name: old.name, created: old.created });
+
+    return { was: (server) => proofOf(old.secret, { server, name: old.name }) };
 }
 
 /** The player's proof for a server, by its id, as they come into one of its worlds (core/player.js proofOf). */

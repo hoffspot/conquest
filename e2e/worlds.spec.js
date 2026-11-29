@@ -1212,6 +1212,9 @@ test("moderation: a player's shout reported from the Players tab, read on the ma
     for (const [page, name] of [[ada, "Ada"], [bryn, "Bryn"]]) {
         await page.goto(`${base}/`);
         await page.locator(`#titleserver li[data-world="${made.world}"]`).getByRole("button").click();
+        // (A public world: their player code to save first, asked once)
+        await expect(page.locator("#worldasktitle")).toHaveText("Save your player code first", { timeout: 60000 });
+        await page.locator("#worldaskgo").click();
         await expect(page.locator("#createtitle")).toHaveText("Your character for Courtfield", { timeout: 60000 });
         await page.getByRole("button", { name: "Next: weapon" }).click();
         await page.getByRole("button", { name: "Next: name" }).click();
@@ -1293,4 +1296,96 @@ test("moderation: a player's shout reported from the Players tab, read on the ma
     }).toPass({ timeout: 60000 });
 
     await Promise.all(contexts.map((context) => context.close()));
+});
+
+test("a public world: a newcomer's player code shown to save first, once; a new code made under You moves who they are on the server; that code on a second browser profile is the same player", async ({ browser }) => {
+    test.setTimeout(480000);
+
+    const [first, second] = [await browser.newContext(), await browser.newContext()];
+    const [page, other] = [await first.newPage(), await second.newPage()];
+
+    await ready(page, null);
+    await ready(other, null);
+
+    // (Public, written as the management will write it: server/access/cap.js)
+    const made = await server.createWorld({ name: "Codefield", seed: 47, race: "human", characters: "own", settings: { open: true } });
+    const stored = server.worlds.get(made.world);
+    const access = server.access.world(made.world);
+    const door = (on) => on.locator(`#titleserver li[data-world="${made.world}"]`);
+    const code = /^([0-9A-Z]{6}-){8}[0-9A-Z]{6}$/;
+
+    await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+
+    // Their code first: shown, with why it matters; nothing more till they say it's saved
+    await page.goto(`${base}/`);
+    await door(page).getByRole("button").click();
+    await expect(page.locator("#worldasktitle")).toHaveText("Save your player code first", { timeout: 60000 });
+    await expect(page.locator("#worldasknote")).toContainText("Codefield is a public world. In it you're known by your player code alone");
+    await expect(page.locator("#worldasksavecode")).toHaveText(code);
+    await expect(page.locator("#createtitle")).toBeHidden();
+    await page.locator("#worldaskgo").click();
+
+    // Then their hero, made for the world, and in
+    await expect(page.locator("#createtitle")).toHaveText("Your character for Codefield", { timeout: 60000 });
+    await page.getByRole("button", { name: "Next: weapon" }).click();
+    await page.getByRole("button", { name: "Next: name" }).click();
+    await page.locator("#nameinput").fill("Wren");
+    await page.getByRole("button", { name: "Begin" }).click();
+    await playing(page, null, LONGER);
+
+    const [known] = access.players();
+
+    expect(access.players().length).toBe(1);
+    expect(known.identity).toMatch(/^[0-9a-f-]{36}$/);
+
+    // Asked once: back at the title and in again, straight to who plays, with no code to save
+    await page.locator("#menubutton").click();
+    await page.locator("#quitbutton").click();
+    await expect(page.locator("#title")).toBeVisible();
+    await door(page).getByRole("button").click();
+    await expect(page.locator("#worldask").getByRole("button", { name: /^Wren/ })).toBeVisible({ timeout: 60000 });
+    await expect(page.locator("#worldasktitle")).not.toHaveText("Save your player code first");
+    await page.locator("#worldaskback").click();
+    await page.locator("#worldsback").click();
+    await expect(page.locator("#worlds")).toBeHidden();
+
+    // A new code, under You: pressed twice; the server knows them by it, the same player of the world
+    await page.locator("#youbutton").click();
+
+    const you = page.locator("#you");
+    const was = await you.locator("#youid").textContent();
+
+    expect(was).toBe(known.identity);
+    await you.getByRole("button", { name: "Make a new code" }).click();
+    await expect(you.locator("#youstatus")).toContainText("Press Make a new code again to go on.");
+    expect(await you.locator("#youid").textContent()).toBe(was);
+    await you.getByRole("button", { name: "Make a new code" }).click();
+    await expect(you.locator("#youstatus")).toContainText("You have a new code. 1 server knows you by it now.", { timeout: 30000 });
+
+    const now = await you.locator("#youid").textContent();
+
+    expect(now).not.toBe(was);
+    expect([server.access.players.get(was), server.access.players.get(now)?.name, access.playerByIdentity(now)?.id, access.playerByIdentity(was)]).toEqual([null, "Player", known.id, null]);
+    await you.getByRole("button", { name: "Show my code" }).click();
+
+    const mine = await you.locator("#youcodetext").textContent();
+
+    expect(mine).toMatch(code);
+    await you.getByRole("button", { name: "Back" }).click();
+
+    // A second browser profile, with that code: the same player, their hero there to play; never asked to save it
+    await other.goto(`${base}/`);
+    await other.locator("#youbutton").click();
+    await other.getByRole("button", { name: "Use my code from another device" }).click();
+    await other.locator("#worldaskplayercode").fill(mine);
+    await other.locator("#worldask").getByRole("button", { name: "Use this code" }).click();
+    await expect(other.locator("#youid")).toHaveText(now);
+    await other.locator("#you").getByRole("button", { name: "Back" }).click();
+    await door(other).getByRole("button").click();
+    await expect(other.locator("#worldask").getByRole("button", { name: /^Wren/ })).toBeVisible({ timeout: 60000 });
+    await expect(other.locator("#worldasktitle")).not.toHaveText("Save your player code first");
+    expect(access.players().map((player) => player.id)).toEqual([known.id]);
+
+    await first.close();
+    await second.close();
 });

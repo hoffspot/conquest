@@ -1197,6 +1197,14 @@ who they are in each world (`access.json`), blocks others have on them, and any 
 on them. Anyone in a world under the old one is sent out, to come back by the new. The old code
 is then nobody the server knows: used again it's a newcomer's.
 
+In the game (docs/GAME.md, the title's **You**): a world's card says whether it's public
+(`public`, beside its name and rules), and the first time a player goes into a public world from
+a device they're shown their code to save first (**Save your player code first**: copy it or
+save it as a file, then **I've saved it**), once for that identity. **Make a new code**, under
+You and pressed twice, makes a new identity on the device and asks each server the device has
+played on to move them to it (`rekey`); a server that couldn't be reached still knows them by
+the old code, and they'd be a newcomer there.
+
 **The filter for public worlds** (the plan's 6B-8; `server/access/wordfilter.js`). In a public
 world a typed shout or area line is read before it's said (core/netplay.js Session `filter`,
 set by the world's thread): one with a blocked word is refused (`filtered`), and the rest has
