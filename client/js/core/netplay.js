@@ -348,6 +348,7 @@ export const NET_REFUSALS = Object.freeze({
     character: "Your character couldn't be brought into that world.",
     copied: "That character's been copied into this world already: play their copy there, or bring another.",
     here: "You're in that world already, on another device.",
+    name: "That character's name can't be used in that world: choose another.",
     netcode: "That world's played in a way this version of the game can't join. Reload this page for the newest version.",
 });
 
@@ -398,7 +399,7 @@ export const CHAT = Object.freeze({ most: 200, burst: 5, burstMs: 10000, kept: 5
  * Why a line wasn't said (as host.js REFUSALS names them): nothing to say, in no party, too many too
  * quickly; a direct message to no one in the world, or to one not taking that kind ("closed").
  */
-export const CHAT_REFUSED = Object.freeze(["empty", "unpartied", "chatty", "nobody", "closed", "shoutsOff", "repeated", "areaOff", "squadless", "noPhrase", "nanny", "muted", "silenced"]);
+export const CHAT_REFUSED = Object.freeze(["empty", "unpartied", "chatty", "nobody", "closed", "shoutsOff", "repeated", "areaOff", "squadless", "noPhrase", "nanny", "muted", "silenced", "filtered"]);
 
 /**
  * Reports of players (the scaling plan's 6B-6): why one can be told of to whoever runs the world,
@@ -828,6 +829,14 @@ export class Session {
         this.blocks = () => false;
         this.mayChat = () => true;
         this.onBlock = null;
+
+        /**
+         * What whoever runs the world reads a typed shout or area line with before it's said (the
+         * plan's 6B-8; a world server's, on its public worlds: server/access/wordfilter.js):
+         * `filter(text, { area })` returns { ok: true, text }, the line as it's to be said, or
+         * { ok: false }, refused ("filtered"). Null, nothing's read.
+         */
+        this.filter = null;
     }
 
     /** Every game told whether the world takes reports of players, where that's not what it was last told (nothing said of none to one never told). */
@@ -1122,7 +1131,7 @@ export class Session {
     // settlement or on their cell of land who takes shouts, wherever in it they are; refused
     // where the world has the channel off)
     #shout(id, said, { area = false, quick = null } = {}) {
-        const text = chatLine(said);
+        let text = chatLine(said);
 
         if (!text) {
             return { ok: false, reason: "empty" };
@@ -1145,6 +1154,18 @@ export class Session {
         // (One muted: nothing to everyone near or to the area, a phrase neither)
         if (this.muted(id) === true) {
             return { ok: false, reason: "muted" };
+        }
+
+        // (What whoever runs the world won't have shouted: refused, or said as they'd have it,
+        // its links taken out. A phrase chosen is the table's own words: never read)
+        if (quick === null && this.filter) {
+            const read = this.filter(text, { area });
+
+            if (read?.ok !== true) {
+                return { ok: false, reason: "filtered" };
+            }
+
+            text = chatLine(read.text) || text;
         }
 
         if (!(this.dms.get(id) ?? DMS_TAKEN).shout) {
@@ -2386,7 +2407,7 @@ export class Hosting {
 
 // Each of a hosting's parts' own, as the hosting's own: read and set there as they always were
 for (const [part, keys] of [
-    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock"]],
+    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock", "filter"]],
     ["feed", ["ops", "steps", "checkDue", "motionDue", "sendsPlaces", "asked", "worlds", "sparing", "taken"]],
 ]) {
     for (const key of keys) {

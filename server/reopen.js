@@ -37,10 +37,10 @@ export const runsCappedFor = (settings) => (settings?.netcode ?? "lockstep") !==
 
 /**
  * Whether a world's chat has its area channel (core/netplay.js AREA_CHAT, Session `areaChat`):
- * any but a public one, till a public world's typed chat is filtered and can be reported (the
- * scaling plan's 6B-5 and 6B-6: this is where those turn it on).
+ * every world's. A public one's was off till its typed chat could be blocked, reported and
+ * filtered (the scaling plan's 6B-5, 6B-6 and 6B-8), which it now can.
  */
-export const areaChatFor = (settings) => settings?.public !== true;
+export const areaChatFor = () => true;
 
 /**
  * The rules of its preset a world's settings relax (storage/worlds.js): `freeFollowers`, every

@@ -1660,7 +1660,8 @@ describe("playing together (netplay.js)", () => {
         bryn.joining.chat("Anyone?", { area: true });
         deliver();
         assert.deepEqual(unsaid.bryn, ["shoutsOff", "areaOff"]);
-        assert.deepEqual([areaChatFor({}), areaChatFor({ public: false }), areaChatFor({ public: true })], [true, true, false]);
+        // (A public world's too, since its typed chat can be blocked, reported and filtered: 6B-5, 6B-6, 6B-8)
+        assert.deepEqual([areaChatFor({}), areaChatFor({ public: false }), areaChatFor({ public: true })], [true, true, true]);
         assert.ok(readFileSync(new URL("../server/world-worker.js", import.meta.url), "utf8").includes("hosting.session.areaChat = areaChatFor(settings);"));
         // (And a shout's still a shout there)
         assert.equal(hosting.chat("Still here", { shout: true }).reason, "chatty");
@@ -1815,6 +1816,58 @@ describe("playing together (netplay.js)", () => {
         bryn.joining.block(7);
         deliver();
         assert.deepEqual(blocks, [{ by: "guest-1", who: "guest-2", on: true }, { by: "guest-1", who: "guest-2", on: false }]);
+    });
+
+    it("has a typed shout or area line read by whoever runs the world before it's said (the scaling plan's 6B-8): refused, or said as they'd have it; a phrase and the party's lines never read; nothing read by default", () => {
+        const { host, hosting, join, deliver } = opened();
+        const bryn = join(guest("Bryn"));
+        const heard = [];
+        const unsaid = [];
+        const read = [];
+
+        bryn.joining.onChat = (line) => heard.push(line.text);
+        bryn.joining.onUnsaid = (reason) => unsaid.push(reason);
+        host.command(HOST_PLAYER, { type: "party", do: "invite", who: "guest-1" });
+        bryn.joining.command({ type: "party", do: "accept" });
+        deliver();
+        assert.ok(CHAT_REFUSED.includes("filtered") && REFUSALS.filtered);
+        assert.equal(hosting.filter, null);
+
+        const said = (text, how) => {
+            heard.length = 0;
+            bryn.joining.chat(text, how);
+            deliver();
+            host.advance(15000);
+            deliver();
+
+            return [...heard];
+        };
+
+        assert.deepEqual(said("Buy gold at example.com", { shout: true }), ["Buy gold at example.com"], "(nothing read)");
+
+        hosting.filter = (text, how) => {
+            read.push([text, how]);
+
+            return text.includes("grobnar") ? { ok: false } : { ok: true, text: text.replace("example.com", "[link]") };
+        };
+        assert.deepEqual(said("Buy gold at example.com", { shout: true }), ["Buy gold at [link]"]);
+        assert.deepEqual(said("To the area, example.com", { area: true }), ["To the area, [link]"]);
+        assert.deepEqual(said("you grobnar", { shout: true }), []);
+        assert.deepEqual(said("you grobnar", { area: true }), []);
+        assert.deepEqual(unsaid, ["filtered", "filtered"]);
+        assert.deepEqual(read.map(([, how]) => how), [{ area: false }, { area: true }, { area: false }, { area: true }]);
+
+        // (Their party's lines, a direct message and a phrase: never read)
+        read.length = 0;
+        assert.deepEqual(said("you grobnar, in the party"), ["you grobnar, in the party"]);
+        assert.deepEqual(said("", { shout: true, quick: 13 }), ["Hello!"]);
+        assert.deepEqual([read, unsaid.length], [[], 2]);
+
+        // (A filter that answers nothing, or leaves nothing: refused, or said as it was)
+        hosting.filter = () => null;
+        assert.deepEqual(said("Anything", { shout: true }), []);
+        hosting.filter = () => ({ ok: true, text: "   " });
+        assert.deepEqual(said("Something else", { shout: true }), ["Something else"]);
     });
 
     it("takes reports of players and tells whoever runs the world what's said (the scaling plan's 6B-6): nothing till the world says it takes them, each game told as it does and as it stops; a report of someone else for a reason there is handed on and answered; one muted has nothing shouted or said to the area; a game that knows none of it plays as before", () => {
