@@ -771,6 +771,58 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         assert.match(await readFile(path.join(server.root, "journal.log"), "utf8"), /Bramble of .+ in world .+ renamed Thistle by the admin\./);
     });
 
+    it("lets nobody into a public world but by their own identity, and moves what it keeps of a player to a new code of theirs (6B-2): a private world still entered by a key alone", async () => {
+        const made = await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Doorwick", race: "human", seed: 15 } });
+        const id = made.json.world;
+        const [wren, next] = [newPlayerSecret(), newPlayerSecret()];
+        const [wrenId, nextId] = [playerIdOf(publicKeyOf(wren)), playerIdOf(publicKeyOf(next))];
+        const proof = (secret, name = "Wren") => proofOf(secret, { server: server.identity.id, name });
+        const enter = (body) => server.call("POST", "/enter", { body: { world: id, key: made.json.playerKey, net: NET_VERSION, ...body } });
+
+        // Not public: by a key alone, as ever; and by their identity, known by it from then
+        assert.equal((await enter({})).status, 200);
+
+        const first = await enter({ player: proof(wren) });
+
+        assert.deepEqual([first.status, first.json.identity], [200, wrenId]);
+
+        // Public (written as the management will write it): a key alone is refused, saying why
+        const stored = server.worlds.get(id);
+
+        await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+
+        const refused = await enter({});
+
+        assert.deepEqual([refused.status, refused.json.error], [401, "unproved"]);
+        assert.match(refused.json.message, /needs your player identity/);
+        assert.equal((await enter({ player: { ...proof(wren), signature: "AAAA" } })).json.error, "unproved", "(a proof that proves nothing)");
+        assert.deepEqual([(await enter({ player: proof(wren) })).json.player, (await enter({ ticket: first.json.ticket })).json.player], [first.json.player, first.json.player], "(by their identity; or by a ticket known by it from before)");
+
+        // A new code: both proved, what's kept of them moved to the new one, in the server's
+        // record and in every world's
+        const rekey = (body) => server.call("POST", "/players/rekey", { body });
+
+        server.access.players.mute(wrenId, { until: null, by: "the admin", why: "spam" });
+        assert.equal((await rekey({ player: proof(wren) })).json.error, "unproved");
+        assert.equal((await rekey({ player: proof(wren), next: proof(wren) })).json.error, "unproved", "(the same one)");
+        assert.deepEqual((await rekey({ player: proof(wren), next: proof(next) })).json, { rekeyed: true });
+        assert.deepEqual([server.access.players.get(wrenId), server.access.players.get(nextId).key, server.access.players.isMuted(nextId)], [null, publicKeyOf(next), true]);
+        assert.equal(server.access.world(id).playerByIdentity(nextId).id, first.json.player);
+        assert.equal(server.access.world(id).playerByIdentity(wrenId), null);
+        assert.equal((await enter({ player: proof(next) })).json.player, first.json.player, "(the same player of the world, by the new code)");
+        assert.match(await readFile(path.join(server.root, "journal.log"), "utf8"), /Wren made themselves a new player code/);
+
+        // The old code: nobody the server knows now. Used again, it's a newcomer; rekeyed again, nothing moves
+        assert.deepEqual((await rekey({ player: proof(wren), next: proof(newPlayerSecret()) })).json, { rekeyed: false });
+
+        const stranger = await enter({ player: proof(wren, "Not Wren") });
+
+        assert.notEqual(stranger.json.player, first.json.player);
+        // (And not onto someone it knows already)
+        assert.equal((await rekey({ player: proof(next), next: proof(wren, "Not Wren") })).json.error, "known");
+        server.access.players.mute(nextId, null);
+    });
+
     it("reads names and what's shouted in a public world by its filter (6B-8): a hero or a player by a blocked or reserved name refused, a shout with a blocked word refused, its links taken out, the area channel on; none of it in a world that isn't public", async () => {
         // (A word of the server's own, as its blocked-words.txt would give it: read as the server's opened)
         server.blockedWords = ["grobnar"];

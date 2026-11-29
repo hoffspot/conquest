@@ -1179,6 +1179,24 @@ the admin reviews a report of them and lifts it (`GET /api/v1/server/reports`,
 No world can be public yet, so none of this runs outside the tests. What to do with a report is
 in [MODERATION.md](MODERATION.md).
 
+**Who comes into a public world** (the plan's 6B-2). Three things hold a public world to known
+players, each off or unused till a world is public:
+- The server's `publicWorlds` setting (off as it ships) must be on before any world can be made
+  public, beside the shared preset and the server being ready (`publicReason`,
+  `server/access/cap.js`).
+- A public world keeps its players' **own** heroes, made in it (its characters set to `own`): its
+  settings can't say otherwise, and its thread refuses a hero brought or copied in.
+- Nobody comes in but by their **own identity**: a proof shown now, or a ticket or session of a
+  player the world already knows by one (`unproved`, 401, from `policy.allows`). Its owner and the
+  admin too. A world that isn't public still takes a key and ticket alone.
+
+A player can make themselves a **new code** if theirs may have been seen:
+`POST /api/v1/players/rekey { player, next }`, both proofs fresh (the old key's and the new).
+Everything the server keeps of them moves to the new identity: their record in `players.json`,
+who they are in each world (`access.json`), blocks others have on them, and any mute reports put
+on them. Anyone in a world under the old one is sent out, to come back by the new. The old code
+is then nobody the server knows: used again it's a newcomer's.
+
 **The filter for public worlds** (the plan's 6B-8; `server/access/wordfilter.js`). In a public
 world a typed shout or area line is read before it's said (core/netplay.js Session `filter`,
 set by the world's thread): one with a blocked word is refused (`filtered`), and the rest has

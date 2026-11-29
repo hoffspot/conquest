@@ -30,6 +30,8 @@ const SWITCHES = Object.freeze({
     "server nanny": "2027-11-27",
     // (What's in front of the tunnel's port, Tailscale Funnel as shipped: 6C-1)
     "server front": "2027-11-28",
+    // (Whether worlds here may be made public at all, off as shipped: 6B-2)
+    "server publicWorlds": "2027-11-28",
 });
 
 const CHEAP = Object.freeze({ N: 2 ** 10, r: 8, p: 1, length: 32, maxmem: 32 * 1024 * 1024 });
@@ -240,7 +242,7 @@ describe("the switches' expiry (test/helpers.js unexpired)", () => {
     it("has a date for every switch there is, none of them passed", () => {
         // (A setting that's one of a few is a switch, and so is a world's experimental mark: one
         // added without a date here fails)
-        const switches = [...Object.entries(WORLD_SETTINGS).map(([key, setting]) => [`world ${key}`, setting]), ...Object.entries(SETTINGS).map(([key, setting]) => [`server ${key}`, setting])].filter(([name, { kind }]) => kind === "choice" || name === "world experimental" || name === "world public").map(([name]) => name);
+        const switches = [...Object.entries(WORLD_SETTINGS).map(([key, setting]) => [`world ${key}`, setting]), ...Object.entries(SETTINGS).map(([key, setting]) => [`server ${key}`, setting])].filter(([name, { kind }]) => kind === "choice" || name === "world experimental" || name === "world public" || name === "server publicWorlds").map(([name]) => name);
 
         assert.deepEqual(switches.sort(), Object.keys(SWITCHES).sort());
 

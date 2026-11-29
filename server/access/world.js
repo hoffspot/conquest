@@ -436,6 +436,20 @@ export class WorldAccess {
         return found ? { id: found[0], ...found[1] } : null;
     }
 
+    /** Whoever's known by one identity known by another from now on (they've made themselves a new key: storage/players.js rekey). Returns whether anyone was. */
+    async rekeyed(from, to) {
+        const player = Object.values(this.data.players).find((one) => one.identity === from);
+
+        if (!player || !isPlayerId(to)) {
+            return false;
+        }
+
+        player.identity = to;
+        await this.#write();
+
+        return true;
+    }
+
     /** The player known by their own identity (client/js/core/player.js: its id): { id, ...record }, or null. */
     playerByIdentity(identity) {
         if (!isPlayerId(identity)) {

@@ -162,6 +162,19 @@ export class Reports {
         return true;
     }
 
+    /** A mute reports put on someone (keyOf) carried to who they are now (a new identity of theirs). Returns whether there was one. */
+    async rekeyed(from, to) {
+        if (!this.isMuted(from)) {
+            return false;
+        }
+
+        this.muted[to] = this.muted[from];
+        delete this.muted[from];
+        await this.#write();
+
+        return true;
+    }
+
     /** A report by its id (a copy), or null. */
     get(id) {
         const report = this.reports.find((one) => one.id === id);

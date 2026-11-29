@@ -118,7 +118,7 @@ export const SERVER_REFUSALS = Object.freeze({
     identity: "This isn't the server you played on before. Nothing was sent to it. If it should be, follow a fresh invite link from its owner.",
     proof: "That server couldn't prove who it is, so nothing was sent to it.",
     maker: "Making worlds on that server needs a creator key from its owner, or its admin key on its own Wi-Fi.",
-    unproved: "That server needs your player identity to make a world, and the game couldn't show it: reload the game and try again.",
+    unproved: "That server needs your player identity for that, and the game couldn't show it: reload the game and try again.",
     "made-each": "You've made as many worlds on that server as each player may. Ask its owner for a creator key to make more.",
     netcode: "That world's played in a way this version of the game can't join. Reload this page for the newest version, or open the game from the server itself (it always matches).",
     replication: "That world's way of playing is turned off on its server for now. It's saved: try again later, or ask the server's owner.",

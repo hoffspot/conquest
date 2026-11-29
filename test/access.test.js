@@ -468,6 +468,17 @@ describe("the access hooks (server/access/policy.js)", () => {
         assert.equal(policy.allows(player.principal, "world.enter", { world: "keptworld1", meta: { state: "locked" } }).why, "locked");
         assert.ok(may(owner, "world.enter", { meta: { state: "locked" } }));
 
+        // (A public world, the plan's 6B-2: nobody in but by their own identity, shown now or known
+        // of them from before, its owner neither; a world that isn't public takes them as ever)
+        const open2 = { settings: { public: true } };
+        const proved = (who, identity) => ({ ...who.principal, ...identity });
+
+        assert.deepEqual([policy.allows(player.principal, "world.enter", { world: "keptworld1", meta: open2 }).why, policy.allows(owner.principal, "world.enter", { world: "keptworld1", meta: open2 }).why], ["unproved", "unproved"]);
+        assert.ok(policy.allows(proved(player, { identity: { id: "0b1c2d3e-aaaa-8bbb-8ccc-0123456789ab", key: "k", name: "Wren" } }), "world.enter", { world: "keptworld1", meta: open2 }).yes);
+        assert.ok(policy.allows(proved(player, { player: { ...player.principal.player, identity: "0b1c2d3e-aaaa-8bbb-8ccc-0123456789ab" } }), "world.enter", { world: "keptworld1", meta: open2 }).yes, "(known by it from before, on a session)");
+        assert.ok(may(player, "world.enter", { meta: { settings: { public: false } } }) && may(player, "world.enter", { meta: {} }), "(a private world still enters without an identity)");
+        assert.equal(policy.allows(proved(player, { identity: { id: "0b1c2d3e-aaaa-8bbb-8ccc-0123456789ab" } }), "world.enter", { world: "keptworld1", meta: { ...open2, state: "locked" } }).why, "locked", "(and the rest of its rules hold)");
+
         // (Nobody's anything in another world; nothing but the named actions are)
         assert.ok(!may(owner, "world.manage", { world: "keptworld2" }));
         assert.ok(!policy.allows(owner.principal, "world.explode", { world: "keptworld1" }).yes);

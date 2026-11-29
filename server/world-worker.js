@@ -383,6 +383,12 @@ const carried = (brought) => ({ hero: brought.hero, talks: { memory: {}, knowled
 // character in the whole world, by its own id). Null if it can't be, or { refused } saying why
 // ("copied": that character's been copied in already)
 async function characterFor(one, { character, hero = "new" }) {
+    // (A public world keeps its players' own heroes, made in it: none brought, none copied in.
+    // Its settings can't be otherwise, access/cap.js publicReason; this holds it here too)
+    if (takesReports() && (!kept || hero === "copy")) {
+        return null;
+    }
+
     if (!kept) {
         const brought = characterFrom(character);
 

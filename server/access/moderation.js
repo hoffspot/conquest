@@ -64,7 +64,7 @@ export class Moderation {
     }
 
     // Who an action's about: someone the server knows by their own identity, or a world's player
-    #target({ identity = null, world = null, player = null } = {}, { person = false } = {}) {
+    #target({ identity = null, world = null, player = null, report = null } = {}, { person = false } = {}) {
         if (identity !== null) {
             const record = isPlayerId(identity) ? this.#players?.get(identity) : null;
 
@@ -72,7 +72,10 @@ export class Moderation {
                 throw new ModerationRefused(404, "no-player", "The server knows no player by that identity.");
             }
 
-            return { identity, world: null, player: null, name: record.name };
+            // (By the hero's name a report of them gave too, where it names one: what whoever reads this saw in the world)
+            const hero = typeof report === "string" ? this.server.playerReports?.get(report)?.about : null;
+
+            return { identity, world: null, player: null, name: hero?.identity === identity && hero.name && hero.name !== record.name ? `${hero.name} (${record.name})` : record.name };
         }
 
         if (person) {

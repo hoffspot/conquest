@@ -15,7 +15,7 @@ import { publicReady, publicReason } from "../server/access/cap.js";
 import { ADMIN_HEADER, ADMIN_VALUE } from "../server/admin.js";
 import { STOP_NOTICE } from "../server/manage.js";
 import { afkFor, openWorld, rulesFor } from "../server/reopen.js";
-import { schemaReason } from "../server/storage/settings.js";
+import { schemaReason, SETTINGS } from "../server/storage/settings.js";
 import { presetOf, PRESET_WORDS, settingsOf, WORLD_SETTINGS } from "../server/storage/worlds.js";
 import { WorldServer } from "../server/world-server.js";
 
@@ -144,6 +144,19 @@ describe("a public world (server/access/cap.js publicReason)", () => {
         assert.match(publicReason({ public: true, preset: "company" }, { ready: true, missing: [] }), /shared preset/, "(ready or not)");
         assert.equal(publicReady().ready, false);
     });
+
+    it("needs the server's publicWorlds on, and a world that keeps its players' own heroes (6B-2)", () => {
+        const ready = { ready: true, missing: [] };
+        const asked = { public: true, preset: "shared" };
+
+        assert.equal(publicReason(asked, ready, { publicWorlds: true, rule: "own" }), null);
+        assert.match(publicReason(asked, ready, { publicWorlds: false, rule: "own" }), /^Public worlds are turned off on this server/);
+        assert.match(publicReason(asked, ready, { publicWorlds: true, rule: "visiting" }), /keeps its players' own heroes/);
+        assert.match(publicReason(asked, ready, { publicWorlds: true, rule: "copies" }), /keeps its players' own heroes/);
+        assert.match(publicReason(asked, ready, { publicWorlds: false, rule: "visiting" }), /turned off/, "(the server's switch first)");
+        assert.equal(publicReason({ public: false }, ready, { publicWorlds: false, rule: "visiting" }), null, "(nothing asked of a world that isn't public)");
+        assert.deepEqual([SETTINGS.publicWorlds.kind, SETTINGS.publicWorlds.default], ["boolean", false]);
+    });
 });
 
 describe("a world's preset and public settings, on a server", () => {
@@ -185,6 +198,13 @@ describe("a world's preset and public settings, on a server", () => {
     });
 
     it("refuses a public world that isn't shared, and one that is while the server isn't ready, made or changed", async () => {
+        // (The server's own switch for public worlds, off as it ships, comes first: 6B-2)
+        const off = await admin("PATCH", `/worlds/${world.world}`, { settings: { public: true, preset: "shared" } });
+
+        assert.equal(off.status, 400);
+        assert.match(off.json.message, /Public worlds are turned off on this server/);
+        assert.equal((await admin("PATCH", "/server", { settings: { publicWorlds: true } })).status, 200);
+
         const unshared = await admin("PATCH", `/worlds/${world.world}`, { settings: { public: true } });
 
         assert.equal(unshared.status, 400);

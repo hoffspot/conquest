@@ -62,7 +62,7 @@ import { AuditLog } from "./storage/audit.js";
 import { ChatLog } from "./storage/chatlog.js";
 import { DataFolder } from "./storage/folder.js";
 import { PlayerStore } from "./storage/players.js";
-import { CHARACTER_RULES, RULE_MODES, WORLD_SETTINGS } from "./storage/worlds.js";
+import { CHARACTER_RULES, RULE_MODES, ruleOf, WORLD_SETTINGS } from "./storage/worlds.js";
 import { SERVER_VERSION } from "./storage/versions.js";
 import { ServerMetrics } from "./server-metrics.js";
 
@@ -546,8 +546,8 @@ export class WorldServer {
      * for one being changed), or null (access/cap.js publicReason): only by the shared preset, on
      * a server ready for public worlds.
      */
-    notPublic(settings, kept = {}) {
-        return settings !== null && typeof settings === "object" && !Array.isArray(settings) ? publicReason({ ...kept, ...settings }) : null;
+    notPublic(settings, kept = {}, modes = RULE_MODES.own) {
+        return settings !== null && typeof settings === "object" && !Array.isArray(settings) ? publicReason({ ...kept, ...settings }, publicReady({ nanny: this.nannyReady() }), { publicWorlds: this.settings.get("publicWorlds") === true, rule: ruleOf(modes) }) : null;
     }
 
     async createWorld({ name, description = "", seed, race, heroes = "kept", firstHero = "new", characters = null, settings = {} }, { creator = null, maker = null } = {}) {
@@ -555,7 +555,7 @@ export class WorldServer {
             throw new Error(`A world's characters are ${CHARACTER_RULES.join(", ")}, not ${JSON.stringify(characters)}.`);
         }
 
-        const over = this.overCeiling(settings) ?? this.notPublic(settings);
+        const over = this.overCeiling(settings) ?? this.notPublic(settings, {}, characters !== null ? RULE_MODES[characters] : { heroes, firstHero });
 
         if (over) {
             throw new Error(over);

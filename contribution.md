@@ -622,6 +622,8 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
      for 6B-25's `nanny` in the broker's word: said only for one a server's rules keep to them.
      And for 6B-5's `block` (a player's block told to a world server, which a game says only
      to one) and the refusal `silenced` (a moderator's mute, which nothing sets by default).
+     And for 6B-2's use of the refusal `unproved` at a public world's door (it already meant
+     "the game couldn't show your identity"; its words now say so for either use).
      And for 6B-8's refusals `filtered` (a shout the filter won't have) and `name` (a hero's or
      player's name it won't), which only a server's public world says.
      And for 6B-7's refusal `banished` (a ban from the whole server), which only a server that
