@@ -1310,6 +1310,19 @@ of a player code can ask either of that player.
   server's banned or muted, their id and that standing till it ends, or deleting would be the
   way round a ban.
 
+**The privacy and rules pages** (the plan's 6B-11; `client/privacy.html`, `client/rules.html`,
+`client/pages.css`, `client/js/app/policy-page.js`). Two plain pages every server serves, at
+`/privacy.html` and `/rules.html`. They read the same on every server, since they say what the
+code keeps and the rules a player agrees to; `test/policy-pages.test.js` holds each time on the
+privacy page to the constant the server keeps to, and the rules page to the five rules of the
+game's own screen. The one thing that's the server's own is how to reach whoever runs it: the
+**`contact`** setting (text, empty as it ships), said in `/api/v1/status` (`server.contact`)
+once it's set and shown on both pages. `publicReady` names an empty one as missing. The game
+links both pages from You (never from what a public world asks first, which says nothing of
+who's let in, as the pages do); the Moderation tab has
+**Hold (against the law)** on each report, lists the reports held, and says when what's past
+its time was last let go of.
+
 **Trust tiers** (the plan's 6B-9; `server/access/trust.js`). In a public world every player
 is `new` till they've played 2 hours across 2 days on the server (its own record of them:
 `minutes`, `days`), with no report of them upheld in the last 30 days; then `established`. A

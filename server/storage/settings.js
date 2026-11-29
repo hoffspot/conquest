@@ -59,6 +59,7 @@ export const SETTINGS = Object.freeze({
         words: { funnel: "Tailscale Funnel (the server asks for it itself)", cloudflared: "Cloudflare Tunnel (cloudflared, run by you, pointed at the tunnel's port)", proxy: "A reverse proxy of your own, pointed at the tunnel's port" },
         about: "What's in front of the tunnel's port: the server believes that front's own header, and no other, for where a visitor is from",
     },
+    contact: { kind: "text", most: 120, default: "", about: "How players reach whoever runs this server (an email address, say): shown on its privacy and rules pages, and needed before any world here is public" },
     frontHost: { kind: "text", most: 253, default: "", about: "The name the internet reaches this server by through Cloudflare Tunnel or your own proxy (pellagos.example.com). Tailscale Funnel's is found by itself" },
     broker: { kind: "boolean", default: true, about: "List players' own worlds (hosted in their browsers) here, and help their games connect to them" },
     relaying: { kind: "boolean", default: true, about: "Relay a player's own world through this server when games can't connect to it directly (1 to 5 KB/s for each who's joined)" },

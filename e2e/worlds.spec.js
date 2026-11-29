@@ -1269,6 +1269,18 @@ test("moderation: a player's shout reported from the Players tab, read on the ma
     await expect(card.locator("h3")).toHaveText("Ada: Abuse or harassment");
     await expect(card).toContainText("Reported by Bryn in Courtfield");
     await expect(card.locator("[data-report-lines]")).toContainText("Ada (shout): Bryn is a fool");
+    // (Held, for what's reported as against the law: kept past its twelve months till it's let go of again; 6B-11)
+    await expect(admin.locator("#moderation [data-retention]")).toHaveText("What's past its time hasn't been let go of since the server started.");
+    await server.retention.run();
+    await admin.locator("#moderation").getByRole("button", { name: "Again", exact: true }).click();
+    await expect(admin.locator("#moderation [data-retention]")).toContainText("reports and this log, 12 months");
+    await card.getByRole("button", { name: "Hold (against the law)" }).click();
+    await expect(admin.locator("#moderation [role=status]")).toHaveText("Held: kept, with the lines it carries, till you stop holding it.");
+    await expect(admin.locator("#moderation [data-reports-held] li")).toContainText("Held: Ada, Abuse or harassment");
+    expect(server.playerReports.list().reports[0].held).toBe(true);
+    await admin.locator("#moderation [data-reports-held]").getByRole("button", { name: "Stop holding" }).click();
+    await expect(admin.locator("#moderation [data-reports-held]")).toHaveCount(0);
+    expect(server.playerReports.list().reports[0].held).toBeUndefined();
     await card.locator('input[name="reason"]').fill("Name-calling in the shouts");
     await card.locator('select[name="mute"]').selectOption("hour");
     await card.getByRole("button", { name: "Mute", exact: true }).click();
@@ -1439,6 +1451,9 @@ test("a public world: asked the month and year they were born and its rules befo
         await expect(page.locator(`#worldask ${part}`)).not.toContainText(/13|thirteen|old enough|too young|under/i);
     }
 
+    // (Nor a link to anywhere that does: the server's rules and privacy pages are under You)
+    await expect(page.locator("#worldask a")).toHaveCount(0);
+
     // Nothing goes anywhere without a month, a year and their word on the rules
     await page.locator("#worldaskgo").click();
     await expect(page.locator("#worldaskstatus")).toHaveText("Choose the month and the year you were born.");
@@ -1469,6 +1484,90 @@ test("a public world: asked the month and year they were born and its rules befo
     await expect(page.locator("#worldsstatus")).toHaveText(young, { timeout: 30000 });
     await expect(page.locator("#worldask")).toBeHidden();
     expect([known(), kept()]).toEqual([before + 1, 1]);
+
+    await context.close();
+});
+
+test("under You: a file of what the servers they play on keep of them, then deleted (pressed twice); the server's privacy and rules pages, with how to reach whoever runs it", async ({ browser }) => {
+    test.setTimeout(360000);
+
+    const context = await browser.newContext({ acceptDownloads: true });
+    const page = await context.newPage();
+
+    await ready(page, null);
+
+    // (Public, written as the management will write it: server/access/cap.js)
+    const made = await server.createWorld({ name: "Keptfield", seed: 49, race: "human", characters: "own", settings: { open: true } });
+    const stored = server.worlds.get(made.world);
+    const access = server.access.world(made.world);
+
+    await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+    await page.goto(`${base}/`);
+    await page.locator(`#titleserver li[data-world="${made.world}"]`).getByRole("button").click();
+
+    await answerAge(page);
+    await expect(page.locator("#worldasktitle")).toHaveText("Save your player code first", { timeout: 60000 });
+    await page.locator("#worldaskgo").click();
+    await expect(page.locator("#createtitle")).toHaveText("Your character for Keptfield", { timeout: 60000 });
+    await page.getByRole("button", { name: "Next: weapon" }).click();
+    await page.getByRole("button", { name: "Next: name" }).click();
+    await page.locator("#nameinput").fill("Wren");
+    await page.getByRole("button", { name: "Begin" }).click();
+    await playing(page, null, LONGER);
+
+    const [known] = access.players();
+
+    expect(server.access.players.get(known.identity)?.ageBand).toBe("adult");
+    await page.locator("#menubutton").click();
+    await page.locator("#quitbutton").click();
+    await expect(page.locator("#title")).toBeVisible();
+
+    // What this server keeps of them, as a file: their record, and who they are in the world
+    await page.locator("#youbutton").click();
+
+    const you = page.locator("#you");
+    const [download] = await Promise.all([page.waitForEvent("download"), you.getByRole("button", { name: "See what servers keep of me" }).click()]);
+    const kept = JSON.parse(await (await import("node:fs/promises")).readFile(await download.path(), "utf8"));
+
+    expect(download.suggestedFilename()).toMatch(/^Pellagos-kept-.+\.json$/);
+    await expect(you.locator("#youstatus")).toHaveText("Saved what 1 server keeps of you as a file.");
+    expect(kept.player).toBe(known.identity);
+    expect(kept.servers.length).toBe(1);
+    expect([kept.servers[0].kept.player.id, kept.servers[0].kept.player.ageBand]).toEqual([known.identity, "adult"]);
+    expect(kept.servers[0].kept.worlds.map((world) => [world.world, world.name, world.player, world.heroes.map((hero) => hero.name)])).toEqual([[made.world, "Keptfield", known.id, ["Wren"]]]);
+    await expect(you.locator(".you-links a")).toHaveText(["What a server keeps about you", "The rules of public worlds"]);
+
+    // Deleted: said first what it does; pressed again, the server keeps nothing of them by name
+    await you.getByRole("button", { name: "Delete what servers keep of me" }).click();
+    await expect(you.locator("#youstatus")).toContainText("Press Delete what servers keep of me again to go on.");
+    expect(server.access.players.get(known.identity)).not.toBeNull();
+    await you.getByRole("button", { name: "Delete what servers keep of me" }).click();
+    await expect(you.locator("#youstatus")).toHaveText("1 server deleted what it kept of you. Still kept: reports others made of you, for up to 12 months.", { timeout: 30000 });
+    expect(server.access.players.get(known.identity)).toBeNull();
+    expect(access.playerByIdentity(known.identity)).toBeNull();
+    expect(access.players().map((player) => [player.id, player.identity])).toEqual([[known.id, null]]);
+
+    // Asked again, there's nothing to give
+    const [again] = await Promise.all([page.waitForEvent("download"), you.getByRole("button", { name: "See what servers keep of me" }).click()]);
+
+    expect(JSON.parse(await (await import("node:fs/promises")).readFile(await again.path(), "utf8")).servers[0].kept).toBeNull();
+
+    // The server's own pages: what's kept and the rules, and how to reach whoever runs it once that's set
+    await page.goto(`${base}/privacy.html`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("What a server keeps about you");
+    await expect(page.locator("#contact")).toHaveText("Their address is on the server's own page.");
+    await expect(page.locator("table tbody tr")).toHaveCount(8);
+
+    const contact = server.settings.get("contact");
+
+    await server.settings.change({ contact: "owner@example.org" });
+    await page.reload();
+    await expect(page.locator("#contact")).toContainText("owner@example.org");
+    await page.getByRole("link", { name: "The rules of public worlds" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The rules of public worlds");
+    await expect(page.locator("#rules li")).toHaveCount(5);
+    await expect(page.locator("#contact")).toContainText("owner@example.org");
+    await server.settings.change({ contact });
 
     await context.close();
 });

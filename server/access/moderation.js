@@ -285,7 +285,7 @@ export class Moderation {
 
         const here = [...(this.server.play?.places.values() ?? [])].map((place) => ({ world: place.world, player: place.player, identity: place.identity ?? null }));
 
-        return { ...reports, standing: this.#players?.standing(this.clock()).map((one) => ({ ...one, muted: untilOf(one.muted), banned: untilOf(one.banned) })) ?? [], here, worlds: Object.fromEntries([...this.server.worlds].map(([id, stored]) => [id, stored.meta?.name ?? id])), audit: this.server.audit.list(50), muteFor: Object.keys(MUTE_FOR), banFor: Object.keys(BAN_FOR) };
+        return { ...reports, retention: this.server.retention?.state() ?? null, standing: this.#players?.standing(this.clock()).map((one) => ({ ...one, muted: untilOf(one.muted), banned: untilOf(one.banned) })) ?? [], here, worlds: Object.fromEntries([...this.server.worlds].map(([id, stored]) => [id, stored.meta?.name ?? id])), audit: this.server.audit.list(50), muteFor: Object.keys(MUTE_FOR), banFor: Object.keys(BAN_FOR) };
     }
 }
 

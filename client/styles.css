@@ -10158,3 +10158,8 @@ body[data-text] :is(dialog, .screen > .card, .hud-top, #party, #banner, #netstat
     gap: 8px;
     margin: 8px 0 2px;
 }
+
+/* Links to the server's privacy and rules pages (the You dialog, and what a public world asks first) */
+dialog.you .you-links a {
+    color: var(--gold-bright);
+}

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="theme-color" content="#14110d">
+        <meta name="description" content="What a Pellagos server keeps about its players, for how long, and how to see or delete it">
+
+        <title>Pellagos: what a server keeps about you</title>
+
+        <link rel="icon" href="images/icons/icon-192.png" type="image/png">
+        <link rel="stylesheet" href="pages.css">
+        <script type="module" src="js/app/policy-page.js"></script>
+    </head>
+    <body>
+        <!-- What a world server keeps of its players (generated/multiplayer_scaling_plan.md 6B-11):
+             the same for every server running this version, since it's what the code keeps
+             (server/retention.js, server/access/personal.js; docs/SERVER.md). test/policy-pages.test.js
+             holds the times here to the code's -->
+        <main>
+            <h1>What a server keeps about you</h1>
+            <p class="muted">Pellagos has no accounts, no email addresses and no passwords. Playing on your own keeps everything on your device. This page is about playing in a world on a server.</p>
+
+            <h2>Who's responsible</h2>
+            <p>Each server is run by its own owner, who is responsible for what it keeps. <span id="contact">Their address is on the server's own page.</span></p>
+
+            <h2>Who you are to a server</h2>
+            <p>Your device makes a <strong>player code</strong>. From it comes a player id, which is all a server knows you by, with the name you choose to go by. Nobody can turn the id back into the code. The code stays on your device unless you copy it to another.</p>
+
+            <h2>What's kept, and for how long</h2>
+            <div class="scroll">
+                <table>
+                    <thead>
+                        <tr><th>What</th><th>Why</th><th>Kept</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Your player id, the name you go by, when you first and last played, and how long you've played</td><td>So you're the same player each time, and so bans hold</td><td>Until you delete it</td></tr>
+                        <tr><td>An age range (never your birth date), if you've been into a public world</td><td>Public worlds aren't open to under-13s</td><td>Until you delete it</td></tr>
+                        <tr><td>Your heroes in each world</td><td>They're the game</td><td>As long as the world is</td></tr>
+                        <tr><td>The network address you last came from</td><td>To limit abuse and hold bans</td><td><span data-days="address">30</span> days after you were last in that world</td></tr>
+                        <tr><td>What's said in public worlds</td><td>So reports can be looked into</td><td><span data-days="chat">30</span> days</td></tr>
+                        <tr><td>Reports of players, and what a moderator did about them</td><td>To keep public worlds safe, and to answer for decisions</td><td><span data-months="reports">12</span> months</td></tr>
+                        <tr><td>Crash reports your game sends</td><td>To fix the game</td><td><span data-days="crashes">30</span> days</td></tr>
+                        <tr><td>Whom you've blocked</td><td>So a block holds on every device</td><td>Until you unblock them or delete your data</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>Nothing said in a world that isn't public is kept anywhere. A report of something against the law may be kept longer, for as long as it's needed by whoever must see it.</p>
+
+            <h2>What isn't kept</h2>
+            <p>No email address, no real name, no birth date, no payment details, no location beyond the country a network address belongs to, and nothing for advertising. Nothing is sold or shared for marketing.</p>
+
+            <h2>Seeing it, and deleting it</h2>
+            <p>In the game, open <strong>You</strong> on the title page.</p>
+            <ul>
+                <li><strong>See what servers keep of me</strong> saves a file of everything each server you've played on keeps by your player id.</li>
+                <li><strong>Delete what servers keep of me</strong> has each of those servers let go of it.</li>
+            </ul>
+            <p>After a delete, a server still keeps three things: reports other players made of you and what was done about them, for their <span data-months="reports">12</span> months; a ban or mute that's still running, with your player id, until it ends; and your heroes in each world, with no name attached.</p>
+            <p>Both are asked with your player code, so only you can ask them. If you've lost your code, write to whoever runs the server.</p>
+
+            <h2>Children</h2>
+            <p>Public worlds ask the month and year you were born and keep only an age range. Someone who answers under 13 isn't let into public worlds. A parent can ask whoever runs the server to delete what it keeps about their child.</p>
+
+            <p class="muted"><a href="rules.html">The rules of public worlds</a> · <a href="./">Back to the game</a></p>
+        </main>
+    </body>
+</html>
