@@ -41,6 +41,7 @@ const WHY = Object.freeze({ hourly: "Hourly", daily: "Daily", "by-hand": "Made b
 const ROLES = Object.freeze([
     ["player", "Player"],
     ["trusted", "Trusted"],
+    ["moderator", "Moderator"],
     ["owner", "Owner"],
 ]);
 

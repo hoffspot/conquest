@@ -34,6 +34,15 @@ export const MUTE_FOR = Object.freeze({ hour: HOUR, day: DAY, week: 7 * DAY });
 /** How long a ban can be for, by name (ms; `forever`: till it's lifted). */
 export const BAN_FOR = Object.freeze({ day: DAY, week: 7 * DAY, month: 30 * DAY, forever: null });
 
+/**
+ * How long a world's own mute can be for, and a moderator's ban, by name (hours): a day at most
+ * (policy.js MODERATOR.hours). The plan's 6B-15.
+ */
+export const WORLD_FOR = Object.freeze({ hour: 1, day: 24 });
+
+/** What a world's owner or moderator can ask for of their own world (inWorld). */
+export const WORLD_ACTIONS = Object.freeze(["mute", "unmute", "kick", "ban", "dismiss"]);
+
 /** What the page can ask for. */
 export const MODERATION_ACTIONS = Object.freeze(["mute", "unmute", "kick", "ban", "unban", "rename", "dismiss"]);
 
@@ -262,6 +271,102 @@ export class Moderation {
         const unbanned = target.identity ? this.#players.isBanned(target.identity, now) && this.#players.ban(target.identity, null) : await this.server.access.unban(target.world, target.player, { by });
 
         return { audit: await this.#done({ by, action, target, reason }, `${target.name || target.player}'s ban from ${target.identity ? "the server" : `world ${target.world}`} lifted by ${by}.`), unbanned: Boolean(unbanned) };
+    }
+
+    /**
+     * One of WORLD_ACTIONS done in a world by its owner or a moderator (`by`; policy.js has said
+     * they may): to a player of it by their id there (`asked.player`), never by who they are, so
+     * it holds in that world alone.
+     *
+     *   mute     { player, for, reason, report }   nothing they say in this world is sent, for an
+     *                                             hour or a day (WORLD_FOR): access/world.js mute
+     *   unmute   { player, reason }                that lifted
+     *   kick     { player, reason, report }        sent out (they can come back)
+     *   ban      { player, for, reason, report }   from this world: for an hour or a day, or, an
+     *                                             owner's, as long as BAN_FOR says
+     *   dismiss  { report, reason }                a report made in this world answered with nothing done
+     *
+     * A report named must be one made in this world. Each is a line in the audit log, as act's.
+     */
+    async inWorld(world, action, asked = {}, { by = "an owner" } = {}) {
+        if (!WORLD_ACTIONS.includes(action)) {
+            throw bad("There's no such action.");
+        }
+
+        if (asked.report !== undefined && asked.report !== null && this.server.playerReports?.get(asked.report)?.world !== world) {
+            throw new ModerationRefused(404, "no-report", "There's no report by that id in this world.");
+        }
+
+        const { player = null, reason, report = null } = asked;
+
+        if (action === "dismiss") {
+            return this.act("dismiss", { report, reason }, { by });
+        }
+
+        if (action === "kick") {
+            return this.act("kick", { world, player, reason, report }, { by });
+        }
+
+        if (action === "ban") {
+            if (Object.hasOwn(WORLD_FOR, asked.for)) {
+                const target = this.#target({ world, player });
+                const until = this.clock() + WORLD_FOR[asked.for] * HOUR;
+
+                await this.server.access.ban(world, player, { by, until });
+                this.server.closePlaces((place) => place.world === world && place.player === player, "banned");
+
+                return { audit: await this.#done({ by, action, target, reason: typeof reason === "string" ? reason.trim() : "", report: await this.#upheld(report, by), until }, `${target.name || player} banned from world ${world} by ${by}, till ${new Date(until).toISOString()}.`), until: new Date(until).toISOString() };
+            }
+
+            return this.act("ban", { world, player, for: asked.for, reason, report }, { by });
+        }
+
+        const target = this.#target({ world, player });
+        const access = this.server.access.world(world);
+        const why = typeof reason === "string" ? reason.trim() : "";
+
+        if (action === "unmute") {
+            const had = access.isMuted(player, new Date(this.clock()));
+
+            await access.mute(player, null);
+            this.server.play?.restand();
+
+            return { audit: await this.#done({ by, action, target, reason: why }, `${target.name || player}'s mute in world ${world} lifted by ${by}.`), unmuted: had };
+        }
+
+        if (!Object.hasOwn(WORLD_FOR, asked.for)) {
+            throw bad("A mute in a world is for an hour or a day.");
+        }
+
+        const until = this.clock() + WORLD_FOR[asked.for] * HOUR;
+
+        await access.mute(player, { until, by, why });
+        this.server.play?.restand();
+
+        return { audit: await this.#done({ by, action, target, reason: why, report: await this.#upheld(report, by), until }, `${target.name || player} muted in world ${world} by ${by} till ${new Date(until).toISOString()}.`), until: new Date(until).toISOString() };
+    }
+
+    /**
+     * For a world's owner or moderator: the reports made in it, newest first (who made each and
+     * who it's of by their ids in the world and their names, never by who they are on the
+     * server); who's muted or banned in it; who's in it now; and how long a mute or ban can be.
+     */
+    overviewOf(world) {
+        const access = this.server.access.world(world);
+        const now = new Date(this.clock());
+        const local = ({ player, name }) => ({ player, name });
+        const reports = (this.server.playerReports?.list().reports ?? []).filter((report) => report.world === world).map(({ id, at, why, by, about, lines, note, reviewed, held }) => ({ id, at, why, by: local(by), about: local(about), lines, ...(note ? { note } : {}), reviewed, ...(held ? { held } : {}) }));
+        const players = (access?.players() ?? []).map(({ id }) => access.player(id));
+
+        return {
+            world,
+            reports,
+            muted: players.filter((one) => access.isMuted(one.id, now)).map((one) => ({ player: one.id, name: one.playerName ?? "", ...one.muted })),
+            banned: players.filter((one) => one.role === "banned" && !access.lapse(one.id, now)).map((one) => ({ player: one.id, name: one.playerName ?? "", at: one.banned?.at ?? null, until: one.banned?.until ?? null })),
+            here: [...(this.server.play?.places.values() ?? [])].filter((place) => place.world === world).map((place) => ({ player: place.player, role: place.role })),
+            muteFor: Object.keys(WORLD_FOR),
+            banFor: Object.keys(WORLD_FOR),
+        };
     }
 
     /**

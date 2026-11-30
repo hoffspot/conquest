@@ -49,8 +49,18 @@ export const ACCESS_VERSION = 1;
 /** The steps that bring an older server's access.json forward: [n] takes it from version n to n + 1. */
 export const ACCESS_STEPS = Object.freeze({});
 
-/** The parts a player can play in a world, most first. "banned" is no part at all. */
-export const ROLES = Object.freeze(["owner", "trusted", "player"]);
+/**
+ * The parts a player can play in a world, most first. "banned" is no part at all. A moderator
+ * (generated/multiplayer_scaling_plan.md 6B-15) is nobody till an owner makes one: policy.js
+ * says what they may do, and to whom.
+ */
+export const ROLES = Object.freeze(["owner", "moderator", "trusted", "player"]);
+
+/**
+ * A part as the game itself knows it (client/js/core/host.js PLAYER_ROLES: owner, trusted,
+ * player): a moderator's what they do through the server, and in the game a trusted player.
+ */
+export const gameRoleOf = (role) => (role === "moderator" ? "trusted" : role);
 
 /** The most keys that work a world can have at once. */
 export const MOST_KEYS = 10;
@@ -563,6 +573,36 @@ export class WorldAccess {
         await this.#write();
 
         return true;
+    }
+
+    /**
+     * A player muted in this world alone (`mute`: { until (ms), by, why }), by its owner or a
+     * moderator, or that lifted (null): nothing they say here is sent till it ends. Returns
+     * whether they're a player of it.
+     */
+    async mute(id, mute) {
+        const player = this.data.players[id];
+
+        if (!player) {
+            return false;
+        }
+
+        if (mute && Number.isFinite(mute.until)) {
+            player.muted = { until: iso(new Date(mute.until)), by: String(mute.by ?? ""), why: String(mute.why ?? "").slice(0, 200) };
+        } else {
+            delete player.muted;
+        }
+
+        await this.#write();
+
+        return true;
+    }
+
+    /** Whether a player's muted in this world, now. */
+    isMuted(id, now = new Date()) {
+        const muted = this.data.players[id]?.muted;
+
+        return Boolean(muted) && !past(muted.until, now);
     }
 
     /** A new return ticket for a player who's lost theirs (the old no longer works). Returns it, or null if they aren't one. */

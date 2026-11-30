@@ -60,6 +60,9 @@
 //                                           nobody let in, its character rule changeable), back online
 //   POST   /worlds/:id/keys/:key/show       a key that works, shown again: { key }
 //   DELETE /worlds/:id/codes/:code          a short code revoked
+//   GET    /worlds/:id/moderation           for its owners and moderators: the reports made in it, who's muted or banned in it, who's here
+//   POST   /worlds/:id/moderation/:action {player, for?, reason?, report?}   mute, unmute, kick, ban or dismiss
+//                                           ({report}), in that world alone (access/moderation.js inWorld)
 //   GET    /worlds/:id/players              its players; POST …/players/:p/kick, /ban, /unban, /role {role}, /ticket
 //   GET    /worlds/:id/players/:p/heroes    a player's heroes kept there, as a character file (the owner's export)
 //   POST   /worlds/:id/heroes/:slot/home    one of the caller's own heroes taken home (a world whose characters
@@ -117,7 +120,7 @@ import { NETCODES, NET_VERSION, speaksOf } from "../client/js/core/netplay.js";
 import { playerOfProof, PROOF_MINUTES } from "../client/js/core/player.js";
 import { RACE } from "../client/js/core/worldplan/plan.js";
 import { AGECHECK, AgeRefusal } from "./access/agecheck.js";
-import { ModerationRefused } from "./access/moderation.js";
+import { ModerationRefused, WORLD_FOR } from "./access/moderation.js";
 import { plainAddress } from "./access/addresses.js";
 import { Rate } from "./access/limits.js";
 import { REFUSED } from "./access/policy.js";
@@ -155,7 +158,7 @@ export class Download {
 }
 
 // What each refusal is, as HTTP says it
-const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, ageAsked: 403, tooYoung: 403, publicOff: 403, network: 403, manyNew: 429, "made-each": 409, "made-most": 409 });
+const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, outranked: 403, long: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, ageAsked: 403, tooYoung: 403, publicOff: 403, network: 403, manyNew: 429, "made-each": 409, "made-most": 409 });
 
 // The status each age check's refusal answers with (access/agecheck.js AGE_REFUSED)
 const AGE_STATUS = Object.freeze({ "no-provider": 404, "no-identity": 403, "age-passed": 409, "age-tries": 429, "age-session": 409, "age-provider": 502 });
@@ -377,6 +380,13 @@ export function apiHandler(server, { mac = false } = {}) {
     };
 
     // The owner's (or a trusted player's, or the admin's) principal for a world's management
+    // The part a world's player has (the one they had, if they're banned), or null for nobody
+    const partOf = (world, player) => {
+        const one = typeof player === "string" ? access.world(world)?.player(player) : null;
+
+        return one ? (one.banned?.role ?? one.role) : null;
+    };
+
     const managing = (request, world, action, target = {}) => {
         if (!server.metaOf(world)) {
             throw refuse("no-world");
@@ -994,10 +1004,35 @@ export function apiHandler(server, { mac = false } = {}) {
             return new Download(plain.startsWith(".") ? `heroes${plain}` : plain, Buffer.from(text), "application/octet-stream");
         }],
         ["POST", new RegExp(`^/worlds/${WORLD}/players/${PLAYER}/(kick|ban|unban|role|ticket)$`), async (request, body, [, world, player, what]) => {
-            const principal = managing(request, world, { kick: "player.kick", ban: "player.ban", unban: "player.ban" }[what] ?? "world.manage");
+            // (A moderator may send a player under them out from here; their bans have an end, and are given by /moderation below)
+            const principal = managing(request, world, { kick: "player.kick", ban: "player.ban", unban: "player.unban" }[what] ?? "world.manage", { about: partOf(world, player), hours: null });
             const by = byOf(principal);
 
             return doing(() => (what === "role" ? manage.role(world, player, body.role, { by }) : manage[what](world, player, { by })));
+        }],
+        // A world's own moderation (access/moderation.js Moderation.inWorld; the plan's 6B-15), for
+        // its owners and moderators: the reports made in it and who's muted in it; and a player of
+        // it muted, sent out or banned, a mute lifted, a report dismissed
+        ["GET", new RegExp(`^/worlds/${WORLD}/moderation$`), async (request, body, [, world]) => {
+            managing(request, world, "world.reports");
+
+            return server.moderation.overviewOf(world);
+        }],
+        ["POST", new RegExp(`^/worlds/${WORLD}/moderation/(mute|unmute|kick|ban|dismiss)$`), async (request, body, [, world, action]) => {
+            const asked = body ?? {};
+            const hours = WORLD_FOR[asked.for] ?? null;
+            const principal = managing(request, world, { mute: "player.mute", unmute: "player.mute", kick: "player.kick", ban: "player.ban", dismiss: "world.reports" }[action], { about: partOf(world, asked.player), hours, lift: action === "unmute" });
+
+            try {
+                // (Said in the audit log by their part and their id in the world)
+                return await server.moderation.inWorld(world, action, asked, { by: principal.kind === "player" && !principal.admin ? `${principal.role === "owner" ? "an owner" : "a moderator"} (${principal.player?.id})` : byOf(principal) });
+            } catch (error) {
+                if (error instanceof ModerationRefused) {
+                    throw new Refusal(error.status, error.error, error.message);
+                }
+
+                throw error;
+            }
         }],
         ["GET", new RegExp(`^/worlds/${WORLD}/backups$`), async (request, body, [, world]) => {
             managing(request, world, "world.manage");

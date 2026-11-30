@@ -26,7 +26,7 @@ import { TOO_YOUNG } from "./age.js";
 import { higherRole, OPEN, VIA_ADMIN, WorldAccess } from "./world.js";
 
 /** What may be done, by name. */
-export const ACTIONS = Object.freeze(["server.manage", "world.create", "world.enter", "world.manage", "world.delete", "key.issue", "key.revoke", "player.kick", "player.ban", "broker.announce", "broker.connect"]);
+export const ACTIONS = Object.freeze(["server.manage", "world.create", "world.enter", "world.manage", "world.delete", "key.issue", "key.revoke", "player.kick", "player.ban", "player.unban", "player.mute", "world.reports", "broker.announce", "broker.connect"]);
 
 /** Why one may not: as /api/v1 says it (plan §12.1). */
 export const REFUSED = Object.freeze({
@@ -46,12 +46,25 @@ export const REFUSED = Object.freeze({
     manyNew: "Too many new players have come from your network address today. Try again tomorrow.",
     ageAsked: "This is a public world: it asks when you were born before you first go in. Go in from Multiplayer, Join a World Hosted on a Server.",
     tooYoung: "You can't go into public worlds here. You can still play on your own, or in a world someone you know invites you to.",
+    outranked: "You may not do that to an owner or another moderator of this world.",
+    long: "A moderator's ban or mute is for 24 hours at most: ask the world's owner for longer.",
     "made-each": "You've made as many worlds here as each player may. Ask the server's owner for a creator key to make more.",
     "made-most": "Players have made as many worlds here as the server's owner allows. Ask them for a creator key.",
 });
 
 // The actions that are a world's owner's (or the server's admin's), and a trusted player's if the world allows it
-const OWNERS = new Set(["world.manage", "world.delete", "key.revoke", "player.kick", "player.ban"]);
+const OWNERS = new Set(["world.manage", "world.delete", "key.revoke", "player.kick", "player.ban", "player.unban", "player.mute", "world.reports"]);
+
+/**
+ * What a world's moderator may do (generated/multiplayer_scaling_plan.md 6B-15), and no more:
+ * send a player out, ban or mute one for `hours` at most, and read and answer the reports made
+ * in their world. Never to an owner or another moderator; never a ban lifted, a key, a setting.
+ */
+export const MODERATOR = Object.freeze({ actions: Object.freeze(["player.kick", "player.ban", "player.mute", "world.reports"]), hours: 24 });
+
+// A moderator's actions that are done to a player (`target.about`: that player's part), and those with a length (`target.hours`)
+const TO_A_PLAYER = new Set(["player.kick", "player.ban", "player.mute"]);
+const TIMED = new Set(["player.ban", "player.mute"]);
 
 export class KeyPolicy {
     /** @param {object} access - What the server keeps of who may come in (index.js Access). */
@@ -209,7 +222,8 @@ export class KeyPolicy {
 
     /**
      * Whether `principal` may do `action` (ACTIONS) to `target` ({ world, meta (its world.json),
-     * role (a key's role being issued) }). Returns { yes, role (theirs, if it matters), why (REFUSED, if not) }.
+     * role (a key's role being issued), about (the part of the player it's done to), hours (how
+     * long a ban or mute is for: null, for good) }). Returns { yes, role (theirs, if it matters), why (REFUSED, if not) }.
      */
     allows(principal, action, target = {}) {
         const no = (why) => ({ yes: false, role: null, why });
@@ -271,9 +285,23 @@ export class KeyPolicy {
         }
 
         if (action === "key.issue") {
-            const trusted = role === "trusted" && target.meta?.settings?.trustedMayInvite && (target.role ?? "player") === "player";
+            const trusted = (role === "trusted" || role === "moderator") && target.meta?.settings?.trustedMayInvite && (target.role ?? "player") === "player";
 
             return role === "owner" || trusted ? { yes: true, role, why: null } : no("role");
+        }
+
+        if (role === "moderator" && MODERATOR.actions.includes(action)) {
+            // (Whom it's done to must be said, and be under them)
+            if (TO_A_PLAYER.has(action) && !["trusted", "player"].includes(target.about)) {
+                return no("outranked");
+            }
+
+            // (A lifted mute has no length; a ban or mute given has one, a day at most)
+            if (TIMED.has(action) && !(action === "player.mute" && target.lift === true) && !(Number.isFinite(target.hours) && target.hours > 0 && target.hours <= MODERATOR.hours)) {
+                return no("long");
+            }
+
+            return { yes: true, role, why: null };
         }
 
         return OWNERS.has(action) && role === "owner" ? { yes: true, role, why: null } : no("role");
