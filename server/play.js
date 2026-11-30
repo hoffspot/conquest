@@ -298,6 +298,13 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
         const { principal } = policy.identify({ world, session, address, from: socket.from });
         const allowed = policy.allows(principal, "world.enter", { world, meta: server.metaOf(world) });
 
+        // (Public worlds turned off: nobody into one by a session they had from before, either. 6B-13)
+        if (isPublic(world) && server.settings?.get("publicWorlds") !== true) {
+            shut(socket, "public-off");
+
+            return;
+        }
+
         if (!allowed.yes) {
             policy.on("refused", { why: allowed.why, world, address });
             shut(socket, allowed.why);

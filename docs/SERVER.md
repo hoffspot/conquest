@@ -1182,7 +1182,7 @@ in [MODERATION.md](MODERATION.md).
 
 **Who comes into a public world** (the plan's 6B-2). Three things hold a public world to known
 players, each off or unused till a world is public:
-- The server's `publicWorlds` setting (off as it ships) must be on before any world can be made
+- The server's `publicWorlds` setting (on as it ships) must be on before any world can be made
   public, beside the shared preset and the server being ready (`publicReason`,
   `server/access/cap.js`).
 - A public world keeps its players' **own** heroes, made in it (its characters set to `own`): its
@@ -1309,6 +1309,21 @@ of a player code can ask either of that player.
   reports of them and the audit log's lines, for as long as any are kept; and, for one the
   server's banned or muted, their id and that standing till it ends, or deleting would be the
   way round a ban.
+
+**Public worlds, on and off** (the plan's 6B-13). The management page's Overview has a
+**Public worlds** panel: whether they're on (the server's `publicWorlds` setting, on as it
+ships, so that an update never shuts a world that was open), whether the
+server's ready for them and what it still lacks (`publicReady`: `GET /api/v1/server`'s
+`overview.public`, `{ ready, missing, on, worlds, players }`), how many public worlds there
+are and how many players are in them. **Turn public worlds off** asks first, then:
+
+- everyone in a public world is sent out at once (`closed public-off`), their heroes kept;
+- nobody's let into one, by a proof or by a session held from before (`publicOff`, 403; not
+  counted against their address);
+- none is listed in `/status`;
+- a line goes in the server's journal, saying how many were sent out.
+
+Every other world plays on. **Turn public worlds on** undoes it; nothing else was changed.
 
 **Public worlds, listed** (the plan's 6B-12). `/api/v1/status` lists every public world among
 its `worlds`, each card's `public` true, whatever its `listed` and `open` settings say: a

@@ -31,6 +31,7 @@ const SWITCHES = Object.freeze({
     // (What's in front of the tunnel's port, Tailscale Funnel as shipped: 6C-1)
     "server front": "2027-11-28",
     // (Whether worlds here may be made public at all, off as shipped: 6B-2)
+    // (On as it ships since the plan's 6B-13, the owner's ruling: turned off, it closes them)
     "server publicWorlds": "2027-11-28",
     // (Sending out a player whose game floods: off till it's been watched counting, 6B-3)
     "server floodKicks": "2027-11-29",

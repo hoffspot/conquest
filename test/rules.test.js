@@ -155,7 +155,8 @@ describe("a public world (server/access/cap.js publicReason)", () => {
         assert.match(publicReason(asked, ready, { publicWorlds: true, rule: "copies" }), /keeps its players' own heroes/);
         assert.match(publicReason(asked, ready, { publicWorlds: false, rule: "visiting" }), /turned off/, "(the server's switch first)");
         assert.equal(publicReason({ public: false }, ready, { publicWorlds: false, rule: "visiting" }), null, "(nothing asked of a world that isn't public)");
-        assert.deepEqual([SETTINGS.publicWorlds.kind, SETTINGS.publicWorlds.default], ["boolean", false]);
+        // (On as it ships, the owner's ruling of 29 November 2026: an update never shuts a world that was open)
+        assert.deepEqual([SETTINGS.publicWorlds.kind, SETTINGS.publicWorlds.default], ["boolean", true]);
     });
 });
 
@@ -198,7 +199,9 @@ describe("a world's preset and public settings, on a server", () => {
     });
 
     it("refuses a public world that isn't shared, and one that is while the server isn't ready, made or changed", async () => {
-        // (The server's own switch for public worlds, off as it ships, comes first: 6B-2)
+        // (The server's own switch for public worlds comes first, where it's been turned off: 6B-2. It ships on)
+        assert.equal((await admin("PATCH", "/server", { settings: { publicWorlds: false } })).status, 200);
+
         const off = await admin("PATCH", `/worlds/${world.world}`, { settings: { public: true, preset: "shared" } });
 
         assert.equal(off.status, 400);
