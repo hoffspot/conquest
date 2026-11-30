@@ -181,9 +181,16 @@ longer or wider (a week's ban, a ban from the server), they ask you.
 Everything a moderator does is in the audit log under "a moderator" and their id in the world,
 so you can read back what was done and by whom.
 
-**Not built yet:** the game has no screen for moderators. The server takes their actions
-(`GET` and `POST /api/v1/worlds/<id>/moderation`, in [SERVER.md](SERVER.md)), but until a
-screen is built a moderator has no buttons to press. Leave the part ungranted until then.
+**Where a moderator works.** In the game, in that world: the menu, **World**, then **Moderate
+this world…**. The screen lists the reports waiting in the world (who it's of, why, who made
+it, and what was said between them), who's here now, who's muted and who's banned. Above the
+lists they choose how long a mute or ban is for (an hour or a day) and can type why; the reason
+goes in the audit log. Each report and each player has **Mute**, **Send out** and **Ban**; a
+report also has **Dismiss**. Acting from a report marks it answered. A mute has **Lift**; a
+ban is lifted by an owner. If the server refuses something, the screen says why.
+
+A world's owner sees the same screen, and can also lift bans there. Someone made a moderator
+while they're in the world sees the button the next time they come in.
 
 ## Closing public worlds at once
 

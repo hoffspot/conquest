@@ -1273,7 +1273,11 @@ and who's here; `POST /api/v1/worlds/<id>/moderation/<mute|unmute|kick|ban|dismi
 the world's `access.json` (`muted: { until, by, why }`) and silences them in that world alone,
 as the server's mute does everywhere. Each action is a line in `audit.jsonl`, `by` "a
 moderator (<their id in the world>)". An owner may use the same routes, for as long as the
-Moderation tab allows. There is no screen for it in the game yet.
+Moderation tab allows. In the game it's the World panel's **Moderate this world…**, for
+owners and moderators (`client/js/main.js` `showModeration`, the `#worldmod` dialog;
+`ServerClient.moderation`, `moderate`, `unban`): the lists above, a length and a reason, and a
+button for each action. The panel reads the part the player came in with, so one made a
+moderator while in the world sees it when they next come in.
 
 **Floods, and the door's caps** (the plan's 6B-3; `server/access/limits.js`, `server/play.js`,
 core/netplay.js `HEARD_KINDS` and `FLOOD`). What a player's game says to its world is held to

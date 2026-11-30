@@ -349,7 +349,7 @@ export class Moderation {
     /**
      * For a world's owner or moderator: the reports made in it, newest first (who made each and
      * who it's of by their ids in the world and their names, never by who they are on the
-     * server); who's muted or banned in it; who's in it now; and how long a mute or ban can be.
+     * server); who's muted or banned in it; who's in it now, by name; and how long a mute or ban can be.
      */
     overviewOf(world) {
         const access = this.server.access.world(world);
@@ -357,13 +357,16 @@ export class Moderation {
         const local = ({ player, name }) => ({ player, name });
         const reports = (this.server.playerReports?.list().reports ?? []).filter((report) => report.world === world).map(({ id, at, why, by, about, lines, note, reviewed, held }) => ({ id, at, why, by: local(by), about: local(about), lines, ...(note ? { note } : {}), reviewed, ...(held ? { held } : {}) }));
         const players = (access?.players() ?? []).map(({ id }) => access.player(id));
+        const inPlay = this.server.registry.entries.get(world)?.thread?.state?.players ?? [];
+        // (A player's name: their hero's in the world now, else the one they go by on the server, else what a report of them called them)
+        const nameOf = (id) => inPlay.find((one) => one.player === id)?.name ?? access?.player(id)?.playerName ?? reports.find((report) => report.about.player === id && report.about.name)?.about.name ?? "";
 
         return {
             world,
             reports,
-            muted: players.filter((one) => access.isMuted(one.id, now)).map((one) => ({ player: one.id, name: one.playerName ?? "", ...one.muted })),
-            banned: players.filter((one) => one.role === "banned" && !access.lapse(one.id, now)).map((one) => ({ player: one.id, name: one.playerName ?? "", at: one.banned?.at ?? null, until: one.banned?.until ?? null })),
-            here: [...(this.server.play?.places.values() ?? [])].filter((place) => place.world === world).map((place) => ({ player: place.player, role: place.role })),
+            muted: players.filter((one) => access.isMuted(one.id, now)).map((one) => ({ player: one.id, name: nameOf(one.id), ...one.muted })),
+            banned: players.filter((one) => one.role === "banned" && !access.lapse(one.id, now)).map((one) => ({ player: one.id, name: nameOf(one.id), at: one.banned?.at ?? null, until: one.banned?.until ?? null })),
+            here: [...(this.server.play?.places.values() ?? [])].filter((place) => place.world === world).map((place) => ({ player: place.player, role: place.role, name: nameOf(place.player) })),
             muteFor: Object.keys(WORLD_FOR),
             banFor: Object.keys(WORLD_FOR),
         };
