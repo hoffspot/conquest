@@ -137,3 +137,43 @@ describe("contribution.md kept up to date with the pipeline (the standing rule)"
         assert.deepEqual(uses.filter((version) => !guide.includes(`CI uses ${version}`)), []);
     });
 });
+
+// The operator's runbook (generated/multiplayer_scaling_plan.md 6A-8): kept to what the server does
+describe("docs/OPERATIONS.md", () => {
+    const runbook = read("docs/OPERATIONS.md");
+
+    it("says what to do for every alert the server can raise", async () => {
+        const { ALERT_RULES } = await import("../server/alerts.js");
+        const fires = runbook.slice(runbook.indexOf("## When an alert fires"), runbook.indexOf("## When the heartbeat stops"));
+
+        for (const title of Object.values(ALERT_RULES)) {
+            assert.match(fires, new RegExp(`^\\| ${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\| [^|]{10,} \\| [^|]{10,} \\|$`, "m"), title);
+        }
+    });
+
+    it("names the series players' games' beacons are counted in, as the server has them, and the setting that turns them on", async () => {
+        const { ServerMetrics } = await import("../server/server-metrics.js");
+        const { SETTINGS } = await import("../server/storage/settings.js");
+        const client = [...new ServerMetrics().registry.metrics.keys()].filter((name) => name.startsWith("pellagos_client_"));
+
+        assert.equal(client.length, 5);
+
+        for (const name of client) {
+            assert.ok(runbook.includes(`\`${name}\``), name);
+            assert.ok(read("docs/SERVER.md").includes(`\`${name.replace("pellagos_", "")}\``), `${name} in SERVER.md's table`);
+        }
+
+        const words = "Take a beacon a minute from players' games";
+
+        assert.ok(SETTINGS.clientBeacons.about.startsWith(words) && runbook.replace(/\s+/g, " ").includes(`**${words}**`), "the setting by its words on the page");
+    });
+
+    it("has both optional recipes, each with a free tier, and is linked from the README and the server's guide", () => {
+        for (const heading of ["## Set up once", "## Each day", "## Each week", "## When an alert fires", "## When the heartbeat stops", "### Grafana's free tier", "### An outside uptime check"]) {
+            assert.ok(runbook.includes(`\n${heading}\n`), heading);
+        }
+
+        assert.match(runbook, /localhost:8481/);
+        assert.ok(read("README.md").includes("docs/OPERATIONS.md") && read("docs/SERVER.md").includes("(OPERATIONS.md)"));
+    });
+});

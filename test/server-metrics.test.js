@@ -567,7 +567,8 @@ describe("the supervisor adding up what its worlds count (server/server-metrics.
     it("labels its series by world, thread, kind and reason alone: never by a player, an address or a key", () => {
         const server = new ServerMetrics();
 
-        assert.deepEqual([...LABELS].sort(), ["kind", "reason", "thread", "world"]);
+        // (And, of what players' games say of how the game runs: the percentile, the kind of device, a memory bucket and the build. Beacons.js)
+        assert.deepEqual([...LABELS].sort(), ["bucket", "build", "device", "kind", "q", "reason", "thread", "world"]);
 
         for (const metric of server.registry.metrics.values()) {
             assert.match(metric.name, /^pellagos_[a-z0-9_]+$/);

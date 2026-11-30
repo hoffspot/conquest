@@ -21,12 +21,13 @@
 
 import { performance } from "node:perf_hooks";
 import { BATTLE_PASSES, COUNTERS, FLUSH_PASSES, HOST_PASSES } from "../client/js/core/probe.js";
-import { Metrics } from "./metrics.js";
+import { BEACON, DEVICE_CLASSES, FRAME_BUCKETS, FRAME_QUANTILES, MEMORY_BUCKETS, RTT_BUCKETS } from "./beacons.js";
+import { Metrics, quantile } from "./metrics.js";
 import { LIFE } from "./registry.js";
 import { Collections, LATE, LoopDelay } from "./world-metrics.js";
 
 /** The labels a series may have. */
-export const LABELS = Object.freeze(["world", "thread", "kind", "reason"]);
+export const LABELS = Object.freeze(["world", "thread", "kind", "reason", "q", "device", "bucket", "build"]);
 
 /** How often the supervisor's own event loop and collections are sampled (ms). */
 export const SAMPLE_EVERY = 10000;
@@ -62,6 +63,66 @@ const seconds = (ms) => ms / 1000;
 const micro = (us) => us / 1e6;
 
 export class ServerMetrics {
+    /** A beacon (beacons.js beaconOf: checked) folded into the client's series. Nothing else of it is kept. */
+    beacon(beacon) {
+        if (beacon.build !== null && !this.builds.has(beacon.build) && this.builds.size < BEACON.builds) {
+            this.builds.add(beacon.build);
+        }
+
+        const build = beacon.build === null ? "unknown" : this.builds.has(beacon.build) ? beacon.build : "other";
+        const { device } = beacon;
+
+        this.client.beacons.with({ device, build }).inc();
+        this.client.memory.with({ bucket: beacon.memory, device }).inc();
+
+        for (const q of FRAME_QUANTILES) {
+            this.client.frame.with({ q, device }).observe(beacon.frame[q] / 1000);
+        }
+
+        if (beacon.rtt !== null) {
+            this.client.rtt.with({ device }).observe(beacon.rtt / 1000);
+        }
+
+        if (beacon.errors > 0) {
+            this.client.errors.with({ build }).inc(beacon.errors);
+        }
+    }
+
+    /**
+     * What players' games have said of how the game runs for them, since the server started, for
+     * the management page's Health: how many beacons; for each kind of device that's sent any,
+     * the frame time half of them did as well as or better at each percentile (ms), the share of
+     * them whose 95th percentile was worse than 50 ms (under 20 frames a second), and the round
+     * trip half did as well as (ms); how many said each memory bucket; and errors by build.
+     */
+    clients() {
+        const seriesOf = (metric, wanted) => [...metric.all.values()].filter(({ values }) => Object.entries(wanted).every(([label, value]) => values[metric.labels.indexOf(label)] === value));
+        const total = (metric, wanted = {}) => seriesOf(metric, wanted).reduce((sum, { series }) => sum + series.value, 0);
+        const spread = (metric, wanted) => seriesOf(metric, wanted)[0]?.series ?? null;
+        const ms = (value) => (value === null ? null : Math.round(value * 10000) / 10);
+        const half = (found) => (found ? ms(quantile(found.bounds, found.counts, 0.5)) : null);
+        const slowAt = FRAME_BUCKETS.indexOf(0.05);
+        const devices = DEVICE_CLASSES.map((device) => {
+            const p95 = spread(this.client.frame, { q: "p95", device });
+
+            return {
+                device,
+                beacons: total(this.client.beacons, { device }),
+                frame: Object.fromEntries(FRAME_QUANTILES.map((q) => [q, half(spread(this.client.frame, { q, device }))])),
+                slow: p95?.count ? p95.counts.slice(slowAt + 1).reduce((sum, count) => sum + count, 0) / p95.count : null,
+                rtt: half(spread(this.client.rtt, { device })),
+            };
+        }).filter((one) => one.beacons > 0);
+        const builds = ["unknown", "other", ...this.builds];
+
+        return {
+            beacons: total(this.client.beacons),
+            devices,
+            memory: MEMORY_BUCKETS.map((bucket) => ({ bucket, beacons: total(this.client.memory, { bucket }) })).filter((one) => one.beacons > 0),
+            errors: builds.map((build) => ({ build, errors: total(this.client.errors, { build }), beacons: total(this.client.beacons, { build }) })).filter((one) => one.beacons > 0 || one.errors > 0),
+        };
+    }
+
     constructor() {
         const metrics = new Metrics({ labels: LABELS });
 
@@ -109,6 +170,21 @@ export class ServerMetrics {
             gc: metrics.counter("pellagos_gc_total", "A thread's garbage collections, by kind (minor, major, incremental, weak).", ["thread", "world", "kind"]),
             gcTime: metrics.counter("pellagos_gc_seconds_total", "The time a thread's garbage collections took, by kind.", ["thread", "world", "kind"]),
         };
+
+        /**
+         * What players' games say of how the game runs for them (beacons.js; the plan's 6A-7):
+         * folded in as each comes, by the kind of device and the build alone, never by who sent it.
+         */
+        this.client = {
+            beacons: metrics.counter("pellagos_client_beacons_total", "Beacons taken from players' games: one a minute from each that sends them.", ["device", "build"]),
+            frame: metrics.histogram("pellagos_client_frame_seconds", "How long players' games took to draw a frame, as each said of its last minute: the median (q: p50), 95th and 99th percentiles.", ["q", "device"], FRAME_BUCKETS),
+            rtt: metrics.histogram("pellagos_client_rtt_seconds", "The round trip from players' games to the server and back, as each timed it.", ["device"], RTT_BUCKETS),
+            memory: metrics.counter("pellagos_client_memory_total", "Beacons by how much memory the game's page held (bucket: under so many megabytes, or unknown where the browser doesn't say).", ["bucket", "device"]),
+            errors: metrics.counter("pellagos_client_errors_total", "Errors players' games caught, by build.", ["build"]),
+        };
+
+        // (The builds counted by name: the first few seen, any after as "other")
+        this.builds = new Set();
 
         /** The supervisor's own: the play socket, who's let in and refused, its worlds, its memory and its event loop. */
         this.server = {

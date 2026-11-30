@@ -776,8 +776,9 @@ reads it or not.
 
 What's there, every name beginning `pellagos_`. Times are seconds, sizes bytes. A series is
 labelled by its world's id (`world`), by which thread it's of (`thread`: `world`, or `supervisor`
-for the server's own, with no world), and by a `kind` or a `reason`: never by a player, an
-address or a key.
+for the server's own, with no world), and by a `kind` or a `reason`; what players' games say is
+labelled by the kind of device, a percentile, a memory bucket and the build. Never by a player,
+an address or a key.
 
 | Series | What it is |
 | --- | --- |
@@ -804,6 +805,7 @@ address or a key.
 | `worlds` | The server's worlds by how they are (`kind`: `stored`, `running`, `empty`...) |
 | `event_loop_utilization` | How busy the server's own thread was, lately (0 to 1) |
 | `rss_bytes`, `start_time_seconds` | The whole server's memory, and when it started |
+| `client_beacons_total`, `client_frame_seconds`, `client_rtt_seconds`, `client_memory_total`, `client_errors_total` | What players' games say of how the game runs for them (*Beacons from players' games*, below): beacons taken (`device`, `build`), histograms of each game's frame-time percentiles (`q`: `p50`, `p95`, `p99`; `device`) and round trip (`device`), beacons by the page's memory (`bucket`, `device`), and errors caught (`build`). Never labelled by a world or a player |
 
 A world set aside keeps its counters and histograms and lets go of what was only so while it ran;
 a world deleted lets go of all of them. All of them start again from nothing when the server
@@ -914,6 +916,34 @@ opens its server with them raised, by `limits` among the options of `WorldServer
 (`mostPlayers`, `players`, `socketsPerAddress`). They are options of that call alone: no setting,
 file or request raises them, so a server that's run as one (`npm run world-server`, the Mac app)
 never takes more.
+
+### Beacons from players' games
+
+A game in a world here can tell the server once a minute how it runs for its player (the plan's
+6A-7; `server/beacons.js`, `client/js/app/beacon.js`). **Off as shipped:** the server setting
+`clientBeacons` ("Take a beacon a minute from players' games"). With it on, `/api/v1/enter`'s
+answer carries `beacons: true`, and a game that reads that sends, over the play socket, the line
+`beacon` and then JSON:
+
+```json
+{ "frame": { "p50": 16.7, "p95": 22, "p99": 41.5 }, "memory": "under512", "rtt": 48, "errors": 0, "build": "b1f2c3", "device": "phone" }
+```
+
+`frame` is the last minute's frame times (ms); `memory` a bucket of the page's heap (`under256`,
+`under512`, `under1024`, `over1024`, or `unknown` where the browser tells no page, as Safari);
+`rtt` the round trip (ms, or null); `device` is `phone`, `tablet` or `desktop`. The server checks
+it (`beaconOf`), takes nothing else from it, and folds it at once into the `client_*` series
+above: there is no row for a player, a world or an address, and nothing to export or delete. The
+first eight builds seen are named; any after are `other`. One sooner than 30 seconds after a
+game's last, one over 512 bytes, or one that isn't a beacon is let go of unread, and never closes
+the link. A game sends none with **Send crash reports** turned off, and none to a server that
+hasn't said it takes them (an older server would close the link for a line it doesn't know).
+
+Health shows them as **Players' games** (`GET /api/v1/server/clients`): for each kind of device
+the frame time half of games did as well as at each percentile, the share under 20 frames a
+second, and the round trip; beacons by memory bucket; errors by build. The same answer carries
+every world's crash reports together, counted by build (**Crash reports, all worlds**); each
+world still keeps its own. What to do about what they show is in [OPERATIONS.md](OPERATIONS.md).
 
 ### Alerts
 
