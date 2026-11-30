@@ -155,7 +155,7 @@ export class Download {
 }
 
 // What each refusal is, as HTTP says it
-const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, ageAsked: 403, tooYoung: 403, network: 403, manyNew: 429, "made-each": 409, "made-most": 409 });
+const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, ageAsked: 403, tooYoung: 403, publicOff: 403, network: 403, manyNew: 429, "made-each": 409, "made-most": 409 });
 
 // The status each age check's refusal answers with (access/agecheck.js AGE_REFUSED)
 const AGE_STATUS = Object.freeze({ "no-provider": 404, "no-identity": 403, "age-passed": 409, "age-tries": 429, "age-session": 409, "age-provider": 502 });
@@ -307,6 +307,12 @@ export function apiHandler(server, { mac = false } = {}) {
         const meta = server.metaOf(world);
         const allowed = policy.allows(principal, "world.enter", { world, meta });
 
+        // (Public worlds turned off, the server's switch: nobody into one, its owner neither,
+        // till it's on again. The plan's 6B-13; not a try that failed, so no address is struck)
+        if (meta?.settings?.public === true && server.settings.get("publicWorlds") !== true) {
+            throw refuse("publicOff");
+        }
+
         if (!allowed.yes) {
             // (A public world's question isn't a try that failed: every newcomer meets it once,
             // and a household's or a carrier's one address isn't to be blocked for it. 6B-4)
@@ -427,7 +433,7 @@ export function apiHandler(server, { mac = false } = {}) {
 
             // (Those listed, and those open to anyone: they're shown to anyone)
             // (Listed: those it's set to list, those open to anyone, and every public world: the plan's 6B-12)
-            const listed = [...server.worlds.keys()].filter((id) => server.metaOf(id).settings.listed || server.metaOf(id).settings.open || server.metaOf(id).settings.public === true);
+            const listed = [...server.worlds.keys()].filter((id) => (server.metaOf(id).settings.public === true ? server.settings.get("publicWorlds") === true : server.metaOf(id).settings.listed || server.metaOf(id).settings.open));
 
             // (Where the caller seems to be: at the server's home if it came from there, or from the
             // home's own public address the long way round; the game tries home addresses first then)
@@ -758,7 +764,7 @@ export function apiHandler(server, { mac = false } = {}) {
             }
 
             const own = principal.kind === "admin" ? [...server.worlds.keys()] : principal.world ? [principal.world] : [];
-            const ids = new Set([...[...server.worlds.keys()].filter((id) => server.metaOf(id).settings.listed || server.metaOf(id).settings.public === true), ...own]);
+            const ids = new Set([...[...server.worlds.keys()].filter((id) => (server.metaOf(id).settings.public === true ? server.settings.get("publicWorlds") === true : server.metaOf(id).settings.listed)), ...own]);
 
             return { worlds: [...ids].map(cardOf) };
         }],

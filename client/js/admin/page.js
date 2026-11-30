@@ -815,6 +815,7 @@ async function renderOverview() {
                   h("p", { class: "small", "data-reports": "" }, "Read them, and do something about them, on the Moderation tab."),
               )
             : null,
+        publicPanel(overview.public),
         alertsPanel(overview.alerts),
         overview.blocked.length
             ? panel(
@@ -1162,6 +1163,35 @@ function alertsPanel(alerts) {
         ]),
         // (Open, the page leaves this tab alone, so an address half typed isn't taken away)
         h("details", { "data-alerts-set": "" }, h("summary", {}, "Where they're sent"), form),
+    );
+}
+
+// Public worlds (the scaling plan's 6B-13): whether the server's ready for them and what it
+// still lacks (server/access/cap.js publicReady), how many there are and who's in them, and the
+// switch that closes them all at once: everyone in one is sent out, and nobody's let in till
+// it's turned on again
+function publicPanel(shown) {
+    const status = h("p", { class: "warning", role: "status" });
+    const turn = async (on) => {
+        if (on || (await confirmIt({ title: "Turn public worlds off", note: `Everyone in a public world is sent out now${shown.players ? ` (${shown.players} ${shown.players === 1 ? "player" : "players"})` : ""}, and nobody can go into one till you turn them on again. The worlds and their heroes are kept.`, go: "Turn them off" }))) {
+            if (await doing(() => call("PATCH", "/server", { settings: { publicWorlds: on } }), { status })) {
+                await renderOverview();
+            }
+        }
+    };
+
+    return panel(
+        "Public worlds",
+        h("p", { class: "muted" }, "A public world is open to strangers. The server must be ready for them before any world can be made public."),
+        facts([
+            ["Public worlds", shown.on ? "On" : "Off"],
+            ["Ready for them", shown.ready ? "Yes" : "Not yet"],
+            ["Public worlds here", String(shown.worlds)],
+            ["Players in them now", String(shown.players)],
+        ]),
+        shown.missing?.length ? h("div", { "data-public-lacks": "" }, h("p", { class: "small" }, "Still needed:"), h("ul", { class: "warning small" }, shown.missing.map((line) => h("li", {}, line)))) : null,
+        status,
+        h("div", { class: "actions", "data-public-switch": "" }, shown.on ? button("Turn public worlds off", () => turn(false), "danger") : button("Turn public worlds on", () => turn(true))),
     );
 }
 

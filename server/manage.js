@@ -1266,7 +1266,13 @@ export class Management {
             countries: server.countries.info(),
             // (Whether Nanny Mode's fit for public worlds, and what it lacks; and what public worlds lack altogether: access/nanny.js, access/cap.js)
             nanny: server.nannyReady(),
-            public: publicReady({ nanny: server.nannyReady(), retention: server.retention?.state() ?? null, contact: server.settings.get("contact") }),
+            // (`on`: the server's switch; `worlds` and `players`: how many are public, and how many are in them now)
+            public: {
+                ...publicReady({ nanny: server.nannyReady(), retention: server.retention?.state() ?? null, contact: server.settings.get("contact") }),
+                on: server.settings.get("publicWorlds") === true,
+                worlds: [...server.worlds.keys()].filter((id) => server.metaOf(id)?.settings?.public === true).length,
+                players: [...(server.play?.places.values() ?? [])].filter((place) => server.metaOf(place.world)?.settings?.public === true).length,
+            },
             // (Reports of players from its public worlds: how many wait, how many they've muted. access/reports.js)
             reports: server.playerReports?.counts() ?? { waiting: 0, muted: 0 },
             // (Alerts to the owner: which URLs are set, never the URLs, and what's firing. alerts.js)
@@ -1617,6 +1623,16 @@ export class Management {
             for (const { thread } of this.server.registry.entries.values()) {
                 thread?.replicate(changes.replication);
             }
+        }
+
+        // (Public worlds turned off: everyone in one sent out at once, saying why, and nobody
+        // let into one till it's on again: api.js enter, play.js. The plan's 6B-13)
+        if (changes.publicWorlds === false) {
+            const closed = this.server.closePlaces((place) => this.server.metaOf(place.world)?.settings?.public === true, "public-off");
+
+            await this.journal(`Public worlds turned off${by ? ` by ${by}` : ""}: ${closed === 1 ? "1 player was" : `${closed} players were`} sent out, and nobody's let into one till they're on again.`);
+        } else if (changes.publicWorlds === true) {
+            await this.journal(`Public worlds turned on${by ? ` by ${by}` : ""}.`);
         }
 
         // (Nanny Mode changed: whoever's in a world now is told at once, access/nanny.js)

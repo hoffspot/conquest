@@ -65,7 +65,7 @@ export const SETTINGS = Object.freeze({
     relaying: { kind: "boolean", default: true, about: "Relay a player's own world through this server when games can't connect to it directly (1 to 5 KB/s for each who's joined)" },
     compress: { kind: "boolean", default: true, about: "Compress what's sent to players' games that ask for it (a world as a player comes in: a sixth the size to download, for a millisecond or two of the server's time). It takes effect for those who connect after it's changed" },
     floodKicks: { kind: "boolean", default: false, about: "Send out a player whose game says far more than a game does for ten seconds or more, with a line in the audit log. Off, what's too much is only let go of, as it always was" },
-    publicWorlds: { kind: "boolean", default: false, about: "Let worlds here be made public, for strangers: only once the server's ready for public worlds (none is yet). Off, no world can be" },
+    publicWorlds: { kind: "boolean", default: true, about: "Public worlds here are open. Turned off, everyone in a public world is sent out at once, nobody can go into one, and no world can be made public, till it's on again" },
     anyoneMakes: { kind: "boolean", default: false, about: "Let any player make worlds here from the game with no creator key (Multiplayer, Host on a Server): each their own, up to the most below" },
     madeEach: { kind: "integer", min: 1, max: 20, default: 1, about: "How many worlds each player may make here that way" },
     madeMost: { kind: "integer", min: 1, max: 500, default: 20, about: "How many worlds players may make here that way in all" },

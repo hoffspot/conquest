@@ -1308,6 +1308,32 @@ test("moderation: a player's shout reported from the Players tab, read on the ma
         await expect(menu.locator(".chat-line.shout.mine").last()).toHaveText("You shout: Sorry, Bryn", { timeout: 5000 });
     }).toPass({ timeout: 60000 });
 
+
+    // The Overview's Public worlds: on, what the server still lacks for them, who's in them; turned
+    // off there, everyone in one is sent out at once and nobody's let in (the scaling plan's 6B-13)
+    const inPublic = () => [...server.play.places.values()].filter((place) => place.world === made.world).length;
+
+    await admin.locator('[data-tab="overview"]').click();
+
+    const publics = admin.locator("#overview section.panel", { has: admin.getByRole("heading", { name: "Public worlds", exact: true }) });
+
+    await expect(publics.locator("dl.facts")).toContainText("Public worldsOn");
+    await expect(publics.locator("dl.facts")).toContainText("Ready for themNot yet");
+    await expect(publics.locator("[data-public-lacks] li").first()).toContainText("identity, moderation and the legal minimum");
+    expect(inPublic()).toBeGreaterThan(0);
+    await publics.getByRole("button", { name: "Turn public worlds off" }).click();
+    await expect(admin.locator("#confirmtitle")).toHaveText("Turn public worlds off");
+    await expect(admin.locator("#confirmnote")).toContainText("Everyone in a public world is sent out now");
+    await admin.locator("#confirmgo").click();
+    await expect(publics.getByRole("button", { name: "Turn public worlds on" })).toBeVisible({ timeout: 30000 });
+    await expect(publics.locator("dl.facts")).toContainText("Public worldsOff");
+    await expect(publics.locator("dl.facts")).toContainText("Players in them now0");
+    expect([server.settings.get("publicWorlds"), inPublic()]).toEqual([false, 0]);
+    // (On again, for whatever's played after on this server)
+    await publics.getByRole("button", { name: "Turn public worlds on" }).click();
+    await expect(publics.getByRole("button", { name: "Turn public worlds off" })).toBeVisible({ timeout: 30000 });
+    expect(server.settings.get("publicWorlds")).toBe(true);
+
     await Promise.all(contexts.map((context) => context.close()));
 });
 

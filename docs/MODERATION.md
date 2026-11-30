@@ -151,6 +151,22 @@ anyone new from that network starts muted for a day: they're in **Muted and bann
 by "the server", and you can lift it if they're plainly someone else. Lifting the ban opens the
 network again at once.
 
+## Closing public worlds at once
+
+If something is going wrong faster than you can deal with it player by player (a raid, a flood
+of abuse, something you need time to read), close the public worlds. Nothing is lost by it.
+
+1. On the management page, **Overview**, find **Public worlds**.
+2. Press **Turn public worlds off**, and confirm.
+3. Everyone in a public world is sent out at once, with a message that the owner has closed
+   public worlds for now. Their heroes are kept. Nobody can go into a public world, and none
+   is listed, until you turn them on again. Worlds that aren't public play on.
+4. Deal with what happened from **Moderation**: reports stay, with what was said.
+5. **Turn public worlds on** when you're ready. Players come back in as before.
+
+The same panel says whether the server is ready for public worlds at all, and lists what it
+still needs.
+
 **Hold (against the law)**, on a report, keeps it past its 12 months, with the lines it
 carries, till you press **Stop holding**. Use it when what's reported may be a crime, so that
 the record is there for whoever must see it. The reports you're holding are listed under the

@@ -26,7 +26,8 @@ export const PUBLIC_NEEDS = Object.freeze([
 
 /**
  * Whether this server's public worlds are ready (gate (b)): { ready, missing }, `missing` what
- * it still needs. Never ready till the plan's 6B-13 says how it's told. Given how the server's
+ * it still needs, as the management page's Overview shows it (Public worlds: the plan's 6B-13).
+ * Never ready while anything in PUBLIC_NEEDS is unbuilt. Given how the server's
  * Nanny Mode stands (`nanny`: access/nanny.js nannyReady, the plan's 6B-23), what that lacks is
  * named too: the country source's and the country list's freshness are part of being ready.
  */

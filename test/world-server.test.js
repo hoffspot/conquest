@@ -1908,3 +1908,84 @@ describe("trust tiers in a public world (the scaling plan's 6B-9; server/access/
         }
     });
 });
+
+describe("public worlds turned off (the scaling plan's 6B-13; server/manage.js changeSettings)", () => {
+    it("sends everyone in a public world out at once, lets nobody into one (nor lists one) till they're on again, and leaves every other world alone", async () => {
+        // (On as it ships: nothing's asked of a server for its public worlds to be open)
+        const server = await serve();
+
+        assert.equal(server.settings.get("publicWorlds"), true);
+
+        const made = (await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Shutmere", race: "human", seed: 3, settings: { listed: true } } })).json;
+        const other = (await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Homemere", race: "human", seed: 4, settings: { listed: true } } })).json;
+        const stored = server.worlds.get(made.world);
+        const [ada, bryn] = [newPlayerSecret(), newPlayerSecret()];
+        const proof = (secret, name) => proofOf(secret, { server: server.identity.id, name });
+        const enter = (secret, name, world = made) => server.call("POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, player: proof(secret, name) } });
+        const listed = async () => (await server.call("GET", "/status")).json.worlds.map((world) => world.name).sort();
+        const shown = async () => (await server.manage.overview()).public;
+
+        await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+
+        for (const [secret, name] of [[ada, "Ada"], [bryn, "Bryn"]]) {
+            assert.equal((await server.call("POST", "/players/age", { body: { player: proof(secret, name), month: 6, year: 1990, rules: true } })).status, 200);
+        }
+
+        // On: Ada's in the public world, Bryn in the other; both listed; the page told how it stands
+        const adaGame = await play(server, made.world, (await enter(ada, "Ada")).json.session, { character: { hero: { ...HERO, name: "Ada" } } });
+        const brynGame = await play(server, other.world, (await enter(bryn, "Bryn", other)).json.session, { character: { hero: { ...HERO, name: "Bryn" } } });
+        const held = (await enter(bryn, "Bryn")).json.session;
+
+        await until(() => adaGame.message("welcome") && brynGame.message("welcome"), "both welcomed", ENTERING);
+        assert.deepEqual(await listed(), ["Homemere", "Shutmere"]);
+
+        const before = await shown();
+
+        assert.deepEqual([before.on, before.ready, before.worlds, before.players], [true, false, 1, 1]);
+        assert.ok(before.missing.length >= 3, "what public worlds still lack, said");
+
+        // Off: Ada's sent out at once, saying why; Bryn plays on in a world that isn't public
+        await server.manage.changeSettings({ publicWorlds: false }, { by: "the admin" });
+        await until(() => adaGame.line("closed"), "sent out");
+        assert.equal(adaGame.line("closed"), "closed public-off");
+        brynGame.send("ping");
+        await until(() => brynGame.line("pong"), "still there");
+        assert.equal(brynGame.line("closed"), null);
+
+        // Nobody into it, by a proof or by a session held from before; not listed; the other as ever
+        const refused = await enter(ada, "Ada");
+
+        assert.deepEqual([refused.status, refused.json.error], [403, "publicOff"]);
+        assert.match(refused.json.message, /closed on this server for now/);
+
+        const late = await connect(server);
+
+        late.send(`enter ${made.world} ${held}`);
+        await until(() => late.line("closed"), "refused at the socket");
+        assert.equal(late.line("closed"), "closed public-off");
+        assert.deepEqual(await listed(), ["Homemere"]);
+        assert.equal((await enter(ada, "Ada", other)).status, 200);
+
+        const after = await shown();
+
+        assert.deepEqual([after.on, after.worlds, after.players], [false, 1, 0]);
+        assert.match(await readFile(path.join(server.root, "journal.log"), "utf8"), /Public worlds turned off by the admin: 1 player was sent out/);
+
+        // (Refused so isn't a try that failed: twenty-five of them, and nobody's made to wait)
+        for (let k = 0; k < 25; k++) {
+            assert.equal((await enter(ada, "Ada")).json.error, "publicOff");
+        }
+
+        // On again: in as before, her hero kept
+        await server.manage.changeSettings({ publicWorlds: true }, { by: "the admin" });
+
+        const back = await enter(ada, "Ada");
+
+        assert.deepEqual([back.status, back.json.heroes.map((hero) => hero.name)], [200, ["Ada"]]);
+        assert.deepEqual(await listed(), ["Homemere", "Shutmere"]);
+
+        for (const game of [brynGame, late]) {
+            game.close();
+        }
+    });
+});
