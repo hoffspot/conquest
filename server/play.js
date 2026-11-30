@@ -27,6 +27,7 @@ import { channelOf } from "./storage/chatlog.js";
 import { createHash } from "node:crypto";
 import { connectionOf, guard, Refusal, urlOf } from "./guards.js";
 import { prefixOf } from "./access/addresses.js";
+import { ANOMALY_WORDS } from "./access/anomalies.js";
 import { tierOf } from "./access/trust.js";
 import { Counts, LIMITS, Rate, Sustained } from "./access/limits.js";
 import { hashOf, newToken, sameHash } from "./access/tokens.js";
@@ -720,6 +721,35 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
             counted.messages += sent.messages - messages;
             counted.bytes += sent.bytes - had;
             counted.wire += sent.wire - wire;
+        },
+
+        /**
+         * What a player in a public world's done lately, as its thread counts it (access/
+         * anomalies.js; the plan's 6B-14): added to their hour, and a report of them opened the
+         * first time a count passes its threshold in it. Only for one in by their own identity.
+         * Returns what newly passed.
+         */
+        tallied(world, peer, counts) {
+            const place = places.get(placeKey(world, peer));
+
+            if (!place?.identity || !isPublic(world) || !server.anomalies) {
+                return [];
+            }
+
+            const name = server.access.players?.get(place.identity)?.name ?? "";
+            const passed = server.anomalies.add(place.identity, { world, name }, counts);
+
+            if (passed.length) {
+                server.playerReports?.make({
+                    world,
+                    by: { player: "server", identity: null, name: "The server" },
+                    about: { player: place.player, identity: place.identity, name },
+                    why: "cheating",
+                    note: `Counted this hour: ${passed.map(({ kind, count, most }) => `${ANOMALY_WORDS[kind]} ${count} (more than ${most})`).join("; ")}.`,
+                });
+            }
+
+            return passed;
         },
 
         /** A world saying a player's game says too much for too long (the plan's 6B-3): `flooded`, above. Returns whether they were sent out. */

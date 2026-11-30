@@ -640,6 +640,7 @@ journal.log              what's happened to the server
 players.json             the players it knows, across its worlds
 reports.json             reports of players from its public worlds (kept 12 months)
 audit.jsonl              what's been done about players on the Moderation tab, or by the server to one flooding (kept 12 months)
+anomalies.jsonl          how much each player did in each hour of a public world (kept 30 days)
 networks.json            networks a ban has closed to newcomers (kept 7 days), and newcomers by address (kept a day)
 blocked-words.txt        your own words for the public worlds' filter, one a line (optional)
 chat/<world>/            what's said in its public worlds, a file a day (kept 30 days)
@@ -1284,6 +1285,7 @@ runs as the server starts and every 6 hours, and only ever lets go of what's pas
 | The address a player last came from (`access.json`), and an address ban | 30 days after they were last seen in that world; a ban till it's run out |
 | The chat log (public worlds) | 30 days |
 | Crash reports | 30 days |
+| The anomaly log (a player's counts for each hour of a public world) | 30 days |
 | Reports of players, and the audit log | 12 months |
 | A network a ban closed, and newcomers by address (`networks.json`) | 7 days, and a day |
 
@@ -1300,7 +1302,8 @@ of a player code can ask either of that player.
 - `POST /api/v1/players/export { player }` gives `{ kept }`: the server's record of them; who
   they are in each world (their id there, part, first and last coming, last address, heroes by
   name); every line of theirs still in the chat log; the reports they made, and how many were
-  made of them (never who by); what's been done about them (the audit log's lines); and whether
+  made of them (never who by); what's been done about them (the audit log's lines); their hours
+  in the anomaly log; and whether
   a ban of them has closed a network. `null` for someone it knows nothing of.
 - `POST /api/v1/players/delete { player, confirm: "delete" }` lets go of it: the record; in
   each world their identity, name and address (their place and heroes stay, by the ticket
@@ -1309,6 +1312,22 @@ of a player code can ask either of that player.
   reports of them and the audit log's lines, for as long as any are kept; and, for one the
   server's banned or muted, their id and that standing till it ends, or deleting would be the
   way round a ban.
+
+**The anomaly log** (the plan's 6B-14; `server/access/anomalies.js`). In a public world, each
+player's play is counted by the hour, five ways: commands their game asked, gold gained, gold
+spent or given, items that changed hands in their trades, and kills. The world's thread counts
+(`Tally`: commands as it's asked them, kills and trades from each step's events, gold from how
+much they hold each time it tells) and tells the server every minute (`{ type: "tally",
+tallies }`); the server adds them into the player's hour and writes it to `anomalies.jsonl`
+once the hour's over (`{ hour, identity, world, name, commands, goldIn, goldOut, items, kills,
+over }`).
+
+The first time a count passes its threshold in an hour, the server opens a **report** of that
+player, by "The server", as cheating, with a note of what it counted: it's on the Moderation
+tab with the rest. Nothing's done to the player; a person reads it. The thresholds
+(`ANOMALY`) are far above play: 90,000 commands (25 a second all hour), 100,000 gold in or
+out, 300 items traded, 2,000 kills. Only players in by their own identity are counted, and
+only in public worlds. A player's hours are theirs to export and delete.
 
 **Public worlds, on and off** (the plan's 6B-13). The management page's Overview has a
 **Public worlds** panel: whether they're on (the server's `publicWorlds` setting, on as it

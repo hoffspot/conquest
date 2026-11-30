@@ -11,6 +11,7 @@
 //   reports          12 months (access/reports.js), but one held (`hold`: reported as against
 //                    the law) is kept till it's let go of
 //   the audit log    12 months (storage/audit.js)
+//   the anomaly log  30 days (access/anomalies.js)
 //   networks         a ban's prefix 7 days, a newcomer's address a day (access/networks.js)
 //
 // It only ever lets go of what's past its time: nothing newer is read or touched.
@@ -36,7 +37,7 @@ export class Retention {
     async run() {
         const now = this.clock();
         const { server } = this;
-        const gone = { addresses: 0, chat: 0, crashes: 0, reports: 0, audit: 0, networks: 0 };
+        const gone = { addresses: 0, chat: 0, crashes: 0, reports: 0, audit: 0, networks: 0, anomalies: 0 };
 
         try {
             for (const [id, stored] of server.worlds) {
@@ -48,6 +49,7 @@ export class Retention {
             gone.reports = (await server.playerReports?.age()) ?? 0;
             gone.audit = server.audit?.prune() ?? 0;
             gone.networks = server.networks?.age() ?? 0;
+            gone.anomalies = (await server.anomalies?.prune(now)) ?? 0;
             this.error = null;
         } catch (error) {
             this.error = error.message;

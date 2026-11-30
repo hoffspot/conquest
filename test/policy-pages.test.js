@@ -8,6 +8,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
+import { ANOMALY } from "../server/access/anomalies.js";
 import { publicReady } from "../server/access/cap.js";
 import { REPORTS } from "../server/access/reports.js";
 import { RETENTION } from "../server/retention.js";
@@ -35,6 +36,7 @@ describe("the privacy page (client/privacy.html)", () => {
         assert.deepEqual(said("days", "address"), [RETENTION.addressDays]);
         assert.deepEqual(said("days", "chat"), [CHATLOG.days]);
         assert.deepEqual(said("days", "crashes"), [RETENTION.crashDays]);
+        assert.deepEqual(said("days", "play"), [ANOMALY.days]);
         assert.deepEqual(said("months", "reports"), [REPORTS.months, REPORTS.months]);
         assert.equal(REPORTS.months, AUDIT.months, "(reports and the audit log, said as one time)");
     });

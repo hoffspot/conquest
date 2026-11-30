@@ -7,7 +7,8 @@
 // { player, identity, name }: each one's player id in that world, their own identity (storage/
 // players.js) or null, and their hero's name. `lines` are the latest lines between the two from
 // the chat log (storage/chatlog.js), `places` where each stood ({ by, about }). `reviewed` is
-// null till the owner's looked at it ({ at, by, lift }).
+// null till the owner's looked at it ({ at, by, lift }). `note`, on a report the server opened
+// itself (anomalies.js: play no person could manage): what it counted.
 //
 // Two rules, by the clock:
 //   - One player makes REPORTS.hour reports an hour at most ("reportMany").
@@ -112,7 +113,7 @@ export class Reports {
      * true, id, muted } (`muted`: this one muted who it's about), or { ok: false, reason }:
      * "reportWhy", "reportWho" (of themselves), "reportMany". Written in its turn.
      */
-    make({ world, by, about, why, lines = [], places = {} } = {}) {
+    make({ world, by, about, why, lines = [], places = {}, note = null } = {}) {
         if (!REPORT_WHYS.includes(why)) {
             return { ok: false, reason: "reportWhy" };
         }
@@ -131,7 +132,7 @@ export class Reports {
             return { ok: false, reason: "reportMany" };
         }
 
-        const report = { id: `r${this.next++}`, at: new Date(now).toISOString(), world, why, by: who(by), about: who(about), lines: lines.slice(-REPORTS.lines), places: { by: places.by ?? null, about: places.about ?? null }, reviewed: null };
+        const report = { id: `r${this.next++}`, at: new Date(now).toISOString(), world, why, by: who(by), about: who(about), lines: lines.slice(-REPORTS.lines), places: { by: places.by ?? null, about: places.about ?? null }, ...(typeof note === "string" && note ? { note: note.slice(0, 300) } : {}), reviewed: null };
 
         this.reports.push(report);
         this.#age();

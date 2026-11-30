@@ -151,6 +151,14 @@ anyone new from that network starts muted for a day: they're in **Muted and bann
 by "the server", and you can lift it if they're plainly someone else. Lifting the ban opens the
 network again at once.
 
+## Reports the server opens itself
+
+The server counts how much each player does in each hour of a public world. If a count is far
+beyond what a person could do (thousands of kills, a fortune in gold, an hour of commands at
+machine speed), it opens a report of that player, **Reported by The server**, as cheating,
+with a line saying what it counted. It does nothing else: read it as you would any report. A
+high count can be honest (a long session, a lucky find), so look before you act.
+
 ## Closing public worlds at once
 
 If something is going wrong faster than you can deal with it player by player (a raid, a flood

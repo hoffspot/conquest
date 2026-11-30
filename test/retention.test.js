@@ -80,7 +80,7 @@ describe("the retention job (server/retention.js)", () => {
         // Run now: nothing's old enough to go, and it says it ran
         assert.equal(server.retention.fresh(), false, "not run yet");
         assert.match(publicReady({ retention: server.retention.state() }).missing.at(-1), /retention job run in the last day/);
-        assert.deepEqual(await server.retention.run(), { addresses: 0, chat: 0, crashes: 0, reports: 0, audit: 0, networks: 0 });
+        assert.deepEqual(await server.retention.run(), { addresses: 0, chat: 0, crashes: 0, reports: 0, audit: 0, networks: 0, anomalies: 0 });
         assert.equal(server.retention.fresh(), true);
         assert.doesNotMatch(publicReady({ retention: server.retention.state() }).missing.join("\n"), /retention/);
 
@@ -101,7 +101,7 @@ describe("the retention job (server/retention.js)", () => {
         assert.deepEqual([access.playerByIdentity(idOf(ada)).address, access.playerByIdentity(idOf(bryn)).address], [null, "127.0.0.1"]);
         assert.deepEqual(await stored.crashes.list(), []);
         assert.deepEqual(await server.chat.saidBy(idOf(ada)), []);
-        assert.deepEqual(await server.retention.run(), { addresses: 0, chat: 0, crashes: 0, reports: 0, audit: 0, networks: 0 }, "(run again: nothing more)");
+        assert.deepEqual(await server.retention.run(), { addresses: 0, chat: 0, crashes: 0, reports: 0, audit: 0, networks: 0, anomalies: 0 }, "(run again: nothing more)");
 
         // A year on: the plain report and the audit line go; the held one stays till it's let go of
         time.now += 12 * 30 * DAY;
