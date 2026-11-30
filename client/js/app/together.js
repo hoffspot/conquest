@@ -539,6 +539,11 @@ export class RelayLink {
         this.#send(`data\n${text}`);
     }
 
+    /** To a world server that's said it takes them: how the game runs for this player (app/beacon.js), as text. */
+    beacon(text) {
+        this.#send(`beacon\n${text}`);
+    }
+
     #send(text) {
         if (this.socket?.readyState === WebSocket.OPEN) {
             this.socket.send(text);

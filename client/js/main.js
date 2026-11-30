@@ -38,6 +38,7 @@ import { linkReach, REACH_WORDS } from "./app/multiplayer.js";
 import { Pointer } from "./app/pointer.js";
 import { forgetInWorld, inWorldOf, keepInWorld, lastInWorld, REJOIN, REJOIN_STAGES, rejoinWords } from "./app/rejoin.js";
 import { telemetry } from "./app/telemetry.js";
+import { BEACON, BeaconMeter, deviceClass } from "./app/beacon.js";
 import { crashedIn, crashesFor, forgetCrashes, keepCrash, letGoCrash, REFUSED_FOR_GOOD } from "./app/crash-reports.js";
 import { startsUpdate, Updater } from "./app/updater.js";
 import { builtAt, codeVersion } from "./app/version.js";
@@ -5412,6 +5413,9 @@ async function playServerWorld(client, entered, { save = null, hero = undefined,
         });
         sendCrashes(client, entered);
         sendMeasures(client, entered);
+        // (A beacon a minute of how the game runs here, to a server that's said it takes them)
+        beaconing?.stop();
+        beaconing = entered.beacons === true ? startBeacons(joined) : null;
 
         // (`?shadow`: this player's frames asked for beside lockstep and held to this copy,
         // what differs kept in the debug log and told the world: app/shadowing.js, the scaling
@@ -5444,7 +5448,65 @@ async function playServerWorld(client, entered, { save = null, hero = undefined,
     joined.joining.onPong = (rtt) => {
         fetcher.measure(rtt, { strained: joined.joining.delay > delay });
         delay = joined.joining.delay;
+        beaconing?.meter.round(rtt);
     };
+}
+
+// How the game runs for this player, told to the world's server once a minute (app/beacon.js; the
+// scaling plan's 6A-7): the minute's frame times, the page's memory as a bucket, the round trip,
+// errors caught, the build and the kind of device, and nothing of who they are. Never with Send
+// crash reports turned off; stopped when the world's left. (`?beacon=<seconds>`: sooner, for tests)
+let beaconing = null;
+
+function startBeacons(joined) {
+    const meter = new BeaconMeter({
+        build: telemetry.build ?? null,
+        device: deviceClass({ touch: navigator.maxTouchPoints > 0, width: screen.width, height: screen.height }),
+        memory: () => performance.memory?.usedJSHeapSize ?? null,
+    });
+    const noted = () => meter.error();
+    const frame = (ms) => meter.frame(ms);
+    const asked = Number(params.get("beacon"));
+    // (The game's made as the welcome's taken in: its frames watched once it's there)
+    const watched = () => {
+        if (state.game && state.game.onFrameTime !== frame) {
+            state.game.onFrameTime = frame;
+        }
+    };
+    const timer = setInterval(
+        () => {
+            if (state.together !== joined) {
+                stop();
+
+                return;
+            }
+
+            watched();
+
+            const beacon = meter.take();
+
+            if (beacon && settings.sendCrashes) {
+                joined.link.beacon(JSON.stringify(beacon));
+            }
+        },
+        asked >= 2 ? asked * 1000 : BEACON.everyMs,
+    );
+
+    function stop() {
+        clearInterval(timer);
+        window.removeEventListener("error", noted);
+        window.removeEventListener("unhandledrejection", noted);
+
+        if (state.game?.onFrameTime === frame) {
+            state.game.onFrameTime = null;
+        }
+    }
+
+    window.addEventListener("error", noted);
+    window.addEventListener("unhandledrejection", noted);
+    setTimeout(watched, 1000);
+
+    return { meter, stop };
 }
 
 // The crash reports waiting for this world (app/crash-reports.js: the game fell over in it), sent to

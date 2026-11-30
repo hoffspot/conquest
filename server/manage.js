@@ -796,6 +796,41 @@ export class Management {
         return { id: kept.id, received: kept.received };
     }
 
+    /**
+     * For the management page's Health (the plan's 6A-7): what players' games have said of how
+     * the game runs for them (server-metrics.js clients; `on`: whether beacons are taken), and
+     * the crash reports every world keeps, together: how many from each build, the most first,
+     * and the latest twenty with their worlds.
+     */
+    async clients() {
+        const reports = [];
+
+        for (const [id, stored] of this.server.worlds) {
+            for (const report of await stored.crashes.list()) {
+                reports.push({ world: id, worldName: stored.meta?.name ?? id, id: report.id, received: report.received, build: report.build ?? null, code: report.code ?? null });
+            }
+        }
+
+        reports.sort((a, b) => String(b.received).localeCompare(String(a.received)));
+
+        const builds = new Map();
+
+        for (const report of reports) {
+            const build = report.build ?? "unknown";
+            const found = builds.get(build) ?? { build, count: 0, latest: report.received, worlds: new Set() };
+
+            found.count++;
+            found.worlds.add(report.world);
+            builds.set(build, found);
+        }
+
+        return {
+            on: this.server.settings.get("clientBeacons") === true,
+            ...this.server.metrics.clients(),
+            crashes: { count: reports.length, builds: [...builds.values()].map((one) => ({ ...one, worlds: one.worlds.size })).sort((a, b) => b.count - a.count || String(b.latest).localeCompare(String(a.latest))), latest: reports.slice(0, 20) },
+        };
+    }
+
     /** The crash reports a world keeps, newest first (storage/crashes.js), for the server's admin. */
     async crashes(id) {
         return this.#world(id).crashes.list();

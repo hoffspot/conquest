@@ -353,6 +353,7 @@
     "worlds.spec.js › Multiplayer, Public Worlds: a server's public worlds listed, with none that isn't public; one tapped is asked what a public world asks, and gone into": 70,
     "worlds.spec.js › You: the player's own name and id, the same on every server; their code carries them to a new device, where the world knows them as the same player, ticket or none": 15.8,
     "worlds.spec.js › a crash in a world on a server: the debug log sent to the server as the player comes straight back in, once, and kept there; with Send crash reports turned off, nothing sent": 55.4,
+    "worlds.spec.js › a game in a world on a server that takes beacons tells it how the game runs, counted on Health with nothing of who; with Send crash reports turned off, it tells nothing": 120,
     "worlds.spec.js › a newcomer with no character follows a world's invite link: makes a character, told it's for that world, and goes straight in": 33.4,
     "worlds.spec.js › a public world: a newcomer's player code shown to save first, once; a new code made under You moves who they are on the server; that code on a second browser profile is the same player": 110,
     "worlds.spec.js › a public world: asked the month and year they were born and its rules before first going in; an answer under 13 kept out, and remembered on the device": 45,

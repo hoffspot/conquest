@@ -87,6 +87,8 @@
 //   POST   /server/reports/:id/hold {on}    one held past its twelve months (reported as against the law), or let go of again
 //   GET    /server/retention                when the retention job last ran, and what went (retention.js)
 //   GET    /server/worlds                   every world, as GET /worlds/:id
+//   GET    /server/clients                  how the game runs for players, from their games' beacons (server/beacons.js), and
+//                                           every world's crash reports together, counted by build
 //   GET, DELETE /server/worlds/:id/crashes   the crash reports a world keeps (its last CRASHES.kept), and cleared
 //   GET, DELETE /server/worlds/:id/measures  the measured runs a world keeps (its last MEASURES.kept), and cleared
 //   GET    /server/journal, /server/health  what's happened; how it's keeping up
@@ -376,7 +378,8 @@ export function apiHandler(server, { mac = false } = {}) {
         const heroes = [...keptHeroes, ...inPlay.map(({ slot, name, race }) => ({ slot, name, race, origin: null }))].sort((a, b) => a.slot - b.slot);
         const { life, position } = registry.lifeOf(world);
 
-        return { ...entered, world, card: cardOf(world), heroes, life, position, play: { path: PLAY_PATH, protocol: PLAY_PROTOCOL } };
+        // (`beacons`: this server takes a beacon a minute on the play socket, beacons.js; said only where it does, so no game sends one to a server that would close its link for it)
+        return { ...entered, world, card: cardOf(world), heroes, life, position, play: { path: PLAY_PATH, protocol: PLAY_PROTOCOL }, ...(server.settings.get("clientBeacons") === true ? { beacons: true } : {}) };
     };
 
     // The owner's (or a trusted player's, or the admin's) principal for a world's management
@@ -1117,6 +1120,12 @@ export function apiHandler(server, { mac = false } = {}) {
             admin(request);
 
             return { activity: await manage.activity() };
+        }],
+        // (What players' games say of how the game runs for them, and every world's crash reports by build: the plan's 6A-7)
+        ["GET", /^\/server\/clients$/, { server: true }, async (request) => {
+            admin(request);
+
+            return manage.clients();
         }],
         ["GET", /^\/server\/health$/, { server: true }, async (request) => {
             admin(request);

@@ -4331,6 +4331,8 @@ export class Game {
         }
 
         this.frameTimes[this.frameIndex] = dt * 1000;
+        // (And to whoever's counting the minute's, in a world on a server that takes beacons: app/beacon.js)
+        this.onFrameTime?.(dt * 1000);
         this.frameIndex = (this.frameIndex + 1) % this.frameTimes.length;
         this.frames++;
 

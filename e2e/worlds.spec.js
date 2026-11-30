@@ -1583,7 +1583,7 @@ test("under You: a file of what the servers they play on keep of them, then dele
     await page.goto(`${base}/privacy.html`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("What a server keeps about you");
     await expect(page.locator("#contact")).toHaveText("Their address is on the server's own page.");
-    await expect(page.locator("table tbody tr")).toHaveCount(9);
+    await expect(page.locator("table tbody tr")).toHaveCount(10);
 
     const contact = server.settings.get("contact");
 
@@ -1751,4 +1751,58 @@ test("a world's moderator: Moderate this world from the World panel shows the re
     await page.locator("#worldmodback").click();
     await expect(mod).toBeHidden();
     await expect(panel).toBeVisible();
+});
+
+test("a game in a world on a server that takes beacons tells it how the game runs, counted on Health with nothing of who; with Send crash reports turned off, it tells nothing", async ({ page, browser }) => {
+    const made = await server.createWorld({ name: "Lanternreach", seed: 44, race: "human", heroes: "kept" });
+    const { link } = await server.manage.invite(made.world);
+    const beacons = () => server.metrics.clients().beacons;
+    const into = async (one, name, { crashes = true } = {}) => {
+        await ready(one, null);
+
+        if (!crashes) {
+            await one.addInitScript(() => localStorage.setItem("pellagos.settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("pellagos.settings") ?? "{}"), sendCrashes: false })));
+        }
+
+        // (`?beacon=2`: one every two seconds, where a game sends one a minute)
+        await one.goto(link.replace("/#", "/?beacon=2#"));
+        await expect(one.locator("#createtitle")).toHaveText("Your character for Lanternreach", { timeout: 60000 });
+        await one.getByRole("button", { name: "Next: weapon" }).click();
+        await one.getByRole("button", { name: "Next: name" }).click();
+        await one.locator("#nameinput").fill(name);
+        await one.getByRole("button", { name: "Begin" }).click();
+        await playing(one, null, LONGER);
+    };
+
+    expect(link).toContain("/#");
+    await server.settings.change({ clientBeacons: true });
+
+    try {
+        // Crash reports off: in the world a while, and nothing told
+        const quiet = await (await browser.newContext()).newPage();
+
+        await into(quiet, "Hush", { crashes: false });
+        await quiet.waitForTimeout(7000);
+        expect(beacons()).toBe(0);
+        await quiet.context().close();
+
+        // As shipped (crash reports on): a beacon, counted by the kind of device and the build alone
+        await into(page, "Wren");
+        await expect.poll(beacons, { timeout: 30000 }).toBeGreaterThan(0);
+
+        const told = server.metrics.clients();
+
+        expect(told.devices.map((one) => one.device)).toEqual(["desktop"]);
+        expect(told.devices[0].frame.p50).toBeGreaterThan(0);
+        expect(told.memory.length).toBe(1);
+
+        const text = server.metrics.registry.text().split("\n").filter((line) => line.startsWith("pellagos_client_")).join("\n");
+        const me = (await page.evaluate(() => window.pellagos.game.me)).split(".")[0];
+
+        expect(text).not.toContain(me);
+        expect(text).not.toContain(made.world);
+        expect(text).not.toContain("Wren");
+    } finally {
+        await server.settings.change({ clientBeacons: false });
+    }
 });

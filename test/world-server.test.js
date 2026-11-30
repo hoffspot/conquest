@@ -2069,3 +2069,64 @@ describe("the anomaly log in a public world (the scaling plan's 6B-14; server/ac
         assert.deepEqual(await server.anomalies.of(idOf(ada)), []);
     });
 });
+
+describe("beacons over the play socket (the scaling plan's 6A-7; server/beacons.js, play.js)", () => {
+    it("takes none unless the server's setting is on and says so as a game comes in; then one a game, no sooner than half a minute apart, counted with nothing kept of who sent it", async () => {
+        const { BEACON } = await import("../server/beacons.js");
+        const server = await serve();
+        const made = (await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Beaconsfield", race: "human", seed: 5 } })).json;
+        const beacon = { frame: { p50: 16.7, p95: 24, p99: 48 }, memory: "under512", rtt: 40, errors: 2, build: "b1f2c3", device: "phone" };
+        const taken = () => parseText(server.metrics.registry.text()).pellagos_client_beacons_total?.samples.reduce((sum, sample) => sum + sample.value, 0) ?? 0;
+        const linked = () => [...server.play.places.values()].find((place) => place.world === made.world);
+
+        // Off as shipped: a game's told nothing of beacons, and one sent all the same is let go of, its link kept
+        const first = await server.call("POST", "/enter", { body: { world: made.world, key: made.ownerKey, net: NET_VERSION } });
+
+        assert.deepEqual([first.status, "beacons" in first.json], [200, false]);
+
+        const game = await play(server, made.world, first.json.session);
+
+        await until(() => game.message("welcome"), "welcomed", ENTERING);
+        game.send(`beacon\n${JSON.stringify(beacon)}`);
+        game.send("ping");
+        await until(() => game.line("pong"), "still linked");
+        assert.equal(taken(), 0);
+
+        // Turned on: said to a game as it comes in, and its beacon counted
+        await server.settings.change({ clientBeacons: true });
+        assert.equal((await server.call("POST", "/enter", { body: { world: made.world, ticket: first.json.ticket, net: NET_VERSION } })).json.beacons, true);
+        game.send(`beacon\n${JSON.stringify(beacon)}`);
+        await until(() => taken() === 1, "the beacon counted");
+
+        const text = server.metrics.registry.text();
+        const client = text.split("\n").filter((line) => line.startsWith("pellagos_client_"));
+
+        assert.ok(client.some((line) => line.startsWith("pellagos_client_errors_total{build=\"b1f2c3\"} 2")));
+        assert.ok(!client.some((line) => line.includes(made.world) || line.includes(first.json.player) || line.includes("127.0.0.1")), "(no world, player or address)");
+
+        // Another at once is too soon; what isn't a beacon is passed over; neither closes the link
+        game.send(`beacon\n${JSON.stringify(beacon)}`);
+        game.send("beacon\n{not json");
+        game.send(`beacon\n${JSON.stringify({ ...beacon, device: "fridge" })}`);
+        game.send("beacon");
+        game.say({ kind: "command", seq: 1, command: { type: "stop" } });
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        assert.equal(taken(), 1);
+        assert.ok(linked().socket, "(still in the world)");
+
+        // Half a minute on, the next is taken
+        linked().beaconAt -= BEACON.leastMs;
+        game.send(`beacon\n${JSON.stringify({ ...beacon, errors: 0 })}`);
+        await until(() => taken() === 2, "the next beacon counted");
+
+        // Turned off again: none taken
+        await server.settings.change({ clientBeacons: false });
+        linked().beaconAt -= BEACON.leastMs;
+        game.send(`beacon\n${JSON.stringify(beacon)}`);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        assert.equal(taken(), 2);
+
+        game.close();
+        await until(() => server.registry.lifeOf(made.world).life === "stored", "set aside");
+    });
+});

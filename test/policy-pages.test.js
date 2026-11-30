@@ -41,6 +41,17 @@ describe("the privacy page (client/privacy.html)", () => {
         assert.equal(REPORTS.months, AUDIT.months, "(reports and the audit log, said as one time)");
     });
 
+    it("says what a game's beacon tells the server, that none of it is kept with the player, and how to send none (the plan's 6A-7)", async () => {
+        const page = await read("privacy.html");
+        const row = page.split("\n").find((line) => line.includes("How the game runs for you"));
+
+        assert.ok(row, "a row for it");
+
+        for (const said of ["frame times", "memory", "round trip", "errors", "version", "phone, tablet or computer", "Not kept with you", "Turn off Send crash reports"]) {
+            assert.ok(row.includes(said), said);
+        }
+    });
+
     it("names what a delete leaves kept, the two buttons under You, and links the rules", async () => {
         const [page, index] = [await read("privacy.html"), await read("index.html")];
 

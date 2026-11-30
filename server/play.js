@@ -9,6 +9,8 @@
 //                    "reenter WORLD PEER TOKEN"  back on a new link  -> "entered PEER TOKEN" (or "closed gone")
 //                    "data\n..."                 to the world (core/netplay.js: hello, command...)
 //                    "ping"                      still there?  -> "pong"
+//                    "beacon\n{...}"             how the game runs for them, once a minute (beacons.js), only
+//                                                to a server whose /enter said it takes them (`beacons`)
 //   server -> game   "data\n..."                 from the world (welcome, ops, state, paused...)
 //                    "closed REASON"             out, and why: kicked, afk, flood (saying too much for too long), elsewhere (their character
 //                                                taken over on another device), banned, key-revoked,
@@ -28,6 +30,7 @@ import { createHash } from "node:crypto";
 import { connectionOf, guard, Refusal, urlOf } from "./guards.js";
 import { prefixOf } from "./access/addresses.js";
 import { ANOMALY_WORDS } from "./access/anomalies.js";
+import { BEACON, readBeacon } from "./beacons.js";
 import { tierOf } from "./access/trust.js";
 import { gameRoleOf } from "./access/world.js";
 import { Counts, LIMITS, Rate, Sustained } from "./access/limits.js";
@@ -193,6 +196,22 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
                 }
             } else if (line === "ping") {
                 socket.send("pong");
+            } else if (line === "beacon") {
+                // (How the game runs for them, the last minute: folded into the server's numbers
+                // and nothing kept of who sent it. One too soon after the last, one that isn't a
+                // beacon, or any with the setting off, is let go of unread: beacons.js)
+                const now = clock();
+
+                counted.received += Buffer.byteLength(text);
+
+                if (server.settings?.get("clientBeacons") === true && now - (place.beaconAt ?? -Infinity) >= BEACON.leastMs) {
+                    const beacon = readBeacon(rest);
+
+                    if (beacon) {
+                        place.beaconAt = now;
+                        server.metrics?.beacon(beacon);
+                    }
+                }
             } else {
                 policy.on("refused", { why: "bad-request", address: place.address });
                 socket.close(1008);

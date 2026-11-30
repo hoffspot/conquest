@@ -626,6 +626,17 @@ describe("a world's crash reports (server/api.js, manage.js, storage/crashes.js)
         assert.deepEqual({ ...shown.json.crashes.at(-1), id: null, received: null }, { id: null, received: null, crashed: "2026-10-27T11:00:00.000Z", player: entered.player, name: null, from: "home", build: "b1", code: "abc1234567", built: null, events: log("Crash 1").events });
         assert.deepEqual((JSON.parse(await readFile(path.join(server.root, "worlds", world.world, CRASHES_FILE), "utf8"))).reports, shown.json.crashes, "kept in the world's folder");
 
+        // (And every world's together, for Health: how many from each build, the latest with their
+        // worlds; with what players' games' beacons have said, none yet and the setting off. The plan's 6A-7)
+        const together = await admin.call("GET", "/server/clients");
+
+        assert.equal(together.status, 200);
+        assert.deepEqual([together.json.on, together.json.beacons, together.json.devices], [false, 0, []]);
+        assert.deepEqual([together.json.crashes.count, together.json.crashes.builds.map(({ build, count, worlds }) => [build, count, worlds])], [shown.json.crashes.length, [["b1", shown.json.crashes.length, 1]]]);
+        assert.deepEqual(Object.keys(together.json.crashes.latest[0]).sort(), ["build", "code", "id", "received", "world", "worldName"], "(a line each: no log, and nobody's name)");
+        assert.equal(together.json.crashes.latest[0].world, world.world);
+        assert.equal((await wifi(server, "GET", "/server/clients", { auth: player, headers: { "x-pellagos": "manage" } })).status, 403);
+
         // (Never the player's to see or clear, nor the game's on GitHub Pages)
         assert.equal((await wifi(server, "GET", `/server${route}`, { auth: player, headers: { "x-pellagos": "manage" } })).status, 403);
         assert.equal((await wifi(server, "DELETE", `/server${route}`, { auth: player, headers: { "x-pellagos": "manage" } })).status, 403);

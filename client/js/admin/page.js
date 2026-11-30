@@ -2620,8 +2620,73 @@ async function renderHealth() {
                 ["Up for", duration(health.server.uptime)],
             ]),
         ),
+        ...(await call("GET", "/server/clients").then((clients) => [clientsPanel(clients), crashesPanel(clients)], () => [])),
         loadTest(await call("GET", "/server/loadtest").catch(() => null)),
         charts(),
+    );
+}
+
+// How the game runs for players, from their games' beacons (server/beacons.js; the plan's 6A-7):
+// counted together since the server started, by the kind of device, with nothing of who sent any
+const MEMORY_WORDS = Object.freeze({ under256: "Under 256 MB", under512: "256 to 512 MB", under1024: "512 MB to 1 GB", over1024: "Over 1 GB", unknown: "Not told (Safari tells no page)" });
+const DEVICE_WORDS = Object.freeze({ phone: "Phones", tablet: "Tablets", desktop: "Computers" });
+
+function clientsPanel(clients) {
+    if (!clients) {
+        return "";
+    }
+
+    const ms = (value) => (value === null || value === undefined ? "—" : `${value.toFixed(1)} ms`);
+    const table = (id, heads, rows) => h("div", { class: "table" }, h("table", { id }, h("thead", {}, h("tr", {}, heads.map((head) => h("th", {}, head)))), h("tbody", {}, rows.map((row) => h("tr", {}, row.map((cell) => h("td", {}, cell)))))));
+
+    return panel(
+        "Players' games",
+        h(
+            "p",
+            { class: "muted small", "data-clients-on": String(clients.on) },
+            clients.on
+                ? `A player's game tells this server once a minute how it's running: ${clients.beacons.toLocaleString()} beacons since the server started. They're counted together; nothing is kept of who sent one, and a game with Send crash reports turned off sends none.`
+                : "Off. Turn on “Take a beacon a minute from players' games” in Settings to see how the game runs for players: frame times, memory, round trip and errors, counted together with nothing kept of who sent one.",
+        ),
+        ...(clients.devices.length
+            ? [
+                  table(
+                      "client-devices",
+                      ["Device", "Beacons", "Frame time (typical)", "Its slowest 5%", "Its slowest 1%", "Under 20 frames a second", "Round trip"],
+                      clients.devices.map((one) => [DEVICE_WORDS[one.device] ?? one.device, one.beacons.toLocaleString(), ms(one.frame.p50), ms(one.frame.p95), ms(one.frame.p99), one.slow === null ? "—" : `${Math.round(one.slow * 100)}% of games`, ms(one.rtt)]),
+                  ),
+                  h("p", { class: "muted small" }, "Each time is the one half of games did as well as or better. “Under 20 frames a second” is the share of games whose slowest 5% of frames took over 50 ms."),
+                  table("client-memory", ["The page's memory", "Beacons"], clients.memory.map((one) => [MEMORY_WORDS[one.bucket] ?? one.bucket, one.beacons.toLocaleString()])),
+                  table("client-errors", ["Build", "Beacons", "Errors caught"], clients.errors.map((one) => [one.build, one.beacons.toLocaleString(), one.errors.toLocaleString()])),
+              ]
+            : []),
+    );
+}
+
+// Every world's crash reports together, counted by the build that fell over (each world's own are under its Crash reports)
+function crashesPanel(clients) {
+    if (!clients) {
+        return "";
+    }
+
+    const { crashes } = clients;
+    const when = (at) => (at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
+
+    return panel(
+        "Crash reports, all worlds",
+        crashes.count
+            ? h(
+                  "div",
+                  { class: "table" },
+                  h(
+                      "table",
+                      { id: "crash-builds" },
+                      h("thead", {}, h("tr", {}, ["Build", "Reports", "Worlds", "Latest"].map((head) => h("th", {}, head)))),
+                      h("tbody", {}, crashes.builds.map((one) => h("tr", {}, h("td", {}, one.build), h("td", {}, String(one.count)), h("td", {}, String(one.worlds)), h("td", {}, when(one.latest))))),
+                  ),
+              )
+            : h("p", { class: "muted", id: "crash-builds-none" }, "None: no game has fallen over in a world here and sent one."),
+        crashes.count ? h("p", { class: "muted small" }, `The latest: ${crashes.latest.slice(0, 5).map((one) => `${one.worldName} (${when(one.received)})`).join(", ")}. Each world keeps its own under Crash reports.`) : "",
     );
 }
 

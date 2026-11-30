@@ -87,7 +87,8 @@ and go in: installing it (`scripts/install-mac.sh`, one line in Terminal), what 
 menu, and building it.
 [docs/SERVER.md](docs/SERVER.md) is the guide to running a world server, however it's run: its
 management page, worlds and their keys, reaching it from the internet, backups, bringing worlds
-in, and updating it. [docs/LICENSED_MODELS.md](docs/LICENSED_MODELS.md) is how the models that
+in, and updating it. [docs/OPERATIONS.md](docs/OPERATIONS.md) is what to look at each day and what to
+do when an alert fires. [docs/LICENSED_MODELS.md](docs/LICENSED_MODELS.md) is how the models that
 aren't free to reuse (the Dreadthorn, the werewolf, the centipede, the Ant Monster, the ant, the Dungeon Spider, the Elite Dungeon Spider, the Dungeon Scorpion, the Giant Cockroach, the Dungeon Wasp, the Black Widow, the Greater Demon, the Fiend, a hell's six flayed, its six gorgers, the Pit henchman, a hell's walkers, the Infernal Demon, the Stone Golem, the Orc (the Orc King, the Orc Warlord and the Orc Reaver), the Kaiju, the cerberus, the Demon Boss and the horses players ride; Bellhaven, the White Castle; the human peoples' timber forts; and the humans' town houses' kit) are kept out of the public repository and scrambled where
 they're served, and what the owner sets up for it.
 
