@@ -1989,3 +1989,72 @@ describe("public worlds turned off (the scaling plan's 6B-13; server/manage.js c
         }
     });
 });
+
+describe("the anomaly log in a public world (the scaling plan's 6B-14; server/access/anomalies.js, play.js)", () => {
+    it("counts what a player in a public world does, opens a report of them as a count passes its threshold, and counts nothing in a world that isn't public", async () => {
+        const { ANOMALY } = await import("../server/access/anomalies.js");
+        const server = await serve();
+        const made = (await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Countmere", race: "human", seed: 3 } })).json;
+        const other = (await server.call("POST", "/worlds", { auth: `Key ${server.adminKey}`, body: { name: "Kinmere", race: "human", seed: 4 } })).json;
+        const stored = server.worlds.get(made.world);
+        const [ada, bryn] = [newPlayerSecret(), newPlayerSecret()];
+        const proof = (secret, name) => proofOf(secret, { server: server.identity.id, name });
+        const idOf = (secret) => playerIdOf(publicKeyOf(secret));
+        const come = async (secret, name, world) => {
+            const entered = await server.call("POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, player: proof(secret, name) } });
+
+            assert.equal(entered.status, 200);
+
+            return play(server, world.world, entered.json.session, { character: { hero: { ...HERO, name } } });
+        };
+        const placeOf = (secret, world) => [...server.play.places.values()].find((place) => place.world === world.world && place.identity === idOf(secret));
+
+        await stored.writeMeta({ settings: { ...stored.meta.settings, public: true } });
+        assert.equal((await server.call("POST", "/players/age", { body: { player: proof(ada, "Ada"), month: 6, year: 1990, rules: true } })).status, 200);
+
+        const [adaGame, brynGame] = [await come(ada, "Ada", made), await come(bryn, "Bryn", other)];
+
+        await until(() => adaGame.message("welcome") && brynGame.message("welcome"), "both welcomed", ENTERING);
+        await until(() => placeOf(ada, made) && placeOf(bryn, other), "both in", ENTERING);
+
+        // The world's thread counts what's asked of it: told as she leaves, and kept in her hour
+        for (let seq = 1; seq <= 12; seq++) {
+            adaGame.say({ kind: "command", seq, command: { type: "stop" } });
+            brynGame.say({ kind: "command", seq, command: { type: "stop" } });
+        }
+
+        await wait(500);
+
+        const adaPeer = placeOf(ada, made).peer;
+
+        // (What the thread would tell of far more than anyone does: a report of her, by the server, saying what it counted)
+        assert.deepEqual(server.play.tallied(made.world, adaPeer, { kills: 10 }), []);
+        assert.deepEqual(server.play.tallied(made.world, adaPeer, { kills: ANOMALY.kills }), [{ kind: "kills", count: ANOMALY.kills + 10, most: ANOMALY.kills }]);
+        assert.deepEqual(server.play.tallied(made.world, adaPeer, { kills: 500 }), [], "once an hour");
+
+        const [report] = server.playerReports.list().reports;
+
+        assert.deepEqual([server.playerReports.list().reports.length, report.why, report.by.name, report.about.identity, report.note], [1, "cheating", "The server", idOf(ada), `Counted this hour: kills ${ANOMALY.kills + 10} (more than ${ANOMALY.kills}).`]);
+        assert.equal(server.playerReports.isMuted(idOf(ada)), false, "nothing's done to her: a person reads it");
+
+        // A world that isn't public counts nothing, whatever's told of it
+        assert.deepEqual(server.play.tallied(other.world, placeOf(bryn, other).peer, { kills: ANOMALY.kills * 5 }), []);
+        // (The world's own count of her commands, asked for now and not at its next minute)
+        server.registry.entries.get(made.world).thread.tally();
+        server.registry.entries.get(other.world).thread.tally();
+        await until(async () => (await server.anomalies.of(idOf(ada)))[0]?.commands >= 12, "her commands counted", ENTERING);
+        adaGame.close();
+        brynGame.close();
+
+        const [hour] = await server.anomalies.of(idOf(ada));
+
+        assert.deepEqual([hour.world, hour.name, hour.kills, hour.over], [made.world, "Ada", ANOMALY.kills + 510, ["kills"]]);
+        assert.deepEqual(await server.anomalies.of(idOf(bryn)), []);
+        assert.equal(server.playerReports.list().reports.length, 1);
+
+        // Hers to have, and to have let go of
+        assert.equal((await server.call("POST", "/players/export", { body: { player: proof(ada, "Ada") } })).json.kept.play.length, 1);
+        assert.equal((await server.call("POST", "/players/delete", { body: { player: proof(ada, "Ada"), confirm: "delete" } })).json.play, 1);
+        assert.deepEqual(await server.anomalies.of(idOf(ada)), []);
+    });
+});

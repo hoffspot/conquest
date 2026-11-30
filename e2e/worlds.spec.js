@@ -1582,7 +1582,7 @@ test("under You: a file of what the servers they play on keep of them, then dele
     await page.goto(`${base}/privacy.html`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("What a server keeps about you");
     await expect(page.locator("#contact")).toHaveText("Their address is on the server's own page.");
-    await expect(page.locator("table tbody tr")).toHaveCount(8);
+    await expect(page.locator("table tbody tr")).toHaveCount(9);
 
     const contact = server.settings.get("contact");
 

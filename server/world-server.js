@@ -34,6 +34,7 @@ import { AgeChecks } from "./access/agecheck.js";
 import { Alerts, signalsOf } from "./alerts.js";
 import { nannyReady, nannySettings, sourceStale } from "./access/nanny.js";
 import { Moderation } from "./access/moderation.js";
+import { AnomalyLog } from "./access/anomalies.js";
 import { Networks } from "./access/networks.js";
 import { Retention } from "./retention.js";
 import { Reports } from "./access/reports.js";
@@ -146,6 +147,8 @@ export class WorldServer {
         server.moderation = new Moderation(server, options.clock ? { clock: options.clock } : {});
         // (The networks a ban closes to newcomers, and how many newcomers an address brings: access/networks.js)
         server.networks = await Networks.open(root, options.clock ? { clock: options.clock } : {});
+        // (How much each player does in an hour of a public world: access/anomalies.js)
+        server.anomalies = await AnomalyLog.open(root, options.clock ? { clock: options.clock } : {});
         // (And what's past its time let go of: retention.js. Started by serve.js)
         server.retention = new Retention(server, options.clock ? { clock: options.clock } : {});
 
@@ -257,6 +260,7 @@ export class WorldServer {
             // (A player's game saying they've blocked someone, kept with the player: play.js)
             onBlock: (world, peer, block) => this.play?.block(world, peer, block),
             onFlood: (world, peer, kind) => this.play?.flooded(world, peer, kind),
+            onTally: (world, peer, counts) => this.play?.tallied(world, peer, counts),
         });
 
         this.static = createStaticHandler(clientDirectory);
@@ -990,6 +994,8 @@ export class WorldServer {
         this.alerts.close();
         this.retention?.stop();
         await this.networks?.flush();
+        this.anomalies?.close(Infinity);
+        await this.anomalies?.flush();
         await this.access.players?.flush();
         await this.chat?.flush();
         await this.playerReports?.flush();

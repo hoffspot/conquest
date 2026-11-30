@@ -11,6 +11,7 @@
 //   said       every line of theirs in the chat log (public worlds, the last 30 days)
 //   reports    the reports they made, and how many were made of them (never who by)
 //   moderation what's been done about them (the audit log: when, what, why, till when)
+//   play       how much they did in each hour of a public world (the anomaly log, 30 days)
 //   network    whether a ban of them has closed a network to newcomers, and when
 //
 // `deleteOf` lets go of it: the record; in each world their identity, name and address (their
@@ -38,8 +39,9 @@ export async function exportOf(server, identity) {
     const reports = server.playerReports?.of(identity) ?? { made: [], about: 0 };
     const moderation = server.audit?.about(identity) ?? [];
     const ban = server.networks?.bans.find((one) => one.identity === identity) ?? null;
+    const play = (await server.anomalies?.of(identity)) ?? [];
 
-    if (!player && !worlds.length && !said.length && !reports.made.length && !reports.about && !moderation.length) {
+    if (!player && !worlds.length && !said.length && !reports.made.length && !reports.about && !moderation.length && !play.length) {
         return null;
     }
 
@@ -51,6 +53,7 @@ export async function exportOf(server, identity) {
         said,
         reports: { made: reports.made, madeOfYou: reports.about },
         moderation,
+        play,
         network: ban ? { closedAt: new Date(ban.at).toISOString() } : null,
     };
 }
@@ -75,6 +78,7 @@ export async function deleteOf(server, identity) {
 
     const said = (await server.chat?.forget(identity)) ?? 0;
     const reports = (await server.playerReports?.forget(identity)) ?? 0;
+    const play = (await server.anomalies?.forget(identity)) ?? 0;
     const record = server.access.players?.forget(identity) ?? null;
     const kept = [
         ...(record === "held" ? ["Your ban or mute here, with your player id, till it ends."] : []),
@@ -84,5 +88,5 @@ export async function deleteOf(server, identity) {
 
     await server.access.players?.flush();
 
-    return { deleted: Boolean(record) || worlds > 0 || said > 0 || reports > 0, record, worlds, said, reports, kept };
+    return { deleted: Boolean(record) || worlds > 0 || said > 0 || reports > 0 || play > 0, record, worlds, said, reports, play, kept };
 }

@@ -62,6 +62,7 @@ import { decode } from "../client/js/core/wire.js";
 import { Ahead } from "./ahead.js";
 import { Keeper } from "./keeper.js";
 import { areaChatFor, openWorld, runsCappedFor } from "./reopen.js";
+import { ANOMALY, Tally } from "./access/anomalies.js";
 import { WordFilter } from "./access/wordfilter.js";
 import { MOST_HEROES } from "./storage/heroes.js";
 import { StoredWorld, WORLD_SETTINGS } from "./storage/worlds.js";
@@ -346,7 +347,65 @@ hosting.onKick = (peer, reason = "afk") => {
     post({ type: "close", peer, reason });
     look();
 };
+// What each player's done since the supervisor was last told (access/anomalies.js; the scaling
+// plan's 6B-14): counted only in a public world. Their commands as the world's asked them, what
+// fell to them and what changed hands in their trades from each step's events, and their gold
+// from how much they hold when it's told
+const tally = new Tally();
+let talliedAt = clock();
+const asked = host.command.bind(host);
+
+host.command = (id, order) => {
+    if (takesReports()) {
+        tally.count(id, "commands");
+    }
+
+    return asked(id, order);
+};
+runner.onStep = (events) => {
+    if (!takesReports()) {
+        return;
+    }
+
+    for (const event of events) {
+        if (event.type === "death" && event.by && host.players.has(event.by)) {
+            tally.count(event.by, "kills");
+        } else if (event.type === "trade" && event.change === "done" && host.players.has(event.id)) {
+            tally.count(event.id, "items", (event.got?.items?.length ?? 0) + (event.gave?.items?.length ?? 0));
+        }
+    }
+};
+
+// (`leaving`: one going now, { id, peer }, who's no longer among those in)
+function tellTally(now = clock(), leaving = null) {
+    talliedAt = now;
+
+    if (!takesReports()) {
+        tally.take();
+
+        return;
+    }
+
+    for (const one of peers.values()) {
+        const id = hosting.players.get(one.peer);
+
+        if (id) {
+            tally.gold(id, host.players.get(id)?.progress?.gold);
+        }
+    }
+
+    const tallies = tally.take().map(([id, counts]) => ({ peer: leaving?.id === id ? leaving.peer : oneOf(id)?.peer, counts })).filter((one) => one.peer !== undefined);
+
+    if (tallies.length) {
+        post({ type: "tally", tallies });
+    }
+}
+
 hosting.onLeave = (id, peer, character) => {
+    // (What they did before they went, told while they can still be told of; then forgotten)
+    tellTally(clock(), { id, peer });
+    tally.gone(id);
+
     const [, player, slot] = slotOf(id) ?? [];
 
     if (kept && player && character) {
@@ -613,6 +672,10 @@ function tick() {
 
     last = now;
 
+    if (now - talliedAt >= ANOMALY.tallyMs) {
+        tellTally(now);
+    }
+
     // (Whoever's waiting to come in let in, if there's room now: with its steps, if it's going;
     // and if anyone came, who's present looked at again)
     hosting.admit();
@@ -666,6 +729,10 @@ parentPort.on("message", async (message) => {
                 peers.get(message.peer).muted = message.on === true;
             }
 
+            break;
+        case "tally":
+            // (What's been counted of its players, told now: access/anomalies.js)
+            tellTally();
             break;
         case "standing":
             // (Their blocks, or whether they're silenced, changed: whichever's said)

@@ -2433,6 +2433,8 @@ async function renderModeration() {
             { class: "card", dataset: { report: report.id } },
             h("h3", {}, `${about.name || about.player}: ${REPORT_WHY[report.why] ?? report.why}`),
             h("p", { class: "muted small" }, `Reported by ${report.by.name || report.by.player} in ${shown.worlds?.[report.world] ?? report.world}, ${when(report.at)}.`),
+            // (One the server opened itself, for play no person could manage: what it counted. access/anomalies.js)
+            report.note ? h("p", { class: "small", "data-report-note": "" }, report.note) : null,
             report.lines.length
                 ? h("ol", { class: "activity", "data-report-lines": "" }, report.lines.map((line) => h("li", {}, h("time", { datetime: line.at }, when(line.at)), ` ${line.name || line.from} (${line.channel}): ${line.text}`)))
                 : h("p", { class: "muted small" }, "Nothing was said between them lately."),

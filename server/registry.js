@@ -65,11 +65,11 @@ export class Registry {
      * @param {function} [options.onState] - Told how a world says it is, each time it says (world, state: world-worker.js report).
      * @param {function} [options.onJournal] - Told each line a world's thread puts in its journal (world, text).
      */
-    constructor({ store, settings, spawn = (stored, hooks) => new WorldThread(stored, hooks), awake = keepAwake, onSend = () => {}, onClose = () => {}, onChange = () => {}, onState = () => {}, onJournal = () => {}, onBinary = null, onSaid = null, onReport = null, onBlock = null, onFlood = null }) {
+    constructor({ store, settings, spawn = (stored, hooks) => new WorldThread(stored, hooks), awake = keepAwake, onSend = () => {}, onClose = () => {}, onChange = () => {}, onState = () => {}, onJournal = () => {}, onBinary = null, onSaid = null, onReport = null, onBlock = null, onFlood = null, onTally = null }) {
         // (onBinary: bytes a world sends a player's game (world, peer, bytes): a frame, the scaling plan's 3-12)
         Object.assign(this, { store, settings, spawn, awake, onSend, onClose, onChange, onState, onJournal, onBinary });
         // (onSaid, onReport: a line said in a public world, and a report made in one (world, peer, ...): the plan's 6B-6)
-        Object.assign(this, { onSaid, onReport, onBlock, onFlood });
+        Object.assign(this, { onSaid, onReport, onBlock, onFlood, onTally });
 
         /** Each world it's had to do with, by id: { id, stored, life, thread, opening, stopping, timer, waiters }. */
         this.entries = new Map();
@@ -164,6 +164,8 @@ export class Registry {
             onBlock: (peer, block) => this.onBlock?.(id, peer, block),
             // (One saying too much for too long: the plan's 6B-3)
             onFlood: (peer, kind) => this.onFlood?.(id, peer, kind),
+            // (What a player's done lately, counted: the plan's 6B-14)
+            onTally: (peer, counts) => this.onTally?.(id, peer, counts),
             onExit: (code, error) => this.#exited(entry, code, error),
         });
 
