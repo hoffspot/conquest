@@ -995,6 +995,17 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         await shouts(ash, "Timed", () => unsaid(ash.game).filter((reason) => reason === "silenced").length > 1, "Ash's line refused again");
         await shouts(ash, "Over", () => chats(wren.game).some((text) => text.startsWith("Over")), "Ash heard once it's run out");
 
+        // Muted in this world alone, by its owner or a moderator (access/moderation.js inWorld;
+        // the plan's 6B-15): by their id in it, their standing on the server untouched; then lifted
+        const ashHere = places().find((place) => place.identity === ash.identity).player;
+        const refused = unsaid(ash.game).length;
+
+        assert.equal((await server.moderation.inWorld(id, "mute", { player: ashHere, for: "hour", reason: "spam" }, { by: "a moderator (TEST)" })).audit.action, "mute");
+        await shouts(ash, "Hushed", () => unsaid(ash.game).length > refused && unsaid(ash.game).at(-1) === "silenced", "Ash's line refused in this world");
+        assert.equal(server.access.players.isMuted(ash.identity), false);
+        assert.equal((await server.moderation.inWorld(id, "unmute", { player: ashHere }, { by: "a moderator (TEST)" })).unmuted, true);
+        await shouts(ash, "Freed", () => chats(wren.game).some((text) => text.startsWith("Freed")), "Ash heard once the world's mute is lifted");
+
         wren.game.close();
         ash.game.close();
         await until(() => server.registry.lifeOf(id).life === "stored", "set aside");

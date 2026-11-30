@@ -12,11 +12,11 @@ import { isHome, plainAddress, prefixOf } from "../server/access/addresses.js";
 import { fingerprintOf, IDENTITY_FILE, ServerIdentity, verifyIdentity } from "../server/access/identity.js";
 import { Access } from "../server/access/index.js";
 import { AddressBlocks, CodeGuard, Counts, LIMITS, Rate, Sustained } from "../server/access/limits.js";
-import { ACTIONS } from "../server/access/policy.js";
+import { ACTIONS, MODERATOR, REFUSED } from "../server/access/policy.js";
 import { SECRETS_FILE, ServerSecrets } from "../server/access/secrets.js";
 import { SESSION, Sessions } from "../server/access/sessions.js";
 import { crockfordOf, hashOf, longKeyOf, newLongKey, newShortCode, newSealKey, newToken, readable, sameHash, seal, shortCodeOf, unseal } from "../server/access/tokens.js";
-import { ACCESS_FILE, ADDRESS_BAN_HOURS, MOST_KEYS } from "../server/access/world.js";
+import { ACCESS_FILE, ADDRESS_BAN_HOURS, gameRoleOf, higherRole, MOST_KEYS, ROLES } from "../server/access/world.js";
 import { NewerDataError } from "../server/storage/versions.js";
 
 const made = [];
@@ -444,6 +444,87 @@ describe("short codes (server/access/index.js redeem)", () => {
     });
 });
 
+describe("a world's moderator (server/access/policy.js MODERATOR; the plan's 6B-15)", () => {
+    it("stands between an owner and a trusted player, and is nobody till made one", async () => {
+        const { access } = await server();
+
+        assert.deepEqual(ROLES, ["owner", "moderator", "trusted", "player"]);
+        assert.deepEqual([higherRole("moderator", "trusted"), higherRole("moderator", "owner"), higherRole("player", "moderator")], ["moderator", "owner", "moderator"]);
+        assert.deepEqual(ROLES.map(gameRoleOf), ["owner", "trusted", "trusted", "player"]);
+        assert.deepEqual(MODERATOR, { actions: ["player.kick", "player.ban", "player.mute", "world.reports"], hours: 24 });
+        assert.ok(MODERATOR.actions.every((action) => ACTIONS.includes(action)) && ACTIONS.includes("player.unban"));
+        assert.ok(REFUSED.outranked && REFUSED.long);
+
+        // (A world as it's made: nobody in it is one)
+        const one = await enter(access, { world: "keptworld1", key: (await access.issueKey("keptworld1", { role: "player" })).key });
+
+        assert.deepEqual(access.world("keptworld1").players().map(({ role }) => role).filter((role) => role === "moderator"), []);
+        assert.equal(one.principal.role, "player");
+    });
+
+    it("may send out, mute and ban for a day at most those under them, and read their world's reports; and nothing else", async () => {
+        const { access, policy } = await server();
+        const entered = async (role) => enter(access, { world: "keptworld1", key: (await access.issueKey("keptworld1", { role })).key });
+        const [owner, moderator, trusted, player] = [await entered("owner"), await entered("moderator"), await entered("trusted"), await entered("player")];
+        const asked = (who, action, target = {}) => policy.allows(who.principal, action, { world: "keptworld1", ...target });
+        const may = (who, action, target) => asked(who, action, target).yes;
+
+        assert.equal(moderator.principal.role, "moderator");
+
+        // Sent out: a player or a trusted player; never an owner, another moderator, or nobody said
+        assert.deepEqual(["player", "trusted", "moderator", "owner", null, undefined].map((about) => asked(moderator, "player.kick", { about }).why), [null, null, "outranked", "outranked", "outranked", "outranked"]);
+
+        // Banned or muted: for a time, a day at most
+        for (const action of ["player.ban", "player.mute"]) {
+            assert.deepEqual([1, 24, 24.5, 168, 0, -1, null, undefined, Infinity].map((hours) => asked(moderator, action, { about: "player", hours }).why), [null, null, "long", "long", "long", "long", "long", "long", "long"], action);
+            assert.equal(asked(moderator, action, { about: "owner", hours: 1 }).why, "outranked");
+            assert.ok(may(owner, action, { about: "moderator", hours: null }), `an owner may ${action} for good, a moderator too`);
+        }
+
+        // A mute lifted has no length; a ban is an owner's to lift
+        assert.ok(may(moderator, "player.mute", { about: "player", lift: true }));
+        assert.equal(asked(moderator, "player.mute", { about: "moderator", lift: true }).why, "outranked");
+        assert.equal(asked(moderator, "player.ban", { about: "player", lift: true }).why, "long");
+        assert.deepEqual([asked(moderator, "player.unban", { about: "player" }).why, may(owner, "player.unban")], ["role", true]);
+
+        // Their world's reports; and those of no other world
+        assert.ok(may(moderator, "world.reports") && may(owner, "world.reports"));
+        assert.equal(policy.allows(moderator.principal, "world.reports", { world: "another" }).why, "role");
+
+        // Nothing else that's an owner's; a key for a player where trusted players may give one
+        for (const action of ["world.manage", "world.delete", "key.revoke", "server.manage", "world.create"]) {
+            assert.equal(asked(moderator, action).why, "role", action);
+        }
+
+        const inviting = { settings: { trustedMayInvite: true } };
+
+        assert.deepEqual([may(moderator, "key.issue"), may(moderator, "key.issue", { meta: inviting, role: "player" }), may(moderator, "key.issue", { meta: inviting, role: "moderator" })], [false, true, false]);
+
+        // And nobody under a moderator may do any of it
+        for (const who of [trusted, player]) {
+            for (const action of [...MODERATOR.actions, "player.unban"]) {
+                assert.equal(asked(who, action, { about: "player", hours: 1 }).why, "role", action);
+            }
+        }
+
+        // A locked world is its owners' alone, a moderator kept out as anyone
+        assert.equal(asked(moderator, "world.enter", { meta: { state: "locked" } }).why, "locked");
+    });
+
+    it("keeps a mute in a world with its player there, till it ends or is lifted", async () => {
+        const { access } = await server();
+        const one = await enter(access, { world: "keptworld1", key: (await access.issueKey("keptworld1", { role: "player" })).key });
+        const world = access.world("keptworld1");
+        const id = one.principal.player?.id ?? world.players()[0].id;
+        const now = new Date("2026-11-30T12:00:00Z");
+
+        assert.equal(world.isMuted(id, now), false);
+        assert.equal(await world.mute(id, { until: now.getTime() + 3600000, by: "a moderator", why: "x".repeat(300) }), true);
+        assert.deepEqual([world.isMuted(id, now), world.isMuted(id, new Date(now.getTime() + 3600000)), world.player(id).muted.why.length], [true, false, 200]);
+        assert.deepEqual([await world.mute(id, null), world.isMuted(id, now), world.player(id).muted, await world.mute("NOBODY0000", null)], [true, false, undefined, false]);
+    });
+});
+
 describe("the access hooks (server/access/policy.js)", () => {
     it("lets each part do what it may in a world: owners everything, trusted players invite if the world allows, players play", async () => {
         const { access, policy } = await server();
@@ -482,7 +563,7 @@ describe("the access hooks (server/access/policy.js)", () => {
         // (Nobody's anything in another world; nothing but the named actions are)
         assert.ok(!may(owner, "world.manage", { world: "keptworld2" }));
         assert.ok(!policy.allows(owner.principal, "world.explode", { world: "keptworld1" }).yes);
-        assert.equal(ACTIONS.length, 11);
+        assert.equal(ACTIONS.length, 14);
     });
 
     it("takes the admin key from home alone, and creator keys to make worlds", async () => {

@@ -159,6 +159,32 @@ machine speed), it opens a report of that player, **Reported by The server**, as
 with a line saying what it counted. It does nothing else: read it as you would any report. A
 high count can be honest (a long session, a lucky find), so look before you act.
 
+## Moderators
+
+You moderate alone until a world is busy enough to need help. When it is, a world's owner can
+make a player of that world a **moderator**: on the management page, open the world, then
+**Players**, and set their **Part** to Moderator. Nobody is one until you do this, and setting
+the part back takes it away at once.
+
+A moderator can, in that world only:
+
+- send a player out;
+- mute a player for an hour or a day;
+- ban a player for an hour or a day;
+- read the reports made in that world, and dismiss one.
+
+A moderator cannot act on an owner or another moderator, cannot ban or mute for longer than a
+day, cannot lift a ban, and cannot change the world's settings, keys or players' parts. They
+never see who a player is on the server, only their name and id in the world. For anything
+longer or wider (a week's ban, a ban from the server), they ask you.
+
+Everything a moderator does is in the audit log under "a moderator" and their id in the world,
+so you can read back what was done and by whom.
+
+**Not built yet:** the game has no screen for moderators. The server takes their actions
+(`GET` and `POST /api/v1/worlds/<id>/moderation`, in [SERVER.md](SERVER.md)), but until a
+screen is built a moderator has no buttons to press. Leave the part ungranted until then.
+
 ## Closing public worlds at once
 
 If something is going wrong faster than you can deal with it player by player (a raid, a flood

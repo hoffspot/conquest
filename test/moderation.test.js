@@ -10,7 +10,7 @@ import { after, before, describe, it } from "node:test";
 
 import { NET_VERSION } from "../client/js/core/netplay.js";
 import { newPlayerSecret, playerIdOf, proofOf, publicKeyOf } from "../client/js/core/player.js";
-import { BAN_FOR, MODERATION_ACTIONS, MUTE_FOR } from "../server/access/moderation.js";
+import { BAN_FOR, MODERATION_ACTIONS, MUTE_FOR, WORLD_ACTIONS, WORLD_FOR } from "../server/access/moderation.js";
 import { AUDIT, AUDIT_ACTIONS, AUDIT_FILE, AuditLog } from "../server/storage/audit.js";
 import { WorldServer } from "../server/world-server.js";
 
@@ -238,5 +238,171 @@ describe("moderation (server/access/moderation.js, POST /server/moderation/<acti
         // Every line is in the file, for a server started later
         await server.audit.flush();
         assert.equal((await readFile(path.join(root, AUDIT_FILE), "utf8")).trim().split("\n").length, server.audit.list(1000).length);
+    });
+});
+
+describe("a world's own moderation (GET, POST /worlds/<id>/moderation; the plan's 6B-15)", () => {
+    let root;
+    let server;
+    let world;
+    let other;
+    const time = { now: Date.now() };
+    const call = async (method, route, { body = null, admin = false, session = null } = {}) => {
+        const response = await fetch(`http://127.0.0.1:${server.port}/api/v1${route}`, { method, headers: { ...(admin ? { Authorization: `Key ${server.adminKey}`, "X-Pellagos": "manage" } : session ? { Authorization: `Bearer ${session}` } : {}), ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+
+        return { status: response.status, json: await response.json() };
+    };
+    // Someone come into the world by a key of it: their id there, and a session to ask by
+    const come = async (key, into = world) => {
+        const { json } = await call("POST", "/enter", { body: { world: into.world, key, net: NET_VERSION } });
+
+        const one = { player: json.player, session: json.session, ticket: json.ticket, role: json.role };
+
+        // (Come in again by their ticket: a new session to ask by, the old one's hours up or not)
+        one.again = async () => {
+            const back = await call("POST", "/enter", { body: { world: into.world, ticket: json.ticket, net: NET_VERSION } });
+
+            one.session = back.json.session ?? one.session;
+
+            return back;
+        };
+
+        return one;
+    };
+    const made = async (role) => {
+        const one = await come(world.playerKey);
+
+        assert.equal((await call("POST", `/worlds/${world.world}/players/${one.player}/role`, { body: { role }, admin: true })).status, 200);
+
+        return one;
+    };
+    const mod = (who, action, body) => call("POST", `/worlds/${world.world}/moderation/${action}`, { body, session: who.session });
+    const last = () => server.audit.list(1)[0];
+    // (Each refusal's a strike against the address it came from, and these tests make many from one)
+    const forgiven = () => server.access.blocks.addresses.clear();
+
+    before(async () => {
+        root = await mkdtemp(path.join(os.tmpdir(), "pellagos-moderator-"));
+        server = await WorldServer.open(root, { cost: CHEAP, awake: () => ({ stop() {} }), router: false, funnel: false, clock: () => time.now });
+        await server.listen({ port: 0, host: "127.0.0.1" });
+        world = (await call("POST", "/worlds", { body: { name: "Wardwick", race: "human", seed: 12 }, admin: true })).json;
+        other = (await call("POST", "/worlds", { body: { name: "Elsewhere", race: "human", seed: 13 }, admin: true })).json;
+    });
+
+    after(async () => {
+        await server.close();
+        await rm(root, { recursive: true, force: true });
+    });
+
+    it("is for a world's owners and moderators alone, and a moderator is made by its owner", async () => {
+        assert.deepEqual([WORLD_ACTIONS, WORLD_FOR], [["mute", "unmute", "kick", "ban", "dismiss"], { hour: 1, day: 24 }]);
+
+        const [owner, ann] = [await come(world.ownerKey), await come(world.playerKey)];
+
+        assert.deepEqual([owner.role, ann.role], ["owner", "player"]);
+        assert.deepEqual([(await call("GET", `/worlds/${world.world}/moderation`)).status, (await call("GET", `/worlds/${world.world}/moderation`, { session: ann.session })).json.error, (await mod(ann, "kick", { player: owner.player })).json.error], [401, "role", "role"]);
+
+        // Made one by the world's owner, from their own session; and told so when they next come in
+        assert.equal((await call("POST", `/worlds/${world.world}/players/${ann.player}/role`, { body: { role: "moderator" }, session: owner.session })).status, 200);
+        assert.equal((await ann.again()).json.role, "moderator");
+
+        const shown = await call("GET", `/worlds/${world.world}/moderation`, { session: ann.session });
+
+        assert.deepEqual([shown.status, shown.json.world, shown.json.reports, shown.json.muted, shown.json.banned, shown.json.muteFor, shown.json.banFor], [200, world.world, [], [], [], ["hour", "day"], ["hour", "day"]]);
+
+        // (Of their own world alone)
+        assert.equal((await call("GET", `/worlds/${other.world}/moderation`, { session: ann.session })).status, 401);
+        assert.deepEqual(server.audit.list(), []);
+    });
+
+    it("lets a moderator mute, send out and ban for a day at most a player under them; never an owner, another moderator, or for longer", async () => {
+        const [owner, ann, bob, cat, dan] = [await come(world.ownerKey), await made("moderator"), await made("moderator"), await made("trusted"), await come(world.playerKey)];
+        const by = `a moderator (${ann.player})`;
+        const access = server.access.world(world.world);
+
+        // Muted for an hour, in this world: kept with its player there; a line in the audit log
+        const muted = await mod(ann, "mute", { player: dan.player, for: "hour", reason: "Spamming the shout channel" });
+
+        assert.deepEqual([muted.status, muted.json.until, access.isMuted(dan.player, new Date(time.now))], [200, new Date(time.now + HOUR).toISOString(), true]);
+        assert.deepEqual([last().by, last().action, last().target, last().reason, last().until], [by, "mute", { identity: null, world: world.world, player: dan.player, name: "" }, "Spamming the shout channel", new Date(time.now + HOUR).toISOString()]);
+        assert.deepEqual((await call("GET", `/worlds/${world.world}/moderation`, { session: bob.session })).json.muted.map((one) => [one.player, one.by]), [[dan.player, by]]);
+        assert.deepEqual([(await mod(ann, "unmute", { player: dan.player })).json.unmuted, access.isMuted(dan.player, new Date(time.now)), last().action], [true, false, "unmute"]);
+
+        // A trusted player too; for a day; never a week, nor with no length said
+        assert.equal((await mod(ann, "mute", { player: cat.player, for: "day" })).status, 200);
+        assert.deepEqual([(await mod(ann, "mute", { player: dan.player, for: "week" })).json.error, (await mod(ann, "mute", { player: dan.player })).json.error, (await mod(ann, "ban", { player: dan.player, for: "forever" })).json.error, (await mod(ann, "ban", { player: dan.player, for: "week" })).json.error], ["long", "long", "long", "long"]);
+
+        // Never an owner, another moderator, themselves, or nobody
+        forgiven();
+
+        const lines = server.audit.list(1000).length;
+
+        for (const action of ["mute", "kick", "ban"]) {
+            for (const { player } of [owner, bob, ann, { player: "NOBODY0000" }]) {
+                const refused = await mod(ann, action, { player, for: "hour" });
+
+                assert.deepEqual([refused.status, refused.json.error], [403, "outranked"], `${action} ${player}`);
+            }
+
+            forgiven();
+        }
+
+        assert.equal((await mod(ann, "unmute", { player: bob.player })).json.error, "outranked");
+        assert.equal(server.audit.list(1000).length, lines);
+
+        // Sent out (they can come back); banned for a day, and back when it's up
+        assert.deepEqual([(await mod(ann, "kick", { player: dan.player, reason: "Cool off" })).status, last().action, last().by], [200, "kick", by]);
+        assert.equal((await dan.again()).status, 200);
+
+        const banned = await mod(ann, "ban", { player: dan.player, for: "day", reason: "Griefing" });
+
+        assert.deepEqual([banned.status, banned.json.until, last().action, last().until, (await dan.again()).json.error], [200, new Date(time.now + DAY).toISOString(), "ban", new Date(time.now + DAY).toISOString(), "banned"]);
+        assert.deepEqual((await call("GET", `/worlds/${world.world}/moderation`, { session: ann.session })).json.banned.map((one) => [one.player, one.until]), [[dan.player, new Date(time.now + DAY).toISOString()]]);
+
+        forgiven();
+
+        // (A ban's an owner's to lift, and a ban for good an owner's to give: by the players' own routes too)
+        assert.deepEqual([(await call("POST", `/worlds/${world.world}/players/${dan.player}/unban`, { session: ann.session })).json.error, (await call("POST", `/worlds/${world.world}/players/${cat.player}/ban`, { session: ann.session })).json.error, (await call("POST", `/worlds/${world.world}/players/${owner.player}/kick`, { session: ann.session })).json.error, (await call("POST", `/worlds/${world.world}/players/${cat.player}/kick`, { session: ann.session })).status], ["role", "long", "outranked", 200]);
+        time.now += DAY + 1000;
+        assert.equal((await dan.again()).status, 200, "(its time's up)");
+        await Promise.all([ann.again(), owner.again()]);
+
+        forgiven();
+
+        // Nothing else that's an owner's: a part given, a setting, a key taken back, the world deleted
+        assert.deepEqual([(await call("POST", `/worlds/${world.world}/players/${dan.player}/role`, { body: { role: "moderator" }, session: ann.session })).json.error, (await call("PATCH", `/worlds/${world.world}`, { body: { name: "Mine" }, session: ann.session })).status >= 400, (await call("DELETE", `/worlds/${world.world}`, { session: ann.session })).status >= 400], ["role", true, true]);
+        assert.ok(server.worlds.has(world.world));
+
+        // An owner's ban by the same route may be longer, and of a moderator
+        const long = await mod(owner, "ban", { player: bob.player, for: "week" });
+
+        assert.deepEqual([long.status, long.json.until, last().by], [200, new Date(time.now + 7 * DAY).toISOString(), `an owner (${owner.player})`]);
+        assert.equal((await call("POST", `/worlds/${world.world}/players/${bob.player}/unban`, { session: owner.session })).json.unbanned, true);
+        assert.equal(access.player(bob.player).role, "moderator", "(back in the part they had)");
+    });
+
+    it("shows a moderator the reports made in their world, by ids in it alone, and lets them answer one", async () => {
+        forgiven();
+
+        const [ann, dan, eve] = [await made("moderator"), await come(world.playerKey), await come(world.playerKey)];
+        const elsewhere = await come(other.playerKey, other);
+        const filed = server.playerReports.make({ world: world.world, why: "spam", by: { player: eve.player, identity: "0b1c2d3e-aaaa-8bbb-8ccc-0123456789ab", name: "Eve" }, about: { player: dan.player, identity: "0b1c2d3e-aaaa-8bbb-8ccc-0123456789ac", name: "Dan" }, lines: [{ at: "t", who: "about", text: "Buy gold" }] });
+        const away = server.playerReports.make({ world: other.world, why: "abuse", by: { player: "one", identity: null, name: "One" }, about: { player: elsewhere.player, identity: null, name: "Far" } });
+        const shown = (await call("GET", `/worlds/${world.world}/moderation`, { session: ann.session })).json.reports;
+
+        assert.deepEqual(shown.map((report) => [report.id, report.why, report.by, report.about, report.lines.length, report.reviewed]), [[filed.id, "spam", { player: eve.player, name: "Eve" }, { player: dan.player, name: "Dan" }, 1, null]]);
+        assert.ok(!JSON.stringify(shown).includes("0b1c2d3e"), "(nobody's identity on the server)");
+
+        // Another world's report is no report here
+        assert.deepEqual([(await mod(ann, "dismiss", { report: away.id })).json.error, (await mod(ann, "mute", { player: dan.player, for: "hour", report: away.id })).json.error, (await mod(ann, "dismiss", { report: "r999" })).json.error], ["no-report", "no-report", "no-report"]);
+        assert.equal(server.playerReports.get(away.id).reviewed, null);
+
+        // Something done about it: upheld, the line saying which; another dismissed
+        assert.equal((await mod(ann, "mute", { player: dan.player, for: "day", reason: "Adverts", report: filed.id })).status, 200);
+        assert.deepEqual([last().report, server.playerReports.get(filed.id).reviewed.outcome, server.playerReports.get(filed.id).reviewed.by], [filed.id, "upheld", `a moderator (${ann.player})`]);
+
+        const second = server.playerReports.make({ world: world.world, why: "abuse", by: { player: dan.player, identity: null, name: "Dan" }, about: { player: eve.player, identity: null, name: "Eve" } });
+
+        assert.deepEqual([(await mod(ann, "dismiss", { report: second.id, reason: "Tit for tat" })).status, server.playerReports.get(second.id).reviewed.outcome, last().action], [200, "dismissed", "dismiss"]);
     });
 });

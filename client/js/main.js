@@ -5507,7 +5507,7 @@ async function openWorldPanel() {
         return;
     }
 
-    const owner = entered.role === "owner" || entered.role === "trusted";
+    const owner = entered.role === "owner" || entered.role === "moderator" || entered.role === "trusted";
 
     $("#menu").close();
     $("#worldpaneltitle").textContent = entered.card?.name ?? "World";

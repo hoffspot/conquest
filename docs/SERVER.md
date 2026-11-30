@@ -66,6 +66,7 @@ Keys have a role:
 | Role | May |
 | --- | --- |
 | Owner | Everything: its settings, keys, players, backups; pausing it for everyone, from the game's menu; the debug commands, if its rules allow them |
+| Moderator | What a trusted player may; and, in that world, send a player out, mute or ban one for a day at most, and read its reports (*A world's moderators*, below). No key is made with it unless its owner asks for one |
 | Trusted | Play, and give others keys, if its rules allow it |
 | Player | Play |
 
@@ -1254,6 +1255,25 @@ name every game's copy holds), and dismiss a report. Each writes one line to `au
 the archives) and one to the server's journal. An action that names a report marks it looked at
 and `upheld`; a dismissal marks it `dismissed`. What to do when is in
 [MODERATION.md](MODERATION.md).
+
+**A world's moderators** (the plan's 6B-15; `server/access/policy.js` `MODERATOR`,
+`server/access/moderation.js` `inWorld`). A world has a fourth part, `moderator`, between owner
+and trusted (`server/access/world.js` `ROLES`). Nobody has it until a world's owner gives it
+(the Players tab's **Part**, or `POST /api/v1/worlds/<id>/players/<player>/role`). In the game
+a moderator is a trusted player (`gameRoleOf`): nothing a game sends or keeps knows the part.
+Through the server, by their own session, a moderator may do four things in their world and no
+other: send a player out (`player.kick`), ban one (`player.ban`) or mute one (`player.mute`)
+for 24 hours at most, and read and answer the reports made there (`world.reports`). Never to an
+owner or another moderator (refused `outranked`), never for longer (`long`), and never a ban
+lifted (`player.unban`, an owner's), a part given, a key taken back or a setting changed.
+`GET /api/v1/worlds/<id>/moderation` gives the world's reports (who made each and who it's of
+by their ids in the world and their names, never their identities), who's muted or banned in it
+and who's here; `POST /api/v1/worlds/<id>/moderation/<mute|unmute|kick|ban|dismiss>` takes
+`{ player, for: "hour" | "day", reason, report }`. A world's mute is kept with its player in
+the world's `access.json` (`muted: { until, by, why }`) and silences them in that world alone,
+as the server's mute does everywhere. Each action is a line in `audit.jsonl`, `by` "a
+moderator (<their id in the world>)". An owner may use the same routes, for as long as the
+Moderation tab allows. There is no screen for it in the game yet.
 
 **Floods, and the door's caps** (the plan's 6B-3; `server/access/limits.js`, `server/play.js`,
 core/netplay.js `HEARD_KINDS` and `FLOOD`). What a player's game says to its world is held to

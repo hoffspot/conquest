@@ -29,6 +29,7 @@ import { connectionOf, guard, Refusal, urlOf } from "./guards.js";
 import { prefixOf } from "./access/addresses.js";
 import { ANOMALY_WORDS } from "./access/anomalies.js";
 import { tierOf } from "./access/trust.js";
+import { gameRoleOf } from "./access/world.js";
 import { Counts, LIMITS, Rate, Sustained } from "./access/limits.js";
 import { hashOf, newToken, sameHash } from "./access/tokens.js";
 import { DEFLATE_ACCEPTED, deflateOffered, RECONNECTING, Socket } from "./relay.js";
@@ -236,7 +237,8 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
     // What's kept with a player themselves (storage/players.js; the plan's 6B-5), for one come in
     // by their own identity: whether whoever runs the server has muted them, and whom they've
     // blocked, as the player ids of those in the same world now
-    const silencedOf = (place) => Boolean(place.identity) && server.access.players?.isMuted(place.identity, clock()) === true;
+    // (Or its owner or a moderator has, in this world alone: access/world.js mute, the plan's 6B-15)
+    const silencedOf = (place) => (Boolean(place.identity) && server.access.players?.isMuted(place.identity, clock()) === true) || server.access.world(place.world)?.isMuted(place.player, new Date(clock())) === true;
     // Whether they're too new to the server to trade with another player yet: in a public world
     // alone, by its record of them and any report upheld of them (access/trust.js; the plan's 6B-9)
     const freshOf = (place) => isPublic(place.world) && Boolean(place.identity) && tierOf(server.access.players?.get(place.identity), { upheld: server.playerReports?.upheldAt(place.identity) ?? null, now: clock() }) === "new";
@@ -360,7 +362,7 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
         place.fresh = freshOf(place);
         places.set(placeKey(world, peer), place);
         place.blocks = blocksOf(place);
-        thread.enter(peer, { player: place.player, role: place.role, nanny: place.nanny, why: place.nannyWhy, muted: place.muted, silenced: place.silenced, blocks: place.blocks, fresh: place.fresh });
+        thread.enter(peer, { player: place.player, role: gameRoleOf(place.role), nanny: place.nanny, why: place.nannyWhy, muted: place.muted, silenced: place.silenced, blocks: place.blocks, fresh: place.fresh });
         // (Whoever's there already may have blocked the one come in)
         restand(world, place);
         playing(place);
