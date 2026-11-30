@@ -5521,6 +5521,7 @@ async function openWorldPanel() {
             return row;
         }),
     );
+    $("#worldpanelmod").hidden = !(entered.role === "owner" || entered.role === "moderator");
     $("#worldpanelowner").hidden = !owner;
     $("#worldpanelstatus").textContent = "";
     $("#worldpanelinvitecode").hidden = true;
@@ -5751,6 +5752,120 @@ $("#worldpanelcode").addEventListener("click", async () => {
         $("#worldpanelstatus").textContent = error.message;
     }
 });
+
+// A world's moderation, for its owners and moderators (server/access/moderation.js inWorld; the
+// plan's 6B-15): the reports made in it, who's here, who's muted or banned; each acted on for
+// the time chosen, with the reason typed. What the server refuses, it says why
+const MOD_WHYS = Object.freeze({ abuse: "Abuse", spam: "Spam", cheating: "Cheating", underage: "May be under age", other: "Something else" });
+const MOD_PARTS = Object.freeze({ owner: "an owner", moderator: "a moderator", trusted: "a trusted player", player: "a player" });
+
+async function showModeration(said = "") {
+    const { client, entered } = state.onServer ?? {};
+
+    if (!client) {
+        return;
+    }
+
+    const owner = entered.role === "owner";
+    const el = (tag, { dataset = {}, ...props } = {}, ...children) => {
+        const made = Object.assign(document.createElement(tag), props);
+
+        Object.assign(made.dataset, dataset);
+        made.append(...children);
+
+        return made;
+    };
+    const none = (text) => el("li", { className: "none", textContent: text });
+    const when = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "for good");
+    // (A button that asks the server for one thing, then shows the lists again)
+    const doing = (label, done, ask, { danger = false } = {}) => {
+        const button = el("button", { type: "button", className: `button ${danger ? "danger" : "quiet"}`, textContent: label });
+
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+
+            try {
+                await ask();
+                showModeration(done);
+            } catch (error) {
+                $("#worldmodstatus").textContent = error.message;
+                button.disabled = false;
+            }
+        });
+
+        return button;
+    };
+    const asked = (extra = {}) => ({ for: $("#worldmodfor").value, reason: $("#worldmodreason").value.trim(), ...extra });
+    const act = (action, extra) => client.moderate(entered.world, entered.session, action, asked(extra));
+    // (What can be done about a player: nothing to themselves, nor, by a moderator, to an owner or another moderator)
+    const actions = (player, name, role, report = null) => {
+        if (player === entered.player || (!owner && (role === "owner" || role === "moderator"))) {
+            return [];
+        }
+
+        const length = () => ($("#worldmodfor").value === "hour" ? "an hour" : "a day");
+        const about = report ? { player, report } : { player };
+
+        return [
+            doing("Mute", `${name} muted.`, () => act("mute", about)),
+            doing("Send out", `${name} sent out.`, () => act("kick", about)),
+            doing("Ban", `${name} banned.`, () => act("ban", about), { danger: true }),
+        ].map((button) => Object.assign(button, { title: button.textContent === "Send out" ? "They can come back" : `For ${length()}` }));
+    };
+
+    try {
+        const shown = await client.moderation(entered.world, entered.session);
+        const partOf = (player) => shown.here.find((one) => one.player === player)?.role ?? "player";
+        const waiting = shown.reports.filter((report) => report.reviewed === null);
+
+        $("#worldmodnote").textContent = owner ? "You own this world. What you do here holds in this world alone, and is kept in the server's log." : "You're a moderator of this world. You can mute or ban a player for a day at most, and never an owner or another moderator. What you do is kept in the server's log.";
+        $("#worldmodreports").replaceChildren(
+            ...(waiting.length
+                ? waiting.map((report) =>
+                      el(
+                          "li",
+                          { dataset: { report: report.id } },
+                          el(
+                              "span",
+                              { className: "who" },
+                              `${report.about.name || report.about.player}: ${MOD_WHYS[report.why] ?? report.why}`,
+                              el("span", { className: "about", textContent: `Reported by ${report.by.name || report.by.player}, ${when(report.at)}${report.note ? `. ${report.note}` : ""}` }),
+                              ...(report.lines.length ? [el("span", { className: "said", textContent: report.lines.map((line) => `${line.name || line.from || ""}: ${line.text ?? ""}`).join("\n") })] : []),
+                          ),
+                          ...actions(report.about.player, report.about.name || "They", partOf(report.about.player), report.id),
+                          doing("Dismiss", "Report dismissed.", () => act("dismiss", { report: report.id })),
+                      ),
+                  )
+                : [none("No reports waiting.")]),
+        );
+        $("#worldmodhere").replaceChildren(
+            ...(shown.here.length
+                ? shown.here.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: one.player === entered.player ? "You" : (MOD_PARTS[one.role] ?? one.role) })), ...actions(one.player, one.name || "They", one.role)))
+                : [none("Nobody's here.")]),
+        );
+        $("#worldmodmuted").replaceChildren(
+            ...(shown.muted.length
+                ? shown.muted.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: `Till ${when(one.until)}${one.why ? `. ${one.why}` : ""}` })), doing("Lift", "Mute lifted.", () => client.moderate(entered.world, entered.session, "unmute", { player: one.player, reason: $("#worldmodreason").value.trim() }))))
+                : [none("Nobody's muted in this world.")]),
+        );
+        $("#worldmodbanned").replaceChildren(
+            ...(shown.banned.length
+                ? shown.banned.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: one.until ? `Till ${when(one.until)}` : "For good" })), ...(owner ? [doing("Lift", "Ban lifted.", () => client.unban(entered.world, entered.session, one.player))] : [])))
+                : [none("Nobody's banned from this world.")]),
+        );
+        $("#worldmodstatus").textContent = said;
+    } catch (error) {
+        $("#worldmodstatus").textContent = error.message;
+    }
+}
+
+$("#worldpanelmoderate").addEventListener("click", () => {
+    $("#worldmodreason").value = "";
+    $("#worldmodstatus").textContent = "";
+    $("#worldmod").showModal();
+    showModeration();
+});
+$("#worldmodback").addEventListener("click", () => $("#worldmod").close());
 
 $("#worldpanelback").addEventListener("click", () => {
     $("#worldpanel").close();

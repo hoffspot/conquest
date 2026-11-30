@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { NET_VERSION } from "../client/js/core/netplay.js";
 import { WorldServer } from "../server/world-server.js";
 import { expect, keeping, playing, test } from "./fixtures.js";
 
@@ -1646,4 +1647,108 @@ test("Multiplayer, Public Worlds: a server's public worlds listed, with none tha
     expect(server.access.world(made.world).players().length).toBe(1);
 
     await context.close();
+});
+
+test("a world's moderator: Moderate this world from the World panel shows the reports made in it; a player muted and the mute lifted, banned for a day, a report dismissed; what a moderator may not do refused, saying why", async ({ page }) => {
+    await ready(page, null);
+
+    const made = await server.createWorld({ name: "Wardenfell", seed: 43, race: "human", heroes: "kept" });
+    const { link } = await server.manage.invite(made.world);
+    const { key } = await server.access.issueKey(made.world, { label: "Moderators", role: "moderator" });
+    const access = server.access.world(made.world);
+    // Two others who've been in: a player, and the world's owner; and a report of each
+    const come = async (by) => (await (await fetch(`${base}/api/v1/enter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ world: made.world, key: by, net: NET_VERSION }) })).json()).player;
+    const [pest, owner] = [await come(made.playerKey), await come(made.ownerKey)];
+
+    expect([access.player(pest).role, access.player(owner).role]).toEqual(["player", "owner"]);
+
+    // (In by a moderator's key: a character made for the world first)
+    await page.goto(link.replace(/key=[^&]+/, `key=${key}`));
+    await expect(page.locator("#createtitle")).toHaveText("Your character for Wardenfell", { timeout: 60000 });
+    await page.getByRole("button", { name: "Next: weapon" }).click();
+    await page.getByRole("button", { name: "Next: name" }).click();
+    await page.locator("#nameinput").fill("Wren");
+    await page.getByRole("button", { name: "Begin" }).click();
+    await playing(page, null, LONGER);
+
+    const me = (await page.evaluate(() => window.pellagos.game.me)).split(".")[0];
+
+    expect(access.player(me).role).toBe("moderator");
+
+    const first = server.playerReports.make({ world: made.world, why: "spam", by: { player: me, identity: null, name: "Wren" }, about: { player: pest, identity: null, name: "Pest" }, lines: [{ at: new Date().toISOString(), from: pest, name: "Pest", channel: "shout", text: "Buy gold at grobnar dot zib", to: [me] }] });
+    const second = server.playerReports.make({ world: made.world, why: "abuse", by: { player: pest, identity: null, name: "Pest" }, about: { player: owner, identity: null, name: "Bram" } });
+
+    expect([first.ok, second.ok]).toEqual([true, true]);
+
+    // The World panel: Moderation, for a moderator; never the world's deletion
+    await page.locator("#menubutton").click();
+    await page.locator("#worldbutton").click();
+
+    const panel = page.locator("#worldpanel");
+    const mod = page.locator("#worldmod");
+
+    await expect(panel.locator("#worldpanelnote")).toContainText("You came in as its moderator.");
+    await expect(panel.locator("#worldpanelmod")).toBeVisible();
+    await expect(panel.locator("#worldpaneldeleting")).toBeHidden();
+    await panel.getByRole("button", { name: "Moderate this world…" }).click();
+    await expect(mod).toBeVisible();
+    await expect(mod.locator("#worldmodnote")).toContainText("You're a moderator of this world.");
+
+    // Its reports, newest first, with what was said; who's here (themselves, with nothing to do to themselves)
+    const reports = mod.locator("#worldmodreports li");
+
+    await expect(reports).toHaveCount(2);
+    await expect(reports.nth(0)).toContainText("Bram: Abuse");
+    await expect(reports.nth(1)).toContainText("Pest: Spam");
+    await expect(reports.nth(1)).toContainText("Reported by Wren");
+    await expect(reports.nth(1)).toContainText("Pest: Buy gold at grobnar dot zib");
+    await expect(mod.locator("#worldmodhere li")).toHaveCount(1);
+    await expect(mod.locator("#worldmodhere li")).toContainText("Wren");
+    await expect(mod.locator("#worldmodhere li")).toContainText("You");
+    await expect(mod.locator("#worldmodhere li button")).toHaveCount(0);
+    await expect(mod.locator("#worldmodmuted")).toContainText("Nobody's muted in this world.");
+
+    // An owner is nobody a moderator may act on: refused, saying why, and nothing done
+    await reports.nth(0).getByRole("button", { name: "Mute" }).click();
+    await expect(mod.locator("#worldmodstatus")).toHaveText("You can't do that to an owner or another moderator of this world.");
+    expect(access.isMuted(owner)).toBe(false);
+    await reports.nth(0).getByRole("button", { name: "Dismiss" }).click();
+    await expect(mod.locator("#worldmodstatus")).toHaveText("Report dismissed.");
+    await expect(reports).toHaveCount(1);
+    expect(server.playerReports.get(second.id).reviewed.outcome).toBe("dismissed");
+
+    // The pest muted for an hour, with why: the report answered, the mute listed; then lifted
+    await mod.locator("#worldmodfor").selectOption("hour");
+    await mod.locator("#worldmodreason").fill("Adverts in shout");
+    await reports.nth(0).getByRole("button", { name: "Mute" }).click();
+    await expect(mod.locator("#worldmodstatus")).toHaveText("Pest muted.");
+    await expect(mod.locator("#worldmodreports")).toContainText("No reports waiting.");
+    await expect(mod.locator("#worldmodmuted li")).toContainText("Adverts in shout");
+    expect(access.isMuted(pest)).toBe(true);
+    expect(server.playerReports.get(first.id).reviewed.outcome).toBe("upheld");
+    expect(server.audit.list(1)[0]).toMatchObject({ by: `a moderator (${me})`, action: "mute", reason: "Adverts in shout", report: first.id });
+    expect(Date.parse(server.audit.list(1)[0].until) - Date.now()).toBeLessThanOrEqual(3600000);
+    await mod.locator("#worldmodmuted li").getByRole("button", { name: "Lift" }).click();
+    await expect(mod.locator("#worldmodstatus")).toHaveText("Mute lifted.");
+    expect(access.isMuted(pest)).toBe(false);
+
+    // Banned for a day, from another report of them: listed, and not a moderator's to lift
+    const third = server.playerReports.make({ world: made.world, why: "cheating", by: { player: owner, identity: null, name: "Bram" }, about: { player: pest, identity: null, name: "Pest" } });
+
+    expect(third.ok).toBe(true);
+    await page.locator("#worldmodback").click();
+    await panel.getByRole("button", { name: "Moderate this world…" }).click();
+    await expect(reports).toHaveCount(1);
+    await expect(reports.nth(0)).toContainText("Pest: Cheating");
+    await mod.locator("#worldmodfor").selectOption("day");
+    await reports.nth(0).getByRole("button", { name: "Ban" }).click();
+    await expect(mod.locator("#worldmodstatus")).toHaveText("Pest banned.");
+    await expect(mod.locator("#worldmodbanned li")).toContainText("Pest");
+    await expect(mod.locator("#worldmodbanned li")).toContainText("Till ");
+    await expect(mod.locator("#worldmodbanned li button")).toHaveCount(0);
+    expect(access.player(pest).role).toBe("banned");
+    expect(Date.parse(access.player(pest).banned.until) - Date.now()).toBeGreaterThan(23 * 3600000);
+    await page.locator("#worldmodback").click();
+    await expect(mod).toBeHidden();
+    await expect(panel).toBeVisible();
 });

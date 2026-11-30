@@ -90,6 +90,8 @@ export const SERVER_REFUSALS = Object.freeze({
     offline: "That world's offline for upkeep: try again later.",
     home: "That key only works at home, on the server's own Wi-Fi.",
     role: "Only the world's owner can do that.",
+    outranked: "You can't do that to an owner or another moderator of this world.",
+    long: "A moderator's ban or mute is for a day at most: ask the world's owner for longer.",
     full: "That world's full.",
     version: versionWords(undefined, { server: true }),
     code: "That code doesn't open anything here (or no longer does).",
@@ -864,6 +866,27 @@ export class ServerClient {
         this.servers?.forgetWorld(this.record.key, world);
 
         return deleted;
+    }
+
+    /**
+     * A world's own moderation, for its owners and moderators (their session; server/access/
+     * moderation.js overviewOf): { reports, muted, banned, here, muteFor, banFor }.
+     */
+    async moderation(world, session) {
+        return this.#call("GET", `/worlds/${world}/moderation`, { session });
+    }
+
+    /**
+     * Something done about a player of a world by its owner or a moderator (`action`: mute,
+     * unmute, kick, ban or dismiss; `asked`: { player, for: "hour" | "day", reason, report }).
+     */
+    async moderate(world, session, action, asked = {}) {
+        return this.#call("POST", `/worlds/${world}/moderation/${action}`, { session, body: asked });
+    }
+
+    /** A player's ban from a world lifted, by its owner (their session). */
+    async unban(world, session, player) {
+        return this.#call("POST", `/worlds/${world}/players/${player}/unban`, { session, body: {} });
     }
 
     /** A world's settings changed (its owner's session: `settings`, as server/storage/worlds.js WORLD_SETTINGS has them): its details. */

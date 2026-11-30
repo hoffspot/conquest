@@ -9192,6 +9192,61 @@ dialog.worlds input.text.code-entry {
     color: var(--health-low);
 }
 
+/* A world's moderation: its reports and players, each a row with what can be done about it */
+.mod-terms {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0;
+}
+
+.mod-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.mod-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.mod-list .who {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.mod-list .about {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.mod-list .said {
+    display: block;
+    font-size: 13px;
+    margin-top: 4px;
+    white-space: pre-wrap;
+}
+
+.mod-list .button {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+.mod-list .none {
+    color: var(--muted);
+    border: 0;
+    padding: 0;
+}
+
 #worldpanelinvitelink {
     display: block;
     margin: 8px 0;
