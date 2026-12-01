@@ -43,7 +43,7 @@ import { crashedIn, crashesFor, forgetCrashes, keepCrash, letGoCrash, REFUSED_FO
 import { startsUpdate, Updater } from "./app/updater.js";
 import { builtAt, codeVersion } from "./app/version.js";
 import { isLock, lockOf, NANNY_CODE, unlocks } from "./app/nannylock.js";
-import { OTHERS_IN_FULL, OTHERS_IN_FULL_NAMES, othersInFullOf } from "./app/save.js";
+import { OTHERS_IN_FULL, othersInFullOf } from "./app/save.js";
 import { blocksOf, enterWorld, exportCharacter, forgetCharacter, forgetWorld, hearRefusal, keepCharacter, keepVisitor, keepWorldClassic, loadCharacters, loadExplored, loadFollowers, loadLegends, loadMarkers, loadRoll, loadMessages, loadPin, loadPlace, loadProgress, loadSave, loadSettings, loadStanding, loadTalks, loadTold, loadVitals, loadWheels, loadWorld, loadWorlds, makeWorld, MOST_CHARACTERS, MOST_WORLDS, newSeed, PLAY_SETTINGS, playedSave, playSettingsOf, renameWorld, saveExplored, saveFollowers, saveMarkers, saveMessages, savePin, savePlace, saveProgress, saveSettings, saveStanding, saveTalks, saveTold, saveVitals, saveWheels, saveWorld, stayOf, visitorOf, worldClassic, writeSave } from "./app/save.js";
 import { ACTIONS as PAD_ACTIONS, asTheyCome, BAR_SLOTS, bindingsOf, bindingWords, rebind, SYMBOL_NAMES, symbolOf, takenFrom } from "./app/gamepad.js";
 import { PadPlay } from "./app/padplay.js";
@@ -6463,8 +6463,7 @@ const TEXT_SIZE_NAMES = Object.freeze({ normal: "As it comes", large: "Large", l
 const othersInFull = () => othersInFullOf(settings, { touch: isTouchScreen() });
 
 function showOthersInFull() {
-    $("#othersinfullslider").value = String(Math.max(0, OTHERS_IN_FULL.indexOf(othersInFull())));
-    $("#othersinfullname").textContent = OTHERS_IN_FULL_NAMES[othersInFull()];
+    $("#othersinfull").value = String(othersInFull());
 }
 
 // (A game's told: the link's own `&heroes=` first, the crowd harness's and a test's, then the setting)
@@ -6480,8 +6479,7 @@ function applyOthersInFull(game = state.game) {
 }
 
 showOthersInFull();
-$("#othersinfullslider").addEventListener("input", (event) => ($("#othersinfullname").textContent = OTHERS_IN_FULL_NAMES[OTHERS_IN_FULL[Number(event.target.value)]]));
-$("#othersinfullslider").addEventListener("change", (event) => applySetting("othersInFull", OTHERS_IN_FULL[Number(event.target.value)] ?? "auto"));
+$("#othersinfull").addEventListener("change", (event) => applySetting("othersInFull", OTHERS_IN_FULL.find((value) => String(value) === event.target.value) ?? "auto"));
 $("#textsizeslider").value = String(Math.max(0, TEXT_SIZES.indexOf(settings.textSize)));
 $("#textsizename").textContent = TEXT_SIZE_NAMES[settings.textSize] ?? TEXT_SIZE_NAMES.normal;
 $("#textsizeslider").addEventListener("input", (event) => ($("#textsizename").textContent = TEXT_SIZE_NAMES[TEXT_SIZES[Number(event.target.value)]]));

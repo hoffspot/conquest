@@ -69,9 +69,13 @@ describe("the setting (save.js OTHERS_IN_FULL, othersInFullOf)", () => {
         assert.equal(othersInFullOf(null), "all");
     });
 
-    it("has a slider on the Graphics page, shown as it is and kept as it's moved; a game's told, the link's &heroes= before it", () => {
-        assert.match(page, /<input type="range" id="othersinfullslider" min="0" max="4" step="1">\s+<output for="othersinfullslider" id="othersinfullname"><\/output>/);
-        assert.match(main, /\$\("#othersinfullslider"\)\.addEventListener\("change", \(event\) => applySetting\("othersInFull", OTHERS_IN_FULL\[Number\(event\.target\.value\)\] \?\? "auto"\)\);/);
+    it("is chosen on one line of the Graphics page (a line more and the page no longer fits a phone's screen), shown as it is and kept as it's changed; a game's told, the link's &heroes= before it", () => {
+        const choice = between(page, '<select id="othersinfull">', "</select>");
+
+        assert.deepEqual([...choice.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(([, value, name]) => [value, name]), OTHERS_IN_FULL.map((value) => [String(value), OTHERS_IN_FULL_NAMES[value]]));
+        assert.doesNotMatch(between(page, 'id="othersinfulloption"', "</label>"), /<small>/);
+        assert.match(main, /\$\("#othersinfull"\)\.addEventListener\("change", \(event\) => applySetting\("othersInFull", OTHERS_IN_FULL\.find\(\(value\) => String\(value\) === event\.target\.value\) \?\? "auto"\)\);/);
+        assert.match(main, /\$\("#othersinfull"\)\.value = String\(othersInFull\(\)\);/);
         assert.match(main, /\} else if \(key === "othersInFull"\) \{\s+showOthersInFull\(\);\s+applyOthersInFull\(\);/);
         assert.match(main, /const othersInFull = \(\) => othersInFullOf\(settings, \{ touch: isTouchScreen\(\) \}\);/);
         assert.equal(main.split("    applyOthersInFull(game);\n").length - 1, 2);

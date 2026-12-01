@@ -18,7 +18,7 @@
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="icon" href="images/icons/icon-192.png" type="image/png">
         <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
-        <link rel="stylesheet" href="styles.css?h=2cf365cee7">
+        <link rel="stylesheet" href="styles.css?h=819b0fb099">
         <!-- The import map must come before any module script, and before any module's preloaded (Safari 16 and 17 ignore a map that comes after one). Three.js draws the world (vendored: see scripts/vendor-three.js): "three" and "three/addons/" are written here by hand; the rest (every module at its address with the hash of its bytes, so the page asks only for its own release's files: generated/game_delivery_plan.md) is written by npm run build:manifest, as are the style sheet's address above (by its hash too, and named in the map so the page's release lists it), the modules preloaded after the map (those main.js imports itself, so they're all asked for at once, not a level of imports at a time) and main.js's address below. -->
         <script type="importmap">
             {
@@ -35,7 +35,7 @@
                     "three/addons/utils/BufferGeometryUtils.js": "./vendor/three-r186/addons/utils/BufferGeometryUtils.js?h=aba9507c8d",
                     "three/addons/utils/SkeletonUtils.js": "./vendor/three-r186/addons/utils/SkeletonUtils.js?h=6c660e1682",
                     "three/addons/utils/WorkerPool.js": "./vendor/three-r186/addons/utils/WorkerPool.js?h=d46dc565a8",
-                    "./js/app/assets.js": "./js/app/assets.js?h=5d0447f3bf",
+                    "./js/app/assets.js": "./js/app/assets.js?h=0fc27c3463",
                     "./js/app/backdrop.js": "./js/app/backdrop.js?h=c9aa55b56c",
                     "./js/app/battlemap.js": "./js/app/battlemap.js?h=7d6695a2ef",
                     "./js/app/beacon.js": "./js/app/beacon.js?h=dbd2eeccb5",
@@ -368,7 +368,7 @@
                     "./js/core/worldplan/terrain.js": "./js/core/worldplan/terrain.js?h=d0b35d7867",
                     "./js/core/worldview.js": "./js/core/worldview.js?h=464d88a860",
                     "./js/core/writings.js": "./js/core/writings.js?h=aea4ce4f29",
-                    "./js/main.js": "./js/main.js?h=c133a1b458",
+                    "./js/main.js": "./js/main.js?h=13a8d5df8d",
                     "./js/world/ailments3d.js": "./js/world/ailments3d.js?h=1d60de08f8",
                     "./js/world/art/engine/atlas.js": "./js/world/art/engine/atlas.js?h=5086c15ffa",
                     "./js/world/art/engine/corners.js": "./js/world/art/engine/corners.js?h=cdfc8fe165",
@@ -529,7 +529,7 @@
                     "./js/world/wind.js": "./js/world/wind.js?h=48d9358cdc",
                     "./js/world/windowpools.js": "./js/world/windowpools.js?h=58c487d41f",
                     "./js/world/wounds.js": "./js/world/wounds.js?h=b7356b2c2f",
-                    "./styles.css": "./styles.css?h=2cf365cee7",
+                    "./styles.css": "./styles.css?h=819b0fb099",
                     "./vendor/meshoptimizer-1.3.0/meshopt_simplifier.min.js": "./vendor/meshoptimizer-1.3.0/meshopt_simplifier.min.js?h=0edf7c5d6b",
                     "./vendor/recast-navigation-0.44.0/core.min.mjs": "./vendor/recast-navigation-0.44.0/core.min.mjs?h=33eb65a037",
                     "./vendor/recast-navigation-0.44.0/recast-navigation.wasm.js": "./vendor/recast-navigation-0.44.0/recast-navigation.wasm.js?h=991e05aec0",
@@ -549,7 +549,7 @@
                 }
             }
         </script>
-        <link rel="modulepreload" href="js/app/assets.js?h=5d0447f3bf">
+        <link rel="modulepreload" href="js/app/assets.js?h=0fc27c3463">
         <link rel="modulepreload" href="js/app/shadowing.js?h=3b441bc05e">
         <link rel="modulepreload" href="js/core/blinkers.js?h=a0fe987cd1">
         <link rel="modulepreload" href="js/app/backdrop.js?h=c9aa55b56c">
@@ -664,7 +664,7 @@
                 }
             }
         </script>
-        <script type="module" src="js/main.js?h=c133a1b458"></script>
+        <script type="module" src="js/main.js?h=13a8d5df8d"></script>
     </head>
     <body>
         <!-- The world, and the character being made, are drawn here, behind every screen -->
@@ -1856,7 +1856,7 @@
                 </div>
                 <div class="options">
                     <label class="level" id="qualityoption">
-                        <span class="text">Visual quality<small>More of the world drawn, and finer, the higher it goes</small></span>
+                        <span class="text">Visual quality<small>More drawn, and finer, as it goes up</small></span>
                         <input type="range" id="qualityslider" min="0" max="2" step="1">
                         <output for="qualityslider" id="qualityname"></output>
                     </label>
@@ -1870,10 +1870,18 @@
                         <input type="checkbox" id="adaptiveswitch" role="switch">
                         <span class="track" aria-hidden="true"></span>
                     </label>
-                    <label class="level" id="othersinfulloption">
-                        <span class="text">Other players in full<small>How many other players' heroes are drawn in every detail; the rest as plainer figures in their own colours. Your party and whoever you're fighting always are</small></span>
-                        <input type="range" id="othersinfullslider" min="0" max="4" step="1">
-                        <output for="othersinfullslider" id="othersinfullname"></output>
+                    <!-- (One line, no more: the page fits a phone's screen without scrolling,
+                         e2e/pellagos.spec.js *Game options: its groups*. The rest are drawn as
+                         plainer figures in their own colours: docs/GAME.md) -->
+                    <label class="switch option oneof" id="othersinfulloption" title="How many other players' heroes are drawn in every detail; the rest as plainer figures in their own colours. Your party and whoever you're fighting always are">
+                        <span class="text">Other players in full</span>
+                        <select id="othersinfull">
+                            <option value="auto">Automatic</option>
+                            <option value="4">4</option>
+                            <option value="8">8</option>
+                            <option value="16">16</option>
+                            <option value="all">All</option>
+                        </select>
                     </label>
                     <p class="adapted" id="adapted" hidden></p>
                     <p class="adapted" id="savingpower" hidden></p>

@@ -127,8 +127,14 @@ test("other players past the limit are drawn in their people's crowds (the plan'
     expect((await state()).heroes).toBe(25);
     expect((await state()).full.length).toBeLessThanOrEqual(4);
     await expect.poll(figuresMade, { timeout: 480000, intervals: [2000] }).toBe(true);
-    await expect.poll(async () => (await state()).full.length, { timeout: 120000 }).toBe(4);
-    expect(await state()).toMatchObject({ heroes: 25, crowd: 21, rationed: { heroes: 25 } });
+    // (Four in full and twenty-one in their crowds, of the twenty-five the game's looked at. Read
+    // till it's so at one look: while a nearer hero takes another's place, the one let go goes
+    // before the nearer one's built, and fewer than four are in full for a moment)
+    await expect.poll(async () => {
+        const { heroes, full, crowd, rationed } = await state();
+
+        return [heroes, full.length, crowd, rationed?.heroes ?? 0];
+    }, { timeout: 180000 }).toEqual([25, 4, 21, 25]);
     // (Four places at the most: one fewer for a moment while one nearer takes another's, who's
     // let go before the nearer one's built, so there are never more than four in full)
     await expect.poll(async () => (await state()).rationed.room, { timeout: 60000 }).toBe(4);
@@ -290,14 +296,14 @@ test("Other players in full (the plan's 5-4): All till it's chosen here; Automat
 
     await playing(page, "/?play&seed=1&quality=low");
 
-    const set = () => page.evaluate(() => [window.pellagos.game.othersInFull, document.querySelector("#othersinfullslider").value, document.querySelector("#othersinfullname").textContent, JSON.parse(localStorage.getItem("pellagos.settings") ?? "{}").othersInFull ?? null]);
-    const slide = (to) => page.evaluate((value) => {
-        const slider = document.querySelector("#othersinfullslider");
+    const set = () => page.evaluate(() => [window.pellagos.game.othersInFull, document.querySelector("#othersinfull").value, document.querySelector("#othersinfull").selectedOptions[0].textContent, JSON.parse(localStorage.getItem("pellagos.settings") ?? "{}").othersInFull ?? null]);
+    // (Chosen as a player would, from the list on the Graphics page; the page's own tests have it shown there)
+    const choose = (value) => page.evaluate((to) => {
+        const choice = document.querySelector("#othersinfull");
 
-        slider.value = String(value);
-        slider.dispatchEvent(new Event("input", { bubbles: true }));
-        slider.dispatchEvent(new Event("change", { bubbles: true }));
-    }, to);
+        choice.value = to;
+        choice.dispatchEvent(new Event("change", { bubbles: true }));
+    }, value);
     const state = () => page.evaluate((prefix) => {
         const game = window.pellagos.game;
         const heroes = [...game.avatars].filter(([id]) => String(id).startsWith(prefix));
@@ -307,16 +313,19 @@ test("Other players in full (the plan's 5-4): All till it's chosen here; Automat
     }, GATHERING.prefix);
 
     // (Not a touch screen, nothing chosen: every one of them, as they all were. Then left to the game)
-    expect(await set()).toEqual(["all", "4", "All", null]);
-    await slide(0);
-    expect(await set()).toEqual(["auto", "0", "Automatic", "auto"]);
+    expect(await set()).toEqual(["all", "all", "All", null]);
+    await choose("auto");
+    expect(await set()).toEqual(["auto", "auto", "Automatic", "auto"]);
 
     expect(await page.evaluate(() => window.pellagos.game.gather(10, { peoples: ["human"] }))).toBe(10);
     await expect.poll(() => page.evaluate(() => ["hero:human:m", "hero:human:f"].every((key) => window.pellagos.game.crowds?.made(key))), { timeout: 480000, intervals: [2000] }).toBe(true);
 
     // (Low's four in full, the other six in their crowds)
-    await expect.poll(async () => (await state()).full.length, { timeout: 120000 }).toBe(4);
-    expect(await state()).toMatchObject({ heroes: 10, crowd: 6 });
+    await expect.poll(async () => {
+        const { heroes, full, crowd } = await state();
+
+        return [heroes, full.length, crowd];
+    }, { timeout: 180000 }).toEqual([10, 4, 6]);
     expect(await page.evaluate(() => window.pellagos.game.telemetryState().heroesInFull)).toEqual({ most: 4, quality: 4 });
 
     // (One of the party and the one the player's set on, of those in their crowds: in full beside the four)
@@ -363,17 +372,17 @@ test("Other players in full (the plan's 5-4): All till it's chosen here; Automat
 
     // (A number chosen bypasses it: 8 of them, whatever the frames are said to do; and All, every one)
     await page.evaluate(() => (window.pellagos.game.heroThrong.full = 0));
-    await slide(2);
-    expect(await set()).toEqual([8, "2", "8", 8]);
+    await choose("8");
+    expect(await set()).toEqual([8, "8", "8", 8]);
     await expect.poll(async () => (await state()).full.length, { timeout: 240000 }).toBe(10);
-    await slide(1);
-    expect(await set()).toEqual([4, "1", "4", 4]);
+    await choose("4");
+    expect(await set()).toEqual([4, "4", "4", 4]);
     await expect.poll(async () => {
         await mark();
 
         return (await state()).full.length;
     }, { timeout: 120000 }).toBe(6);
-    await slide(4);
-    expect(await set()).toEqual(["all", "4", "All", "all"]);
+    await choose("all");
+    expect(await set()).toEqual(["all", "all", "All", "all"]);
     await expect.poll(async () => (await state()).crowd, { timeout: 240000 }).toBe(0);
 });
