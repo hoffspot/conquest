@@ -5364,6 +5364,42 @@ Twelve kinds of figure, a hundred heroes of every people, took eight and a half 
 drawn in software, each a few seconds on a real graphics card; what they cost in memory is the
 plan's `5-7`.
 
+### Plates in one draw (world/plates3d.js)
+
+The bar over another player's head (their name and health) was a piece of the page, moved every
+frame: forty heroes about, some 350 writes to the page in four seconds, each making the browser
+lay it out and paint it again. Those of the players who are no one to the player are now drawn
+all at once, over the world (generated/multiplayer_scaling_plan.md, `5-3`).
+
+- **Whose** (app/hud.js `place`): another player's bar, while it's not the target's, one of the
+  party's or an attacker's (`always`), and nothing's lingering on them (`setAfflictions`). Those
+  stay pieces of the page, with all a bar shows. So do everyone else's: a soldier's, a
+  creature's, the folk's.
+- **One picture, one draw** (`Plates3D`): each plate has a cell of one 2,048-pixel picture (`PLATES`,
+  `PLATE_CELLS`: 224 cells), its panel, its name and its bar's track drawn there once with the
+  canvas's own text, in the page's own font, at twice its size on the screen; and all of them
+  are one instanced mesh, drawn last, without depth, fog or tone mapping. Where each stands, how
+  big, how faint and how full its bar is are numbers in a buffer. The bar's fill is the shader's,
+  green, or orange at three tenths or less, as the page's is.
+- **Its cell kept** (`PlateCells`): a plate's drawn again only when what's written on it changes
+  (its name, whose side they're on, "AFK" by one away: `plateLabel`). With every cell taken, the
+  one longest unseen is given up; a plate gone frees its cell.
+- **The same order and the same hiding:** they're placed as the page's are, in the order of
+  precedence, and one that would lie under those before it is hidden (`Covering`); the first
+  placed is drawn over the rest. They're all under the page's own pieces, the party's bars and
+  the minimap among them.
+- **Nothing written to the page for them:** the plate's piece of the page is hidden once, and its
+  health and breath are kept, not written, till it's a piece of the page again (`#unbatch`: set
+  on, joined to the party, something lingering on it).
+- **What one doesn't show:** the numbers on its bar, its breath, and what's lingering on them (one
+  with anything lingering is a piece of the page).
+- **The way back:** `?plates=dom` in the link (`game.plates` "dom"): every bar a piece of the page,
+  as they all were, and no batch made.
+
+Measured with the crowd harness (`e2e/crowd.spec.js`, forty heroes at Low): one more draw call
+for all of them; no writes to the page for them in three seconds of frames, where there were
+some 350 in four.
+
 ### Standing in (app/game.js #thronging, app/throng.js)
 
 The players' hired adventurers, the wild's people-shaped creatures (bandits, goblins, cultists,
@@ -8611,7 +8647,8 @@ What comes:
   (*Other players in their crowds*).
 - **How many of them are in full** (`&heroes=room`, `all` or a number, beside `crowd=`;
   `game.othersInFull`): as a game has it unless said, all of them but on a touch screen.
-  `/?play&seed=1&crowd=100&heroes=4` is a hundred with four in full.
+  `/?play&seed=1&crowd=100&heroes=4` is a hundred with four in full. `&plates=dom` has their
+  bars as pieces of the page, as they were (*Plates in one draw*).
 - **Where it's refused:** in a world joined, or one opened to others (the game says why), and
   anywhere but out in the world. A world opened to others with a crowd in it has them sent away
   first: they're no one's to send to another game.

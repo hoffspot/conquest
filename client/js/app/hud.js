@@ -354,6 +354,14 @@ export class Hud {
         this.partyButton = root.querySelector("#partybutton");
         this.tracked = new Map();
 
+        /**
+         * The bars drawn all at once, over the world (world/plates3d.js Plates3D: the game's to
+         * make and give, app/game.js #barsOverHeads), or null: every bar a piece of the page.
+         * And whether this frame's are being placed among them (placing).
+         */
+        this.batch = null;
+        this.batching = false;
+
         /** The players marked away (AFK: core/host.js), by id: marked by their names. */
         this.away = new Set();
 
@@ -546,6 +554,12 @@ export class Hud {
             this.#markAway(plate, true);
         }
 
+        // (What the plates drawn all at once need of it, world/plates3d.js: `batch`; only another
+        // player's is ever drawn so, and only while it's no one to the player: place)
+        plate.what = { name, hostile, ally };
+        plate.batchable = kind === "player";
+        plate.share = maxHp ? Math.max(0, hp / maxHp) : 0;
+
         this.floaters.append(plate);
         this.tracked.set(id, plate);
         this.setHealth(id, hp, maxHp);
@@ -688,6 +702,7 @@ export class Hud {
     untrack(id) {
         this.tracked.get(id)?.remove();
         this.tracked.delete(id);
+        this.batch?.forget(id);
 
         if (this.targeted === id) {
             this.targeted = null;
@@ -698,9 +713,21 @@ export class Hud {
     setHealth(id, hp, maxHp) {
         const plate = this.#plateOf(id);
 
-        if (plate) {
-            this.#setBar(plate, hp, maxHp);
+        if (!plate) {
+            return;
         }
+
+        plate.share = maxHp ? Math.max(0, hp / maxHp) : 0;
+
+        // (One drawn with the rest, world/plates3d.js: its bar's the batch's to draw, from that
+        // number; the page's written when it's a piece of the page again, #unbatch)
+        if (plate.batched) {
+            plate.owed = { ...plate.owed, health: [hp, maxHp] };
+
+            return;
+        }
+
+        this.#setBar(plate, hp, maxHp);
     }
 
     /**
@@ -714,6 +741,18 @@ export class Hud {
 
         if (!plate) {
             return;
+        }
+
+        // (With something lingering on it, a bar over a head is a piece of the page, never one of
+        // those drawn all at once: place)
+        if (plate !== this.plate) {
+            if (plate.plain === (ailments.length === 0)) {
+                if (!ailments.length) {
+                    return;
+                }
+            } else {
+                plate.plain = ailments.length === 0;
+            }
         }
 
         let row = plate.querySelector(".ails");
@@ -819,9 +858,23 @@ export class Hud {
     setStamina(id, stamina, maxStamina) {
         const plate = this.#plateOf(id);
 
-        if (plate) {
-            this.#setStamina(plate, stamina, maxStamina);
+        if (!plate) {
+            return;
         }
+
+        // (One drawn with the rest shows no breath: the page's written when it's a piece of it again)
+        if (plate.batched) {
+            if (plate.staminaOwed !== stamina || plate.staminaOwedMost !== maxStamina) {
+                plate.staminaOwed = stamina;
+                plate.staminaOwedMost = maxStamina;
+                plate.owed ??= {};
+                plate.owed.stamina = true;
+            }
+
+            return;
+        }
+
+        this.#setStamina(plate, stamina, maxStamina);
     }
 
     /**
@@ -913,7 +966,13 @@ export class Hud {
 
     /** Mark another character as one of the player's party (its name in green), or not. */
     setAlly(id, ally) {
-        this.tracked.get(id)?.classList.toggle("ally", ally);
+        const plate = this.tracked.get(id);
+
+        if (plate?.what) {
+            plate.what.ally = ally;
+        }
+
+        plate?.classList.toggle("ally", ally);
     }
 
     /** Mark the character the player is set to fight (its bar lit up), or no one (null). */
@@ -932,10 +991,42 @@ export class Hud {
      * told each one's place in it, `over`), at `now` seconds of the game's clock: none placed yet
      * (Covering).
      */
-    placing(now) {
+    placing(now, rect = null) {
         this.covering ??= new Covering();
         this.covering.begin();
         this.placingAt = now;
+
+        // (Those drawn all at once, world/plates3d.js: none yet this frame; `rect`, where the
+        // canvas they're drawn on is on the page)
+        this.batching = Boolean(this.batch && rect);
+
+        if (this.batching) {
+            this.batch.begin(rect);
+        }
+    }
+
+    /** A frame's bars all placed (after `placing` and each `place`): those drawn all at once, drawn. */
+    placed() {
+        if (this.batching) {
+            this.batch.end();
+        }
+    }
+
+    // A bar drawn with the rest (world/plates3d.js) a piece of the page again: what it was told
+    // meanwhile, its health and its breath, written now
+    #unbatch(plate) {
+        const owed = plate.owed;
+
+        plate.batched = false;
+        plate.owed = null;
+
+        if (owed?.health) {
+            this.#setBar(plate, ...owed.health);
+        }
+
+        if (owed?.stamina) {
+            this.#setStamina(plate, plate.staminaOwed, plate.staminaOwedMost);
+        }
     }
 
     /**
@@ -965,6 +1056,31 @@ export class Hud {
             const half = (plate.box * scale) / 2;
 
             hidden = this.covering.place(plate.cover, point.x - half, point.y - PLATE_BOX.height * scale, point.x + half, point.y, this.placingAt, always || id === this.targeted);
+        }
+
+        // (Another player's who's no one to the player, with plates drawn all at once: one of
+        // those, world/plates3d.js, a name and a bar; its piece of the page hidden, once, and not
+        // written to again while it's so. One with something more to show, a mark or what's
+        // lingering on it, stays a piece of the page)
+        if (this.batching && plate.batchable && !always && id !== this.targeted && plate.plain !== false) {
+            if (!plate.batched) {
+                plate.batched = true;
+                plate.hidden = true;
+            }
+
+            if (!hidden) {
+                plate.what.away = this.away.has(id);
+
+                if (!this.batch.add(id, plate.what, point.x, point.y, { scale, opacity: Number(scale.toFixed(2)), share: plate.share, dim })) {
+                    // (No room among them: none this frame)
+                }
+            }
+
+            return;
+        }
+
+        if (plate.batched) {
+            this.#unbatch(plate);
         }
 
         // (Only when it changes: showing or hiding one lays the page out again)
@@ -1777,6 +1893,10 @@ export class Hud {
     /** Remove every floating bar and number. */
     clear() {
         this.floaters.replaceChildren();
+        // (Those drawn all at once with them: let go of, made again by the next game that has any)
+        this.batch?.dispose();
+        this.batch = null;
+        this.batching = false;
         this.tracked.clear();
         this.said?.clear();
         this.targeted = null;

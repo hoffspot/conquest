@@ -1497,6 +1497,9 @@ async function playing(save, { world, place, war }) {
     // (The opening fly-in; not for the quick start straight into a game, ?play, unless &flyin)
     game.flyIn = settings.flyIn && (!params.has("play") || params.has("flyin"));
     game.showEnmity = settings.showEnmity;
+    // (`?plates=dom`: every bar over a head a piece of the page, as they all were, none drawn
+    // all at once: world/plates3d.js)
+    game.plates = params.get("plates") === "dom" ? "dom" : "batch";
     applyCamera();
     game.onAdapt = showAdapted;
     game.onChooseQuick = chooseQuick;
@@ -3407,6 +3410,9 @@ async function playingJoined(save, welcome, joining, { server = false, kept = fa
     // (The opening fly-in; not for the quick start straight into a game, ?play, unless &flyin)
     game.flyIn = settings.flyIn && (!params.has("play") || params.has("flyin"));
     game.showEnmity = settings.showEnmity;
+    // (`?plates=dom`: every bar over a head a piece of the page, as they all were, none drawn
+    // all at once: world/plates3d.js)
+    game.plates = params.get("plates") === "dom" ? "dom" : "batch";
     applyCamera();
     game.onAdapt = showAdapted;
     game.onChooseQuick = chooseQuick;
