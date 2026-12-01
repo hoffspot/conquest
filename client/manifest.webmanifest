@@ -1,7 +1,7 @@
 {
     "name": "Pellagos",
     "short_name": "Pellagos",
-    "description": "Make a character, choose a weapon and defend a market town from the orc in its fields.",
+    "description": "Six peoples at war, a world eight kilometres wide, and dungeons that go down into hell. Forge a hero, gather a company and carve your legend.",
     "start_url": "./",
     "scope": "./",
     "display": "fullscreen",
