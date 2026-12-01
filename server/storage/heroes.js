@@ -28,32 +28,35 @@ const PLAYER = /^[A-Za-z0-9_-]{1,64}$/;
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-export class KeptHeroes {
-    /** @param {string} folder - Where they're kept (a world's heroes/). */
+/**
+ * Where a world's kept heroes are, as files: a folder a player, a file a slot. What KeptHeroes
+ * asks of whatever keeps them (store.js sets another beside this one, in the server's database):
+ *
+ *   players()                 the names there are (a player's id each, if it's one)
+ *   slots(player)             the slots that player's heroes are in
+ *   has(player, slot)         whether there's one there
+ *   read(player, slot)        its record, as it was written: { saveVersion, writtenBy, savedAt, character }
+ *   write(player, slot, record)
+ *   remove(player, slot)      whether there was one
+ *   writtenAt(player, slot)   when it was written (ms), or null
+ *   where(player, slot)       how it's named when one can't be read
+ */
+export class HeroFiles {
+    /** @param {string} folder - A world's heroes/. */
     constructor(folder) {
         this.folder = folder;
     }
 
-    // A player's folder (refused for an id that couldn't be one), and a slot's file in it
-    #playerFolder(player) {
-        if (typeof player !== "string" || !PLAYER.test(player)) {
-            throw new Error(`Not a player's id: ${JSON.stringify(player)}`);
-        }
-
-        return path.join(this.folder, player);
-    }
-
     #fileOf(player, slot) {
-        if (!Number.isInteger(slot) || slot < 1 || slot > MOST_HEROES) {
-            throw new Error(`Not a hero's slot: ${JSON.stringify(slot)} (1 to ${MOST_HEROES})`);
-        }
-
-        return path.join(this.#playerFolder(player), `${slot}.json`);
+        return path.join(this.folder, player, `${slot}.json`);
     }
 
-    /** The slots a player's heroes are in (1 to MOST_HEROES), in order. */
-    async slotsOf(player) {
-        const folder = this.#playerFolder(player);
+    async players() {
+        return (await exists(this.folder)) ? readdir(this.folder) : [];
+    }
+
+    async slots(player) {
+        const folder = path.join(this.folder, player);
 
         if (!(await exists(folder))) {
             return [];
@@ -62,9 +65,73 @@ export class KeptHeroes {
         return (await readdir(folder))
             .map((name) => /^([1-9]\d*)\.json$/.exec(name)?.[1])
             .filter(Boolean)
-            .map(Number)
-            .filter((slot) => slot <= MOST_HEROES)
-            .sort((a, b) => a - b);
+            .map(Number);
+    }
+
+    has(player, slot) {
+        return exists(this.#fileOf(player, slot));
+    }
+
+    read(player, slot) {
+        return readJSON(this.#fileOf(player, slot));
+    }
+
+    write(player, slot, record) {
+        return writeJSON(this.#fileOf(player, slot), record);
+    }
+
+    async remove(player, slot) {
+        const file = this.#fileOf(player, slot);
+
+        if (!(await exists(file))) {
+            return false;
+        }
+
+        await rm(file);
+
+        return true;
+    }
+
+    writtenAt(player, slot) {
+        return stat(this.#fileOf(player, slot)).then(({ mtimeMs }) => mtimeMs, () => null);
+    }
+
+    where(player, slot) {
+        return this.#fileOf(player, slot);
+    }
+}
+
+export class KeptHeroes {
+    /** @param {string | object} kept - Where they're kept: a world's heroes/ folder, or whatever keeps them as HeroFiles does. */
+    constructor(kept) {
+        this.kept = typeof kept === "string" ? new HeroFiles(kept) : kept;
+
+        /** The folder, where they're kept in files (null where they aren't). */
+        this.folder = this.kept.folder ?? null;
+    }
+
+    // A player's id and a slot, each refused if it couldn't be one
+    #player(player) {
+        if (typeof player !== "string" || !PLAYER.test(player)) {
+            throw new Error(`Not a player's id: ${JSON.stringify(player)}`);
+        }
+
+        return player;
+    }
+
+    #slot(player, slot) {
+        this.#player(player);
+
+        if (!Number.isInteger(slot) || slot < 1 || slot > MOST_HEROES) {
+            throw new Error(`Not a hero's slot: ${JSON.stringify(slot)} (1 to ${MOST_HEROES})`);
+        }
+
+        return slot;
+    }
+
+    /** The slots a player's heroes are in (1 to MOST_HEROES), in order. */
+    async slotsOf(player) {
+        return (await this.kept.slots(this.#player(player))).filter((slot) => slot <= MOST_HEROES).sort((a, b) => a - b);
     }
 
     /**
@@ -91,11 +158,7 @@ export class KeptHeroes {
     async origins() {
         const found = new Set();
 
-        if (!(await exists(this.folder))) {
-            return found;
-        }
-
-        for (const player of await readdir(this.folder)) {
+        for (const player of await this.kept.players()) {
             if (!PLAYER.test(player)) {
                 continue;
             }
@@ -116,25 +179,21 @@ export class KeptHeroes {
      * Where the heroes last in the world were ([[x, y]...], metres: each one's `place`, as
      * core/host.js placeOf said it when they left): those kept within `within` ms of the one
      * kept latest of all, as a world set aside keeps everyone in it together, and a world its
-     * last player left keeps that one; `most` at most, the latest first. By when each file was
+     * last player left keeps that one; `most` at most, the latest first. By when each was
      * written, so only those few are read; one that can't be read, or has no place, is left out.
      * For whoever makes the world ahead of need as it's opened (server/world-worker.js;
      * generated/multiplayer_scaling_plan.md 1-26).
      */
     async lastPlaces({ within = 10000, most = 100 } = {}) {
-        if (!(await exists(this.folder))) {
-            return [];
-        }
-
         const kept = [];
 
-        for (const player of await readdir(this.folder)) {
+        for (const player of await this.kept.players()) {
             if (!PLAYER.test(player)) {
                 continue;
             }
 
             for (const slot of await this.slotsOf(player).catch(() => [])) {
-                const at = await stat(this.#fileOf(player, slot)).then(({ mtimeMs }) => mtimeMs, () => null);
+                const at = await this.kept.writtenAt(player, slot);
 
                 if (at !== null) {
                     kept.push({ player, slot, at });
@@ -166,7 +225,7 @@ export class KeptHeroes {
      * characters had ids of their own (client/js/core/guid.js) is given one, and kept with it.
      */
     async get(player, slot) {
-        if (!(await exists(this.#fileOf(player, slot)))) {
+        if (!(await this.kept.has(player, this.#slot(player, slot)))) {
             return null;
         }
 
@@ -200,29 +259,20 @@ export class KeptHeroes {
             return { ok: false, reason: "full" };
         }
 
-        await writeJSON(this.#fileOf(player, into), { saveVersion: SAVE_VERSION, writtenBy: SERVER_VERSION, savedAt: when.toISOString(), character });
+        await this.kept.write(player, this.#slot(player, into), { saveVersion: SAVE_VERSION, writtenBy: SERVER_VERSION, savedAt: when.toISOString(), character });
 
         return { ok: true, slot: into };
     }
 
     /** A player's hero in `slot` forgotten. Returns whether there was one. */
     async forget(player, slot) {
-        const file = this.#fileOf(player, slot);
-
-        if (!(await exists(file))) {
-            return false;
-        }
-
-        await rm(file);
-
-        return true;
+        return this.kept.remove(player, this.#slot(player, slot));
     }
 
     // A kept hero as it's stored: brought forward if an older server kept it, refused if a newer one did
     async #read(player, slot) {
-        const file = this.#fileOf(player, slot);
-        const { saveVersion, writtenBy = null, savedAt = null, character } = await readJSON(file);
+        const { saveVersion, writtenBy = null, savedAt = null, character } = await this.kept.read(player, this.#slot(player, slot));
 
-        return { savedAt, character: forward(`The hero kept in ${file}`, character, { found: saveVersion, current: SAVE_VERSION, steps: HERO_STEPS, writtenBy }) };
+        return { savedAt, character: forward(`The hero kept in ${this.kept.where(player, slot)}`, character, { found: saveVersion, current: SAVE_VERSION, steps: HERO_STEPS, writtenBy }) };
     }
 }

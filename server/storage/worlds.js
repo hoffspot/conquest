@@ -28,8 +28,8 @@ import { decode, encode } from "../../client/js/core/wire.js";
 import { RACE } from "../../client/js/core/worldplan/plan.js";
 import { CRASHES_FILE, CrashReports } from "./crashes.js";
 import { BACKUPS, ensureFolder, exists, FILE_MODE, readGzip, readJSON, stampOf, writeGzip, writeJSON } from "./files.js";
-import { KeptHeroes } from "./heroes.js";
-import { FileStore } from "./store.js";
+import { DATABASE_FILE } from "./sqlite.js";
+import { storeFor } from "./store.js";
 import { MEASURES_FILE, MeasuredRuns } from "./measures.js";
 import { Visitors } from "./visitors.js";
 import { PRESETS } from "../../client/js/core/host.js";
@@ -175,7 +175,7 @@ async function readSnapshot(file) {
 export class StoredWorld {
     #saving = Promise.resolve();
 
-    constructor(folder, meta, writtenBy = SERVER_VERSION) {
+    constructor(folder, meta, writtenBy = SERVER_VERSION, storage = null) {
         /** Where it's kept, what it is (world.json, as it was last written), and the server that wrote that. */
         this.folder = folder;
         this.meta = meta;
@@ -186,7 +186,10 @@ export class StoredWorld {
          * its players' heroes, its own state and its ledger. Everything outside this folder reads
          * and writes those through it.
          */
-        this.store = new FileStore({ characters: new KeptHeroes(path.join(folder, HEROES)), world: this });
+        this.store = storeFor(this, path.join(folder, HEROES), storage);
+
+        /** How the server keeps it (its `storage` setting: { mode, file }), for the world's own thread to keep it the same way; null for files alone. */
+        this.storage = storage;
 
         /** The heroes it keeps for its players: its store's characters, by their older name. */
         this.heroes = this.store.characters;
@@ -216,14 +219,14 @@ export class StoredWorld {
      * A world's folder opened: its world.json brought forward if an older server wrote it, refused
      * if a newer one did, and any setting it hasn't (one added since: WORLD_SETTINGS) at its default.
      */
-    static async open(folder) {
+    static async open(folder, { storage = null } = {}) {
         const { formatVersion, writtenBy = null, ...meta } = await readJSON(path.join(folder, WORLD_FILE));
         const kept = forward(`The world kept in ${folder}`, meta, { found: formatVersion, current: FORMAT_VERSION, steps: FORMAT_STEPS, writtenBy });
 
         // (A setting added since it was last written: its default, as a server's own are filled in)
         kept.settings = { ...Object.fromEntries(Object.entries(WORLD_SETTINGS).map(([key, { default: value }]) => [key, value])), ...kept.settings };
 
-        return new StoredWorld(folder, kept, writtenBy);
+        return new StoredWorld(folder, kept, writtenBy, storage);
     }
 
     /**
@@ -235,6 +238,25 @@ export class StoredWorld {
 
         this.meta = fresh.meta;
         this.writtenBy = fresh.writtenBy;
+    }
+
+    /**
+     * Its saves as their files have them, the newest first: [{ name, text }] (each one's
+     * snapshot, written out; one that can't be read left out). For a store that keeps them
+     * elsewhere too, to copy them in (store.js PairedStore resync).
+     */
+    async savedTexts() {
+        const texts = [];
+
+        for (const name of StoredWorld.saves) {
+            const text = (await exists(this.#state(name))) ? await readGzip(this.#state(name)).catch(() => null) : null;
+
+            if (text !== null) {
+                texts.push({ name, text });
+            }
+        }
+
+        return texts;
     }
 
     /** Its saves' files' names, newest first (now, then the autosaves). */
@@ -444,9 +466,32 @@ export class StoredWorld {
 
 /** The worlds the server keeps (in its data folder's worlds/). */
 export class WorldStore {
-    /** @param {string} root - The data folder. */
-    constructor(root) {
+    /**
+     * @param {string} root - The data folder.
+     * @param {{ storage?: () => (string | null) }} how - How its worlds are kept, asked as each
+     *   is opened: the server's `storage` setting ("files", "both" or "sqlite": store.js).
+     */
+    constructor(root, { storage = () => null } = {}) {
         this.folder = path.join(root, WORLDS);
+        this.root = root;
+        this.storage = storage;
+    }
+
+    // How a world opened now is kept: { mode, file (the server's database) }, or null for files alone
+    #storage() {
+        const mode = this.storage();
+
+        return mode && mode !== "files" ? { mode, file: path.join(this.root, DATABASE_FILE) } : null;
+    }
+
+    // A world opened by the server itself (never by its own thread): its files copied into the
+    // database beside them, afresh in "both", where the files are what's right; in "sqlite", once
+    async #opened(world) {
+        if (world.store.kind === "both" || (world.store.kind === "sqlite" && !world.store.seeded)) {
+            await world.store.resync();
+        }
+
+        return world;
     }
 
     #folderOf(id) {
@@ -504,10 +549,11 @@ export class WorldStore {
             elapsed: 0,
             versions: null,
             savedAt: null,
-        });
+        }, SERVER_VERSION, this.#storage());
 
         await ensureFolder(folder);
         await world.writeMeta();
+        await this.#opened(world);
         await world.journal(`Made${creator ? ` by ${creator}` : ""}: "${world.meta.name}", seed ${seed}, home people ${RACE[race].name}.`, when);
 
         return world;
@@ -524,6 +570,6 @@ export class WorldStore {
 
     /** A world kept (StoredWorld.open: refused if a newer server wrote it). */
     async open(id) {
-        return StoredWorld.open(this.#folderOf(id));
+        return this.#opened(await StoredWorld.open(this.#folderOf(id), { storage: this.#storage() }));
     }
 }

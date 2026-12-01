@@ -697,6 +697,8 @@ networks.json            networks a ban has closed to newcomers (kept 7 days), a
 blocked-words.txt        your own words for the public worlds' filter, one a line (optional)
 chat/<world>/            what's said in its public worlds, a file a day (kept 30 days)
 history.json.gz          how it's been running, for Health's charts (the last day and week)
+pellagos.db              the server's database, only with storage set to keep one beside the
+                         files (A world's store, below): heroes, saves, a ledger, and how the two compare
 worlds/<id>/             each world: world.json, state/ (its save and autosaves), heroes/,
                          access.json (its keys' hashes, players, bans), journal.log,
                          crashes.json (its last crash reports), measures.json (its last
@@ -710,13 +712,36 @@ Back it up with the rest of the computer. The Mac app's log is in
 
 On Linux installed as a service (*On Linux*), the data folder is `/var/lib/pellagos-server`.
 
-**A world's store** (`server/storage/store.js`; the scaling plan's 6D-1). The server reads and
-writes three things of a world through one interface, its `store`: its players' heroes
+**A world's store** (`server/storage/store.js`; the scaling plan's 6D-1 and 6D-2). The server
+reads and writes three things of a world through one interface, its `store`: its players' heroes
 (`store.characters`), its own state (`store.world`: `state/`'s save and autosaves) and a ledger
-of what changes hands (`store.ledger`). Today the store is these files, kept exactly as above
-(`FileStore`), and files keep no ledger: the store says so. Nothing outside `server/storage/`
-reaches a world's heroes or state any other way (`test/store.test.js` holds that), so a second
-store can later be set beside this one and compared with it before anything moves.
+of what changes hands (`store.ledger`). Nothing outside `server/storage/` reaches a world's
+heroes or state any other way (`test/store.test.js` holds that).
+
+How they're kept is the server's **storage** setting (Settings; `storage`), which takes effect
+when the server next starts:
+
+| Storage | What it does |
+| --- | --- |
+| **Files alone** (`files`, as shipped) | The files above, kept as they've always been. No database is made, and no ledger is kept |
+| **Files, with the database beside them** (`both`) | Everything's written to the files and then to `pellagos.db` in the data folder, the same bytes. Every read is made of both and compared. The files' answer is the one used |
+| **The database's answers** (`sqlite`) | The same, but the database's answer is the one used. The files are still written, so backups, exports and archives are whole. To try it, not yet for a server players rely on |
+
+`both` is how the database earns trust before anything moves to it: a week with no mismatch is
+what the plan asks for. Health's **The server and its computer** has a **Storage** line with how
+many reads were compared and how many disagreed, and lists the latest that did; `/metrics` has
+`store_compared_total` and `store_mismatches_total`; and the alert **The database and the files
+disagree** fires on any in the last 24 hours. A database that can't be written to never stops a
+world: the files have the save, and the failure is counted as a mismatch.
+
+A world's files are copied into the database when the server opens it (each start, in `both`),
+and again after a backup is restored, so what's compared is what was written since. A world
+deleted is taken out of the database too, and a hero a player deletes is deleted from both. The
+database is SQLite through Node's own `node:sqlite` (Node 22.13 or newer; on an older Node the
+server says so and keeps to files), opened once by the server and once by each world's thread,
+in write-ahead mode with a busy timeout of 5 seconds. Every statement is in
+`server/storage/sqlite.js`. An update leaves `pellagos.db` out of the server's own backup, and a
+rolled-back update lets go of it: the next start copies every world's files into a new one.
 
 ## How it keeps up
 
@@ -866,6 +891,7 @@ an address or a key.
 | `worlds` | The server's worlds by how they are (`kind`: `stored`, `running`, `empty`...) |
 | `event_loop_utilization` | How busy the server's own thread was, lately (0 to 1) |
 | `rss_bytes`, `start_time_seconds` | The whole server's memory, and when it started |
+| `store_compared_total`, `store_mismatches_total` | With storage set to keep the database beside the files (*A world's store*): reads made of both and compared, and reads that disagreed, by what was read (`kind`: `characters`, `world`). None with files alone |
 | `client_beacons_total`, `client_frame_seconds`, `client_rtt_seconds`, `client_memory_total`, `client_errors_total` | What players' games say of how the game runs for them (*Beacons from players' games*, below): beacons taken (`device`, `build`), histograms of each game's frame-time percentiles (`q`: `p50`, `p95`, `p99`; `device`) and round trip (`device`), beacons by the page's memory (`bucket`, `device`), and errors caught (`build`). Never labelled by a world or a player |
 
 A world set aside keeps its counters and histograms and lets go of what was only so while it ran;
@@ -1040,11 +1066,12 @@ server hanging or stopping. The server can't tell you any of those itself.
 | A game sent a crash report | for 24 hours after one comes in |
 | Nanny Mode's country file is out of date | Nanny Mode on with no fresh country source |
 | Nanny Mode's country list is due a review | 90 days after its oldest entry's review |
+| The database and the files disagree | a read of the two disagreed in the last 24 hours (only with **storage** set to keep both: *A world's store*) |
 
 The rules are worked out once a minute. What's firing is shown on the page and in
 `GET /api/v1/server/alerts`, whether or not an address is set. It's kept in memory: a server
-started again tells you afresh of whatever is still wrong. Two of the plan's alerts aren't here
-yet because there's nothing to read: a store mismatch (6D-2) and supply jumping (6D-4).
+started again tells you afresh of whatever is still wrong. One of the plan's alerts isn't here
+yet because there's nothing to read: supply jumping (6D-4).
 
 ### How a world's played, and the replication switch
 

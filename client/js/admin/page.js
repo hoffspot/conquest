@@ -2618,12 +2618,31 @@ async function renderHealth() {
                 ["The computer's memory", `${bytes(health.machine.memory)}, ${bytes(health.machine.free)} free`],
                 ["Its load", health.machine.load.map((load) => load.toFixed(2)).join(", ") + ` (over 1, 5 and 15 minutes; ${health.machine.cores} cores)`],
                 ["Up for", duration(health.server.uptime)],
+                ...(health.storing ? [["Storage", storingWords(health.storing)]] : []),
             ]),
+            ...(health.storing?.latest?.length
+                ? [
+                      h("p", { class: "bad small", id: "store-mismatches" }, "The latest reads where the database and the files disagreed (the files' answer is what was used):"),
+                      h("ul", { class: "small" }, health.storing.latest.slice(0, 5).map((one) => h("li", {}, `${new Date(one.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}, world ${one.world}, ${one.part}: ${one.what}`))),
+                  ]
+                : []),
         ),
         ...(await call("GET", "/server/clients").then((clients) => [clientsPanel(clients), crashesPanel(clients)], () => [])),
         loadTest(await call("GET", "/server/loadtest").catch(() => null)),
         charts(),
     );
+}
+
+// How worlds are kept, where the database is kept beside the files (server/storage/store.js; the
+// plan's 6D-2): how many reads of the two were compared, and how many disagreed
+function storingWords(storing) {
+    if (storing.failed) {
+        return `Files alone: the database couldn't be opened (${storing.failed})`;
+    }
+
+    const how = storing.mode === "sqlite" ? "The database's answers, the files still written" : "Files, with the database beside them";
+
+    return `${how}: ${storing.reads.toLocaleString()} reads compared, ${storing.mismatched ? `${storing.mismatched.toLocaleString()} disagreed (${storing.lately} in the last day)` : "none disagreed"}`;
 }
 
 // How the game runs for players, from their games' beacons (server/beacons.js; the plan's 6A-7):

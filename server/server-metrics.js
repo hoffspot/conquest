@@ -183,6 +183,16 @@ export class ServerMetrics {
             errors: metrics.counter("pellagos_client_errors_total", "Errors players' games caught, by build.", ["build"]),
         };
 
+        /**
+         * The files and the database set side by side (the server's `storage` setting at "both"
+         * or "sqlite": storage/store.js): reads compared and reads that disagreed, by what was
+         * read (kind: characters, world). Nothing's counted with storage in files alone.
+         */
+        this.store = {
+            compared: metrics.counter("pellagos_store_compared_total", "Reads of a world's heroes or saves made of both the files and the database and compared, by what was read.", ["kind"]),
+            mismatches: metrics.counter("pellagos_store_mismatches_total", "Reads where the files and the database disagreed, by what was read: none is what's wanted.", ["kind"]),
+        };
+
         // (The builds counted by name: the first few seen, any after as "other")
         this.builds = new Set();
 
@@ -228,6 +238,13 @@ export class ServerMetrics {
     #collect(server) {
         const { play, registry, worlds } = server;
         const counted = this.server;
+        // (The two stores compared, where both are kept: what the database says it's counted)
+        const storing = server.storing?.() ?? null;
+
+        for (const [part, { reads, mismatched }] of Object.entries(storing?.parts ?? {})) {
+            this.store.compared.with({ kind: part }).rise(reads);
+            this.store.mismatches.with({ kind: part }).rise(mismatched);
+        }
         let backlog = 0;
         let most = 0;
 

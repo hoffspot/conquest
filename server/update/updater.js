@@ -20,6 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { Refused } from "../manage.js";
 import { BACKUPS, ensureFolder, stampOf } from "../storage/files.js";
+import { DATABASE_FILES } from "../storage/sqlite.js";
 import { SERVER_VERSION } from "../storage/versions.js";
 import { CODE, installOf, readCurrent, readLast, unpackRelease, updatesItself, VERSIONS, writeCurrent } from "./installed.js";
 import { compareVersions, fetchBytes, fetchLatest, readReleaseKey, RELEASES, sha256Of, verifySignature } from "./releases.js";
@@ -41,8 +42,8 @@ const FAILED_STANDS = 12 * 3600000;
 /** Whether `when` (a Date, this computer's time) is in the night that starts at `hour`. */
 export const atNight = (when, hour) => (when.getHours() - hour + 24) % 24 < OVERNIGHT_HOURS;
 
-/** What doesn't go in the backup of the server's own files: the worlds (each backed up on its own), the backups, the versions. */
-const NOT_SERVERS = new Set([BACKUPS, "worlds", VERSIONS]);
+/** What doesn't go in the backup of the server's own files: the worlds (each backed up on its own), the backups, the versions, and the database kept beside the files (storage/sqlite.js DATABASE_FILES says why). */
+const NOT_SERVERS = new Set([BACKUPS, "worlds", VERSIONS, ...DATABASE_FILES]);
 
 // Why `release` can't be checked by a server with the project's key (`key`) or without
 function uncheckable(release, key) {

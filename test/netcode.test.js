@@ -36,6 +36,7 @@ const SWITCHES = Object.freeze({
     // (Sending out a player whose game floods: off till it's been watched counting, 6B-3)
     "server floodKicks": "2027-11-29",
     "server clientBeacons": "2027-11-30",
+    "server storage": "2027-12-01",
 });
 
 const CHEAP = Object.freeze({ N: 2 ** 10, r: 8, p: 1, length: 32, maxmem: 32 * 1024 * 1024 });

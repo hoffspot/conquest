@@ -35,7 +35,7 @@ const DAY = 86400000;
  * (hours); how long a request may take (ms); how many alerts wait for a webhook that can't be
  * reached.
  */
-export const ALERTS = Object.freeze({ every: 60000, slowMs: 50, slowFor: 300000, backupHours: 26, diskFree: 0.1, certificateDays: 7, crashHours: 24, request: 10000, queued: 50 });
+export const ALERTS = Object.freeze({ every: 60000, slowMs: 50, slowFor: 300000, backupHours: 26, diskFree: 0.1, certificateDays: 7, crashHours: 24, mismatchHours: 24, request: 10000, queued: 50 });
 
 /** The names the two URLs are kept under in the token store. */
 export const ALERT_TOKENS = Object.freeze({ webhook: "alerts:webhook", heartbeat: "alerts:heartbeat" });
@@ -51,10 +51,11 @@ export const ALERT_RULES = Object.freeze({
     "crash-report": "A game sent a crash report",
     "country-file-stale": "Nanny Mode's country file is out of date",
     "country-list-review": "Nanny Mode's country list is due a review",
+    "store-mismatch": "The database and the files disagree",
 });
 
 /** The plan's rules that wait on what they'd read, and the slice that builds it. */
-export const ALERT_WAITING = Object.freeze({ "store-mismatch": "6D-2", "supply-jump": "6D-4" });
+export const ALERT_WAITING = Object.freeze({ "supply-jump": "6D-4" });
 
 /**
  * A URL as it's kept: https only, without its scheme, and nothing a token store won't take (no
@@ -121,6 +122,8 @@ export async function signalsOf(server, { now = Date.now(), disk = statfs } = {}
         disk: free,
         certificate: server.certificate?.notAfter ? Date.parse(server.certificate.notAfter) : null,
         nanny: nanny ? { fileStale: nanny.stale, reviewDue: nanny.review.due, last: nanny.review.last } : null,
+        // (How many reads of the two stores disagreed lately, where both are kept: store.js, sqlite.js)
+        store: server.storing?.({ since: new Date(now - ALERTS.mismatchHours * 3600000) }) ?? null,
     };
 }
 
@@ -224,6 +227,10 @@ export class Alerts {
             if (crashes) {
                 add("crash-report", world.id, `${crashes === 1 ? "A game" : `${crashes} games`} in ${world.name} sent a crash report in the last ${ALERTS.crashHours} hours: it's on the world's page.`);
             }
+        }
+
+        if (signals.store?.lately > 0) {
+            add("store-mismatch", null, `${signals.store.lately === 1 ? "A read" : `${signals.store.lately} reads`} of the server's database disagreed with its files in the last ${ALERTS.mismatchHours} hours. The files are what players get; Health says which. See docs/OPERATIONS.md.`);
         }
 
         if (signals.disk !== null && signals.disk < ALERTS.diskFree) {

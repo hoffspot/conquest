@@ -488,6 +488,8 @@ export class Management {
         this.server.access.removeWorld(id);
         this.server.worlds.delete(id);
         this.server.history.forget(id);
+        // (And all the server's database has of it, where it's kept there too)
+        await stored.store.drop().catch(() => {});
         await rm(stored.folder, { recursive: true, force: true });
         await this.journal(`The world "${stored.meta.name}" (${id}) was deleted${by ? ` by ${by}` : ""}: its backups are kept in backups/${id}/.`);
 
@@ -760,6 +762,8 @@ export class Management {
         }
 
         await stored.reload();
+        // (Whatever's kept beside its files, copied from them afresh: the files put back are what's right)
+        await stored.store.resync();
 
         // (What the world's time was when it was saved, as world.json says it, from the save put back)
         const loaded = await stored.store.world.load().catch(() => null);
@@ -1820,6 +1824,8 @@ export class Management {
             health: worlds.some((world) => world.slow) ? "slow" : "ok",
             worlds,
             server: { rss: memory.rss, heap: memory.heapUsed, uptime: Date.now() - this.started },
+            // (How worlds are kept, and how the two stores compare where both are: world-server.js storing)
+            storing: this.server.storing(),
             machine: { memory: os.totalmem(), free: os.freemem(), load: os.loadavg(), cores: os.availableParallelism?.() ?? os.cpus().length },
         };
     }
