@@ -128,7 +128,10 @@ test("other players past the limit are drawn in their people's crowds (the plan'
     expect((await state()).full.length).toBeLessThanOrEqual(4);
     await expect.poll(figuresMade, { timeout: 480000, intervals: [2000] }).toBe(true);
     await expect.poll(async () => (await state()).full.length, { timeout: 120000 }).toBe(4);
-    expect(await state()).toMatchObject({ heroes: 25, crowd: 21, rationed: { heroes: 25, room: 4 } });
+    expect(await state()).toMatchObject({ heroes: 25, crowd: 21, rationed: { heroes: 25 } });
+    // (Four places at the most: one fewer for a moment while one nearer takes another's, who's
+    // let go before the nearer one's built, so there are never more than four in full)
+    await expect.poll(async () => (await state()).rationed.room, { timeout: 60000 }).toBe(4);
 
     const held = () => page.evaluate(() => window.pellagos.game.memoryNow().bodiesMB);
     const at25 = await held();
