@@ -8530,6 +8530,62 @@ game's own count of what it holds is set against what iOS says it killed the pag
 count read every two (`held.mb`) to within ten seconds of the end, and is sent when the phone's
 next in the world. The memory guard's marks (*The memory guard*) are reset from that.
 
+## A crowd of heroes
+
+What a town full of other players costs a device can't be seen until there's a world with that
+many in it, so a game played alone can be given one: the **crowd harness** (app/gathering.js;
+generated/multiplayer_scaling_plan.md, `5-1`). Debug only, and asked for two ways:
+
+- `crowd=N` in the link, beside the quick start: `/?play&seed=1&crowd=25`. With a measured run
+  beside it, `/?play&seed=1&crowd=100&measure=crowd&minutes=12` is Stage 5's gate (main.js
+  `gatherIfAsked`: the first game the page opens, once it's under way; without `play` the link's
+  `crowd` does nothing).
+- **Crowd of heroes** on the debug overlay: 10, 25, 50 or 100 at a time with **Gather**, and
+  **Send away** for all of them (app/debug.js; `game.gather`, `game.ungather`).
+
+What comes:
+
+- **Scripted heroes, as players.** Each is joined to the world as one who'd joined it would be
+  (core/host.js `join`), so each is a full character, drawn as another player's hero is today, and
+  counted wherever players are. Their ids start `crowd-`.
+- **Mixed peoples and gear** (`gatheredHeroes`): of each people a hero can be in turn, left out the
+  ones the player's own is at war with, so no one sets on them; each with one of the weapons a
+  character can start with, what such a character starts with on, and over it a helm, armour, a
+  cloak, gloves, a belt and the rest, each for a share of them, some fine. Made from the world's
+  seed with the game's seeded numbers: the same heroes every time, in every browser.
+- **Walking about** (`Gathering.step`): they're stood within 6 squares of the player, and each is
+  told somewhere new to walk within 14 squares of the player every 6 seconds of the world's time,
+  give or take 4, a third of them at a run (`GATHERING`). So they keep up with a player who walks
+  off, and none is marked away. While the player's inside somewhere they stand where they are.
+- **How many** (`GATHERING.most`, `touch`): 200 in all; **25 on a touch screen**, as many full
+  characters as a phone holds, until other players have a cheaper form (`5-2`). Asked for more,
+  as many as there's room for come.
+- **Where it's refused:** in a world joined, or one opened to others (the game says why), and
+  anywhere but out in the world. A world opened to others with a crowd in it has them sent away
+  first: they're no one's to send to another game.
+- **Nothing's kept.** A game played alone is made afresh each time, so they're gone with it; sent
+  away, they leave as a player leaves. While they're in the world it isn't one player's alone, so
+  the menu doesn't stop it (`host.pausable`).
+- **Run only when asked for:** `app/gathering.js` is read the first time a crowd's asked for, and
+  no game has one till then (`game.gathering` is null). It's among what's downloaded with the
+  game, so a phone that has the game kept needs no network for it.
+
+**What a measured run says of it.** The report's `world` carries `gathered` (how many of the
+harness's heroes were in it) beside `players`, and `drawn` what the last frame drew (`calls`,
+`triangles`: the renderer's own count). The steps played and the ms one took (`stepsPlayed`,
+`stepMs`, and each minute's) matter more here than anywhere: the device steps the hundred heroes
+itself, and a page playing its own world plays two steps a frame at the most, so a slow step
+slows the world, and its frames may look better than a real crowd's would. Read the frames
+beside the steps: twelve minutes hold 14,400 steps.
+
+**The numbers before** (`e2e/crowd.spec.js`, which notes them on its run: 25 heroes at Low, here
+drawn in software, so they say what's drawn and stepped, not how fast a phone is). The player alone in the start town: 81 draw calls and 217 thousand
+triangles a frame. With the 25 about, all in view: 328 draw calls and 416 thousand triangles, so
+each hero costs some 10 draw calls and 8 thousand triangles at Low, and the 25 are three quarters
+of the frame's draw calls; 377 MB held by the game's own count. A hundred so would be a thousand
+draw calls, against the gate's 60 for players: what `5-2` onward is for. The phone's own numbers
+are the owner's to take, with the gate's link.
+
 ## Performance
 
 A frame draws the town (the blocks of it in view: a draw call or two each), the ground (one draw

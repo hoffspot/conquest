@@ -1507,6 +1507,28 @@ async function playing(save, { world, place, war }) {
     game.start();
     underway(game);
     hostIfAsked(game, save);
+    gatherIfAsked(game);
+}
+
+// The crowd harness (app/gathering.js; docs/GAME.md *A crowd of heroes*): `?crowd=N` beside the
+// quick start (`?play`) joins N scripted heroes round the player once the game's under way, as
+// the debug overlay's Crowd of heroes does. Only the first game the page opens, and only one
+// played alone (game.gather says why not)
+let gatherAsked = params.has("play") && params.has("crowd");
+
+function gatherIfAsked(game) {
+    if (!gatherAsked) {
+        return;
+    }
+
+    gatherAsked = false;
+    game.underway.then(() => {
+        const asked = Math.floor(Number(params.get("crowd")));
+
+        if (state.game === game && asked > 0) {
+            game.gather(asked);
+        }
+    });
 }
 
 // Host on this Device: the world opened to others as soon as it's under way, through the server

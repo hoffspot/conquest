@@ -26,6 +26,9 @@ const EVERY = 500;
 // The armies a field battle can muster before the player, so many a side (app/game.js fieldBattle):
 // to see how many this device draws and plays smoothly
 const FIELD_SIZES = [10, 25, 50, 75, 100, 150, 200];
+// How many heroes the crowd harness can be asked for at once (app/gathering.js; game.gather has
+// the most there can be in all)
+const GATHER_SIZES = [10, 25, 50, 100];
 
 // The stages of the houses the Behemoth burns (core/burnt.js BURNT.stages), as the overlay names them
 const BURN_STAGES = [["burning", "Burning"], ["burnt", "Burnt out"], ["framed", "Framed"], ["roofed", "Roofed"]];
@@ -386,6 +389,12 @@ export class Debug {
         const cards = element("select", {}, ...Object.values(RARE_CARDS).filter(({ requires }) => requires).map(({ id, title }) => element("option", { value: id }, title)));
         const card = element("button", { type: "button", onclick: () => this.game?.dealCard(cards.value) }, "Deal card");
 
+        // (The crowd harness: scripted heroes joined round the player in a world played alone, to
+        // see what a town full of other players costs this device: app/gathering.js)
+        const heroes = element("select", { id: "debuggathersize" }, ...GATHER_SIZES.map((size) => element("option", { value: size }, `${size} heroes`)));
+        const gather = element("button", { type: "button", id: "debuggather", onclick: () => this.game?.gather(Number(heroes.value)) }, "Gather");
+        const ungather = element("button", { type: "button", id: "debugungather", onclick: () => this.game?.ungather() }, "Send away");
+
         quality.value = settings.quality;
         scale.value = settings.renderScale;
         shadows.checked = settings.shadows;
@@ -399,6 +408,7 @@ export class Debug {
             element("label", { class: "check" }, squares, "Squares and paths"),
             element("label", { class: "check" }, navigation, "Navigation mesh"),
             element("label", { class: "field" }, "Field battle", armies, muster),
+            element("label", { class: "field" }, "Crowd of heroes", heroes, gather, ungather),
             element("label", { class: "field" }, "Invasion", bands, invade),
             element("label", { class: "field" }, "Behemoth of the Rift", rift),
             element("label", { class: "field" }, "Burnt houses", stages, burn),

@@ -2128,6 +2128,12 @@ export class Game {
         this.freshSeen = new Set();
         /** The strangers the player's come upon (their ids: core/director.js STRANGERS), said once. */
         this.strangersSeen = new Set();
+        /**
+         * The crowd harness's heroes in this world (app/gathering.js Gathering: gather), or null
+         * till some are asked for; and whether some are being joined now.
+         */
+        this.gathering = null;
+        this.gatheringNow = false;
         // (The shrines come near, told whose each is: #nearShrine)
         this.shrinesNear = new Set();
         /** What's across the way the player's come upon (their ids: core/director.js OBSTACLES), said once. */
@@ -2251,7 +2257,9 @@ export class Game {
             quality: view.qualityName,
             pixels: view.adaptiveScale,
             hz: one(1000 / this.pacing.beat.value),
-            world: { map: this.mapId, together: this.remote ? "joined" : this.hosting ? "hosting" : null, players: this.worldview.players.size, actors: this.battle.actors.length, avatars: this.avatars.size },
+            world: { map: this.mapId, together: this.remote ? "joined" : this.hosting ? "hosting" : null, players: this.worldview.players.size, gathered: this.gathering?.size ?? 0, actors: this.battle.actors.length, avatars: this.avatars.size },
+            // (What the frame before this drew: the renderer's own count)
+            drawn: { calls: view.renderer.info.render.calls, triangles: view.renderer.info.render.triangles },
             guard: this.memoryGuard?.level ?? 0,
             device: this.deviceAbout(),
         };
@@ -4269,6 +4277,10 @@ export class Game {
         }
 
         this.#aim(now);
+
+        if (this.gathering?.size) {
+            this.#gathered();
+        }
 
         if (this.remote || this.hosting || this.together) {
             this.#together(steps ? (this.steppedAt = now) : now);
@@ -17531,7 +17543,8 @@ export class Game {
                     this.hud.setAway(event.id, false);
                 }
 
-                if (event.id !== this.me && event.name) {
+                // (Not said of the crowd harness's heroes, a hundred at once: gather)
+                if (event.id !== this.me && event.name && !this.gathering?.has(event.id)) {
                     this.hud.message(event.type === "join" ? `${event.name} has come into the world, of the ${peopleOf(event.realm)}.` : `${event.name} has left the world.`, 3);
                 }
 
@@ -19960,6 +19973,76 @@ export class Game {
         }
 
         this.#order({ enemy, door, portal, strongroom, table, lectern, sign, shrine, ground: ground && [ground.x - ox, ground.z - oz] }, { clientX, clientY, run, time, from: "view" });
+    }
+
+    /**
+     * The crowd harness (app/gathering.js; the debug overlay's Crowd of heroes, and `?crowd=N`):
+     * `count` scripted heroes of mixed peoples and gear joined round the player, each a player to
+     * the world as one who'd joined it would be, walking about near them from then on; as many as
+     * there's room for, of those asked (GATHERING: 25 in all on a touch screen). Of the peoples
+     * the player's own isn't at war with, so no one sets on them. Only in a world played alone,
+     * out in it: told why not, if not. Resolves to how many came.
+     */
+    async gather(count) {
+        const me = this.battle.actor(this.me);
+
+        if (this.remote || this.hosting || this.together) {
+            this.hud.message("Only in a world you're playing alone: not joined, nor opened to others", 2.5);
+
+            return 0;
+        }
+
+        if (!me || me.dead || me.map !== "town" || this.gatheringNow) {
+            this.hud.message("Only out in the world", 2.5);
+
+            return 0;
+        }
+
+        this.gatheringNow = true;
+
+        try {
+            const { Gathering, GATHERING, GATHERED_PEOPLES } = await import("./gathering.js");
+            const most = globalThis.matchMedia?.("(pointer: coarse)").matches ? GATHERING.touch : GATHERING.most;
+
+            this.gathering ??= new Gathering(this.host, { seed: this.world.seed ?? 1 });
+
+            const room = Math.max(0, Math.min(Math.floor(Number(count)) || 0, most - this.gathering.size));
+            const peoples = GATHERED_PEOPLES.filter((people) => !this.worldview.war?.hostile(this.self.realm, people));
+            // (Opened to others, or left, while its code was read: no one comes)
+            const came = room && !this.hosting && !this.together && this.battle.actor(this.me)?.map === "town" ? this.gathering.add(room, { square: this.battle.actor(this.me).square, map: "town", peoples: peoples.length ? peoples : [this.self.realm] }) : 0;
+
+            this.followDue = true;
+            this.hud.message(came ? `${came} heroes have come: ${this.gathering.size} about` : `No more can come: ${this.gathering.size} about, ${most} at most here`, 2.5);
+
+            return came;
+        } finally {
+            this.gatheringNow = false;
+        }
+    }
+
+    /** The crowd harness's heroes sent away (the debug overlay's Send away). Returns how many went. */
+    ungather() {
+        const went = this.gathering?.dismiss() ?? 0;
+
+        this.hud.message(went ? `${went} heroes have gone` : "No crowd of heroes to send away", 2.5);
+
+        return went;
+    }
+
+    // The crowd harness's heroes walked about near the player, each as it's due (app/gathering.js
+    // step); sent away, the world opened to others: they're no one's to send to another game
+    #gathered() {
+        if (this.hosting || this.together) {
+            this.gathering.dismiss();
+
+            return;
+        }
+
+        const me = this.battle.actor(this.me);
+
+        if (me && !me.dead) {
+            this.gathering.step({ square: me.square, map: me.map });
+        }
     }
 
     /**
