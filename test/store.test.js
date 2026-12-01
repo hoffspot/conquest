@@ -13,7 +13,7 @@ import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { KeptHeroes } from "../server/storage/heroes.js";
-import { checkStore, FileStore, STORE, STORE_KINDS } from "../server/storage/store.js";
+import { checkStore, FileStore, STORE, STORE_KINDS, STORE_OWN } from "../server/storage/store.js";
 import { WorldStore } from "../server/storage/worlds.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -35,7 +35,7 @@ const HERO = { hero: { name: "Ada", race: "human", weapon: "sword" }, talks: {},
 
 describe("a world's store (server/storage/store.js)", () => {
     it("is one interface: characters, the world and a ledger, each with its methods; and nothing that isn't whole passes for one", () => {
-        assert.deepEqual(STORE_KINDS, ["files"]);
+        assert.deepEqual([STORE_KINDS, STORE_OWN], [["files", "both", "sqlite"], ["resync", "drop"]]);
         assert.deepEqual(STORE, { characters: ["slotsOf", "list", "origins", "lastPlaces", "get", "keep", "forget"], world: ["load", "save", "saveText", "newest"], ledger: ["append", "since"] });
 
         const whole = () => ({
@@ -43,13 +43,17 @@ describe("a world's store (server/storage/store.js)", () => {
             characters: Object.fromEntries(STORE.characters.map((method) => [method, async () => null])),
             world: Object.fromEntries(STORE.world.map((method) => [method, async () => null])),
             ledger: { kept: false, append: async () => null, since: async () => [] },
+            resync: async () => {},
+            drop: async () => {},
         });
 
         assert.equal(checkStore(whole()).kind, "files");
 
         for (const [said, broken] of [
             [/A store is an object/, null],
-            [/There's no store of the kind "sqlite"/, { ...whole(), kind: "sqlite" }],
+            [/There's no store of the kind "postgres"/, { ...whole(), kind: "postgres" }],
+            [/A store can resync: this one can't/, { ...whole(), resync: undefined }],
+            [/A store can drop: this one can't/, { ...whole(), drop: null }],
             [/A store has world: this one hasn't/, { ...whole(), world: undefined }],
             [/A store's characters can forget: this one's can't/, { ...whole(), characters: { ...whole().characters, forget: undefined } }],
             [/A store's world can saveText: this one's can't/, { ...whole(), world: { ...whole().world, saveText: "later" } }],

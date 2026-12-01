@@ -26,6 +26,7 @@ import { gunzipSync, gzip, gzipSync } from "node:zlib";
 import { decode } from "../../client/js/core/wire.js";
 import { VERSIONS } from "../update/installed.js";
 import { BACKUPS, ensureFolder, exists, FILE_MODE, SERVER_JOURNAL, stampOf } from "./files.js";
+import { DATABASE_FILES } from "./sqlite.js";
 import { forward, SERVER_VERSION } from "./versions.js";
 import { FORMAT_STEPS, FORMAT_VERSION, HEROES, STATE, StoredWorld, VISITORS, WORLD_FILE, WORLDS } from "./worlds.js";
 
@@ -48,7 +49,10 @@ const STAGED = ".staged.json";
 // worlds; a restore leaves it where it is); the country file (server/net/geoip.js: DB-IP's, tens
 // of megabytes, fetched again by whichever server needs it); the chat log (storage/chatlog.js: kept thirty days
 // and no longer, so no archive keeps a line past that); and a DNS host's token
-const LEFT_OUT = new Set([BACKUPS, VERSIONS, RESTORING, "history.json.gz", "geoip", "chat"]);
+// (And the database kept beside the files, where it is: storage/sqlite.js. The files are what an
+// archive carries; a restore lets go of the database, and the server copies every world's files
+// into a new one as it next opens them)
+const LEFT_OUT = new Set([BACKUPS, VERSIONS, RESTORING, "history.json.gz", "geoip", "chat", ...DATABASE_FILES]);
 const SECRET = new Set(["certificates/tokens.json"]);
 
 // A path in the data folder, as an archive names it: plain names, "/" between them, never "." or ".."
@@ -357,6 +361,11 @@ export async function applyRestore(root, { when = new Date() } = {}) {
 
     for (const name of await readdir(staged)) {
         await rename(path.join(staged, name), path.join(root, name));
+    }
+
+    // (The database was of the worlds that were here: let go of, to be made anew from these)
+    for (const name of DATABASE_FILES) {
+        await rm(path.join(root, name), { force: true });
     }
 
     await rm(staged, { recursive: true, force: true });

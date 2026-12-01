@@ -64,6 +64,7 @@ import { CertificateStore } from "./storage/certificates.js";
 import { AuditLog } from "./storage/audit.js";
 import { ChatLog } from "./storage/chatlog.js";
 import { DataFolder } from "./storage/folder.js";
+import { closeDatabase, DATABASE_FILE, databaseAt } from "./storage/sqlite.js";
 import { PlayerStore } from "./storage/players.js";
 import { CHARACTER_RULES, RULE_MODES, ruleOf, WORLD_SETTINGS } from "./storage/worlds.js";
 import { SERVER_VERSION } from "./storage/versions.js";
@@ -194,6 +195,9 @@ export class WorldServer {
          */
         this.metrics = new ServerMetrics();
         this.metrics.watch(this);
+
+        /** How its worlds are kept, as its `storage` setting was when it started (storage/store.js): "files", as shipped, or with the database beside them. */
+        this.storage = folder.settings.get("storage");
 
         /**
          * The last day and week of what the Health page charts (history.js), kept in the data
@@ -983,6 +987,24 @@ export class WorldServer {
     }
 
     /** Stopped: everyone told, every world saved and set aside, the ports closed. */
+    /**
+     * How the two stores stand, where the database is kept beside the files: { mode, parts,
+     * reads, mismatched, lately (mismatches since `since`), latest (the last few) }; with
+     * `failed` (why) where the database couldn't be opened and the files are kept alone. Null
+     * with storage in files alone, as shipped.
+     */
+    storing({ since = new Date(Date.now() - 24 * 3600000) } = {}) {
+        if (this.storage === "files") {
+            return null;
+        }
+
+        try {
+            return { mode: this.storage, failed: null, ...databaseAt(path.join(this.root, DATABASE_FILE)).comparing({ since }) };
+        } catch (error) {
+            return { mode: this.storage, failed: error.message, parts: {}, reads: 0, mismatched: 0, lately: 0, latest: [] };
+        }
+    }
+
     async close() {
         this.manage.forgetStops();
         clearInterval(this.looking);
@@ -1009,6 +1031,8 @@ export class WorldServer {
         this.play?.close("server-stopping");
         this.broker?.close();
         await this.registry.shutdown();
+        // (Its database, where it keeps one beside the files: every world's thread has ended)
+        closeDatabase(path.join(this.root, DATABASE_FILE));
         await this.admin?.close();
         this.log.event("server.stopped", { version: SERVER_VERSION });
 

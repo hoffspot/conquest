@@ -38,7 +38,7 @@ export class WorldThread {
         });
         this.opened.catch(() => {});
 
-        this.thread = new Worker(new URL("./world-worker.js", import.meta.url), { workerData: { folder: stored.folder, ...(words?.length ? { words } : {}), ...(mostPlayers ? { mostPlayers } : {}), ...(ceiling ? { ceiling } : {}), ...(replication ? { replication } : {}) } });
+        this.thread = new Worker(new URL("./world-worker.js", import.meta.url), { workerData: { folder: stored.folder, ...(stored.storage ? { storage: stored.storage } : {}), ...(words?.length ? { words } : {}), ...(mostPlayers ? { mostPlayers } : {}), ...(ceiling ? { ceiling } : {}), ...(replication ? { replication } : {}) } });
         this.thread.on("message", (message) => this.#heard(message));
         this.thread.on("error", (error) => {
             this.error = error;

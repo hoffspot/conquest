@@ -65,6 +65,13 @@ export const SETTINGS = Object.freeze({
     relaying: { kind: "boolean", default: true, about: "Relay a player's own world through this server when games can't connect to it directly (1 to 5 KB/s for each who's joined)" },
     compress: { kind: "boolean", default: true, about: "Compress what's sent to players' games that ask for it (a world as a player comes in: a sixth the size to download, for a millisecond or two of the server's time). It takes effect for those who connect after it's changed" },
     floodKicks: { kind: "boolean", default: false, about: "Send out a player whose game says far more than a game does for ten seconds or more, with a line in the audit log. Off, what's too much is only let go of, as it always was" },
+    storage: {
+        kind: "choice",
+        of: ["files", "both", "sqlite"],
+        default: "files",
+        words: { files: "Files alone (as it's always been)", both: "Files, with the database beside them and every read compared", sqlite: "The database's answers, the files still written (to try it: not yet for a server players rely on)" },
+        about: "How worlds' heroes and saves are kept. Files alone is the server as it's always been. With the database beside them (pellagos.db), everything's written to both and every read compared, and Health says if they ever disagree: a week of that with no mismatch is what's wanted before anything moves. Takes effect when the server next starts",
+    },
     clientBeacons: { kind: "boolean", default: false, about: "Take a beacon a minute from players' games of how the game runs for them (frame times, memory, round trip, errors, build, kind of device), counted together in Health's numbers with nothing kept of who sent it. A player's game sends none with Send crash reports turned off" },
     publicWorlds: { kind: "boolean", default: true, about: "Public worlds here are open. Turned off, everyone in a public world is sent out at once, nobody can go into one, and no world can be made public, till it's on again" },
     anyoneMakes: { kind: "boolean", default: false, about: "Let any player make worlds here from the game with no creator key (Multiplayer, Host on a Server): each their own, up to the most below" },

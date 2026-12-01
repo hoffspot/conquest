@@ -66,6 +66,7 @@ Each alert is sent when it begins and again when it's over.
 | A game sent a crash report | A player's game fell over in a world here in the last 24 hours | Health, **Crash reports, all worlds**: many from one build is a bad build, so update the server (players get the game from it). One alone is often a phone out of memory. The world's **Crash reports** tab has each log to copy into a bug report |
 | Nanny Mode's country file is out of date | Nanny Mode is on and the country source is stale | [MODERATION.md](MODERATION.md), *When the country file is old* |
 | Nanny Mode's country list is due a review | 90 days since its oldest entry was reviewed | [MODERATION.md](MODERATION.md), *Every 90 days: review the country list* |
+| The database and the files disagree | With **storage** set to keep both, something read from the database didn't match the files in the last 24 hours | Players are unaffected: the files' answer is the one used. Health, **The server and its computer**, lists the latest (which world, heroes or saves, what differed). If you restored a backup or copied files in by hand, that's the cause: restart the server, which copies every world's files into the database afresh. If you did neither, it's a fault in the database's side: report it with those lines, and leave storage as it is or set it back to files |
 
 ## When the heartbeat stops
 

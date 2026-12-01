@@ -95,7 +95,8 @@ const slotOf = (id) => /^([A-Za-z0-9_-]+)\.([1-9])$/.exec(id);
 installWorkers();
 
 const started = clock();
-const stored = await StoredWorld.open(workerData.folder);
+// (Kept as the server keeps it: its files, and the server's database beside them if its `storage` setting says so. The server itself copied the files in as it opened the world: store.js)
+const stored = await StoredWorld.open(workerData.folder, { storage: workerData.storage ?? null });
 
 // (Each line this thread puts in the world's journal told to the supervisor too, for the server's
 // structured log, which scrubs it: log.js)

@@ -64,7 +64,8 @@ export class DataFolder {
         /** Where it is, the server's settings in it, and the worlds it keeps. */
         this.root = root;
         this.settings = settings;
-        this.worlds = new WorldStore(root);
+        // (Kept as the `storage` setting says, read as each world's opened: files alone as shipped; store.js)
+        this.worlds = new WorldStore(root, { storage: () => settings?.get?.("storage") ?? "files" });
     }
 
     /**
