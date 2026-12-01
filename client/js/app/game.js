@@ -27,6 +27,7 @@ import { Character } from "../characters/character.js";
 import { folkLook, followerLook } from "../characters/folk.js";
 import { folkBuild, folkFigureLook, folkKind, folkTint } from "../characters/folkcrowd.js";
 import { heroBuild, heroFigureLook, heroKind, heroTint } from "../characters/herocrowd.js";
+import { Plates3D } from "../world/plates3d.js";
 import { heldByKit, letGoOfIdle } from "../characters/kit.js";
 import { soldierLook } from "../characters/soldiers.js";
 import { FOLK, PRESETS } from "../characters/presets.js";
@@ -2094,6 +2095,13 @@ export class Game {
          * are in their crowds, as last looked at (null: none about, or all in full).
          */
         this.othersInFull = globalThis.matchMedia?.("(pointer: coarse)").matches ? "room" : "all";
+
+        /**
+         * How the bars over the other players' heads are drawn (the plan's 5-3): "batch", those of
+         * whoever's no one to the player all at once, over the world (world/plates3d.js); or
+         * "dom", every one a piece of the page, as they all were (a link's `?plates=dom`).
+         */
+        this.plates = "batch";
         this.heroesRationed = null;
 
         // (Whether what's built a step at a time can wait on work done elsewhere, a worker's: not
@@ -5945,13 +5953,22 @@ export class Game {
 
         const ranked = this.orders.plates.rank(mine ? this.#viewer(mine) : this.viewer, battle.actors, this.#plated);
 
-        hud.placing(this.clock);
+        // (Those of the other players who are no one to the player drawn all at once, over the
+        // world, not as pieces of the page: world/plates3d.js, made when one's first to be;
+        // `plates` "dom", every one a piece of the page, as they all were)
+        if (this.plates !== "dom" && !hud.batch && this.worldview.players.size > 1) {
+            hud.batch = new Plates3D(this.view.scene, { font: globalThis.getComputedStyle?.(document.documentElement).getPropertyValue("--font-display").trim() || undefined });
+        }
+
+        hud.placing(this.clock, hud.batch && this.plates !== "dom" ? (this.view.rect ??= this.view.canvas.getBoundingClientRect()) : null);
 
         for (let place = 0; place < ranked.length; place++) {
             const { actor, point, scale, dim, standing } = ranked[place];
 
             hud.place(actor.id, point, { scale, dim, over: place, always: standing <= STANDING.attacker || Boolean(this.allied?.has(actor.id)) });
         }
+
+        hud.placed();
     }
 
     // One whose bar's placed this frame, as it's ranked (Order.rank's `measure`, #barsOverHeads):

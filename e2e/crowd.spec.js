@@ -181,3 +181,105 @@ test("other players past the limit are drawn in their people's crowds (the plan'
     await expect.poll(async () => (await state()).crowd, { timeout: 240000 }).toBe(0);
     expect(await state()).toMatchObject({ heroes: 6, rationed: null });
 });
+
+test("the bars over other players' heads are drawn all at once (the plan's 5-3): forty heroes' in one draw with nothing written to the page for them, a party member's still a piece of the page; a hundred fit; with ?plates=dom every one's a piece of the page, as they were", async ({ page }) => {
+    test.setTimeout(420000);
+
+    await playing(page, "/?play&seed=1&quality=low&crowd=40&heroes=4");
+    await expect.poll(() => page.evaluate(() => window.pellagos.game.gathering?.size ?? 0), { timeout: 60000 }).toBe(40);
+
+    const bars = () => page.evaluate(() => {
+        const game = window.pellagos.game;
+        const plates = [...game.hud.tracked].filter(([id]) => game.battle.actor(id)?.kind === "player");
+        const mesh = game.view.scene.getObjectByName("plates");
+
+        return {
+            batch: game.hud.batch?.count ?? null,
+            drawn: mesh?.visible ? mesh.geometry.instanceCount : 0,
+            meshes: game.view.scene.children.filter(({ name }) => name === "plates").length,
+            batched: plates.filter(([, plate]) => plate.batched).length,
+            // (Pieces of the page seen, of the other players')
+            onPage: plates.filter(([, plate]) => !plate.hidden).length,
+            tracked: plates.length,
+        };
+    });
+
+    // (Every one of them has a bar; those not under another are in the batch, none on the page)
+    await expect.poll(async () => (await bars()).batch, { timeout: 60000 }).toBeGreaterThanOrEqual(15);
+
+    const now = await bars();
+
+    expect(now).toMatchObject({ tracked: 40, batched: 40, onPage: 0, meshes: 1 });
+    expect(now.drawn).toBe(now.batch);
+
+    // (Three seconds of frames, heroes walking about, their breath going and coming: nothing of
+    // the page written for them, where each bar was moved every frame)
+    const written = await page.evaluate(async () => {
+        const game = window.pellagos.game;
+        const before = game.hud.batch.painted;
+        let writes = 0;
+        const seen = new MutationObserver((list) => {
+            for (const { target } of list) {
+                const plate = (target.nodeType === 1 ? target : target.parentElement)?.closest?.(".plate");
+
+                if (plate?.batched) {
+                    writes += 1;
+                }
+            }
+        });
+
+        seen.observe(document.querySelector("#floaters"), { subtree: true, attributes: true, childList: true, characterData: true });
+        await new Promise((done) => setTimeout(done, 3000));
+        seen.disconnect();
+
+        return { writes, painted: game.hud.batch.painted - before };
+    });
+
+    expect(written).toEqual({ writes: 0, painted: 0 });
+
+    // (One of the party: a piece of the page again, with all a bar shows, and out of the batch)
+    const friend = await page.evaluate(() => {
+        const game = window.pellagos.game;
+        const who = [...game.hud.tracked].find(([id, plate]) => plate.batched && game.battle.actor(id)?.map === game.mapId)[0];
+
+        game.host.command(game.me, { type: "party", do: "invite", who });
+        game.host.command(who, { type: "party", do: "accept" });
+
+        return who;
+    });
+
+    await expect.poll(() => page.evaluate((id) => {
+        const plate = window.pellagos.game.hud.tracked.get(id);
+
+        return [Boolean(plate.batched), plate.querySelector(".value").textContent.includes("/")];
+    }, friend), { timeout: 30000 }).toEqual([false, true]);
+
+    // (A hundred of them: a hundred in the one draw)
+    expect(await page.evaluate(() => {
+        const game = window.pellagos.game;
+        const batch = game.hud.batch;
+
+        batch.begin(game.view.canvas.getBoundingClientRect());
+
+        for (let k = 0; k < 100; k++) {
+            batch.add(`test-${k}`, { name: `Hero ${k}` }, 100 + (k % 10) * 110, 100 + Math.floor(k / 10) * 40, { share: k / 100 });
+        }
+
+        batch.end();
+
+        const mesh = game.view.scene.getObjectByName("plates");
+        const said = [batch.count, mesh.geometry.instanceCount, mesh.visible, game.view.scene.children.filter(({ name }) => name === "plates").length];
+
+        for (let k = 0; k < 100; k++) {
+            batch.forget(`test-${k}`);
+        }
+
+        return said;
+    })).toEqual([100, 100, true, 1]);
+
+    // (`?plates=dom`: no batch, every bar a piece of the page)
+    await playing(page, "/?play&seed=1&quality=low&crowd=40&heroes=4&plates=dom");
+    await expect.poll(() => page.evaluate(() => window.pellagos.game.gathering?.size ?? 0), { timeout: 60000 }).toBe(40);
+    await expect.poll(async () => (await bars()).onPage, { timeout: 60000 }).toBeGreaterThanOrEqual(15);
+    expect(await bars()).toMatchObject({ batch: null, drawn: 0, meshes: 0, batched: 0, tracked: 40 });
+});

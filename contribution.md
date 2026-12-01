@@ -483,8 +483,9 @@ What a crowd of other players costs is measured the same way before there's a wo
 harness, docs/GAME.md, *A crowd of heroes*; `&heroes=4` for how many of them are drawn in full, the rest in their peoples' crowds), so
 `/?play&seed=1&crowd=25&measure=crowd` is that run. Its report says how many there were, the
 steps played and how long one took, and what a frame drew. Debug only: refused in a world joined
-or opened to others. Its tests: `test/gathering.test.js`, `test/herocrowd.test.js` and
-`e2e/crowd.spec.js`.
+or opened to others. `&plates=dom` draws the bars over their heads as pieces of the page, as
+they were, not all at once (`world/plates3d.js`). Its tests: `test/gathering.test.js`,
+`test/herocrowd.test.js`, `test/plates3d.test.js` and `e2e/crowd.spec.js`.
 
 ### The tools in `utilities/`
 
