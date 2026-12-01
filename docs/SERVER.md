@@ -12,13 +12,14 @@ This is the guide for whoever runs one. How it's built, and why, is in
 
 ## Running it
 
-There are two ways, and each keeps its worlds in the same place on a computer, so run only one
-at a time.
+On a Mac there are two ways, and each keeps its worlds in the same place on a computer, so run
+only one at a time. On Linux there's an installer of its own (*On Linux*, below).
 
 | How | Start it | Stop it |
 | --- | --- | --- |
 | **The Mac app** (menu bar) | Installed with `curl -fsSL https://raw.githubusercontent.com/hoffspot/conquest/main/scripts/install-mac.sh \| bash` in Terminal, which opens it ([MAC_APP.md](MAC_APP.md#installing-it)); after that, open **Pellagos Server** | Its menu's **Stop** or **Quit** |
 | **A copy of this repository** | `npm run world-server` (Node 22 or newer) | Ctrl-C |
+| **Linux, as a service** | Installed with `curl -fsSL https://raw.githubusercontent.com/hoffspot/conquest/main/scripts/install-linux.sh \| sudo bash`, which starts it (*On Linux*, below) | `sudo systemctl stop pellagos-server` |
 
 Stopping it always saves every world first. From Terminal, `-- --port 9000 --data /tmp/worlds`
 gives another port and data folder, and `-- --admin 9001` another port for the management page.
@@ -28,6 +29,56 @@ The first time it starts, it prints its **admin key**, once. Keep it somewhere s
 server from another device on the Wi-Fi, and makes worlds from the game. On the server's own
 computer the management page needs no key. If the key's lost, **Make a new admin key** on the
 page's Overview (on the computer itself) makes another, and the old one stops working.
+
+### On Linux
+
+A Linux computer with systemd (Debian, Ubuntu, Fedora and most others; x86-64 or arm64) runs the
+server as a service of its own. As root:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/hoffspot/conquest/main/scripts/install-linux.sh | sudo bash
+```
+
+The installer (`scripts/install-linux.sh`) downloads Node and the project's newest release, and
+checks both before anything is put in place: Node against the SHA-256 kept in the script, the
+release's archive against the SHA-256 GitHub keeps for it (and against the project's signature,
+once it has a release key). Then it sets up:
+
+| Where | What |
+| --- | --- |
+| `/opt/pellagos-server` | Node and the server. Root's, read-only |
+| `/var/lib/pellagos-server` | Worlds, settings, keys, backups, and the versions it updates itself to. Only the `pellagos` user reads it |
+| The `pellagos` user | Runs the server. It has no login and no home but that data folder |
+| `pellagos-server.service` | The service: started with the computer, restarted if it fails, and given three minutes to save every world when it's stopped |
+
+The service is shut in: it can write only its data folder, sees nobody's home folder, and can
+gain no privilege it wasn't started with (`systemd-analyze security pellagos-server` rates it).
+
+| To | Do this |
+| --- | --- |
+| Open the management page | It's answered on the server's own computer alone. From your computer: `ssh -L 8481:localhost:8481 you@server`, then open `http://localhost:8481`. The installer prints this line with your names in it |
+| Let players in | Open port 8480 in the computer's firewall, if it has one. For the internet, see *Reaching it from the internet* |
+| Read its admin key | Printed once, the first time it starts: `sudo journalctl -u pellagos-server \| grep -A 3 'admin key'` |
+| See what it's saying | `sudo journalctl -u pellagos-server -f` |
+| Stop, start, restart | `sudo systemctl stop pellagos-server` (saves every world first), `start`, `restart` |
+| Update it | It updates itself overnight when nobody's in, as any installed server (*Updating*). To update by hand, run the installer again: worlds are kept |
+| Install a version by name, or an archive you have | `--version 2.1.0`, or `--archive pellagos-server-2.1.0.tar.gz` |
+| Take it off the computer | `sudo scripts/install-linux.sh --uninstall` (or the `curl` line with `sudo bash -s -- --uninstall`). It asks whether to save every world to an archive first. `--keep-data` takes the server away and keeps its worlds |
+
+**In a container.** The repository's `Dockerfile` is the second way, for a computer without
+systemd:
+
+```sh
+docker build -t pellagos-server .
+docker run -d --name pellagos -p 8480:8480 -v pellagos-data:/data --stop-timeout 180 pellagos-server
+```
+
+Its worlds are in the volume at `/data`: keep the volume and the container can be replaced. It
+runs as the image's `node` user, never root. `docker stop pellagos` saves every world first;
+`--stop-timeout 180` gives it the time. Its management page is at
+`http://<the computer>:8480/admin`, with the admin key it prints once as it first starts
+(`docker logs pellagos`). A container doesn't update itself: build the image again from a newer
+copy of the repository and run it over the same volume.
 
 ## The management page
 

@@ -579,6 +579,13 @@ up. They're all remembered.
   ```sh
   curl -fsSL https://raw.githubusercontent.com/hoffspot/conquest/main/scripts/install-mac.sh | bash
   ```
+
+  On Linux with systemd, this installs it as a service of its own (docs/SERVER.md, *On Linux*;
+  there's a `Dockerfile` too):
+
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/hoffspot/conquest/main/scripts/install-linux.sh | sudo bash
+  ```
 - **Your own world, opened to others.** Multiplayer's **Host on this Device** (or, playing, the
   menu's **Invite others**) gives a code, a link to copy, share or scan, and the server it's open
   through; others choose Multiplayer, **Join a World on another Device**, and type the code,

@@ -134,7 +134,10 @@ job at 80 minutes, about twice the work each is given (the longest any has taken
 Chromium download in each is tried three times, 5 minutes a try), and `ci` at 5.
 
 **Which Node.** CI, Pages, the soak and the nightly scale run use Node 22; the Mac app's workflow and the Mac app itself,
-24 (`NODE` in `scripts/build-mac-app.js`). Node 26 has been the long-term-support release since
+24 (`NODE` in `scripts/build-mac-app.js`), and so do the Linux workflow, the Linux installer
+(`NODE_VERSION` in `scripts/install-linux.sh`, with its two archives' SHA-256s: change all three
+together, and `test/install-linux.test.js` checks the version against the Mac app's) and the
+`Dockerfile` (`node:24`). Node 26 has been the long-term-support release since
 28 October 2026, Node 22's support ends in April 2027, and on the game's own code 26 took 15%
 less of a processor's time making and stepping a world, so the move is wanted. It was tried on
 2026-11-11 and isn't made yet, for one test:
@@ -267,6 +270,33 @@ that note how they're asked, a terminal's answers given in a file (`PELLAGOS_TTY
 a pull request that runs it is merged only once it's green: nothing else compiles the Swift. This
 container has no Swift; the app's own checks on a Mac (first launch, the firewall's and Local
 Network's prompts, run at login, sleep, its menu's **Uninstall…**) are the owner's (docs/MAC_APP.md).
+
+`.github/workflows/linux.yml` installs the world server on Linux as its owner would, on GitHub's
+Ubuntu runner, which has systemd and `sudo`. It makes three versions of the server's archive
+(`sourceArchive` in `scripts/build-mac-app.js`), the last with a server that ends as it starts,
+and serves them from the runner itself as GitHub would list them
+(`scripts/linux-releases.js`), so nothing's published. Then it runs the installer
+(`scripts/install-linux.sh`) as root: Node fetched from nodejs.org and checked, the archive
+checked, the `pellagos` user and its service made. It checks the service runs as that user and
+answers on port 8480, that its user can't write where it runs from, and how far systemd shuts
+it in (`systemd-analyze security`, an exposure of 3 at most); makes a world from its management
+page; stops it and checks every world was saved; updates it to the next version by its own
+updater; updates it to the broken version and checks it rolls back; runs the installer over it
+again; takes the server away alone (`--keep-data`), then everything, the world saved first to
+an archive the server reads. Last, it builds the `Dockerfile`, runs the image, sees it answer,
+and stops it with its data kept in its volume. It runs on a pull request or a push to `main`
+that changes `scripts/install-linux.sh`, `scripts/linux-releases.js`, the `Dockerfile` or
+`.dockerignore`, how the server's started and updated (`server/world.js`, `serve.js`,
+`launch.js`, `server/update/`), `server/platform/` or the workflow; and by hand (Linux server,
+Run workflow). It needs no secret and no licensed model, and is ended at 20 minutes. The server
+prints its admin key once as it first starts, so the workflow never prints its journal or the
+container's log whole: a failed run shows the last of them with anything shaped like a key taken
+out. `test/install-linux.test.js` runs the installer here, with stand-ins for what only root on
+a computer with systemd has (`id`, `systemctl`, `useradd`, `userdel`, `chown`, `runuser`) that
+note how they're asked, and a copy of the script that keeps a stand-in Node's SHA-256; it never
+reaches the internet. Its job isn't a required check, but a pull request that runs it is merged
+only once it's green: nothing else runs the server under systemd or builds the image. This
+container has neither a running systemd nor a Docker daemon.
 
 ### Every npm script
 
@@ -919,7 +949,7 @@ So:
 
 - A job added to `ci.yml` goes in the `ci` job's `needs`, and that's all
   (`test/contribution.test.js` fails until it's there). A job in another workflow (`soak.yml`,
-  `scale.yml`, `mac.yml`) isn't required, as before.
+  `scale.yml`, `mac.yml`, `linux.yml`) isn't required, as before.
 - The number of `e2e` jobs is two numbers in `ci.yml`, changed together: the `e2e` job's matrix
   (`shard: [1, 2, ...]`) and `E2E_SHARES`, which is always two more than the matrix is long (the
   `motion` and `test` jobs take the last two shares). The test fails if a share is left to no
