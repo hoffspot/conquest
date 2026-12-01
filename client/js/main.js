@@ -1522,6 +1522,17 @@ function gatherIfAsked(game) {
     }
 
     gatherAsked = false;
+
+    // (`&heroes=room`, `all` or a number: how many of them are drawn in full, game.othersInFull,
+    // till it's a setting)
+    const full = params.get("heroes");
+
+    if (full === "room" || full === "all") {
+        game.othersInFull = full;
+    } else if (full !== null && Number.isInteger(Number(full)) && Number(full) >= 0) {
+        game.othersInFull = Number(full);
+    }
+
     game.underway.then(() => {
         const asked = Math.floor(Number(params.get("crowd")));
 

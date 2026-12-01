@@ -5316,6 +5316,54 @@ A frame took about as long (a median of 10 to 13 ms either way); the two figures
 background in a second or so each, before they're wanted, as soon as one of the townsfolk is far
 off.
 
+### Other players in their crowds (characters/herocrowd.js)
+
+Another player's hero was the one character with no cheaper form: a body in full each, whatever
+was held, a hundred of them a thousand draw calls. Now they share the bodies' room with the
+soldiers, the wild's people-shaped creatures and the folk (app/game.js `#seats`, `#heroRoom`,
+twice a second; generated/multiplayer_scaling_plan.md, `5-2`), and those past it are drawn in
+crowds.
+
+- **How many are in full** (`game.othersInFull`): `"room"`, as many as the room has places for in
+  the one order; a number, that many at the most, with room; or `"all"`, every one whatever's
+  held, as they all were. On a touch screen it's `"room"`; elsewhere `"all"`, so nothing changes
+  there till it's a setting (the plan's `5-4`). A link's `&heroes=room`, `all` or a number sets it
+  for the crowd harness (*A crowd of heroes*).
+- **Who's never in a crowd:** whoever's someone to the player (app/precedence.js `first`): their
+  party, whoever they're set on, whoever's set on them or their party, whoever they're trading
+  with. They have a place whatever the number, beside it, and count in the room. The player's own
+  hero is never looked at.
+- **The rest, in the order:** the nearest the camera first. One in full keeps its place from one
+  only just before it (`MARSHAL.margin`), so two as near aren't swapped back and forth. And
+  anyone more than 45 metres from the camera is in their crowd whatever room there is, as the
+  folk are.
+- **One figure for each people and sex** (`hero:orc:f`, `heroKind`): the figure their people's
+  townsfolk are drawn from (`heroFigureLook`: plain and light, nothing in hand), but one that
+  fights, bare-handed, and casts. Twelve kinds at the most, however many heroes. What a hero
+  carries and the shape of their armour aren't seen so (the plan's `5-8`).
+- **Each in their own colours and build** (`heroTint`, `heroBuild`, as the townsfolk's): their
+  skin, what they wear above their hips and below, their hair; as tall and broad as they are,
+  within 8%. Dyed again as they change what they wear (`#regear`).
+- **A body let go, not hidden** (`#heroToCrowd`, `#toCrowd`): the body in full is disposed of, its
+  outfit's picture and their horse with it, so what the bodies hold doesn't grow with the crowd.
+  With a place again they're dressed again a step at a time, their figure fading as they're shown
+  (`#handOver`).
+- **One who comes with no room** (`#mirror`) is in their crowd from the first, never built in full
+  only to be let go. Till their kind's figure is made they have only their name and bar (the
+  plan's `5-6`); the figures those about are waiting on are made before any other kind's.
+- **A figure that can't be made** leaves its heroes in full with room, and past it with only
+  their name and bar.
+- **What a figure doesn't do:** emote, sit or ride (a rider in a crowd is drawn on foot, their
+  horse not drawn). One unseen by Invisibility has as little of their figure seen as of a body.
+  One polymorphed is a creature, and drawn as one.
+
+Measured with the crowd harness at Low, in software (`e2e/crowd.spec.js`): a hundred human heroes
+with four in full add 10 to 30 draw calls to the start town's frame (74 alone, 84 with them; 25
+all in full added 247), and what the bodies hold is 30 MB with 25 of them and 28 MB with 100.
+Twelve kinds of figure, a hundred heroes of every people, took eight and a half minutes to make
+drawn in software, each a few seconds on a real graphics card; what they cost in memory is the
+plan's `5-7`.
+
 ### Standing in (app/game.js #thronging, app/throng.js)
 
 The players' hired adventurers, the wild's people-shaped creatures (bandits, goblins, cultists,
@@ -8557,9 +8605,13 @@ What comes:
   told somewhere new to walk within 14 squares of the player every 6 seconds of the world's time,
   give or take 4, a third of them at a run (`GATHERING`). So they keep up with a player who walks
   off, and none is marked away. While the player's inside somewhere they stand where they are.
-- **How many** (`GATHERING.most`, `touch`): 200 in all; **25 on a touch screen**, as many full
-  characters as a phone holds, until other players have a cheaper form (`5-2`). Asked for more,
-  as many as there's room for come.
+- **How many** (`GATHERING.most`, `touch`): 200 in all, 100 on a touch screen. Asked for more,
+  as many as there's room for come. Till `5-2` a touch screen had 25 at the most, as many full
+  characters as a phone holds; now those past the room are drawn in their people's crowds
+  (*Other players in their crowds*).
+- **How many of them are in full** (`&heroes=room`, `all` or a number, beside `crowd=`;
+  `game.othersInFull`): as a game has it unless said, all of them but on a touch screen.
+  `/?play&seed=1&crowd=100&heroes=4` is a hundred with four in full.
 - **Where it's refused:** in a world joined, or one opened to others (the game says why), and
   anywhere but out in the world. A world opened to others with a crowd in it has them sent away
   first: they're no one's to send to another game.
