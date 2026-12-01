@@ -78,8 +78,11 @@ jobs:
           printf 'console.error("This version is broken on purpose (the Linux workflow)."); process.exit(1);\n' > broken/pellagos-server-2.0.102/server/serve.js
           tar -czf dist/pellagos-server-2.0.102.tar.gz -C broken pellagos-server-2.0.102
           rm -rf broken
+          # (The installer downloads over HTTPS, or from a file: its first release is listed by file.
+          # The installed server's updater asks the runner's own port for the ones after)
+          node scripts/linux-releases.js dist "file://$PWD/dist" 2.0.100
+          mv dist/releases.json dist/first.json
           node scripts/linux-releases.js dist http://127.0.0.1:8490 2.0.100
-          cp dist/releases.json dist/first.json
           nohup python3 -m http.server 8490 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/http.log" 2>&1 &
           ls -l dist
 
