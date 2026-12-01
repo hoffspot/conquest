@@ -190,7 +190,7 @@ check_app() {
 
     [ -f "$app/package.json" ] && [ -f "$app/server/world.js" ] && [ -f "$app/server/serve.js" ] && [ -d "$app/client" ] \
         || fail "what's in it isn't Pellagos Server (no server/world.js, server/serve.js, client/ and package.json): not installed."
-    "$node/bin/node" -e 'const pkg = require(process.argv[1]); if (pkg.name !== "conquest" || !/^\d+\.\d+\.\d+/.test(pkg.version)) { process.exit(1); } process.stdout.write(pkg.version);' "$app/package.json" \
+    "$node/bin/node" -e 'const pkg = require(process.argv[1]); if (pkg.name !== "pellagos-server" || !/^\d+\.\d+\.\d+/.test(pkg.version)) { process.exit(1); } process.stdout.write(pkg.version);' "$app/package.json" \
         || fail "what's in it isn't Pellagos Server (its package.json says otherwise): not installed."
 }
 

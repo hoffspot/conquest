@@ -16,7 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { NODE, REPOSITORY } from "../scripts/build-mac-app.js";
+import { NODE, packageJson, REPOSITORY } from "../scripts/build-mac-app.js";
 import { releasesOf } from "../scripts/linux-releases.js";
 import { archiveName, latestRelease, readReleaseKey, RELEASES, signatureName } from "../server/update/releases.js";
 
@@ -77,20 +77,22 @@ ${body}
 // A server's archive as scripts/build-mac-app.js sourceArchive makes it: a folder named for it,
 // with server/, client/ and package.json. Its server/world.js makes the archive --archive asks
 // for, of the worlds in its data folder (unless STUB_ARCHIVE_FAILS: a file left half made)
-async function serverArchive(work, { version = "9.9.9", name = "conquest", broken = false, file = archiveName(version) } = {}) {
+async function serverArchive(work, { version = "9.9.9", name = null, broken = false, file = archiveName(version) } = {}) {
     const staging = path.join(work, `staging-${file}`);
     const folder = path.join(staging, `pellagos-server-${version}`);
 
     await mkdir(path.join(folder, "server"), { recursive: true });
     await mkdir(path.join(folder, "client"), { recursive: true });
-    await writeFile(path.join(folder, "package.json"), JSON.stringify({ name, version }));
+    // (Its package.json as a release's is: scripts/build-mac-app.js packageJson; or another's, if named)
+    await writeFile(path.join(folder, "package.json"), name ? JSON.stringify({ ...JSON.parse(packageJson({ version })), name }) : packageJson({ version }));
     await writeFile(path.join(folder, "client/index.html"), "the game");
     await writeFile(path.join(folder, "server/serve.js"), "// the server\n");
 
     if (!broken) {
         await writeFile(
             path.join(folder, "server/world.js"),
-            `const fs = require("node:fs"), path = require("node:path");
+            `import fs from "node:fs";
+import path from "node:path";
 const args = process.argv.slice(2);
 const file = args[args.indexOf("--archive") + 1], data = args[args.indexOf("--data") + 1];
 if (process.env.STUB_ARCHIVE_FAILS) { fs.writeFileSync(file, "half"); process.exit(1); }
