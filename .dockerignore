@@ -1,0 +1,7 @@
+# The image holds the server, the game and nothing else of the repository (Dockerfile)
+*
+!package.json
+!LICENSE
+!server
+!client
+!scripts/load.js

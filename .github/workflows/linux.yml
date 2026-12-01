@@ -1,0 +1,186 @@
+name: Linux server
+
+# The world server installed on Linux as its owner installs it (scripts/install-linux.sh): Node
+# fetched and checked, a release's archive checked, the `pellagos` user and its shut-in systemd
+# service made; then started, answering, a world made, stopped with every world saved, updated by
+# its own updater to a newer version, sent to a version that can't start and rolled back, and
+# taken away again with every world in an archive. And the Dockerfile built and run, stopped with
+# its data kept. The releases are archives built here and served from the runner itself
+# (scripts/linux-releases.js): nothing's published. Run on a pull request or a push to main that
+# changes the installer, the image, or how the server starts, stops and updates; and by hand
+# (Actions, Linux server, Run workflow). Not a required check (contribution.md, section 6).
+#
+# The server prints its admin key once as it first starts. Nothing here prints its journal or the
+# container's log whole: a failed run shows the last of them with anything shaped like a key
+# taken out.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/install-linux.sh
+      - scripts/linux-releases.js
+      - Dockerfile
+      - .dockerignore
+      - server/world.js
+      - server/serve.js
+      - server/launch.js
+      - server/update/**
+      - server/platform/**
+      - .github/workflows/linux.yml
+  pull_request:
+    paths:
+      - scripts/install-linux.sh
+      - scripts/linux-releases.js
+      - Dockerfile
+      - .dockerignore
+      - server/world.js
+      - server/serve.js
+      - server/launch.js
+      - server/update/**
+      - server/platform/**
+      - .github/workflows/linux.yml
+
+# (A pull request's run cancelled by its next; main's one at a time)
+concurrency:
+  group: linux-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    # (About 4 minutes: three archives made, Node fetched, the image built)
+    timeout-minutes: 20
+    env:
+      API: http://localhost:8481/api/v1
+      DATA: /var/lib/pellagos-server
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      # (Three versions of the server as releases have them: this one, the next, and one after
+      # that whose server ends as it starts)
+      - name: Make the archives of three versions, the last one broken, and serve them
+        run: |
+          mkdir -p dist
+          node --input-type=module -e '
+            import { sourceArchive } from "./scripts/build-mac-app.js";
+            for (const version of ["2.0.100", "2.0.101", "2.0.102"]) { console.log(version, (await sourceArchive({ out: "dist", version })).sha256); }
+          '
+          mkdir broken
+          tar -xzf dist/pellagos-server-2.0.102.tar.gz -C broken
+          printf 'console.error("This version is broken on purpose (the Linux workflow)."); process.exit(1);\n' > broken/pellagos-server-2.0.102/server/serve.js
+          tar -czf dist/pellagos-server-2.0.102.tar.gz -C broken pellagos-server-2.0.102
+          rm -rf broken
+          node scripts/linux-releases.js dist http://127.0.0.1:8490 2.0.100
+          cp dist/releases.json dist/first.json
+          nohup python3 -m http.server 8490 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/http.log" 2>&1 &
+          ls -l dist
+
+      - name: Install it with the installer, as root; it's a service, run as its own user, and answers
+        run: |
+          sudo env "PELLAGOS_RELEASES=file://$PWD/dist/first.json" bash scripts/install-linux.sh --releases http://127.0.0.1:8490/releases.json
+          systemctl is-active pellagos-server
+          systemctl is-enabled pellagos-server
+          curl -sf http://127.0.0.1:8480/api/v1/health
+          pid=$(systemctl show -p MainPID --value pellagos-server)
+          [ "$(ps -o user= -p "$pid" | tr -d ' ')" = "pellagos" ]
+          # (Root's and read-only where it runs from; its data its own and nobody else's to read)
+          [ "$(stat -c %U /opt/pellagos-server/app/server/world.js)" = "root" ]
+          [ "$(stat -c '%U %a' "$DATA")" = "pellagos 750" ]
+          # (How far systemd shuts it in: said, and no worse than "OK")
+          systemd-analyze security pellagos-server --no-pager | tail -n 1
+          systemd-analyze security pellagos-server --no-pager --threshold 30 > /dev/null
+          # (It can't write where it runs from, nor read a home)
+          if sudo -u pellagos touch /opt/pellagos-server/app/written 2> /dev/null; then echo "Its user can write to its code"; exit 1; fi
+
+      - name: Make a world from its management page, stop it with the world saved, and start it again
+        run: |
+          # (Asked as a browser on the computer asks: the page's cookie, then the API)
+          manage() { curl -sf -c "$RUNNER_TEMP/cookies" http://localhost:8481/ > /dev/null && curl -sf -b "$RUNNER_TEMP/cookies" -H "x-pellagos: manage" -H "Content-Type: application/json" "$@"; }
+          # (What it answers has the world's keys in it: not printed)
+          manage -d '{"name":"Carried","race":"human","seed":5}' "$API/worlds" > /dev/null
+          manage "$API/worlds" | node -e 'const { worlds } = JSON.parse(require("fs").readFileSync(0, "utf8")); if (worlds.length !== 1 || worlds[0].name !== "Carried") { process.exit(1); }'
+          sudo systemctl stop pellagos-server
+          if systemctl is-active --quiet pellagos-server; then echo "It's still running"; exit 1; fi
+          # (It said it was saving, and ended of its own accord: counted, the journal not printed)
+          [ "$(sudo journalctl -u pellagos-server --no-pager | grep -c 'Saving every world and stopping\.\.\.')" -ge 1 ]
+          [ "$(systemctl show -p ExecMainStatus --value pellagos-server)" = "0" ]
+          [ "$(sudo ls "$DATA/worlds" | wc -l)" = "1" ]
+          sudo systemctl start pellagos-server
+          for try in $(seq 1 60); do curl -sf http://127.0.0.1:8480/api/v1/health > /dev/null && break; sleep 1; done
+          manage "$API/worlds" | node -e 'const { worlds } = JSON.parse(require("fs").readFileSync(0, "utf8")); if (worlds.length !== 1 || worlds[0].name !== "Carried") { process.exit(1); }'
+
+      - name: Update it to the next version by its own updater; then to one that can't start, which is rolled back
+        run: |
+          manage() { curl -sf -c "$RUNNER_TEMP/cookies" http://localhost:8481/ > /dev/null && curl -sf -b "$RUNNER_TEMP/cookies" -H "x-pellagos: manage" -H "Content-Type: application/json" "$@"; }
+          # (Its version, and how its last update went: "<version> <to> <outcome>")
+          stands() { manage "$API/server/update" | node -pe 'const s = JSON.parse(require("fs").readFileSync(0, "utf8")); [s.version, (s.last && s.last.to) || "-", (s.last && s.last.outcome) || "-"].join(" ")' 2> /dev/null || true; }
+          until_stands() { for try in $(seq 1 180); do [ "$(stands)" = "$1" ] && return 0; sleep 1; done; echo "It stands at: $(stands), not: $1"; exit 1; }
+          [ "$(stands)" = "2.0.100 - -" ]
+          node scripts/linux-releases.js dist http://127.0.0.1:8490 2.0.100 2.0.101
+          manage -d '{"check":true}' "$API/server/update" > /dev/null
+          manage -d '{"version":"2.0.101"}' "$API/server/update"
+          until_stands "2.0.101 2.0.101 updated"
+          curl -sf http://127.0.0.1:8480/api/v1/health
+          # (The service itself never stopped: its launcher started the new version)
+          systemctl is-active pellagos-server
+          sudo test -d "$DATA/versions/2.0.101"
+          node scripts/linux-releases.js dist http://127.0.0.1:8490 2.0.100 2.0.101 2.0.102
+          manage -d '{"check":true}' "$API/server/update" > /dev/null
+          manage -d '{"version":"2.0.102"}' "$API/server/update"
+          until_stands "2.0.101 2.0.102 rolled-back"
+          curl -sf http://127.0.0.1:8480/api/v1/health
+          systemctl is-active pellagos-server
+          manage "$API/worlds" | node -e 'const { worlds } = JSON.parse(require("fs").readFileSync(0, "utf8")); if (worlds.length !== 1 || worlds[0].name !== "Carried") { process.exit(1); }'
+
+      - name: Run the installer again over it (an archive at hand), then take the server away alone, then everything, its worlds archived
+        run: |
+          sudo bash scripts/install-linux.sh --archive "$PWD/dist/pellagos-server-2.0.101.tar.gz" --releases http://127.0.0.1:8490/releases.json
+          curl -sf http://127.0.0.1:8480/api/v1/health
+          [ "$(sudo ls "$DATA/worlds" | wc -l)" = "1" ]
+          # (The server alone, --keep-data: stopped, its data and its user kept)
+          sudo bash scripts/install-linux.sh --uninstall --keep-data
+          if systemctl is-active --quiet pellagos-server; then echo "It's still running"; exit 1; fi
+          test ! -e /opt/pellagos-server
+          test ! -e /etc/systemd/system/pellagos-server.service
+          sudo test -f "$DATA/server.json"
+          id pellagos > /dev/null
+          # (Installed again over the data kept; then everything taken away, every world saved first)
+          sudo bash scripts/install-linux.sh --archive "$PWD/dist/pellagos-server-2.0.101.tar.gz"
+          curl -sf http://127.0.0.1:8480/api/v1/health
+          sudo bash scripts/install-linux.sh --uninstall --save --save-to "$RUNNER_TEMP/archives"
+          test ! -e /opt/pellagos-server
+          sudo test ! -e "$DATA"
+          test ! -e /etc/systemd/system/pellagos-server.service
+          if id pellagos > /dev/null 2>&1; then echo "Its user is still there"; exit 1; fi
+          sudo chown -R "$(id -u)" "$RUNNER_TEMP/archives"
+          node --input-type=module -e 'import { readFile } from "node:fs/promises"; import { readArchive, worldsIn } from "./server/storage/archive.js"; const archive = readArchive(await readFile(process.argv[1])); const names = worldsIn(archive).map((world) => world.name); console.log("Archived:", names.join(", ")); if (names.join() !== "Carried") { process.exit(1); }' "$(ls "$RUNNER_TEMP"/archives/*.pellagos-archive)"
+
+      - name: Build the image, run it, see it answer, and stop it with its data kept
+        run: |
+          docker build -t pellagos-server .
+          docker run -d --name pellagos -p 8480:8480 -v pellagos-data:/data --stop-timeout 180 pellagos-server
+          for try in $(seq 1 60); do curl -sf http://127.0.0.1:8480/api/v1/health > /dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:8480/api/v1/health
+          [ "$(docker exec pellagos id -un)" = "node" ]
+          docker stop pellagos
+          # (Ended of its own accord, every world saved; its data in the volume)
+          [ "$(docker inspect -f '{{.State.ExitCode}}' pellagos)" = "0" ]
+          [ "$(docker logs pellagos 2>&1 | grep -c 'Saving every world and stopping\.\.\.')" -ge 1 ]
+          docker run --rm -v pellagos-data:/data --entrypoint ls pellagos-server /data/server.json
+
+      # (The last of what it said, with anything shaped like a key taken out)
+      - name: What the server said, if any of it failed
+        if: failure()
+        run: |
+          hide() { sed -E 's/[0-9A-Z]{4,6}(-[0-9A-Z]{4,6}){2,}/[a key]/g'; }
+          sudo journalctl -u pellagos-server --no-pager -n 120 2> /dev/null | hide || true
+          docker logs --tail 60 pellagos 2>&1 | hide || true
+          tail -n 20 "$RUNNER_TEMP/http.log" || true
