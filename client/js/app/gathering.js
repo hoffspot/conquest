@@ -17,15 +17,16 @@ import { HERO_PEOPLES } from "./hero-basics.js";
 import { defaultHero, heroOfPeople, randomHero, suggestName } from "./heroes.js";
 
 /**
- * How many there can be: `most` in all, `touch` on a touch screen (a phone holds 25 full
- * characters; more waits on their cheaper forms, the plan's 5-2). Each one's id starts `prefix`.
+ * How many there can be: `most` in all, `touch` on a touch screen (a phone holds some 25 full
+ * characters; past them, other players are drawn in their people's crowds, the plan's 5-2: app/
+ * game.js #heroRoom). Each one's id starts `prefix`.
  * They're stood within `near` squares of the player and walk to somewhere within `roam` of them,
  * each given somewhere new every `every` ms of the world's time, give or take `spread`, a third of
  * them (`runs`) at a run.
  */
 export const GATHERING = Object.freeze({
     most: 200,
-    touch: 25,
+    touch: 100,
     prefix: "crowd-",
     near: 6,
     roam: 14,

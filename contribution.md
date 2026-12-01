@@ -480,10 +480,11 @@ after, on the same device and world, and the two reports go in the pull request.
 
 What a crowd of other players costs is measured the same way before there's a world with one:
 `crowd=N` beside the quick start joins N scripted heroes round the player as players (the crowd
-harness, docs/GAME.md, *A crowd of heroes*; 25 at the most on a touch screen), so
+harness, docs/GAME.md, *A crowd of heroes*; `&heroes=4` for how many of them are drawn in full, the rest in their peoples' crowds), so
 `/?play&seed=1&crowd=25&measure=crowd` is that run. Its report says how many there were, the
 steps played and how long one took, and what a frame drew. Debug only: refused in a world joined
-or opened to others. Its tests: `test/gathering.test.js` and `e2e/crowd.spec.js`.
+or opened to others. Its tests: `test/gathering.test.js`, `test/herocrowd.test.js` and
+`e2e/crowd.spec.js`.
 
 ### The tools in `utilities/`
 

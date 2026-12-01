@@ -13,11 +13,13 @@ test.beforeEach(async ({ page }) => {
     });
 });
 
-test("a crowd of heroes: ?crowd=25 joins 25 of mixed peoples round the player, all drawn and walking about; a measured run keeps the numbers; more are refused on a touch screen; sent away, the player's alone again", async ({ page }) => {
+test("a crowd of heroes: ?crowd=25 joins 25 of mixed peoples round the player, all drawn and walking about; a measured run keeps the numbers; sent away, the player's alone again", async ({ page }) => {
     // (A game loaded, 25 full characters dressed in software, and fifteen seconds measured)
     test.setTimeout(420000);
 
-    await playing(page, "/?play&seed=1&crowd=25&measure=crowd&minutes=0.25&quality=low");
+    // (Every one of them in full, as other players all were: `&heroes=all`, what a game not on a
+    // touch screen does anyway)
+    await playing(page, "/?play&seed=1&crowd=25&heroes=all&measure=crowd&minutes=0.25&quality=low");
 
     // (All 25 in the world as players, none said to have come one by one)
     await expect.poll(() => page.evaluate(() => window.pellagos.game.gathering?.size ?? 0), { timeout: 60000 }).toBe(25);
@@ -73,18 +75,7 @@ test("a crowd of heroes: ?crowd=25 joins 25 of mixed peoples round the player, a
 
     test.info().annotations.push({ type: "crowd of 25, before", description: JSON.stringify({ frames: report.frames, seconds: report.seconds, interval: report.total.interval, work: report.total.work, stepsPlayed: report.stepsPlayed, stepMs: report.stepMs, calls: report.calls, drawn: report.drawn, heldMB: report.heldMB, avatars: report.world.avatars }) });
 
-    // (On a touch screen, 25 at the most: no more come; and a few more elsewhere)
-    expect(await page.evaluate(async () => {
-        const real = window.matchMedia;
-
-        window.matchMedia = (query) => (query === "(pointer: coarse)" ? { matches: true } : real.call(window, query));
-
-        try {
-            return await window.pellagos.game.gather(10);
-        } finally {
-            window.matchMedia = real;
-        }
-    })).toBe(0);
+    // (A few more, asked for from the page)
     expect(await page.evaluate(() => window.pellagos.game.gather(3))).toBe(3);
     expect(await page.evaluate(() => window.pellagos.game.others().length)).toBe(28);
 
@@ -105,4 +96,88 @@ test("the debug overlay's Crowd of heroes gathers as many as chosen and sends th
     await expect.poll(() => page.evaluate(() => window.pellagos.game.others().length), { timeout: 60000 }).toBe(10);
     await page.locator("#debugungather").click();
     await expect.poll(() => page.evaluate(() => window.pellagos.game.others().length), { timeout: 30000 }).toBe(0);
+});
+
+test("other players past the limit are drawn in their people's crowds (the plan's 5-2): of 100 heroes 4 in full, a party member and the target besides, the rest figures; what the bodies hold is flat from 25 to 100, and they add under 60 draw calls; with all to be in full, they're dressed again", async ({ page }) => {
+    // (A game loaded, two figures made in software, and a few bodies built again)
+    test.setTimeout(900000);
+
+    await playing(page, "/?play&seed=1&quality=low");
+
+    const state = () => page.evaluate((prefix) => {
+        const game = window.pellagos.game;
+        const heroes = [...game.avatars].filter(([id]) => String(id).startsWith(prefix));
+        const full = heroes.filter(([, avatar]) => !("crowd" in avatar)).map(([id]) => id);
+
+        return { heroes: heroes.length, full, crowd: heroes.length - full.length, rationed: game.heroesRationed, calls: game.view.renderer.info.render.calls };
+    }, GATHERING.prefix);
+    const figuresMade = () => page.evaluate(() => ["hero:human:m", "hero:human:f"].every((key) => window.pellagos.game.crowds?.made(key)));
+
+    // (What a frame draws with no one else about, to set theirs against; then four of them in
+    // full at the most)
+    await page.waitForTimeout(3000);
+
+    const alone = (await state()).calls;
+
+    await page.evaluate(() => (window.pellagos.game.othersInFull = 4));
+    expect(await page.evaluate(() => window.pellagos.game.gather(25, { peoples: ["human"] }))).toBe(25);
+
+    // (Each has an avatar from the first, whether its figure's made yet or not; never more than
+    // four built in full)
+    expect((await state()).heroes).toBe(25);
+    expect((await state()).full.length).toBeLessThanOrEqual(4);
+    await expect.poll(figuresMade, { timeout: 480000, intervals: [2000] }).toBe(true);
+    await expect.poll(async () => (await state()).full.length, { timeout: 120000 }).toBe(4);
+    expect(await state()).toMatchObject({ heroes: 25, crowd: 21, rationed: { heroes: 25 } });
+    // (Four places at the most: one fewer for a moment while one nearer takes another's, who's
+    // let go before the nearer one's built, so there are never more than four in full)
+    await expect.poll(async () => (await state()).rationed.room, { timeout: 60000 }).toBe(4);
+
+    const held = () => page.evaluate(() => window.pellagos.game.memoryNow().bodiesMB);
+    const at25 = await held();
+
+    // (A hundred: the same four in full, or as many, and what the bodies hold no more)
+    expect(await page.evaluate(() => window.pellagos.game.gather(75, { peoples: ["human"] }))).toBe(75);
+    await expect.poll(async () => (await state()).heroes, { timeout: 60000 }).toBe(100);
+
+    for (let k = 0; k < 5; k++) {
+        await page.waitForTimeout(2000);
+        expect((await state()).full.length).toBeLessThanOrEqual(4);
+    }
+
+    await expect.poll(async () => (await state()).rationed, { timeout: 60000 }).toMatchObject({ heroes: 100, room: 4 });
+
+    const at100 = await held();
+
+    expect(at100).toBeLessThanOrEqual(at25 + 8);
+    // (All hundred of them, four in full and two kinds of figure, in under 60 draw calls)
+    await expect.poll(async () => (await state()).calls - alone, { timeout: 60000 }).toBeLessThanOrEqual(60);
+
+    // (One of the party, and the one the player's set on: in full, beside the four, never in a crowd)
+    const [friend, marked] = await page.evaluate((prefix) => {
+        const game = window.pellagos.game;
+
+        return [...game.avatars].filter(([id, avatar]) => String(id).startsWith(prefix) && "crowd" in avatar).map(([id]) => id).slice(0, 2);
+    }, GATHERING.prefix);
+
+    expect(await page.evaluate(([me, who]) => [window.pellagos.game.host.command(me, { type: "party", do: "invite", who }).ok, window.pellagos.game.host.command(who, { type: "party", do: "accept" }).ok], [await page.evaluate(() => window.pellagos.game.me), friend])).toEqual([true, true]);
+    await expect.poll(async () => (await state()).full.includes(friend), { timeout: 180000 }).toBe(true);
+    await expect.poll(async () => {
+        await page.evaluate((id) => (window.pellagos.game.host.battle.actor(window.pellagos.game.me).target = id), marked);
+
+        return (await state()).full.includes(marked);
+    }, { timeout: 180000 }).toBe(true);
+    expect((await state()).full.length).toBeLessThanOrEqual(6);
+    expect((await state()).full).toContain(friend);
+
+    test.info().annotations.push({ type: "100 heroes, 4 in full", description: JSON.stringify({ alone, with: (await state()).calls, bodiesMB: { at25, at100 } }) });
+
+    // (Every other player to be in full, as they all were: those in their crowds dressed again)
+    expect(await page.evaluate(() => window.pellagos.game.ungather())).toBe(100);
+    await page.evaluate(() => (window.pellagos.game.othersInFull = 2));
+    expect(await page.evaluate(() => window.pellagos.game.gather(6, { peoples: ["human"] }))).toBe(6);
+    await expect.poll(async () => (await state()).crowd, { timeout: 120000 }).toBe(4);
+    await page.evaluate(() => (window.pellagos.game.othersInFull = "all"));
+    await expect.poll(async () => (await state()).crowd, { timeout: 240000 }).toBe(0);
+    expect(await state()).toMatchObject({ heroes: 6, rationed: null });
 });

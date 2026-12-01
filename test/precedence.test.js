@@ -346,10 +346,10 @@ describe("the game ranks by the one order", () => {
         }
     });
 
-    it("and shares the bodies' budget by it: each look asks who has a place of all three kinds, none takes what the others left", () => {
+    it("and shares the bodies' budget by it: each look asks who has a place of all four kinds (the other players' heroes with them: #heroRoom), none takes what the others left", () => {
         assert.ok(game.includes("this.orders.bodies.rank("));
         assert.ok(/seated\(sharers, this\.#bodiesBudget\(\) - others,/.test(game));
-        assert.equal(game.split("this.#seats(me, viewer)").length - 1, 3);
+        assert.equal(game.split("this.#seats(me, viewer)").length - 1, 4);
         assert.ok(!/budget(\(\))? - this\.#heldInFull\(\(id\) => !ids\.has\(id\)/.test(game));
     });
 
