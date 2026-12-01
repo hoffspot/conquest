@@ -708,6 +708,16 @@ versions/                versions installed by updates (current.json, last.json)
 Back it up with the rest of the computer. The Mac app's log is in
 `~/Library/Logs/io.github.hoffspot.pellagos-server/server.log`.
 
+On Linux installed as a service (*On Linux*), the data folder is `/var/lib/pellagos-server`.
+
+**A world's store** (`server/storage/store.js`; the scaling plan's 6D-1). The server reads and
+writes three things of a world through one interface, its `store`: its players' heroes
+(`store.characters`), its own state (`store.world`: `state/`'s save and autosaves) and a ledger
+of what changes hands (`store.ledger`). Today the store is these files, kept exactly as above
+(`FileStore`), and files keep no ledger: the store says so. Nothing outside `server/storage/`
+reaches a world's heroes or state any other way (`test/store.test.js` holds that), so a second
+store can later be set beside this one and compared with it before anything moves.
+
 ## How it keeps up
 
 Each running world steps 20 times a second in a thread of its own, about 110 MB when it's started

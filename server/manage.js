@@ -511,7 +511,7 @@ export class Management {
             players.push({
                 ...player,
                 via: player.via === "admin" ? "the admin key" : (access.key(player.via)?.label ?? player.via),
-                heroes: kept ? (await stored.heroes.list(player.id)).map(({ slot, name, race }) => ({ slot, name, race })) : [],
+                heroes: kept ? (await stored.store.characters.list(player.id)).map(({ slot, name, race }) => ({ slot, name, race })) : [],
                 name: now?.name ?? null,
                 here: Boolean(now),
                 away: Boolean(now?.away),
@@ -536,7 +536,7 @@ export class Management {
             throw new Refused(409, "not-kept", "That world doesn't keep its heroes: its players' are on their own devices.");
         }
 
-        const kept = (await stored.heroes.list(player)).filter((hero) => slot === null || hero.slot === slot);
+        const kept = (await stored.store.characters.list(player)).filter((hero) => slot === null || hero.slot === slot);
         let war;
 
         try {
@@ -548,7 +548,7 @@ export class Management {
         const characters = [];
 
         for (const { slot: each, savedAt } of kept) {
-            const character = await stored.heroes.get(player, each);
+            const character = await stored.store.characters.get(player, each);
 
             if (character) {
                 characters.push(exportOfKept(character, { seed: stored.meta.seed, created: savedAt ?? new Date().toISOString(), war, name: stored.meta.name }));
@@ -582,7 +582,7 @@ export class Management {
             throw new Refused(409, "playing", "Leave the world first: a character's taken home only while you're not in it.");
         }
 
-        const hero = (await stored.heroes.get(player, slot))?.hero;
+        const hero = (await stored.store.characters.get(player, slot))?.hero;
 
         if (hero?.origin) {
             throw new Refused(409, "copy-stays", "A copy stays in the world it was copied into: it can't be taken home.");
@@ -591,7 +591,7 @@ export class Management {
         const file = await this.heroesFile(id, player, { slot });
         const name = hero?.name ?? "A hero";
 
-        await stored.heroes.forget(player, slot);
+        await stored.store.characters.forget(player, slot);
         await stored.journal(`${name} (${player}) taken home, out of the world for good.`);
 
         return file;
@@ -762,7 +762,7 @@ export class Management {
         await stored.reload();
 
         // (What the world's time was when it was saved, as world.json says it, from the save put back)
-        const loaded = await stored.load().catch(() => null);
+        const loaded = await stored.store.world.load().catch(() => null);
 
         if (loaded?.snapshot) {
             await stored.writeMeta({ worldTime: loaded.snapshot.battle?.time ?? 0, elapsed: elapsedOf(loaded.snapshot.war) });
@@ -1006,7 +1006,7 @@ export class Management {
             // (Its snapshot read as the server will read it, and its version one this server can
             // carry on from: not newer; one older than any step goes back to, its land started
             // afresh from its seed, its war and heroes kept: reopen.js openWorld, freshStart)
-            let { snapshot } = await stored.load();
+            let { snapshot } = await stored.store.world.load();
             const oldest = Math.min(SNAPSHOT_VERSION, ...Object.keys(SNAPSHOT_STEPS).map(Number));
 
             if (snapshot && snapshot.version > SNAPSHOT_VERSION) {
@@ -1098,7 +1098,7 @@ export class Management {
         const owners = access.keys().find((key) => key.role === "owner");
         const { id: player, ticket } = await access.newPlayer({ role: "owner", via: owners.id });
 
-        await stored.heroes.keep(player, kept, { slot: 1 });
+        await stored.store.characters.keep(player, kept, { slot: 1 });
         await stored.journal(`Brought from a solo game${who ? ` by ${who}` : ""}, its owner now, as player ${player}: ${kept.hero.name}, its first kept hero; ${turn === null ? "a new war" : `its war carried on, at turn ${turn}`}.${left.length ? ` Of ${kept.hero.name}, as this version of the game plays them: ${left.join(" ")}` : ""}`);
         await this.journal(`The world "${stored.meta.name}" (${stored.id}) was brought from a solo game${who ? ` by ${who}` : ""}, with ${kept.hero.name}.`);
 

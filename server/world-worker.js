@@ -138,7 +138,7 @@ for (const id of [...host.players.keys()]) {
     const [, player, slot] = slotOf(id) ?? [];
 
     if (kept && player && character) {
-        saving.push(stored.heroes.keep(player, { ...character, place, vitals }, { slot: Number(slot) }));
+        saving.push(stored.store.characters.keep(player, { ...character, place, vitals }, { slot: Number(slot) }));
     } else if (!kept && character) {
         saving.push(stored.visitors.keep(id, { ...character, place, vitals }));
     }
@@ -148,7 +148,7 @@ for (const id of [...host.players.keys()]) {
 // world set aside with players in it kept them all as it stopped, one its last player left kept
 // that one)
 if (kept && !lastIn.length) {
-    lastIn.push(...(await stored.heroes.lastPlaces({ within: LAST_IN.within, most: mostPlayers() }).catch(() => [])));
+    lastIn.push(...(await stored.store.characters.lastPlaces({ within: LAST_IN.within, most: mostPlayers() }).catch(() => [])));
 }
 
 await Promise.all(saving);
@@ -409,7 +409,7 @@ hosting.onLeave = (id, peer, character) => {
     const [, player, slot] = slotOf(id) ?? [];
 
     if (kept && player && character) {
-        keeping = keeping.then(() => stored.heroes.keep(player, character, { slot: Number(slot) })).catch((error) => stored.journal(`Couldn't keep ${character.hero?.name}: ${error.message}`).catch(() => {}));
+        keeping = keeping.then(() => stored.store.characters.keep(player, character, { slot: Number(slot) })).catch((error) => stored.journal(`Couldn't keep ${character.hero?.name}: ${error.message}`).catch(() => {}));
     } else if (!kept && character) {
         // (A visitor gone: what the world knows of them remembered, for their player, by their
         // character's id, for the next time they come; what they carry went with them)
@@ -458,12 +458,12 @@ async function characterFor(one, { character, hero = "new" }) {
         return brought && { ...carried(brought), ...((await stored.visitors.get(one.player, brought.hero.guid).catch(() => null)) ?? {}) };
     }
 
-    const slots = await stored.heroes.slotsOf(one.player);
+    const slots = await stored.store.characters.slotsOf(one.player);
 
     if (Number.isInteger(hero) && slots.includes(hero)) {
         one.slot = hero;
 
-        return forward(await stored.heroes.get(one.player, hero), one.player);
+        return forward(await stored.store.characters.get(one.player, hero), one.player);
     }
 
     // (One of theirs in the world now, on another device or a link gone dead, not yet kept: theirs
@@ -496,7 +496,7 @@ async function characterFor(one, { character, hero = "new" }) {
             return null;
         }
 
-        if (copying || (await stored.heroes.origins()).has(origin)) {
+        if (copying || (await stored.store.characters.origins()).has(origin)) {
             return { refused: "copied" };
         }
 
@@ -821,13 +821,13 @@ parentPort.on("message", async (message) => {
 
             const renamed = kept
                 ? (keeping = keeping.then(async () => {
-                      const character = await stored.heroes.get(message.player, message.slot);
+                      const character = await stored.store.characters.get(message.player, message.slot);
 
                       if (!character?.hero) {
                           return false;
                       }
 
-                      await stored.heroes.keep(message.player, { ...character, hero: { ...character.hero, name: message.name } }, { slot: message.slot });
+                      await stored.store.characters.keep(message.player, { ...character, hero: { ...character.hero, name: message.name } }, { slot: message.slot });
 
                       return true;
                   })).catch(() => false)

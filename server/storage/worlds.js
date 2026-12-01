@@ -29,6 +29,7 @@ import { RACE } from "../../client/js/core/worldplan/plan.js";
 import { CRASHES_FILE, CrashReports } from "./crashes.js";
 import { BACKUPS, ensureFolder, exists, FILE_MODE, readGzip, readJSON, stampOf, writeGzip, writeJSON } from "./files.js";
 import { KeptHeroes } from "./heroes.js";
+import { FileStore } from "./store.js";
 import { MEASURES_FILE, MeasuredRuns } from "./measures.js";
 import { Visitors } from "./visitors.js";
 import { PRESETS } from "../../client/js/core/host.js";
@@ -180,8 +181,15 @@ export class StoredWorld {
         this.meta = meta;
         this.writtenBy = writtenBy;
 
-        /** The heroes it keeps for its players. */
-        this.heroes = new KeptHeroes(path.join(folder, HEROES));
+        /**
+         * What it keeps past its process, behind one interface (store.js; the scaling plan's 6D-1):
+         * its players' heroes, its own state and its ledger. Everything outside this folder reads
+         * and writes those through it.
+         */
+        this.store = new FileStore({ characters: new KeptHeroes(path.join(folder, HEROES)), world: this });
+
+        /** The heroes it keeps for its players: its store's characters, by their older name. */
+        this.heroes = this.store.characters;
 
         /** What it remembers of those who've visited it, a world whose players bring their own. */
         this.visitors = new Visitors(path.join(folder, VISITORS));

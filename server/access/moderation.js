@@ -213,7 +213,7 @@ export class Moderation {
 
             const thread = this.server.registry.entries.get(target.world)?.thread;
             const inPlay = (thread?.state?.players ?? []).find((one) => one.player === target.player && one.slot === slot)?.name ?? null;
-            const was = (await stored.heroes.list(target.player)).find((hero) => hero.slot === slot)?.name ?? inPlay;
+            const was = (await stored.store.characters.list(target.player)).find((hero) => hero.slot === slot)?.name ?? inPlay;
 
             if (was === null) {
                 throw new ModerationRefused(404, "no-hero", "They've no hero kept in that world by that number.");
@@ -224,9 +224,9 @@ export class Moderation {
 
             // (By the world's own thread while it runs, after whatever it's keeping; else where the file lies)
             const renameFile = async () => {
-                const character = await stored.heroes.get(target.player, slot);
+                const character = await stored.store.characters.get(target.player, slot);
 
-                await stored.heroes.keep(target.player, { ...character, hero: { ...character.hero, name } }, { slot });
+                await stored.store.characters.keep(target.player, { ...character, hero: { ...character.hero, name } }, { slot });
 
                 return true;
             };
@@ -384,7 +384,7 @@ export class Moderation {
         for (const report of reports.reports.filter((one) => !one.reviewed)) {
             const stored = this.server.worlds.get(report.world);
 
-            const keptThere = stored?.meta.heroes === "kept" ? (await stored.heroes.list(report.about.player).catch(() => [])).map(({ slot, name }) => ({ slot, name })) : [];
+            const keptThere = stored?.meta.heroes === "kept" ? (await stored.store.characters.list(report.about.player).catch(() => [])).map(({ slot, name }) => ({ slot, name })) : [];
             // (And one in the world now that's never been kept yet: as its thread says)
             const inPlay = stored?.meta.heroes === "kept" ? (this.server.registry.entries.get(report.world)?.thread?.state?.players ?? []).filter((one) => one.player === report.about.player && Number.isInteger(one.slot) && !keptThere.some(({ slot }) => slot === one.slot)).map(({ slot, name }) => ({ slot, name })) : [];
 

@@ -82,7 +82,7 @@ export async function openWorld(stored, { build = buildWorld } = {}) {
     let loaded;
 
     try {
-        loaded = await stored.load();
+        loaded = await stored.store.world.load();
     } catch (error) {
         throw new CantCarryOn(stored, `${error.message}`);
     }
@@ -129,7 +129,7 @@ export async function bringForward(stored) {
     let loaded;
 
     try {
-        loaded = await stored.load();
+        loaded = await stored.store.world.load();
     } catch (error) {
         return { from: null, forwarded: null, stuck: error.message };
     }
@@ -150,7 +150,7 @@ export async function bringForward(stored) {
 
     const forwarded = snapshot.version;
 
-    await stored.save(Host.forward(snapshot), { why: `brought forward from version ${forwarded} of the game` });
+    await stored.store.world.save(Host.forward(snapshot), { why: `brought forward from version ${forwarded} of the game` });
 
     return { from, forwarded };
 }
@@ -164,7 +164,7 @@ export async function bringForward(stored) {
 export async function freshStart(stored, { why = "its owner asked", build = buildWorld, when = () => new Date() } = {}) {
     await stored.backUp("before-fresh-start", when());
 
-    const kept = await stored.newest((snapshot) => snapshot.war !== null && typeof snapshot.war === "object");
+    const kept = await stored.store.world.newest((snapshot) => snapshot.war !== null && typeof snapshot.war === "object");
     const world = build({ seed: stored.meta.seed, race: stored.meta.race });
     const rules = rulesFor(stored.meta);
     let host = null;
@@ -180,7 +180,7 @@ export async function freshStart(stored, { why = "its owner asked", build = buil
     }
 
     host ??= new Host(world, { rules });
-    await stored.save(host.snapshot(), { why: "fresh start", when });
+    await stored.store.world.save(host.snapshot(), { why: "fresh start", when });
     await stored.journal(`Started afresh from its seed (${why}): ${war}; its kept heroes kept.`, when());
 
     return host;
@@ -254,7 +254,7 @@ export async function importSolo(store, exported, { name = null, creator = null,
             await stored.journal(`Its war and legends couldn't be taken (${error.message}): a new war.`, when());
         }
 
-        await stored.save(host.snapshot(), { why: "brought from a solo game", when });
+        await stored.store.world.save(host.snapshot(), { why: "brought from a solo game", when });
 
         return { stored, kept, left, turn: imported.war ? (host.war?.turn ?? 0) : null };
     } catch (error) {
