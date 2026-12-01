@@ -43,6 +43,7 @@ import { crashedIn, crashesFor, forgetCrashes, keepCrash, letGoCrash, REFUSED_FO
 import { startsUpdate, Updater } from "./app/updater.js";
 import { builtAt, codeVersion } from "./app/version.js";
 import { isLock, lockOf, NANNY_CODE, unlocks } from "./app/nannylock.js";
+import { OTHERS_IN_FULL, OTHERS_IN_FULL_NAMES, othersInFullOf } from "./app/save.js";
 import { blocksOf, enterWorld, exportCharacter, forgetCharacter, forgetWorld, hearRefusal, keepCharacter, keepVisitor, keepWorldClassic, loadCharacters, loadExplored, loadFollowers, loadLegends, loadMarkers, loadRoll, loadMessages, loadPin, loadPlace, loadProgress, loadSave, loadSettings, loadStanding, loadTalks, loadTold, loadVitals, loadWheels, loadWorld, loadWorlds, makeWorld, MOST_CHARACTERS, MOST_WORLDS, newSeed, PLAY_SETTINGS, playedSave, playSettingsOf, renameWorld, saveExplored, saveFollowers, saveMarkers, saveMessages, savePin, savePlace, saveProgress, saveSettings, saveStanding, saveTalks, saveTold, saveVitals, saveWheels, saveWorld, stayOf, visitorOf, worldClassic, writeSave } from "./app/save.js";
 import { ACTIONS as PAD_ACTIONS, asTheyCome, BAR_SLOTS, bindingsOf, bindingWords, rebind, SYMBOL_NAMES, symbolOf, takenFrom } from "./app/gamepad.js";
 import { PadPlay } from "./app/padplay.js";
@@ -1500,6 +1501,7 @@ async function playing(save, { world, place, war }) {
     // (`?plates=dom`: every bar over a head a piece of the page, as they all were, none drawn
     // all at once: world/plates3d.js)
     game.plates = params.get("plates") === "dom" ? "dom" : "batch";
+    applyOthersInFull(game);
     applyCamera();
     game.onAdapt = showAdapted;
     game.onChooseQuick = chooseQuick;
@@ -1525,16 +1527,6 @@ function gatherIfAsked(game) {
     }
 
     gatherAsked = false;
-
-    // (`&heroes=room`, `all` or a number: how many of them are drawn in full, game.othersInFull,
-    // till it's a setting)
-    const full = params.get("heroes");
-
-    if (full === "room" || full === "all") {
-        game.othersInFull = full;
-    } else if (full !== null && Number.isInteger(Number(full)) && Number(full) >= 0) {
-        game.othersInFull = Number(full);
-    }
 
     game.underway.then(() => {
         const asked = Math.floor(Number(params.get("crowd")));
@@ -3413,6 +3405,7 @@ async function playingJoined(save, welcome, joining, { server = false, kept = fa
     // (`?plates=dom`: every bar over a head a piece of the page, as they all were, none drawn
     // all at once: world/plates3d.js)
     game.plates = params.get("plates") === "dom" ? "dom" : "batch";
+    applyOthersInFull(game);
     applyCamera();
     game.onAdapt = showAdapted;
     game.onChooseQuick = chooseQuick;
@@ -6465,6 +6458,30 @@ $("#soundswitch").addEventListener("change", (event) => applySetting("sound", ev
 const TEXT_SIZES = ["normal", "large", "larger"];
 const TEXT_SIZE_NAMES = Object.freeze({ normal: "As it comes", large: "Large", larger: "Larger, for a TV" });
 
+// Other players in full (app/game.js othersInFull; save.js OTHERS_IN_FULL): left to the game, a
+// number of them, or all; till it's chosen, as the device has it (othersInFullOf)
+const othersInFull = () => othersInFullOf(settings, { touch: isTouchScreen() });
+
+function showOthersInFull() {
+    $("#othersinfullslider").value = String(Math.max(0, OTHERS_IN_FULL.indexOf(othersInFull())));
+    $("#othersinfullname").textContent = OTHERS_IN_FULL_NAMES[othersInFull()];
+}
+
+// (A game's told: the link's own `&heroes=` first, the crowd harness's and a test's, then the setting)
+function applyOthersInFull(game = state.game) {
+    const asked = params.get("heroes");
+
+    if (!game) {
+        return;
+    }
+
+    game.othersInFull = asked === "room" || asked === "all" || asked === "auto" ? asked : asked !== null && asked !== "" && Number.isInteger(Number(asked)) && Number(asked) >= 0 ? Number(asked) : othersInFull();
+    game.heroThrong?.reset();
+}
+
+showOthersInFull();
+$("#othersinfullslider").addEventListener("input", (event) => ($("#othersinfullname").textContent = OTHERS_IN_FULL_NAMES[OTHERS_IN_FULL[Number(event.target.value)]]));
+$("#othersinfullslider").addEventListener("change", (event) => applySetting("othersInFull", OTHERS_IN_FULL[Number(event.target.value)] ?? "auto"));
 $("#textsizeslider").value = String(Math.max(0, TEXT_SIZES.indexOf(settings.textSize)));
 $("#textsizename").textContent = TEXT_SIZE_NAMES[settings.textSize] ?? TEXT_SIZE_NAMES.normal;
 $("#textsizeslider").addEventListener("input", (event) => ($("#textsizename").textContent = TEXT_SIZE_NAMES[TEXT_SIZES[Number(event.target.value)]]));
@@ -7169,6 +7186,9 @@ function applySetting(key, value) {
         }
 
         showKeyHints();
+    } else if (key === "othersInFull") {
+        showOthersInFull();
+        applyOthersInFull();
     } else if (key === "squares") {
         state.game?.showSquares(value);
     } else if (key === "navigation") {

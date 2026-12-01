@@ -283,3 +283,97 @@ test("the bars over other players' heads are drawn all at once (the plan's 5-3):
     await expect.poll(async () => (await bars()).onPage, { timeout: 60000 }).toBeGreaterThanOrEqual(15);
     expect(await bars()).toMatchObject({ batch: null, drawn: 0, meshes: 0, batched: 0, tracked: 40 });
 });
+
+test("Other players in full (the plan's 5-4): All till it's chosen here; Automatic draws the quality's four in full, a party member and the target beside them, none of the rest while the frames come too slowly, and the four again after; All dresses every one again; the choice is kept", async ({ page }) => {
+    // (A game loaded, two figures made in software, and a dozen bodies built a few times over)
+    test.setTimeout(900000);
+
+    await playing(page, "/?play&seed=1&quality=low");
+
+    const set = () => page.evaluate(() => [window.pellagos.game.othersInFull, document.querySelector("#othersinfullslider").value, document.querySelector("#othersinfullname").textContent, JSON.parse(localStorage.getItem("pellagos.settings") ?? "{}").othersInFull ?? null]);
+    const slide = (to) => page.evaluate((value) => {
+        const slider = document.querySelector("#othersinfullslider");
+
+        slider.value = String(value);
+        slider.dispatchEvent(new Event("input", { bubbles: true }));
+        slider.dispatchEvent(new Event("change", { bubbles: true }));
+    }, to);
+    const state = () => page.evaluate((prefix) => {
+        const game = window.pellagos.game;
+        const heroes = [...game.avatars].filter(([id]) => String(id).startsWith(prefix));
+        const full = heroes.filter(([, avatar]) => !("crowd" in avatar)).map(([id]) => id);
+
+        return { heroes: heroes.length, full, crowd: heroes.length - full.length };
+    }, GATHERING.prefix);
+
+    // (Not a touch screen, nothing chosen: every one of them, as they all were. Then left to the game)
+    expect(await set()).toEqual(["all", "4", "All", null]);
+    await slide(0);
+    expect(await set()).toEqual(["auto", "0", "Automatic", "auto"]);
+
+    expect(await page.evaluate(() => window.pellagos.game.gather(10, { peoples: ["human"] }))).toBe(10);
+    await expect.poll(() => page.evaluate(() => ["hero:human:m", "hero:human:f"].every((key) => window.pellagos.game.crowds?.made(key))), { timeout: 480000, intervals: [2000] }).toBe(true);
+
+    // (Low's four in full, the other six in their crowds)
+    await expect.poll(async () => (await state()).full.length, { timeout: 120000 }).toBe(4);
+    expect(await state()).toMatchObject({ heroes: 10, crowd: 6 });
+    expect(await page.evaluate(() => window.pellagos.game.telemetryState().heroesInFull)).toEqual({ most: 4, quality: 4 });
+
+    // (One of the party and the one the player's set on, of those in their crowds: in full beside the four)
+    const [friend, marked] = await page.evaluate((prefix) => [...window.pellagos.game.avatars].filter(([id, avatar]) => String(id).startsWith(prefix) && "crowd" in avatar).map(([id]) => id).slice(0, 2), GATHERING.prefix);
+    const mark = () => page.evaluate((id) => (window.pellagos.game.host.battle.actor(window.pellagos.game.me).target = id), marked);
+
+    await page.evaluate(([me, who]) => {
+        window.pellagos.game.host.command(me, { type: "party", do: "invite", who });
+        window.pellagos.game.host.command(who, { type: "party", do: "accept" });
+    }, [await page.evaluate(() => window.pellagos.game.me), friend]);
+    await expect.poll(async () => {
+        await mark();
+
+        const { full } = await state();
+
+        return [full.includes(friend), full.includes(marked), full.length];
+    }, { timeout: 240000 }).toEqual([true, true, 6]);
+
+    // (Told the frames come too slowly, as app/throng.js would be, its own judging its unit
+    // tests': with Adaptive on, none of the four in full any more; the two who are someone to
+    // the player still are)
+    await page.evaluate(() => {
+        const { game, session } = window.pellagos;
+
+        session.view.adaptive = true;
+        game.heroThrong.observe = () => null;
+        game.heroThrong.full = 0;
+    });
+    await expect.poll(async () => {
+        await mark();
+
+        return (await state()).full.sort();
+    }, { timeout: 120000 }).toEqual([friend, marked].sort());
+
+    // (Time to spare again: four more in full)
+    await page.evaluate(() => (window.pellagos.game.heroThrong.full = 4));
+    await expect.poll(async () => {
+        await mark();
+
+        const { full } = await state();
+
+        return [full.includes(friend), full.includes(marked), full.length];
+    }, { timeout: 240000 }).toEqual([true, true, 6]);
+
+    // (A number chosen bypasses it: 8 of them, whatever the frames are said to do; and All, every one)
+    await page.evaluate(() => (window.pellagos.game.heroThrong.full = 0));
+    await slide(2);
+    expect(await set()).toEqual([8, "2", "8", 8]);
+    await expect.poll(async () => (await state()).full.length, { timeout: 240000 }).toBe(10);
+    await slide(1);
+    expect(await set()).toEqual([4, "1", "4", 4]);
+    await expect.poll(async () => {
+        await mark();
+
+        return (await state()).full.length;
+    }, { timeout: 120000 }).toBe(6);
+    await slide(4);
+    expect(await set()).toEqual(["all", "4", "All", "all"]);
+    await expect.poll(async () => (await state()).crowd, { timeout: 240000 }).toBe(0);
+});

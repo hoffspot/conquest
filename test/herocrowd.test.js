@@ -114,17 +114,16 @@ describe("the other players in the bodies' budget (app/game.js #heroRoom, #seats
         assert.doesNotMatch(toCrowd + room, /offstage\(/);
         assert.match(room, /if \(this\.othersInFull === "all" \|\| this\.#bodiesBudget\(\) === Infinity \|\| !heroes\.length\) \{\s+for \(const \{ id \} of heroes\) \{\s+if \(crowded\(id\) && !queued\(id\)\) \{\s+this\.enlisting\.push\(id\);/);
         assert.match(room, /if \(seats\.now\.has\(id\)\) \{\s+if \(crowded\(id\) && !queued\(id\) && !this\.#walledOff\(actor, me\)\) \{\s+this\.enlisting\.push\(id\);/);
-        assert.match(mirror, /if \(this\.#roomedHero\(actor\) && \(this\.#heldInFull\(\) >= this\.#bodiesBudget\(\) \|\|/);
+        assert.match(mirror, /if \(this\.#roomedHero\(actor\) && \(this\.#heldInFull\(\) >= this\.#bodiesBudget\(\) \|\| this\.#heldInFull\(\(id\) => id !== this\.me && this\.battle\.actor\(id\)\?\.kind === "player"\) >= this\.#heroesMost\(\)\)\) \{/);
     });
 
     it("leave one whose figure can't be made in full with room, and with only a name and bar past it", () => {
         assert.match(between("    #heroRoom(dt) {", "    // The crowd one of the townsfolk out in the world is drawn in"), /this\.crowds\.template\(kind\.key, kind\.spec\) \|\| \(this\.crowds\.failed\(kind\.key\) && this\.#heldInFull\(\) > this\.#bodiesBudget\(\)\)/);
     });
 
-    it("are all in full unless on a touch screen, till it's a setting; a link's &heroes= says otherwise for the crowd harness", () => {
-        assert.match(game, /this\.othersInFull = globalThis\.matchMedia\?\.\("\(pointer: coarse\)"\)\.matches \? "room" : "all";/);
-        assert.match(main, /const full = params\.get\("heroes"\);/);
-        assert.match(main, /if \(full === "room" \|\| full === "all"\) \{\s+game\.othersInFull = full;/);
+    it("are as the setting has them (test/others-in-full.test.js): all in full unless on a touch screen, till it's chosen", () => {
+        assert.match(game, /this\.othersInFull = globalThis\.matchMedia\?\.\("\(pointer: coarse\)"\)\.matches \? "auto" : "all";/);
+        assert.match(main, /const asked = params\.get\("heroes"\);/);
     });
 
     it("draw a crowded hero's horse and outfit no more, dye them again as they change what they wear, and show as little of one unseen", () => {

@@ -48,6 +48,15 @@ export const THRONG = Object.freeze({
 });
 
 export class Throng {
+    /**
+     * @param {object} [rules] - What of THRONG it goes by differs: `keep`, `from`, `step`, `back`
+     *   (the other players' heroes', app/game.js #heroesMost: none kept in full for their own
+     *   sake, acting however few there are, four at a time each way).
+     */
+    constructor(rules = {}) {
+        this.rules = Object.freeze({ keep: THRONG.keep, from: THRONG.from, step: THRONG.step, back: THRONG.back, ...rules });
+    }
+
     #frames = new FrameWindow(THRONG.window);
     #looked = -Infinity;
     #from = null;
@@ -80,7 +89,7 @@ export class Throng {
         }
 
         // (Too few about to be worth it: all in full again)
-        if (crowdable <= THRONG.keep && this.full !== Infinity) {
+        if (crowdable <= this.rules.keep && this.full !== Infinity) {
             return this.#change(now, Infinity);
         }
 
@@ -88,7 +97,7 @@ export class Throng {
         // (A frame that went to building isn't judged by: kept, as one that says nothing)
         this.#frames.push(now, built > beat * BUILDING ? NaN : interval);
 
-        const more = crowdable > THRONG.from && inFull > THRONG.keep;
+        const more = crowdable > this.rules.from && inFull > this.rules.keep;
 
         // (Nothing could come of it: no more to put in the crowds, none to bring back. And judged
         // a few times a second: nothing's worked out in between)
@@ -139,7 +148,7 @@ export class Throng {
             this.#raised = null;
 
             const trying = raised ? null : bought ? { full: this.full, typical, beat } : run;
-            const full = this.#change(now, Math.max(THRONG.keep, Math.min(this.full, inFull) - (raised ? THRONG.back : THRONG.step)));
+            const full = this.#change(now, Math.max(this.rules.keep, Math.min(this.full, inFull) - (raised ? this.rules.back : this.rules.step)));
 
             this.#run = trying;
 
@@ -158,7 +167,7 @@ export class Throng {
 
         // Time to spare a while: fewer in the crowds
         if (this.full !== Infinity && this.#good !== null && now - this.#good >= THRONG.up && now >= this.#blocked) {
-            const full = this.full + THRONG.back;
+            const full = this.full + this.rules.back;
 
             this.#raised = now;
 
