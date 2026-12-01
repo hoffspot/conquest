@@ -385,7 +385,7 @@ describe("a world saved a few steps after its war's turn (server/keeper.js)", ()
         host.populate();
 
         const saves = [];
-        const stored = { meta: { played: 0 }, saveText: async (text, about, { why }) => saves.push({ text, about, why, sum: host.checksum() }), journal: async () => {} };
+        const stored = { meta: { played: 0 }, store: { world: { saveText: async (text, about, { why }) => saves.push({ text, about, why, sum: host.checksum() }) } }, journal: async () => {} };
         const runner = new WorldRunner(host);
         const keeper = new Keeper(runner, stored);
         const turned = [];

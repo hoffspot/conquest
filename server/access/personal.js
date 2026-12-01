@@ -29,7 +29,7 @@ export async function exportOf(server, identity) {
         const one = server.access.world(id)?.playerByIdentity(identity);
 
         if (one) {
-            const heroes = await stored.heroes?.list(one.id).catch(() => []);
+            const heroes = await stored.store?.characters.list(one.id).catch(() => []);
 
             worlds.push({ world: id, name: stored.meta?.name ?? id, player: one.id, role: one.role, made: one.made ?? null, seen: one.seen ?? null, address: one.address ?? null, playerName: one.playerName ?? null, heroes: (heroes ?? []).map(({ slot, name, savedAt }) => ({ slot, name, savedAt })) });
         }

@@ -669,11 +669,16 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
         ? new Keeper(runner, {
                   meta: { played: 0 },
                   journal: async () => {},
-                  saveText: async (text) => {
-                      const before = clock();
-                      const packed = await zipped(Buffer.from(text, "utf8"));
+                  // (Saved through its store, as a stored world is: server/storage/store.js)
+                  store: {
+                      world: {
+                          saveText: async (text) => {
+                              const before = clock();
+                              const packed = await zipped(Buffer.from(text, "utf8"));
 
-                      kept.saves.push({ bytes: Buffer.byteLength(text), zipped: packed.length, ms: clock() - before });
+                              kept.saves.push({ bytes: Buffer.byteLength(text), zipped: packed.length, ms: clock() - before });
+                          },
+                      },
                   },
               })
             : null;

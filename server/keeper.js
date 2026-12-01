@@ -68,7 +68,7 @@ export class Keeper {
         this.turnAt = null;
 
         const about = { worldTime: host.battle.time, elapsed: elapsedOf(host.war), versions: { snapshot: SNAPSHOT_VERSION, war: host.war ? WAR_VERSION : null } };
-        const saving = this.stored.saveText(host.snapshotText(), about, { why, played: this.played }).then(
+        const saving = this.stored.store.world.saveText(host.snapshotText(), about, { why, played: this.played }).then(
             () => {
                 this.saved++;
                 this.onSave?.(took(), true);
