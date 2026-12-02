@@ -8266,6 +8266,23 @@ dialog#menu .options > :first-child {
     flex: none;
 }
 
+/* One of a few to choose from, beside its name (Other players in full) */
+.switch.option.oneof {
+    align-items: center;
+    cursor: default;
+}
+
+.switch.option.oneof select {
+    flex: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--field);
+    border: 1px solid var(--field-border);
+    border-radius: 8px;
+    padding: 4px 8px;
+}
+
 /* Under a switch, a page of its own to choose more (Auto-snag: what it takes) */
 .option-link {
     display: flex;

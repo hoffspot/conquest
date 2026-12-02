@@ -18,7 +18,7 @@
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="icon" href="images/icons/icon-192.png" type="image/png">
         <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
-        <link rel="stylesheet" href="styles.css?h=2cf365cee7">
+        <link rel="stylesheet" href="styles.css?h=80eaaad361">
         <!-- The import map must come before any module script, and before any module's preloaded (Safari 16 and 17 ignore a map that comes after one). Three.js draws the world (vendored: see scripts/vendor-three.js): "three" and "three/addons/" are written here by hand; the rest (every module at its address with the hash of its bytes, so the page asks only for its own release's files: generated/game_delivery_plan.md) is written by npm run build:manifest, as are the style sheet's address above (by its hash too, and named in the map so the page's release lists it), the modules preloaded after the map (those main.js imports itself, so they're all asked for at once, not a level of imports at a time) and main.js's address below. -->
         <script type="importmap">
             {
@@ -35,7 +35,7 @@
                     "three/addons/utils/BufferGeometryUtils.js": "./vendor/three-r186/addons/utils/BufferGeometryUtils.js?h=aba9507c8d",
                     "three/addons/utils/SkeletonUtils.js": "./vendor/three-r186/addons/utils/SkeletonUtils.js?h=6c660e1682",
                     "three/addons/utils/WorkerPool.js": "./vendor/three-r186/addons/utils/WorkerPool.js?h=d46dc565a8",
-                    "./js/app/assets.js": "./js/app/assets.js?h=1554f758aa",
+                    "./js/app/assets.js": "./js/app/assets.js?h=1448d72bce",
                     "./js/app/backdrop.js": "./js/app/backdrop.js?h=c9aa55b56c",
                     "./js/app/battlemap.js": "./js/app/battlemap.js?h=7d6695a2ef",
                     "./js/app/beacon.js": "./js/app/beacon.js?h=dbd2eeccb5",
@@ -61,7 +61,7 @@
                     "./js/app/forecast.js": "./js/app/forecast.js?h=f6fc2209f0",
                     "./js/app/frames.js": "./js/app/frames.js?h=623012b1ec",
                     "./js/app/fullscreen.js": "./js/app/fullscreen.js?h=34493b7fd9",
-                    "./js/app/game.js": "./js/app/game.js?h=de5b3c10bc",
+                    "./js/app/game.js": "./js/app/game.js?h=5d9906afc1",
                     "./js/app/gamepad.js": "./js/app/gamepad.js?h=c86c402b16",
                     "./js/app/gathering.js": "./js/app/gathering.js?h=506a2e870e",
                     "./js/app/gearinfo.js": "./js/app/gearinfo.js?h=ed47b458d6",
@@ -77,7 +77,7 @@
                     "./js/app/journey.js": "./js/app/journey.js?h=c089c49e7e",
                     "./js/app/keys.js": "./js/app/keys.js?h=315fab9ef7",
                     "./js/app/loader.js": "./js/app/loader.js?h=37d37bbdf1",
-                    "./js/app/manifest.js": "./js/app/manifest.js?h=e3d2a4311f",
+                    "./js/app/manifest.js": "./js/app/manifest.js?h=621db8bc0d",
                     "./js/app/mapicons.js": "./js/app/mapicons.js?h=01db35b87b",
                     "./js/app/memoryguard.js": "./js/app/memoryguard.js?h=927481090c",
                     "./js/app/minimap.js": "./js/app/minimap.js?h=74b29b46c7",
@@ -98,7 +98,7 @@
                     "./js/app/reader.js": "./js/app/reader.js?h=a5f95519c9",
                     "./js/app/readying.js": "./js/app/readying.js?h=bc26d0c358",
                     "./js/app/rejoin.js": "./js/app/rejoin.js?h=01b5ba37d3",
-                    "./js/app/save.js": "./js/app/save.js?h=6320490a34",
+                    "./js/app/save.js": "./js/app/save.js?h=11d17c9f1c",
                     "./js/app/scramble.js": "./js/app/scramble.js?h=85bb50d057",
                     "./js/app/session.js": "./js/app/session.js?h=4715288955",
                     "./js/app/shadowing.js": "./js/app/shadowing.js?h=3b441bc05e",
@@ -109,7 +109,7 @@
                     "./js/app/surroundings.js": "./js/app/surroundings.js?h=32c7226c5a",
                     "./js/app/talk.js": "./js/app/talk.js?h=2078b5bbab",
                     "./js/app/telemetry.js": "./js/app/telemetry.js?h=2a39b56382",
-                    "./js/app/throng.js": "./js/app/throng.js?h=954d7cde7b",
+                    "./js/app/throng.js": "./js/app/throng.js?h=ade669d474",
                     "./js/app/together.js": "./js/app/together.js?h=779d554b44",
                     "./js/app/updater.js": "./js/app/updater.js?h=a19b257f32",
                     "./js/app/wheel.js": "./js/app/wheel.js?h=73ba489695",
@@ -368,7 +368,7 @@
                     "./js/core/worldplan/terrain.js": "./js/core/worldplan/terrain.js?h=d0b35d7867",
                     "./js/core/worldview.js": "./js/core/worldview.js?h=464d88a860",
                     "./js/core/writings.js": "./js/core/writings.js?h=aea4ce4f29",
-                    "./js/main.js": "./js/main.js?h=8e5c22f58d",
+                    "./js/main.js": "./js/main.js?h=afda9d4bb0",
                     "./js/world/ailments3d.js": "./js/world/ailments3d.js?h=1d60de08f8",
                     "./js/world/art/engine/atlas.js": "./js/world/art/engine/atlas.js?h=5086c15ffa",
                     "./js/world/art/engine/corners.js": "./js/world/art/engine/corners.js?h=cdfc8fe165",
@@ -523,13 +523,13 @@
                     "./js/world/trickles.js": "./js/world/trickles.js?h=a6b891b721",
                     "./js/world/vault3d.js": "./js/world/vault3d.js?h=efeb06255f",
                     "./js/world/veil.js": "./js/world/veil.js?h=c988416ae5",
-                    "./js/world/view.js": "./js/world/view.js?h=09a6ade24d",
+                    "./js/world/view.js": "./js/world/view.js?h=a13ae31564",
                     "./js/world/water.js": "./js/world/water.js?h=c938d22f42",
                     "./js/world/wild3d.js": "./js/world/wild3d.js?h=9fd1f05f9c",
                     "./js/world/wind.js": "./js/world/wind.js?h=48d9358cdc",
                     "./js/world/windowpools.js": "./js/world/windowpools.js?h=58c487d41f",
                     "./js/world/wounds.js": "./js/world/wounds.js?h=b7356b2c2f",
-                    "./styles.css": "./styles.css?h=2cf365cee7",
+                    "./styles.css": "./styles.css?h=80eaaad361",
                     "./vendor/meshoptimizer-1.3.0/meshopt_simplifier.min.js": "./vendor/meshoptimizer-1.3.0/meshopt_simplifier.min.js?h=0edf7c5d6b",
                     "./vendor/recast-navigation-0.44.0/core.min.mjs": "./vendor/recast-navigation-0.44.0/core.min.mjs?h=33eb65a037",
                     "./vendor/recast-navigation-0.44.0/recast-navigation.wasm.js": "./vendor/recast-navigation-0.44.0/recast-navigation.wasm.js?h=991e05aec0",
@@ -549,7 +549,7 @@
                 }
             }
         </script>
-        <link rel="modulepreload" href="js/app/assets.js?h=1554f758aa">
+        <link rel="modulepreload" href="js/app/assets.js?h=1448d72bce">
         <link rel="modulepreload" href="js/app/shadowing.js?h=3b441bc05e">
         <link rel="modulepreload" href="js/core/blinkers.js?h=a0fe987cd1">
         <link rel="modulepreload" href="js/app/backdrop.js?h=c9aa55b56c">
@@ -562,7 +562,7 @@
         <link rel="modulepreload" href="js/app/graphicsnotes.js?h=176c9a2e15">
         <link rel="modulepreload" href="js/app/homescreen.js?h=8245ee2219">
         <link rel="modulepreload" href="js/app/loader.js?h=37d37bbdf1">
-        <link rel="modulepreload" href="js/app/manifest.js?h=e3d2a4311f">
+        <link rel="modulepreload" href="js/app/manifest.js?h=621db8bc0d">
         <link rel="modulepreload" href="js/app/multiplayer.js?h=41f9f53ecd">
         <link rel="modulepreload" href="js/app/pointer.js?h=a4c31cdac5">
         <link rel="modulepreload" href="js/app/rejoin.js?h=01b5ba37d3">
@@ -572,7 +572,7 @@
         <link rel="modulepreload" href="js/app/updater.js?h=a19b257f32">
         <link rel="modulepreload" href="js/app/version.js">
         <link rel="modulepreload" href="js/app/nannylock.js?h=5d16ddaae1">
-        <link rel="modulepreload" href="js/app/save.js?h=6320490a34">
+        <link rel="modulepreload" href="js/app/save.js?h=11d17c9f1c">
         <link rel="modulepreload" href="js/app/gamepad.js?h=c86c402b16">
         <link rel="modulepreload" href="js/app/padplay.js?h=2616d18d72">
         <link rel="modulepreload" href="js/app/keys.js?h=315fab9ef7">
@@ -664,7 +664,7 @@
                 }
             }
         </script>
-        <script type="module" src="js/main.js?h=8e5c22f58d"></script>
+        <script type="module" src="js/main.js?h=afda9d4bb0"></script>
     </head>
     <body>
         <!-- The world, and the character being made, are drawn here, behind every screen -->
@@ -1820,6 +1820,10 @@
                         <span class="text">Graphics<small>Visual quality, Adaptive, text size, full screen, screen shake<span class="keys-only">, pointer</span></small></span>
                         <span class="chevron" aria-hidden="true">›</span>
                     </button>
+                    <button type="button" class="option-link group" id="othersbutton" data-to="others">
+                        <span class="text">Other players<small>How many of them are drawn in every detail</small></span>
+                        <span class="chevron" aria-hidden="true">›</span>
+                    </button>
                     <button type="button" class="option-link group" id="soundbutton" data-to="sound">
                         <span class="text">Sound<small>On or off; how loud effects, the world around you and music are</small></span>
                         <span class="chevron" aria-hidden="true">›</span>
@@ -1897,6 +1901,30 @@
                 </div>
                 <div class="menu">
                     <button type="button" class="button" id="graphicsback" data-back>Back</button>
+                </div>
+            </div>
+            <!-- How the other players in a world are drawn (app/game.js othersInFull; docs/GAME.md
+                 *Other players in their crowds*). A page of its own: Graphics has no room for
+                 another line on a phone's screen (e2e/pellagos.spec.js *Game options: its groups*) -->
+            <div class="menupage" id="menuothers" hidden>
+                <div class="menu-head">
+                    <button type="button" class="menu-back" data-back aria-label="Back to Game options">‹</button>
+                    <h2 id="otherstitle">Other players</h2>
+                </div>
+                <div class="options">
+                    <label class="switch option oneof" id="othersinfulloption">
+                        <span class="text">Other players in full<small>How many other players' heroes are drawn in every detail; the rest as plainer figures in their own colours. Your party and whoever you're fighting always are. Automatic draws fewer while the game runs slowly</small></span>
+                        <select id="othersinfull">
+                            <option value="auto">Automatic</option>
+                            <option value="4">4</option>
+                            <option value="8">8</option>
+                            <option value="16">16</option>
+                            <option value="all">All</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="menu">
+                    <button type="button" class="button" id="othersback" data-back>Back</button>
                 </div>
             </div>
             <div class="menupage" id="menusound" hidden>

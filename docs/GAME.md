@@ -5324,11 +5324,25 @@ soldiers, the wild's people-shaped creatures and the folk (app/game.js `#seats`,
 twice a second; generated/multiplayer_scaling_plan.md, `5-2`), and those past it are drawn in
 crowds.
 
-- **How many are in full** (`game.othersInFull`): `"room"`, as many as the room has places for in
-  the one order; a number, that many at the most, with room; or `"all"`, every one whatever's
-  held, as they all were. On a touch screen it's `"room"`; elsewhere `"all"`, so nothing changes
-  there till it's a setting (the plan's `5-4`). A link's `&heroes=room`, `all` or a number sets it
-  for the crowd harness (*A crowd of heroes*).
+- **How many are in full** is the player's to say: **Other players in full**, on Game options'
+  **Other players** page (`#othersinfull`, a page of its own: Graphics has no room for another
+  line on a phone's screen; save.js `OTHERS_IN_FULL`, `othersInFull`; the plan's `5-4`): **Automatic**, **4**, **8**, **16** or **All**. Till it's chosen it's Automatic on a
+  touch screen, where a phone's memory holds only so many bodies, and All elsewhere, as they all
+  were (`othersInFullOf`). The game's told as it's set and as it starts (`game.othersInFull`:
+  `"auto"`, a number, `"all"`; and `"room"`, as many as the room has, a link's alone). A link's
+  `&heroes=auto`, `room`, `all` or a number comes before the setting, for the crowd harness (*A
+  crowd of heroes*).
+  - **Automatic** (`#heroesMost`): as many as the quality has it (`QUALITY.heroes`: 4 on Low, 6 on
+    Medium, 12 on High). With **Adaptive** on, fewer while the frames come too slowly: four more
+    in their crowds at a time, down to none, and four back once there's been time to spare for
+    six seconds (a `Throng` of their own, `heroThrong`, with its own rules, `HERO_THRONG`; looked
+    at before the followers' and creatures', then the governor). A cut that buys nothing is put
+    back, and left a while, as theirs is. With Adaptive off (and in a measured run, which turns
+    it off) it's the quality's number throughout.
+  - **A number** is that many at the most whatever the frames do. **All** is every one, whatever
+    the bodies' room.
+  - Whichever it is but All, never more than the bodies' room has places for beside everyone else
+    held in full, so the memory guard still bounds it.
 - **Who's never in a crowd:** whoever's someone to the player (app/precedence.js `first`): their
   party, whoever they're set on, whoever's set on them or their party, whoever they're trading
   with. They have a place whatever the number, beside it, and count in the room. The player's own

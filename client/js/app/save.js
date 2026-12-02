@@ -81,6 +81,9 @@ export const SETTINGS_DEFAULTS = Object.freeze({
     // (Adaptive: app/governor.js)
     quality: "auto",
     adaptive: true,
+    // How many of the other players are drawn in full (Game options' Other players in full:
+    // OTHERS_IN_FULL), or null till it's chosen: as the device has it (othersInFullOf)
+    othersInFull: null,
     renderScale: 1,
     shadows: true,
     squares: false,
@@ -1357,6 +1360,24 @@ export function clearSave() {
 }
 
 /** The settings (defaults for anything not set). */
+/**
+ * What Other players in full can be set to (Game options; app/game.js othersInFull; generated/
+ * multiplayer_scaling_plan.md 5-4), in the slider's order: left to the game, a number of them, or
+ * every one; and what each is called.
+ */
+export const OTHERS_IN_FULL = Object.freeze(["auto", 4, 8, 16, "all"]);
+export const OTHERS_IN_FULL_NAMES = Object.freeze({ auto: "Automatic", 4: "4", 8: "8", 16: "16", all: "All" });
+
+/**
+ * How many of the other players are drawn in full, as `settings` have it: what's chosen there,
+ * or, nothing chosen yet (or something it can't be), left to the game on a touch screen
+ * (`touch`), where a phone's memory holds only so many bodies, and every one of them elsewhere,
+ * as they all were.
+ */
+export function othersInFullOf(settings, { touch = false } = {}) {
+    return OTHERS_IN_FULL.includes(settings?.othersInFull) ? settings.othersInFull : touch ? "auto" : "all";
+}
+
 export function loadSettings() {
     const saved = { ...read(SETTINGS_KEY) };
 

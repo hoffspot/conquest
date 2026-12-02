@@ -16258,12 +16258,13 @@ test("Game options: its groups at the top, each a page of its own, short enough 
     // The groups first, then the Debug log, then Back: nothing else on the page
     const options = page.locator("#menuoptions");
 
-    await expect(options.locator(".options > button .text")).toHaveText([/^Action Wheel and Bar/, /^Graphics/, /^Sound/, /^Controls/, /^Camera/, /^Gameplay/, /^Chat and players/, /^Debug log/]);
+    await expect(options.locator(".options > button .text")).toHaveText([/^Action Wheel and Bar/, /^Graphics/, /^Other players/, /^Sound/, /^Controls/, /^Camera/, /^Gameplay/, /^Chat and players/, /^Debug log/]);
     await expect(options.locator("input")).toHaveCount(0);
 
     const groups = {
         actions: ["#wheelsbutton", "#quickbutton"],
         graphics: ["#qualityslider", "#adaptiveswitch", "#fullscreenswitch", "#shakeswitch", "#pointerswitch", "#largepointerswitch"],
+        others: ["#othersinfull"],
         sound: ["#soundswitch", "#effectsvolume", "#environmentvolume", "#musicvolume"],
         controls: ["#stickswitch", "#floatswitch", "#tapmoveswitch", "#zoomswitch", "#minimapswitch"],
         camera: ["#followswitch", "#flyinswitch", "#battlecamswitch", "#dragslider", "#invertswitch"],

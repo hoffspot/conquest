@@ -821,6 +821,12 @@ const OUTFITTING = Object.freeze({ others: true, after: 5, budget: 2 });
 // (its figure carries nothing: characters/herocrowd.js), and casting as a wand's does
 const HERO_FIGURE = Object.freeze({ weapon: "gauntlets", cast: "castStun" });
 
+// How the other players' heroes drawn in full are cut while the frames come too slowly, left to
+// the game (app/throng.js Throng's rules, #heroesMost): none kept in full for their own sake
+// (whoever's someone to the player isn't counted), acting however few there are, four more in
+// their crowds at a time and four back
+const HERO_THRONG = Object.freeze({ keep: 0, from: 0, step: 4, back: 4 });
+
 // Who can be drawn in their kind's crowd (#thronging): past DETAIL.reach from the camera, or when a
 // crowded fight comes too slowly (app/throng.js): the players' hired adventurers and the wild's
 // people-shaped creatures (bandits, goblins, trolls...), their bodies kept but not drawn nor posed
@@ -1669,6 +1675,11 @@ export class Game {
          * (#thronging); and those that are: id -> { avatar, standIn, hidden, unecho }.
          */
         this.throng = new Throng();
+        // (And the other players' heroes drawn in full, with that left to the game: Other players
+        // in full's Automatic, #heroesMost. None kept in full for their own sake, whoever's
+        // someone to the player never counted; four more in their crowds at a time, four back)
+        this.heroThrong = new Throng(HERO_THRONG);
+        this.heroCount = { crowdable: 0, inFull: 0, beat: 0, built: 0 };
 
         /**
          * Who comes first where not everyone can be held in full, drawn in full, or have their
@@ -1720,6 +1731,7 @@ export class Game {
                 // (The other players, and how many the bodies' budget left room for in full:
                 // #heroRoom)
                 heroes: this.heroesRationed ?? null,
+                heroesInFull: this.othersInFull === "auto" ? { most: this.#heroesMost(), quality: this.view.quality.heroes ?? null } : this.othersInFull,
                 bodies: { ...this.stats.bodies },
                 actors: this.battle.actors.length,
                 avatars: this.avatars.size,
@@ -2085,16 +2097,20 @@ export class Game {
         this.piecewise = new Set();
 
         /**
-         * How many of the other players are drawn in full (generated/multiplayer_scaling_plan.md
-         * 5-2): "room", as many as the bodies' budget has room for beside everyone else held
-         * in full, the rest in their people's crowds (#heroRoom); a number, that many of them at
-         * the most, with room (beside whoever's someone to the player: their party, whoever
-         * they're set on, who never count nor go to a crowd); or "all", every one of them
-         * whatever's held, as they all were. On a touch screen, with room; elsewhere all of
-         * them, till it's a setting (the plan's 5-4). And how many there are, have a place, and
-         * are in their crowds, as last looked at (null: none about, or all in full).
+         * How many of the other players are drawn in full (Game options' Other players in full;
+         * generated/multiplayer_scaling_plan.md 5-2, 5-4): "auto", as many as the quality has it
+         * (QUALITY heroes: 4, 6, 12), fewer while the frames come too slowly and Adaptive's on
+         * (`heroThrong`: #heroesMost), the rest in their people's crowds (#heroRoom); a number,
+         * that many at the most whatever the frames do; "room", as many as the bodies' budget
+         * has room for; or "all", every one of them whatever's held, as they all were. Never more
+         * than the bodies' budget has room for beside everyone else held in full, but for "all";
+         * and whoever's someone to the player (their party, whoever they're set on) never
+         * counts, nor goes to a crowd. As main.js sets it from the settings (save.js
+         * othersInFullOf: Automatic on a touch screen, all of them elsewhere, till it's chosen).
+         * And how many there are, have a place, and are in their crowds, as last looked at
+         * (null: none about, or all in full).
          */
-        this.othersInFull = globalThis.matchMedia?.("(pointer: coarse)").matches ? "room" : "all";
+        this.othersInFull = globalThis.matchMedia?.("(pointer: coarse)").matches ? "auto" : "all";
 
         /**
          * How the bars over the other players' heads are drawn (the plan's 5-3): "batch", those of
@@ -3229,7 +3245,7 @@ export class Game {
                 // (Another player come with no room in full, or one more than are to be so: in
                 // their people's crowd from the first, never built in full only to be let go; in full once there's room,
                 // #heroRoom)
-                if (this.#roomedHero(actor) && (this.#heldInFull() >= this.#bodiesBudget() || (Number.isFinite(this.othersInFull) && this.#heldInFull((id) => id !== this.me && this.battle.actor(id)?.kind === "player") >= this.othersInFull))) {
+                if (this.#roomedHero(actor) && (this.#heldInFull() >= this.#bodiesBudget() || this.#heldInFull((id) => id !== this.me && this.battle.actor(id)?.kind === "player") >= this.#heroesMost())) {
                     this.#heroToCrowd(actor);
                     this.hud.track(actor.id, { ...actor, hostile: Boolean(me) && this.battle.hostile(actor, me) });
                     this.heroClock = 0;
@@ -4351,13 +4367,20 @@ export class Game {
         // the beat, and not by a frame that came late for the building before it)
         if (this.view.adaptive) {
             const about = this.throngCount;
+            const heroes = this.heroCount;
 
-            about.beat = beat;
-            about.built = built;
+            about.beat = heroes.beat = beat;
+            about.built = heroes.built = built;
 
-            const full = this.throng.observe(now, elapsed * 1000, about);
+            // (The other players' heroes first, with that left to the game: Other players in
+            // full's Automatic)
+            const fewer = this.othersInFull === "auto" ? this.heroThrong.observe(now, elapsed * 1000, heroes) : null;
+            const full = fewer === null ? this.throng.observe(now, elapsed * 1000, about) : null;
 
-            if (full !== null) {
+            if (fewer !== null) {
+                this.heroClock = 0;
+                this.governor.hold(now);
+            } else if (full !== null) {
                 this.throngClock = 0;
                 this.governor.hold(now);
             } else {
@@ -5543,7 +5566,7 @@ export class Game {
         const beside = new Set();
         const count = { soldier: 0, beast: 0 };
         // (As many of the other players in full as are to be, at the most: `othersInFull`)
-        const most = Number.isFinite(this.othersInFull) ? Math.max(0, this.othersInFull) : Infinity;
+        const most = this.#heroesMost();
         let models = 0;
         // (Held: in full, or being built so, as #heldInFull has it)
         const queued = new Set([...this.enlisting, ...this.enlistees.keys()]);
@@ -6520,6 +6543,23 @@ export class Game {
         return actor.kind === "player" && actor.id !== this.me && this.othersInFull !== "all" && this.worldview.players.has(actor.id);
     }
 
+    // How many of the other players' heroes are drawn in full at the most, of those who are no
+    // one to the player (`othersInFull`): the number chosen; left to the game ("auto"), the
+    // quality's (QUALITY heroes), and fewer while the frames come too slowly, if drawing less
+    // then is left to the game too (Adaptive: `heroThrong`, four fewer at a time, four more
+    // again after a while with time to spare); any number of them otherwise
+    #heroesMost() {
+        const set = this.othersInFull;
+
+        if (set === "auto") {
+            const most = this.view.quality.heroes ?? Infinity;
+
+            return this.view.adaptive ? Math.min(most, this.heroThrong.full) : most;
+        }
+
+        return Number.isFinite(set) ? Math.max(0, set) : Infinity;
+    }
+
     // The crowd another player's hero is drawn in past the room or far off (#heroRoom), and what
     // its figure's made from (characters/herocrowd.js): their people's and their sex's, the one
     // their townsfolk are made from, but one that fights, bare-handed, and casts; with the look
@@ -6595,6 +6635,7 @@ export class Game {
             }
 
             this.heroesRationed = null;
+            this.heroCount.crowdable = this.heroCount.inFull = 0;
 
             return;
         }
@@ -6603,6 +6644,13 @@ export class Game {
         const seats = this.#seats(me, viewer);
 
         this.heroesRationed = { heroes: heroes.length, room: seats.room.player, crowd: heroes.filter(({ id }) => crowded(id)).length };
+
+        // (For Automatic, `heroThrong`: how many of them could be in a crowd, no more than the
+        // quality has in full, and how many of those are in full now)
+        const others = heroes.filter((actor) => !(standingOf(viewer, actor) < STANDING.rest));
+
+        this.heroCount.crowdable = Math.min(others.length, this.view.quality.heroes ?? others.length);
+        this.heroCount.inFull = others.filter(({ id }) => this.#drawnInFull(id)).length;
 
         const wanted = new Set();
 
