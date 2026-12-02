@@ -246,6 +246,102 @@ test("the stash's Sort and Stow alike; held, a thing's card; Enter sends a thing
     expect(await standAt(page, [14, 5], { open: true })).toEqual({ ok: false, reason: "strongroom" });
 });
 
+// A finger's tap on a place (a touch pointer down and up on its middle, as a phone sends them)
+async function fingerTap(page, locator) {
+    await locator.evaluate((cell) => {
+        const { left, top, width, height } = cell.getBoundingClientRect();
+        const at = { pointerId: 7, pointerType: "touch", isPrimary: true, button: 0, bubbles: true, cancelable: true, clientX: left + width / 2, clientY: top + height / 2 };
+
+        cell.dispatchEvent(new PointerEvent("pointerdown", { ...at, buttons: 1 }));
+        cell.dispatchEvent(new PointerEvent("pointerup", at));
+    });
+}
+
+test("the stash: what a thing is seen without moving it: a mouse left over it shows its card, gone as it moves off, a click still sending it across; a finger's first tap shows its card and a second sends it across, either way", async ({ page }) => {
+    await playing(page, "/?play&seed=2");
+    await inTheGuild(page, { pack: { 0: { ...POTION, count: 5 } }, tabs: [{ 0: { id: "sword", quality: "fine", count: 1 }, 1: { ...MEAL, count: 2 } }] });
+    expect(await standAt(page, [18, 5], { open: true })).toEqual({ ok: true });
+
+    const pack = page.locator(".pack.stashing");
+    const stash = pack.locator(".stash-section");
+    const place = (k) => stash.locator(`.stash-cell[data-place="${k}"]`);
+    const slot = (k) => pack.locator(`.carried .pack-cell[data-index="${k}"]`);
+    const about = pack.locator(".pack-about");
+    const before = [[0, "sword", 1], [1, "meal", 2]];
+
+    // (The hint says how, for a mouse)
+    await expect(pack.locator(".pack-tip")).toContainText("Point at something to see what it is");
+    await expect(about).toBeHidden();
+
+    // A mouse left over a thing in the stash: its card, with nothing to click, and nothing moved
+    const over = await middle(place(0));
+
+    await page.mouse.move(over.x, over.y);
+    await expect(about).toBeVisible();
+    await expect(about).toHaveClass(/hovered/);
+    await expect(about).toContainText(/sword/i);
+    await expect(about.getByRole("button")).toHaveCount(0);
+    expect(await about.evaluate((card) => getComputedStyle(card).pointerEvents)).toBe("none");
+    expect(await stashed(page, 0)).toEqual(before);
+    expect(await carried(page)).toEqual([[0, "potion", 5]]);
+
+    // Onto the next thing: its card instead; onto something carried: that one's
+    const next = await middle(place(1));
+
+    await page.mouse.move(next.x, next.y);
+    await expect(about).toContainText("Hot meal");
+
+    const mine = await middle(slot(0));
+
+    await page.mouse.move(mine.x, mine.y);
+    await expect(about).toHaveClass(/hovered/);
+    await expect(about).not.toContainText("Hot meal");
+
+    // Off them all: gone; over an empty place: none
+    const empty = await middle(place(5));
+
+    await page.mouse.move(empty.x, empty.y);
+    await expect(about).toBeHidden();
+    await page.waitForTimeout(500);
+    await expect(about).toBeHidden();
+    expect(await stashed(page, 0)).toEqual(before);
+
+    // A click still sends it across at once, its card gone with it
+    await page.mouse.move(over.x, over.y);
+    await expect(about).toBeVisible();
+    await page.mouse.click(over.x, over.y);
+    await expect.poll(() => stashed(page, 0)).toEqual([[1, "meal", 2]]);
+    expect(await carried(page)).toEqual([[0, "potion", 5], [1, "sword", 1]]);
+    await page.mouse.move(empty.x, empty.y);
+    await expect(about).toBeHidden();
+
+    // A finger's first tap on a thing in the stash: its card, with Take out, and nothing moved
+    await fingerTap(page, place(1));
+    await expect(about).toBeVisible();
+    await expect(about).not.toHaveClass(/hovered/);
+    await expect(about).toContainText("Hot meal");
+    await expect(about.getByRole("button", { name: "Take out: Hot meal" })).toBeVisible();
+    expect(await stashed(page, 0)).toEqual([[1, "meal", 2]]);
+
+    // Tapped again: sent across
+    await fingerTap(page, place(1));
+    await expect.poll(() => stashed(page, 0)).toEqual([]);
+    await expect(about).toBeHidden();
+    expect(await carried(page)).toEqual([[0, "potion", 5], [1, "sword", 1], [2, "meal", 2]]);
+
+    // The same the other way: something carried tapped shows its card (Put in the stash), a tap
+    // on another shows that one's instead, and its button sends it in
+    await fingerTap(page, slot(0));
+    await expect(about.getByRole("button", { name: /^Put in the stash: / })).toBeVisible();
+    expect(await carried(page)).toEqual([[0, "potion", 5], [1, "sword", 1], [2, "meal", 2]]);
+    await fingerTap(page, slot(2));
+    await expect(about).toContainText("Hot meal");
+    expect(await stashed(page, 0)).toEqual([]);
+    await about.getByRole("button", { name: "Put in the stash: Hot meal" }).click();
+    await expect.poll(() => stashed(page, 0)).toEqual([[0, "meal", 2]]);
+    await expect(about).toBeHidden();
+});
+
 test("the stash's tabs: one still to buy asked about in the panel, refused without the gold (said why) and bought with it; bought in order; a controller's Cross opens it and sends things across", async ({ page }) => {
     await playing(page, "/?play&seed=2");
     await inTheGuild(page, { pack: { 0: { ...POTION, count: 2 } }, gold: 3200 });

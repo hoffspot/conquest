@@ -4760,6 +4760,11 @@ body[data-screen="hud"][data-minimap="on"] #debug {
     display: none;
 }
 
+/* (At the stash, under a mouse left over a thing: nothing of it to click, and never in the mouse's way) */
+.pack-about.hovered {
+    pointer-events: none;
+}
+
 /* (Its point, on the side facing what it's about, `--point` along it) */
 .pack-about::before {
     content: "";

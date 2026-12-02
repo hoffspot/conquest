@@ -30,11 +30,13 @@
 // (core/progress.js STRONGROOM) and what they carry together: side by side where there's room
 // across, the stash over the pack where there isn't (a phone held upright). The stash's tabs run
 // along its top, those still to buy locked, their price on them; one tapped is asked about in the
-// panel itself (Buy, or Not now). A thing tapped, on either side, is sent across: onto a stack of
+// panel itself (Buy, or Not now). A thing clicked, on either side, is sent across: onto a stack of
 // things alike there, or into the first free place (the pack's, on whichever page; the tab
 // shown's). Dragged, it goes where it's let go: a place on either side, or another tab (held over
-// a tab, the stash turns to it, as the pack's pages turn). Held, or right-clicked, what it is is
-// shown in its card. Sort puts the tab shown in order, and Stow alike puts into it everything
+// a tab, the stash turns to it, as the pack's pages turn). What a thing is can be seen without
+// moving it: a mouse left over it a moment shows its card, gone as the mouse moves off; under a
+// finger the first tap shows its card (with Take out, or Put in the stash) and a second tap on it
+// sends it across; held, or right-clicked, its card too. Sort puts the tab shown in order, and Stow alike puts into it everything
 // carried that stacks with what it holds already.
 //
 // Junk (core/progress.js isJunk; docs/GAME.md *Junk*): anything carried that sells somewhere can
@@ -78,6 +80,10 @@ const thingOf = (item) => Object.fromEntries(THING_KEYS.filter((key) => item[key
 // opens its wheel); a finger this far (px) from where it went down is dragging it (or, with the
 // wheel open, has flicked)
 const DRAG = 8;
+
+// At the stash, a mouse left over a thing this long (ms) shows what it is, in its card, till it's
+// moved off it
+const HOVER_MS = 250;
 const FLICK = 30;
 
 // The card for what's tapped in the pack: at most this wide (px), and this far from it; beside it
@@ -1527,7 +1533,7 @@ export class PackPanel {
         this.grid = grid;
         this.#fillGrid();
 
-        const hint = !this.view.pack.some(Boolean) ? "Nothing but lint." : this.view.trade ? "Tap something to see it, and offer it." : this.view.strongroom ? "Tap something to send it across, or drag it where it's to go. Hold it (or right-click) to see what it is." : "Tap something to see what it does. Hold a piece of gear to put it on or take it off (or drag it); hold anything else (or right-click) for what to do with it.";
+        const hint = !this.view.pack.some(Boolean) ? "Nothing but lint." : this.view.trade ? "Tap something to see it, and offer it." : this.view.strongroom ? (globalThis.matchMedia?.("(pointer: coarse)").matches ? "Tap something to see what it is, and tap it again to send it across; or drag it where it's to go." : "Point at something to see what it is. Click it to send it across, or drag it where it's to go.") : "Tap something to see what it does. Hold a piece of gear to put it on or take it off (or drag it); hold anything else (or right-click) for what to do with it.";
 
         section.append(element("h3", "pack-heading", "Carried"), tools, grid, element("p", "pack-hint pack-tip", hint));
 
@@ -1850,6 +1856,18 @@ export class PackPanel {
         // (Its buttons beneath what it is, always in view: what it is scrolls, if it must)
         inner.append(card(thing, { count: stack?.count ?? 1, compare: stack ? (stashed ? "Taken out and put on instead of what's worn:" : "Put on instead of what's worn:") : null, worth: true }));
         this.about.className = `pack-about rarity-${rarityOf(thing)}`;
+
+        // (Under a mouse left over it at the stash: what it is and no more, nothing of it to
+        // click, gone as the mouse moves off)
+        if (this.selected.hover) {
+            this.about.classList.add("hovered");
+            this.about.replaceChildren(inner);
+            this.about.hidden = false;
+            this.#placeAbout();
+
+            return;
+        }
+
         this.about.replaceChildren(inner, ...(actions.childElementCount ? [actions] : []), button("", () => this.#select(null), { label: "Put it away", className: "pack-about-close" }));
         this.about.lastChild.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         this.about.hidden = false;
@@ -2105,6 +2123,40 @@ export class PackPanel {
             document.addEventListener("pointercancel", this.upped);
         });
 
+        // At the stash, a mouse left over a thing a moment: what it is, in its card, without
+        // moving it; gone as the mouse moves off it (a card tapped, held or right-clicked open
+        // stays as it is)
+        area.addEventListener("pointerover", (event) => {
+            const place = event.pointerType === "mouse" && this.view.strongroom && !this.press ? this.#under(event.target) : null;
+
+            clearTimeout(this.hovering);
+
+            if (!place || !this.#thingAt(place) || this.#chosen(place) || (this.selected && !this.selected.hover)) {
+                return;
+            }
+
+            this.hovering = setTimeout(() => {
+                if (this.open && this.view.strongroom && !this.press && this.#thingAt(place) && place.element.matches(":hover") && (!this.selected || this.selected.hover)) {
+                    this.#select(place, { hover: true });
+                }
+            }, HOVER_MS);
+        });
+
+        area.addEventListener("pointerout", (event) => {
+            const from = this.#under(event.target);
+            const to = this.#under(event.relatedTarget);
+
+            if (event.pointerType !== "mouse" || (from && to && from.element === to.element)) {
+                return;
+            }
+
+            clearTimeout(this.hovering);
+
+            if (this.selected?.hover) {
+                this.#select(null);
+            }
+        });
+
         // Right-clicked (or the menu key): the wheel, to click on; at the stash, what it is
         area.addEventListener("contextmenu", (event) => {
             const place = this.#under(event.target);
@@ -2213,11 +2265,15 @@ export class PackPanel {
             }
         } else if (event.type === "pointerup" && !press.mode) {
             // (Held long enough, though the page was too busy to notice in time: gear on or off;
-            // at the stash, what it is. Tapped there, it's sent across)
+            // at the stash, what it is. Clicked there, it's sent across; tapped with a finger,
+            // its card's shown first, and it's sent across tapped again)
             const thing = this.#thingAt(press.place);
 
             if (this.view.strongroom) {
                 if (event.timeStamp - press.at >= HOLD_MS && thing) {
+                    this.#select(press.place);
+                } else if (!press.mouse && thing && !this.#chosen(press.place)) {
+                    // (Under a finger: what it is first, in its card; tapped again, sent across)
                     this.#select(press.place);
                 } else {
                     this.#across(press.place);
@@ -2319,10 +2375,18 @@ export class PackPanel {
         }
     }
 
+    // Whether a place is the one whose card is open (the pack's, the stash's or the paperdoll's)
+    #chosen(place) {
+        const now = this.selected;
+
+        return Boolean(now && place) && (place.place !== undefined ? now.place === place.place && now.tab === place.tab : place.index !== undefined ? now.index === place.index : place.slot !== undefined && now.slot === place.slot);
+    }
+
     // A place tapped (or null): what's there chosen, its card shown; `card` false, chosen without
     // it (`quiet`: its wheel opened)
-    #select(place, { card = true } = {}) {
-        this.selected = this.#thingAt(place) ? { ...(place.slot ? { slot: place.slot } : place.place !== undefined ? { place: place.place, tab: place.tab } : { index: place.index }), ...(card ? {} : { quiet: true }) } : null;
+    #select(place, { card = true, hover = false } = {}) {
+        clearTimeout(this.hovering);
+        this.selected = this.#thingAt(place) ? { ...(place.slot ? { slot: place.slot } : place.place !== undefined ? { place: place.place, tab: place.tab } : { index: place.index }), ...(card ? {} : { quiet: true }), ...(hover ? { hover: true } : {}) } : null;
 
         for (const cell of this.panel.querySelectorAll(".pack-cell")) {
             cell.setAttribute("aria-selected", String(cell.classList.contains("stash-cell") ? Number(cell.dataset.place) === this.selected?.place : Number(cell.dataset.index) === this.selected?.index));

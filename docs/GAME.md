@@ -6374,7 +6374,7 @@ chest, in every town of every people and every world they go into, opens the sam
   a row. The stash's tabs run along its top, the one shown lit; those still to buy dashed, with a
   padlock and "10,000". Beside them, **Sort** (the tab shown put in order, as the pack's Sort puts
   the pack) and **Stow alike** (everything carried that stacks with what the tab holds put on it).
-- **Moving things.** A thing tapped, on either side, is sent across: onto a stack of things alike
+- **Moving things.** A thing clicked, on either side, is sent across: onto a stack of things alike
   there, else into the first free place (the pack's, on whichever page; the tab shown's). Dragged,
   it goes where it's let go: a place in the tab shown (onto things alike, into it empty, or
   swapped with what's there), a slot of the pack, or a tab's button (wherever it goes in that tab).
@@ -6382,6 +6382,16 @@ chest, in every town of every people and every world they go into, opens the sam
   is is shown in its card, with what can be done with it (Take out; carried, Put in the stash and
   the pack's own). With the keys, Enter on a place sends it across; with a controller, Cross does,
   and Square shows the card.
+- **Seeing what a thing is without moving it** (app/pack.js). A mouse left over a thing, in the
+  stash or carried, for a quarter of a second (`HOVER_MS`) shows its card beside it: what it is,
+  what's rolled on it, and for gear what taking it out and putting it on would change. The card
+  has nothing to click and is never in the mouse's way; it goes as the mouse moves off, and a
+  click still sends the thing across at once. Under a finger, the first tap on a thing shows its
+  card, with Take out (or Put in the stash, and the pack's own); a second tap on it, or its
+  button, sends it across; a tap on another thing shows that one's card instead. A card held or
+  right-clicked open stays till it's put away, whatever the mouse is over. The line under the
+  pack says which: "Point at something..." with a mouse, "Tap something to see what it is, and
+  tap it again..." on a touch screen.
 - **A tab bought.** A tab still to buy tapped is asked about in the panel itself, over the
   places: "Buy tab 3?", what a tab costs and the gold they have, and "Buy for 10,000 gold" or "Not
   now". A later one tapped asks for the next first ("Tab 4 first: the stash's tabs are bought in
