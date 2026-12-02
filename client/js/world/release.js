@@ -42,6 +42,34 @@ export function releaseGeometry(geometry) {
     return geometry;
 }
 
+/**
+ * Let go of a picture drawn on a canvas once it's on the graphics card: the canvas emptied, its
+ * pixels the page's no more (a crowd's figure's, made here: world/crowd.js; 0.66 MB each on Low,
+ * 2.6 MB at twice the size). How big it was is kept (`userData.drawn`: [width, height]). Not for
+ * a picture that's drawn on again, or read back. Returns it.
+ */
+export function releaseCanvas(texture) {
+    if (!texture) {
+        return texture;
+    }
+
+    const was = texture.onUpdate;
+
+    texture.onUpdate = (updated) => {
+        was?.(updated);
+
+        const canvas = texture.image;
+
+        if (canvas?.getContext && canvas.width * canvas.height > 1) {
+            texture.userData.drawn = [canvas.width, canvas.height];
+            canvas.width = canvas.height = 1;
+            released.any = true;
+        }
+    };
+
+    return texture;
+}
+
 // A compressed picture's levels as they're left once it's let go of: their sizes, no bytes
 const emptied = (level) => {
     const kept = { ...level };

@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 import * as THREE from "three";
 import { atlasMaterial, LAYERS, prepareAtlas } from "../client/js/world/art/engine/atlas.js";
-import { heldOnPage, releaseCompressed, released, releaseGeometry, releaseTexture } from "../client/js/world/release.js";
+import { heldOnPage, releaseCanvas, releaseCompressed, released, releaseGeometry, releaseTexture } from "../client/js/world/release.js";
 import { startingMemory, withStartingMemory } from "../scripts/wasm-memory.js";
 
 const RECAST = new URL("../client/vendor/recast-navigation-0.44.0/recast-navigation.wasm.wasm", import.meta.url);
@@ -137,6 +137,37 @@ describe("letting go of what the graphics card has (release.js)", () => {
         // (A copy of it is its own to mark)
         copy.needsUpdate = true;
         assert.ok(copy.version > 0);
+    });
+
+    it("empties a canvas a picture was drawn on once it's uploaded (releaseCanvas), keeping how big it was; not before, not twice, nor a picture that isn't a canvas's", () => {
+        const canvas = { width: 512, height: 320, getContext: () => ({}) };
+        const texture = { image: canvas, userData: {}, onUpdate: null };
+        let was = 0;
+
+        texture.onUpdate = () => was++;
+        released.any = false;
+        assert.equal(releaseCanvas(texture), texture);
+        assert.deepEqual([canvas.width, canvas.height, released.any], [512, 320, false]);
+
+        // (As three.js's renderer does once a picture's on the graphics card)
+        texture.onUpdate(texture);
+        assert.deepEqual([canvas.width, canvas.height], [1, 1]);
+        assert.deepEqual(texture.userData.drawn, [512, 320]);
+        assert.equal(released.any, true);
+        assert.equal(was, 1, "whatever was to be done on its upload, done still");
+
+        released.any = false;
+        texture.onUpdate(texture);
+        assert.deepEqual(texture.userData.drawn, [512, 320], "how big it was drawn, not the emptied canvas's size");
+        assert.equal(released.any, false);
+
+        // (A picture of numbers, or none: left be)
+        const numbers = new THREE.DataTexture(new Uint8Array(16), 2, 2);
+
+        releaseCanvas(numbers);
+        numbers.onUpdate(numbers);
+        assert.ok(numbers.image.data);
+        assert.equal(releaseCanvas(null), null);
     });
 
     it("lets go of a compressed picture given as any picture is (releaseTexture): its bytes are its levels', not its image's", () => {

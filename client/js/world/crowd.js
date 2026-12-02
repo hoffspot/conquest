@@ -31,7 +31,7 @@ import { Character } from "../characters/character.js";
 import { LODS } from "../characters/lod.js";
 import { NOW, Steps, WAITING } from "../core/steps.js";
 import { figureBytes, figureFrom, figureId, FIGURES_KEPT, figureStore } from "./figurestore.js";
-import { releaseAttribute, releaseGeometry, releaseTexture } from "./release.js";
+import { releaseAttribute, releaseCanvas, releaseGeometry, releaseTexture } from "./release.js";
 
 /**
  * - `fps`: how many times a second each move is recorded (played between them).
@@ -1417,13 +1417,42 @@ export function* templateFrom(kit, key, { geometry, picture, height, recorded })
         yield;
     }
 
+    // (What it holds counted while its numbers are still the page's: figureHeld)
+    template.held = figureHeld(template);
     releaseGeometry(template.geometry);
     releaseAttribute(template.nearIndex);
     releaseAttribute(template.farIndex);
     releaseTexture(moves);
+    // (And its picture's canvas, drawn here: emptied once it's on the graphics card. One read
+    // from an earlier session's keeping has no canvas: world/figurestore.js lets its bytes go)
+    releaseCanvas(picture);
 
     return template;
 }
+
+/**
+ * What a kind's figure holds on the graphics card (bytes), counted from its own numbers while
+ * they're still the page's (before they're let go of, sent: release.js): its `geometry` (every
+ * corner's numbers, and the lists of its triangles, near and far), its `picture` (four bytes a
+ * pixel, and a third again for its smaller copies, if it has them) and its `moves` (a picture of
+ * numbers); and all three, `total`. The plan's 5-7: 2.5 MB a kind on Low at the most
+ * (FIGURE_MOST). Null for one with nothing to count (let go of already).
+ */
+export function figureHeld(template) {
+    const { geometry, nearIndex, farIndex, picture, moves } = template;
+    const sized = (attribute) => attribute?.array?.byteLength ?? 0;
+    const lists = new Set([geometry?.index, nearIndex, farIndex].filter(Boolean));
+    const corners = Object.values(geometry?.attributes ?? {}).reduce((sum, attribute) => sum + sized(attribute), 0) + [...lists].reduce((sum, list) => sum + sized(list), 0);
+    const image = picture?.image;
+    const [width, height] = picture?.userData?.drawn ?? [image?.width ?? 0, image?.height ?? 0];
+    const drawn = Math.round(width * height * 4 * (picture?.generateMipmaps ? 4 / 3 : 1));
+    const told = moves?.image?.data?.byteLength ?? 0;
+
+    return corners + drawn + told > 0 ? { geometry: corners, picture: drawn, moves: told, total: corners + drawn + told } : null;
+}
+
+/** The most a kind's figure may hold on Low (bytes: the plan's 5-7). */
+export const FIGURE_MOST = 2.5 * 1024 * 1024;
 
 /**
  * A kind's figure read from where an earlier session kept it (`store`, under `id`:
@@ -1540,6 +1569,8 @@ export class Crowd {
             try {
                 if (kind.making.take(until, { wait })) {
                     this.waiting.splice(this.waiting.indexOf(key), 1);
+                    // (One read from an earlier session's keeping: counted here, as it's read)
+                    kind.making.value.held ??= figureHeld(kind.making.value);
                     this.kinds.set(key, { template: kind.making.value, batch: new Batch(this.scene, kind.making.value) });
                 }
             } catch (error) {
@@ -1548,6 +1579,26 @@ export class Crowd {
                 this.kinds.set(key, { failed: true });
             }
         }
+    }
+
+    /**
+     * What the figures made hold on the graphics card (figureHeld): how many `kinds`, their
+     * `bytes` together, and each one's (`each`: key -> { geometry, picture, moves, total }).
+     */
+    held() {
+        const each = new Map();
+        let bytes = 0;
+
+        for (const [key, kind] of this.kinds) {
+            const held = kind.template?.held;
+
+            if (held) {
+                each.set(key, held);
+                bytes += held.total;
+            }
+        }
+
+        return { kinds: each.size, bytes, each };
     }
 
     /** Whether a kind's figure couldn't be made. */
