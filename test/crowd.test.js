@@ -39,7 +39,7 @@ const { soldierLook } = await import("../client/js/characters/soldiers.js");
 const { allAtOnce, WAITING } = await import("../client/js/core/steps.js");
 const { WEAPONS } = await import("../client/js/core/weapons.js");
 const { Avatar } = await import("../client/js/world/avatar.js");
-const { AS, CROWD, CROWD_CASTS, CROWD_KEEP, CROWD_PARTS, CROWD_SETS, Crowd, CrowdAvatar, figureOf, offstage, OFFSTAGE, onstage, packedFigure, recordingMoves, templateFrom } = await import("../client/js/world/crowd.js");
+const { AS, CROWD, CROWD_CASTS, CROWD_KEEP, CROWD_PARTS, CROWD_SETS, Crowd, CrowdAvatar, FIGURE_MOST, figureHeld, figureOf, offstage, OFFSTAGE, onstage, packedFigure, recordingMoves, templateFrom } = await import("../client/js/world/crowd.js");
 const { folkFigureLook } = await import("../client/js/characters/folkcrowd.js");
 const { FigureStore } = await import("../client/js/world/figurestore.js");
 const { released } = await import("../client/js/world/release.js");
@@ -1612,5 +1612,63 @@ describe("one of the townsfolk in a crowd (crowd.js CrowdAvatar, Batch)", () => 
             { name: "near", attributes: ["crowdBones", "crowdFrame", "crowdState", "position"], index: geometry.index },
             { name: "far", attributes: ["crowdBones", "crowdFrame", "crowdState", "position"], index: farIndex },
         ]);
+    });
+});
+
+describe("what a kind's figure holds (crowd.js figureHeld, Crowd.held; the plan's 5-7)", () => {
+    it("counts its corners and triangle lists, its picture with its smaller copies, and its moves, each list once", () => {
+        const geometry = new THREE.BufferGeometry();
+
+        geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(30), 3));
+        geometry.setAttribute("crowdPart", new THREE.BufferAttribute(new Uint8Array(10), 1));
+        geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(12), 1));
+
+        const picture = { image: { width: 512, height: 320 }, generateMipmaps: true, userData: {} };
+        const moves = { image: { data: new Uint16Array(157 * 280 * 4) } };
+        const far = new THREE.BufferAttribute(new Uint16Array(6), 1);
+        const held = figureHeld({ geometry, nearIndex: geometry.index, farIndex: far, picture, moves });
+
+        assert.deepEqual(held, { geometry: 120 + 10 + 24 + 12, picture: Math.round(512 * 320 * 4 * (4 / 3)), moves: 157 * 280 * 8, total: 166 + Math.round(512 * 320 * 4 * (4 / 3)) + 157 * 280 * 8 });
+        // (With no smaller copies, as it is; its canvas emptied since, as big as it was drawn)
+        assert.equal(figureHeld({ geometry, picture: { image: { width: 1, height: 1 }, generateMipmaps: false, userData: { drawn: [512, 320] } }, moves }).picture, 512 * 320 * 4);
+        assert.equal(figureHeld({}), null);
+    });
+
+    it("is counted as a figure's made, before any of it's let go of, and stays as it was counted; the most a kind may hold on Low is 2.5 MB (a figure as the game packs it, with its fewer triangles: e2e/crowd.spec.js)", () => {
+        const { character, look } = soldier();
+        const { geometry, picture, height } = figureOf(character, 256, { stowed: true });
+        const recorded = allAtOnce(recordingMoves(character, { walk: look.walk, guard: "sword", attack: WEAPONS.sword.attacks[0], reaction: "slash" }));
+        const template = allAtOnce(templateFrom({}, "human:m:sword", { geometry, picture, height, recorded }));
+        const { held } = template;
+
+        assert.equal(FIGURE_MOST, 2.5 * 1024 * 1024);
+        assert.equal(held.total, held.geometry + held.picture + held.moves);
+        // (Here every corner's kept as floats, no list of fewer triangles having come: more than
+        // the game's own, which is 37 bytes a corner and half the corners)
+        assert.ok(held.geometry >= geometry.attributes.position.count * 12);
+        assert.equal(held.picture, Math.round(picture.image.width * picture.image.height * 4 * (picture.generateMipmaps ? 4 / 3 : 1)));
+        assert.equal(held.moves, template.moves.image.data.byteLength);
+        assert.ok(held.picture > held.moves && held.moves > 100000, `its picture ${held.picture}, its moves ${held.moves}`);
+        // (Counted before any of it's let go of: the same once the page's copies are gone)
+        template.geometry.attributes.position.onUploadCallback();
+        template.moves.onUpdate(template.moves);
+        assert.equal(template.geometry.attributes.position.array, null);
+        assert.equal(template.held.total, held.total);
+    });
+
+    it("is told by the crowd for every kind made: how many, and how much together", () => {
+        const crowd = new Crowd(new THREE.Scene(), {});
+
+        assert.deepEqual(crowd.held(), { kinds: 0, bytes: 0, each: new Map() });
+        crowd.kinds.set("a", { template: { held: { geometry: 1, picture: 2, moves: 3, total: 6 } } });
+        crowd.kinds.set("b", { template: { held: { geometry: 10, picture: 20, moves: 30, total: 60 } } });
+        crowd.kinds.set("making", { making: {} });
+        crowd.kinds.set("failed", { failed: true });
+
+        const held = crowd.held();
+
+        assert.equal(held.kinds, 2);
+        assert.equal(held.bytes, 66);
+        assert.deepEqual([...held.each.keys()], ["a", "b"]);
     });
 });

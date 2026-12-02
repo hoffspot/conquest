@@ -5152,6 +5152,18 @@ now in their crowd):
   1.47 MB on the card; one of the townsfolk's 1.39 to 1.05. With a list still to come after the
   longest wait (`CROWD.wait`), every corner's kept as it's numbered, packed the same, and the
   list drawn as it comes.
+- **What a figure holds** (`figureHeld`, `Crowd.held`, `FIGURE_MOST`; the plan's `5-7`), counted
+  from its own numbers as it's made, before any of it's let go of, and told with what the game
+  holds (`memoryNow` `held.figuresMB`). Measured in the game on Low (`e2e/crowd.spec.js`): a
+  human swordsman's 1.65 MB (its corners 0.36, its picture 0.83, its moves 0.46); a hero's kind's
+  1.25 to 1.28 MB (0.08 to 0.10, 0.83, 0.34). None may hold more than 2.5 MB there. The picture
+  is most of it: 512 by 320 pixels with its smaller copies. A figure's moves are its own (0.3 to
+  0.5 MB): one picture of moves for every kind with the same bones would save a quarter of a
+  kind, and isn't built.
+- **Its picture's canvas emptied** (world/release.js `releaseCanvas`): a figure made here has its
+  picture drawn on a canvas, which the page went on holding once the graphics card had it (0.63 MB
+  on Low, 2.6 MB at twice the size: the last of a figure the page kept). It's emptied as it's
+  sent, how big it was drawn kept. One read from an earlier session's keeping never had one.
 - **Given more room as a crowd grows** (`Batch`), what draws a kind is made again twice as big, and
   the old one's own (each instance's moment and state) let go of off the graphics card, the
   figure's corners and triangles taken off it first: three.js lets go of every attribute a
@@ -5271,7 +5283,8 @@ by the road, nor one of a look of their own (presets.js FOLK): they're held in f
 or not drawn.
 
 - **One figure for each people and sex** (`folk:human:f`, `folkKind`), not one for each look:
-  a town's nine townsfolk are eight or nine looks, and a figure is 6 MB or so on Low. It's made
+  a town's nine townsfolk are eight or nine looks, and a figure is 1.3 MB or so on Low (*What a
+  figure holds*). It's made
   from one of them in plain, light clothes, above the hips and below (a woman's a skirt), boots
   on, nothing on the head or in the hands (`folkFigureLook`): a human fair-skinned and fair-haired,
   in a linen shirt or chemise; another people's the fairest of 48 of them, in the lightest of

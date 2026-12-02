@@ -2,6 +2,10 @@ import { expect, playing, test } from "./fixtures.js";
 import { GATHERED_PEOPLES, GATHERING } from "../client/js/app/gathering.js";
 import { MEASURING } from "../client/js/app/measuring.js";
 
+// (The most a crowd's figure may hold on Low, bytes: world/crowd.js FIGURE_MOST, which a test
+// can't read here, the module drawing with the browser's own; test/crowd.test.js has it the same)
+const FIGURE_MOST = 2.5 * 1024 * 1024;
+
 // The crowd harness (app/gathering.js; generated/multiplayer_scaling_plan.md 5-1; docs/GAME.md *A
 // crowd of heroes*), in a real browser: `?crowd=N` beside the quick start joins N scripted heroes
 // round the player, each drawn as another player is, and a measured run beside it keeps what they
@@ -442,5 +446,44 @@ test("a crowd of players come at once (the plan's 5-6): forty of every people in
     expect(later.crowd.every(({ seen }) => seen)).toBe(true);
     expect(later.full).toBeLessThanOrEqual(4);
 
-    test.info().annotations.push({ type: "forty come at once", description: JSON.stringify({ allSeenMsAfterFirstFigure: within, madeThen: then.made, drawnAsOwn: theirs.length }) });
+    // (What each figure made holds, the plan's 5-7: 2.5 MB at the most on Low, its picture the
+    // most of it; and the canvas a figure's picture was drawn on emptied once it's been drawn
+    // with, the page's copy of it gone)
+    const figures = await page.evaluate(() => {
+        const game = window.pellagos.game;
+        const drawnAs = new Set([...game.avatars.values()].filter((avatar) => "crowd" in avatar && avatar.object.visible).map(({ key }) => key));
+
+        return {
+            told: game.memoryNow().held.figuresMB,
+            kinds: [...game.crowds.kinds].filter(([, kind]) => kind.template).map(([key, { template }]) => ({
+                key,
+                held: template.held,
+                canvas: template.picture.image?.getContext ? [template.picture.image.width, template.picture.image.height] : null,
+                drawn: template.picture.userData?.drawn ?? null,
+                used: drawnAs.has(key),
+            })),
+        };
+    });
+
+    expect(figures.kinds.length).toBeGreaterThanOrEqual(3);
+
+    for (const { key, held } of figures.kinds) {
+        expect(held.total, key).toBe(held.geometry + held.picture + held.moves);
+        expect(held.total, key).toBeGreaterThan(500000);
+        expect(held.total, key).toBeLessThanOrEqual(FIGURE_MOST);
+        expect(held.picture, key).toBeGreaterThan(held.moves);
+    }
+
+    expect(figures.told).toBeCloseTo(figures.kinds.reduce((sum, { held }) => sum + held.total, 0) / 1048576, 0);
+
+    const emptied = figures.kinds.filter(({ used, canvas }) => used && canvas);
+
+    expect(emptied.length).toBeGreaterThan(0);
+
+    for (const { key, canvas, drawn } of emptied) {
+        expect(canvas, key).toEqual([1, 1]);
+        expect(drawn[0] * drawn[1], key).toBeGreaterThan(64 * 64);
+    }
+
+    test.info().annotations.push({ type: "forty come at once", description: JSON.stringify({ allSeenMsAfterFirstFigure: within, madeThen: then.made, drawnAsOwn: theirs.length, figures: figures.kinds.map(({ key, held }) => `${key} ${(held.total / 1048576).toFixed(2)} MB (corners ${(held.geometry / 1048576).toFixed(2)}, picture ${(held.picture / 1048576).toFixed(2)}, moves ${(held.moves / 1048576).toFixed(2)})`) }) });
 });
