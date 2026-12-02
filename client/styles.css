@@ -8266,10 +8266,9 @@ dialog#menu .options > :first-child {
     flex: none;
 }
 
-/* One of a few to choose from, on the line of its name (Other players in full) */
+/* One of a few to choose from, beside its name (Other players in full) */
 .switch.option.oneof {
     align-items: center;
-    padding: 9px 2px;
     cursor: default;
 }
 

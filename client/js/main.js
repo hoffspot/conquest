@@ -1642,6 +1642,7 @@ const MENU_PAGES = {
     options: { page: "#menuoptions", title: "optionstitle", focus: "#actionsbutton", up: "main", from: "#optionsbutton" },
     actions: { page: "#menuactions", title: "actionstitle", focus: "#wheelsbutton", up: "options", from: "#actionsbutton" },
     graphics: { page: "#menugraphics", title: "graphicstitle", focus: "#qualityslider", up: "options", from: "#graphicsbutton" },
+    others: { page: "#menuothers", title: "otherstitle", focus: "#othersinfull", up: "options", from: "#othersbutton" },
     sound: { page: "#menusound", title: "soundtitle", focus: "#soundswitch", up: "options", from: "#soundbutton" },
     controls: { page: "#menucontrols", title: "controlstitle", focus: "#bindingsbutton", up: "options", from: "#controlsbutton" },
     controller: { page: "#menucontroller", title: "controllertitle", focus: "#padrumbleswitch", up: "controls", from: "#controllerbutton" },

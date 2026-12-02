@@ -69,11 +69,13 @@ describe("the setting (save.js OTHERS_IN_FULL, othersInFullOf)", () => {
         assert.equal(othersInFullOf(null), "all");
     });
 
-    it("is chosen on one line of the Graphics page (a line more and the page no longer fits a phone's screen), shown as it is and kept as it's changed; a game's told, the link's &heroes= before it", () => {
+    it("is chosen on Game options' Other players page (Graphics has no room for another line on a phone's screen), shown as it is and kept as it's changed; a game's told, the link's &heroes= before it", () => {
         const choice = between(page, '<select id="othersinfull">', "</select>");
 
         assert.deepEqual([...choice.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(([, value, name]) => [value, name]), OTHERS_IN_FULL.map((value) => [String(value), OTHERS_IN_FULL_NAMES[value]]));
-        assert.doesNotMatch(between(page, 'id="othersinfulloption"', "</label>"), /<small>/);
+        assert.equal(between(page, '<div class="menupage" id="menuothers" hidden>', '<div class="menupage" id="menusound" hidden>').includes('<select id="othersinfull">'), true);
+        assert.doesNotMatch(between(page, '<div class="menupage" id="menugraphics" hidden>', '<div class="menupage" id="menuothers" hidden>'), /othersinfull/);
+        assert.match(main, /others: \{ page: "#menuothers", title: "otherstitle", focus: "#othersinfull", up: "options", from: "#othersbutton" \},/);
         assert.match(main, /\$\("#othersinfull"\)\.addEventListener\("change", \(event\) => applySetting\("othersInFull", OTHERS_IN_FULL\.find\(\(value\) => String\(value\) === event\.target\.value\) \?\? "auto"\)\);/);
         assert.match(main, /\$\("#othersinfull"\)\.value = String\(othersInFull\(\)\);/);
         assert.match(main, /\} else if \(key === "othersInFull"\) \{\s+showOthersInFull\(\);\s+applyOthersInFull\(\);/);

@@ -5325,8 +5325,8 @@ twice a second; generated/multiplayer_scaling_plan.md, `5-2`), and those past it
 crowds.
 
 - **How many are in full** is the player's to say: **Other players in full**, on Game options'
-  Graphics page (`#othersinfull`, a list on one line: a line more and the page no longer fits a
-  phone's screen; save.js `OTHERS_IN_FULL`, `othersInFull`; the plan's `5-4`): **Automatic**, **4**, **8**, **16** or **All**. Till it's chosen it's Automatic on a
+  **Other players** page (`#othersinfull`, a page of its own: Graphics has no room for another
+  line on a phone's screen; save.js `OTHERS_IN_FULL`, `othersInFull`; the plan's `5-4`): **Automatic**, **4**, **8**, **16** or **All**. Till it's chosen it's Automatic on a
   touch screen, where a phone's memory holds only so many bodies, and All elsewhere, as they all
   were (`othersInFullOf`). The game's told as it's set and as it starts (`game.othersInFull`:
   `"auto"`, a number, `"all"`; and `"room"`, as many as the room has, a link's alone). A link's
