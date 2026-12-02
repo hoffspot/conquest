@@ -449,7 +449,7 @@ test("a crowd of players come at once (the plan's 5-6): forty of every people in
     // (What each figure made holds, the plan's 5-7: 2.5 MB at the most on Low, its picture the
     // most of it; and the canvas a figure's picture was drawn on emptied once it's been drawn
     // with, the page's copy of it gone)
-    const figures = await page.evaluate(() => {
+    const figuresNow = () => page.evaluate(() => {
         const game = window.pellagos.game;
         const drawnAs = new Set([...game.avatars.values()].filter((avatar) => "crowd" in avatar && avatar.object.visible).map(({ key }) => key));
 
@@ -465,25 +465,149 @@ test("a crowd of players come at once (the plan's 5-6): forty of every people in
         };
     });
 
+    // (The heroes' own kinds' made here, and drawn with round the player: the plain ones that
+    // ship with the game never had a canvas, 5-12, and a soldier's out of sight has its own
+    // till it's first drawn)
+    const emptiedOf = ({ kinds }) => kinds.filter(({ key, used, canvas }) => key.startsWith("hero:") && used && canvas);
+
+    await expect.poll(async () => emptiedOf(await figuresNow()).filter(({ canvas }) => canvas[0] === 1 && canvas[1] === 1).length, { timeout: 30000, intervals: [500] }).toBeGreaterThan(0);
+
+    const figures = await figuresNow();
+
     expect(figures.kinds.length).toBeGreaterThanOrEqual(3);
 
     for (const { key, held } of figures.kinds) {
         expect(held.total, key).toBe(held.geometry + held.picture + held.moves);
         expect(held.total, key).toBeGreaterThan(500000);
         expect(held.total, key).toBeLessThanOrEqual(FIGURE_MOST);
-        expect(held.picture, key).toBeGreaterThan(held.moves);
+
+        // (But the plain ones that ship with the game, their pictures at half the size: 5-12)
+        if (!key.startsWith("plain:")) {
+            expect(held.picture, key).toBeGreaterThan(held.moves);
+        }
     }
 
     expect(figures.told).toBeCloseTo(figures.kinds.reduce((sum, { held }) => sum + held.total, 0) / 1048576, 0);
 
-    const emptied = figures.kinds.filter(({ used, canvas }) => used && canvas);
+    const emptied = emptiedOf(figures).filter(({ canvas }) => canvas[0] === 1 && canvas[1] === 1);
 
     expect(emptied.length).toBeGreaterThan(0);
 
-    for (const { key, canvas, drawn } of emptied) {
-        expect(canvas, key).toEqual([1, 1]);
+    for (const { key, drawn } of emptied) {
         expect(drawn[0] * drawn[1], key).toBeGreaterThan(64 * 64);
     }
 
     test.info().annotations.push({ type: "forty come at once", description: JSON.stringify({ allSeenMsAfterFirstFigure: within, madeThen: then.made, drawnAsOwn: theirs.length, figures: figures.kinds.map(({ key, held }) => `${key} ${(held.total / 1048576).toFixed(2)} MB (corners ${(held.geometry / 1048576).toFixed(2)}, picture ${(held.picture / 1048576).toFixed(2)}, moves ${(held.moves / 1048576).toFixed(2)})`) }) });
+});
+
+// What's asked of the page for the plain figures that ship with the game (characters/herocrowd.js
+// SHIPPED_FIGURES), kept as it's asked
+function shippedAsked(page) {
+    const asked = [];
+
+    page.on("request", (request) => {
+        if (/\/models\/figures\/plain-[mf]\.bin/.test(request.url())) {
+            asked.push(new URL(request.url()).pathname.split("/").pop() + (new URL(request.url()).searchParams.has("h") ? "?h" : ""));
+        }
+    });
+
+    return asked;
+}
+
+// Each of the harness's heroes as they're drawn: in full, or in a crowd as which figure, whether
+// that's made, and whether they're in their own colours
+const arrivals = (page) => page.evaluate((prefix) => {
+    const game = window.pellagos.game;
+    const made = (key) => Boolean(game.crowds?.made(key));
+    const heroes = [...game.avatars].filter(([id]) => String(id).startsWith(prefix));
+    const crowd = heroes.filter(([, avatar]) => "crowd" in avatar).map(([id, avatar]) => {
+        const { race = "human", shape } = game.worldview.players.get(id).hero;
+        const sex = (shape?.macro?.gender ?? 1) < 0.5 ? "f" : "m";
+
+        return { id, as: avatar.key, sex, own: `hero:${race}:${sex}`, seen: made(avatar.key), ownMade: made(`hero:${race}:${sex}`), dyed: Boolean(avatar.tint), shown: avatar.object.visible };
+    });
+
+    return { heroes: heroes.length, full: heroes.length - crowd.length, crowd, made: [...(game.crowds?.kinds ?? [])].filter(([, kind]) => kind.template).map(([key, { template }]) => ({ key, held: template.held?.total ?? 0 })) };
+}, GATHERING.prefix);
+
+test("a figure before the first arrival (the plan's 5-12): alone, the shipped figures are never fetched; twenty-five come at once to a fresh device are each a plain figure of their sex in their own colours from the first look, none a name and a bar only; their own kind's takes over as it's made", async ({ page }) => {
+    // (A game loaded, and a hero's kind's figure made in software: a couple of minutes)
+    test.setTimeout(600000);
+
+    const asked = shippedAsked(page);
+
+    await playing(page, "/?play&seed=1&quality=low&heroes=4");
+
+    // (Played alone, no other player about: nothing of them fetched, no figure made)
+    expect(asked).toEqual([]);
+    expect(await page.evaluate(() => [...(window.pellagos.game.crowds?.kinds.keys() ?? [])].filter((key) => key.startsWith("plain:") || key.startsWith("hero:")))).toEqual([]);
+
+    expect(await page.evaluate(() => window.pellagos.game.gather(25))).toBe(25);
+
+    // (Both fetched once, by their hashes, before anyone came)
+    expect([...asked].sort()).toEqual(["plain-f.bin?h", "plain-m.bin?h"]);
+
+    // (At the first look with all twenty-five drawn: no figure's been made here, and no one's a
+    // name and a bar: every one in a crowd is a plain figure of their own sex, dyed as they are)
+    await expect.poll(async () => (await arrivals(page)).heroes, { timeout: 30000, intervals: [50] }).toBe(25);
+
+    const first = await arrivals(page);
+
+    expect(first.full).toBeLessThanOrEqual(4);
+    expect(first.crowd.length).toBeGreaterThanOrEqual(21);
+    expect(first.crowd.filter(({ seen }) => !seen)).toEqual([]);
+
+    for (const { id, as, sex, dyed } of first.crowd.filter(({ ownMade }) => !ownMade)) {
+        expect(as, id).toBe(`plain:human:${sex}`);
+        expect(dyed, id).toBe(true);
+    }
+
+    expect(first.crowd.filter(({ as }) => as.startsWith("plain:")).length).toBeGreaterThanOrEqual(15);
+    expect(first.crowd.some(({ shown }) => shown)).toBe(true);
+
+    // (Small: each well under a megabyte on the graphics card)
+    const plain = first.made.filter(({ key }) => key.startsWith("plain:"));
+
+    expect(plain.map(({ key }) => key).sort()).toEqual(["plain:human:f", "plain:human:m"]);
+
+    for (const { key, held } of plain) {
+        expect(held, key).toBeGreaterThan(300000);
+        expect(held, key).toBeLessThan(900000);
+    }
+
+    // (A hero's own kind's made in a while: those of it are drawn as it from then, the plain
+    // figures still there for the rest)
+    await expect.poll(async () => (await arrivals(page)).made.filter(({ key }) => key.startsWith("hero:")).length, { timeout: 420000, intervals: [2000] }).toBeGreaterThanOrEqual(1);
+    await expect.poll(async () => (await arrivals(page)).crowd.filter(({ as, own, ownMade }) => ownMade && as !== own).length, { timeout: 20000, intervals: [250] }).toBe(0);
+
+    const later = await arrivals(page);
+
+    expect(later.crowd.filter(({ seen }) => !seen)).toEqual([]);
+    expect(later.crowd.some(({ as, own }) => as === own)).toBe(true);
+    expect(later.made.filter(({ key }) => key.startsWith("plain:")).length).toBe(2);
+    expect(asked.length).toBe(2);
+
+    test.info().annotations.push({ type: "a figure before the first arrival", description: JSON.stringify({ atFirstLook: { full: first.full, plain: first.crowd.filter(({ as }) => as.startsWith("plain:")).length, unseen: 0 }, plainHeld: plain, madeLater: later.made.map(({ key }) => key) }) });
+});
+
+test("with the shipped figures not to be had (the plan's 5-12, its way back): a crowd come at once is as it was, the first dressed in full and the rest in their crowds with their name and bar till a figure's made; nothing fails", async ({ page }) => {
+    test.setTimeout(300000);
+
+    // (Refused in the page itself: its service worker's fetches aren't a route's to refuse)
+    await page.addInitScript(() => {
+        const real = window.fetch;
+
+        window.fetch = (input, ...rest) => (/\/models\/figures\//.test(String(input?.url ?? input)) ? Promise.reject(new TypeError("Not to be had")) : real(input, ...rest));
+    });
+    await playing(page, "/?play&seed=1&quality=low&heroes=4");
+    expect(await page.evaluate(() => window.pellagos.game.gather(12))).toBe(12);
+    await expect.poll(async () => (await arrivals(page)).heroes, { timeout: 30000, intervals: [50] }).toBe(12);
+
+    const first = await arrivals(page);
+
+    expect(first.made.filter(({ key }) => key.startsWith("plain:"))).toEqual([]);
+    expect(first.full).toBeGreaterThanOrEqual(1);
+    expect(first.full).toBeLessThanOrEqual(4);
+    expect(first.crowd.length).toBeGreaterThanOrEqual(8);
+    expect(await page.evaluate(() => window.pellagos.game.crowds.shipped)).toBe(true);
 });

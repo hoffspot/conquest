@@ -1538,6 +1538,31 @@ export class Crowd {
         return null;
     }
 
+    /**
+     * A kind's figure given ready made, from its bytes (world/figurestore.js figureFrom's): one
+     * that ships with the game (characters/herocrowd.js SHIPPED_FIGURES; the plan's 5-12), kept
+     * whether anyone's of its kind or not (`keep`: it isn't made again here). Whether it was:
+     * not, if the kind's known already, or the bytes aren't its figure's.
+     */
+    give(key, bytes, { keep = true } = {}) {
+        if (this.kinds.has(key)) {
+            return false;
+        }
+
+        try {
+            const template = figureFrom(bytes, key);
+
+            template.held = figureHeld(template);
+            this.kinds.set(key, { template, batch: new Batch(this.scene, template), keep });
+
+            return true;
+        } catch (error) {
+            console.warn(`The crowd's ${key} as it was given couldn't be read`, error);
+
+            return false;
+        }
+    }
+
     /** Whether a kind's figure is being made, or waiting to be. */
     get busy() {
         return this.waiting.length > 0;
@@ -1618,7 +1643,8 @@ export class Crowd {
     /**
      * Draw everyone in the crowds as they are now, those in view of `camera` (`pixels`: how many
      * pixels tall a metre is a metre from it, view.js pixelsPerMetre): each kind's in one go near,
-     * one far; and the kinds nobody's been of for CROWD_KEEP let go of (`now`: ms, as
+     * one far; and the kinds nobody's been of for CROWD_KEEP let go of, but those given to be
+     * kept (give) (`now`: ms, as
      * performance.now()). Returns how many were drawn.
      */
     draw(camera, pixels = 0, now = performance.now()) {
@@ -1661,7 +1687,7 @@ export class Crowd {
         }
 
         for (const [key, kind] of this.kinds) {
-            if (kind.template && now - (kind.used ??= now) > CROWD_KEEP) {
+            if (kind.template && !kind.keep && now - (kind.used ??= now) > CROWD_KEEP) {
                 letGoOf(kind);
                 this.kinds.delete(key);
             } else {

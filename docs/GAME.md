@@ -5160,6 +5160,32 @@ now in their crowd):
   is most of it: 512 by 320 pixels with its smaller copies. A figure's moves are its own (0.3 to
   0.5 MB): one picture of moves for every kind with the same bones would save a quarter of a
   kind, and isn't built.
+- **A figure before the first arrival** (the plan's `5-12`). Till a person-shaped figure had been
+  made on a device, another player in a crowd was a name and a bar: seconds on a phone, most of a
+  minute in software. Three things close it:
+  - *Shipped.* Two plain figures ship with the game, a man and a woman (`client/models/figures/`,
+    `SHIPPED_FIGURES` in characters/herocrowd.js; `npm run build:figures` makes them): the figure
+    a human hero's kind is made as, its picture at half the size (256 by 160), as the bytes a
+    kept figure is (world/figurestore.js). 545 KB and 544 KB, 1.06 MB together; each holds 0.6 to
+    0.7 MB on the graphics card. They're in the catalog to be fetched as wanted, not before the
+    game starts, and only where there are other players or can be: on going into a world joined,
+    opened to others or a world server's (`#heroFiguresAhead`), when another player first comes
+    (`#mirror`), and before the crowd harness's heroes do (`gather`). A game played alone never
+    fetches them. `Crowd.give` reads one into the crowds, kept whether anyone's of it or not.
+  - *The last drawn.* `heroStandIn` draws a hero as a shipped figure of their sex only when
+    nothing made on the device can be drawn, a soldier's included; in their own colours and build
+    against it, as against any plain figure. Their own kind's takes over as it's made.
+  - *Not shown as a name and a bar meanwhile.* Another player who comes while the shipped figures
+    are still being read, with nothing else to draw them as, isn't mirrored till they are: a
+    frame or a few, and never longer than `SHIPPED_FIGURES.wait` (3 s). With none to be read
+    (offline, a file gone) it's as it was: the first is dressed in full at once, the rest have
+    their name and bar till a figure's made.
+  - *Ahead of need.* In such a world, while other players can be in crowds at all, the figures of
+    the player's own people are asked for before anyone needs one, their own sex's first, then
+    those of the players there (`heroKindsAhead`: four kinds at the most, each once), made in the
+    frames' time to spare with the rest. One a device kept from an earlier session is read in a
+    frame or two, not made (world/figurestore.js), so on any but a first visit they're there
+    almost at once. A kind no one's of for a minute is let go as ever, and read back when wanted.
 - **Its picture's canvas emptied** (world/release.js `releaseCanvas`): a figure made here has its
   picture drawn on a canvas, which the page went on holding once the graphics card had it (0.63 MB
   on Low, 2.6 MB at twice the size: the last of a figure the page kept). It's emptied as it's
@@ -5389,8 +5415,9 @@ crowds.
   anyone's, a soldier's last. Dyed and built against whichever it is (`#heroDyed`,
   `heroFigureOf`), but as a soldier, in that figure's own colours and gear: for a moment an
   arriving crowd may be the town's guards. Each is their own kind from the look after its
-  figure's made. With no figure of a person made at all, they have only their name and bar,
-  till the first is.
+  figure's made. With no figure of a person made at all, they're one of the plain figures that
+  ship with the game (*A figure before the first arrival*, the plan's `5-12`); and with those
+  not to be had, they have only their name and bar, till the first is.
 - **The figures made in the order** (`crowds.first`): those the heroes about are waiting on before
   any other kind's, in the order those heroes are held in full (app/precedence.js). A figure
   made in an earlier session is read, not made (world/figurestore.js).
