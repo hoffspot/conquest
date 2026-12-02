@@ -5455,6 +5455,27 @@ crowds.
   made in an earlier session is read, not made (world/figurestore.js).
 - **A figure that can't be made** leaves its heroes in full with room, and past it with only
   their name and bar.
+- **A crowd's side-costs** (app/sidecosts.js; the plan's `5-9`): what a hundred players cost
+  besides their bodies.
+  - *Who's thinned:* another player drawn in a crowd who is no one to the player (not of their
+    party, not who they're fighting, nor fighting them: app/precedence.js), acting on no one who
+    is (`#aside`). Whoever's someone to the player, anyone in full, and anything cast on the
+    player or on someone of theirs, is shown and heard as ever.
+  - *Their spells' effects* (`#sideShown`; `#castSeen`, `#spellLanded`, a heal's glow): all of
+    them within 10 metres of the player, none past 36, an even share between (`SIDE`,
+    `sideKept`: spread over their turns, not by chance), and no more showing at once than the
+    quality has (`QUALITY` `crowdEffects`: 6 on Low, 8 on Medium, 12 on High). A cast not shown
+    doesn't show its landing either. The caster's figure still casts.
+  - *Their sounds* (`#sideHeard`: a cast's, its landing's, a heal's, a swing's): the same share
+    by distance, and played sparingly (audio/sound.js `sparing`): never with the last 8 of the 24
+    voices, which are kept for the player's own sounds, their party's and their target's.
+  - *The ground darkened under them* (world/contacts.js): under players in their crowds too
+    now, and, with more to shadow than the quality has (`QUALITY` `contacts`: 48 on Low, 96 on
+    Medium, 128 on High), under the nearest the player, not whoever came first.
+  - Measured in the harness in software on Low (`e2e/crowd.spec.js`): a hundred players in
+    their crowds all casting a heal at once add 22 draw calls at the most (the plan allows 40);
+    six casts' effects showing at the most, twelve effects shown and 188 thinned; 48 of 102
+    shadowed, none further than 5 metres off.
 - **What a figure doesn't do:** emote, sit or ride (a rider in a crowd is drawn on foot, their
   horse not drawn). One unseen by Invisibility has as little of their figure seen as of a body.
   One polymorphed is a creature, and drawn as one.

@@ -617,6 +617,124 @@ test("a hero's class in their figure (the plan's 5-8): forty heroes of every peo
     test.info().annotations.push({ type: "a hero's class in their figure", description: JSON.stringify({ wanted: wanted.size, kinds: now.kinds.map(({ key, held }) => `${key} ${(held.total / 1048576).toFixed(2)} MB`), asOwn: own.length, standingIn: standing.length, plated, robed }) });
 });
 
+test("a crowd's side-costs (the plan's 5-9): a hundred players in their crowds all casting at once add under 40 draw calls, six casts' effects shown at the most on Low and the rest thinned; a cast on the player is shown whatever; the ground's darkened under the nearest 48", async ({ page }) => {
+    // (A game loaded, a hundred heroes joined, and a few figures made in software)
+    test.setTimeout(600000);
+
+    await playing(page, "/?play&seed=1&quality=low&heroes=4");
+    expect(await page.evaluate(() => [window.pellagos.game.view.quality.crowdEffects, window.pellagos.game.view.quality.contacts])).toEqual([6, 48]);
+    expect(await page.evaluate(() => window.pellagos.game.gather(100))).toBe(100);
+    await expect.poll(() => page.evaluate((prefix) => [...window.pellagos.game.avatars].filter(([id, avatar]) => String(id).startsWith(prefix) && "crowd" in avatar).length, GATHERING.prefix), { timeout: 120000, intervals: [500] }).toBeGreaterThanOrEqual(90);
+    // (Their bodies in full built, and the frames settled)
+    await page.waitForTimeout(8000);
+
+    // The ground darkened under no more than Low's 48, the nearest the player: players in their
+    // crowds among them, none further off than one left without
+    const shadows = await page.evaluate((prefix) => {
+        const game = window.pellagos.game;
+        const me = game.avatars.get(game.me).object.position;
+        const matrix = game.contacts.mesh.instanceMatrix.array;
+        const shadowed = Array.from({ length: game.contacts.mesh.count }, (_, k) => Math.hypot(matrix[k * 16 + 12] - me.x, matrix[k * 16 + 14] - me.z));
+        const crowd = [...game.avatars].filter(([id, avatar]) => String(id).startsWith(prefix) && "crowd" in avatar && avatar.object.visible && game.crowds.made(avatar.key)).map(([, avatar]) => Math.hypot(avatar.object.position.x - me.x, avatar.object.position.z - me.z));
+
+        return { count: shadowed.length, furthest: Math.max(...shadowed), crowd: crowd.length, crowdWithin: crowd.filter((away) => away < Math.max(...shadowed) - 0.5).length, listed: game.contacts.listed };
+    }, GATHERING.prefix);
+
+    expect(shadows.listed).toBeGreaterThan(48);
+    expect(shadows.count).toBe(48);
+    expect(shadows.crowd).toBeGreaterThan(48);
+    // (Every figure nearer than the furthest shadow has one: there are no more of those than shadows)
+    expect(shadows.crowdWithin).toBeLessThanOrEqual(48);
+    expect(shadows.crowdWithin).toBeGreaterThan(20);
+
+    // A hundred of them cast at once (a heal each on themselves, wounded for it: a sigil and a
+    // pillar a cast, and its landing): the frames draw under 40 calls more than with them stood
+    const cast = await page.evaluate(async (prefix) => {
+        const game = window.pellagos.game;
+        const ids = [...game.host.players.keys()].filter((id) => String(id).startsWith(prefix));
+        const frames = async (count) => {
+            const calls = [];
+
+            for (let k = 0; k < count; k++) {
+                await new Promise((resolve) => requestAnimationFrame(resolve));
+                calls.push(game.view.renderer.info.render.calls);
+            }
+
+            return { most: Math.max(...calls), mean: Math.round(calls.reduce((sum, each) => sum + each, 0) / count) };
+        };
+        const before = await frames(20);
+        const crowded = ids.filter((id) => "crowd" in game.avatars.get(id)).length;
+        const told = { ...game.sideCosts.told };
+        let ok = 0;
+        let most = 0;
+
+        for (const id of ids) {
+            const player = game.host.players.get(id);
+            const actor = game.battle.actor(id);
+
+            player.progress.spells = [...new Set([...(player.progress.spells ?? []), "renewal"])];
+            actor.hp = Math.max(1, Math.floor(actor.maxHp / 2));
+            ok += game.host.command(id, { type: "cast", spell: "renewal", target: id }).ok ? 1 : 0;
+        }
+
+        // (While they're cast and land, and a while after: the most of their effects at once)
+        const calls = [];
+
+        for (let k = 0; k < 60; k++) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            calls.push(game.view.renderer.info.render.calls);
+            most = Math.max(most, game.sideCosts.live(performance.now()));
+        }
+
+        return { before, during: { most: Math.max(...calls) }, ok, crowded, most, told: Object.fromEntries(Object.entries(game.sideCosts.told).map(([key, count]) => [key, count - told[key]])) };
+    }, GATHERING.prefix);
+
+    expect(cast.ok).toBe(100);
+    expect(cast.crowded).toBeGreaterThanOrEqual(90);
+    expect(cast.during.most - cast.before.mean).toBeLessThanOrEqual(40);
+    // (Six casts' effects at the most at once; most of the hundred's thinned, and their heals')
+    expect(cast.most).toBeGreaterThan(0);
+    expect(cast.most).toBeLessThanOrEqual(6);
+    expect(cast.told.shown).toBeGreaterThan(0);
+    expect(cast.told.shown).toBeLessThanOrEqual(24);
+    expect(cast.told.thinned).toBeGreaterThan(140);
+    // (Their sounds asked for, the near ones all: played sparingly, never with the last voices)
+    expect(cast.told.heard + cast.told.hushed).toBeGreaterThan(150);
+
+    // One of them in a crowd casts on the player: shown, whatever else is showing, and not
+    // counted among the crowd's
+    await page.waitForTimeout(4000);
+
+    const onMe = await page.evaluate(async (prefix) => {
+        const game = window.pellagos.game;
+        const me = game.battle.actor(game.me);
+        const near = [...game.avatars].filter(([id, avatar]) => String(id).startsWith(prefix) && "crowd" in avatar).map(([id]) => game.battle.actor(id)).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
+        const told = { ...game.sideCosts.told };
+
+        const player = game.host.players.get(near.id);
+
+        // (Another heal: the one they all cast is still cooling)
+        player.progress.spells = [...new Set([...(player.progress.spells ?? []), "mendWounds"])];
+        me.hp = Math.max(1, Math.floor(me.maxHp / 2));
+
+        const result = game.host.command(near.id, { type: "cast", spell: "mendWounds", target: game.me });
+        let casting = false;
+
+        for (let k = 0; k < 40 && !casting; k++) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            casting = game.spellFx.casting.has(near.id);
+        }
+
+        return { result, casting, counted: game.sideCosts.told.shown + game.sideCosts.told.thinned - told.shown - told.thinned };
+    }, GATHERING.prefix);
+
+    expect(onMe.result.reason ?? "ok").toBe("ok");
+    expect(onMe.casting).toBe(true);
+    expect(onMe.counted).toBe(0);
+
+    test.info().annotations.push({ type: "a crowd's side-costs", description: JSON.stringify({ shadows, cast }) });
+});
+
 // What's asked of the page for the plain figures that ship with the game (characters/herocrowd.js
 // SHIPPED_FIGURES), kept as it's asked
 function shippedAsked(page) {

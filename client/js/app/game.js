@@ -135,7 +135,7 @@ import { HellRifts, RiftThingAvatar } from "../world/hellrift3d.js";
 import { HELL_RIFT, hellFor, letterOf, RIFT_DEMONS, RIFT_GUARDS } from "../core/hellrift.js";
 import { EngineAvatar } from "../world/siege3d.js";
 import { Stockades } from "../world/stockades3d.js";
-import { ContactShadows } from "../world/contacts.js";
+import { CONTACT, ContactShadows } from "../world/contacts.js";
 import { footAt, lookPrint, printOf, TAKES, Tracks } from "../world/tracks3d.js";
 import { TrailSigns } from "../world/signs3d.js";
 import { DEN_LOOK, DenProps } from "../world/dens3d.js";
@@ -208,6 +208,7 @@ import { PHASE, telemetry } from "./telemetry.js";
 import { InvasionBudget } from "./budget.js";
 import { Throng } from "./throng.js";
 import { first, Order, seated, STANDING, standingOf, viewerOf } from "./precedence.js";
+import { SIDE, SideCosts } from "./sidecosts.js";
 import { Pacing } from "./pacing.js";
 import { Forecast } from "./forecast.js";
 import { clockTurn, DUE, followsNow, nextSlot, PUT_OFF } from "./clocks.js";
@@ -1685,6 +1686,12 @@ export class Game {
          * place's own ranking, its entries kept from one look to the next.
          */
         this.viewer = viewerOf();
+
+        /** Whether each cast under way of a player in a crowd is shown (#castSeen), for its landing. */
+        this.sideCasts = new Map();
+
+        /** The effects and sounds of players in crowds who are no one to the player, thinned (app/sidecosts.js; the plan's 5-9). */
+        this.sideCosts = new SideCosts();
         this.viewerAt = -Infinity;
         this.viewerTrading = null;
         this.orders = { soldiers: new Order(), creatures: new Order(), folk: new Order(), heroes: new Order(), bodies: new Order(), throng: new Order(), plates: new Order() };
@@ -4827,7 +4834,8 @@ export class Game {
         }
 
         this.stockades?.update(dt);
-        this.contacts?.begin();
+        // (The nearest the player shadowed, with more than the quality has room for: the plan's 5-9)
+        this.contacts?.begin(this.avatars.get(this.me)?.object.position ?? null, this.view.quality.contacts ?? CONTACT.most);
         // (Each of these a couple of times a second, at its own time and not on a frame that
         // stepped the battle: #inTurn)
         this.#inTurn("marshalClock", PACED.marshal, dt, this.jobs.marshal);
@@ -7502,8 +7510,19 @@ export class Game {
     }
 
     // Someone drawn, the ground darkened under them (contacts.js), less as they rise off it (by
-    // magic), die, or are hardly seen; not a creature, which casts its own shadow
+    // magic), die, or are hardly seen; not a creature, which casts its own shadow. With more of
+    // them than there's room for, the nearest the player (ContactShadows begin)
     #grounded(actor, avatar) {
+        // (One of the other players in their crowd, the plan's 5-9: under their figure too, as
+        // much as is seen of it; not while there's no figure made to draw them as)
+        if (avatar instanceof CrowdAvatar && actor.kind === "player" && avatar.object.visible && this.crowds?.made(avatar.key)) {
+            const { x, y, z } = avatar.object.position;
+
+            this.contacts.add(x, y, z, avatar.character.height, (actor.dead ? 0 : 1) * avatar.shown * (this.battle.buffOf(actor, "invisibility") ? 0.22 : 1));
+
+            return;
+        }
+
         if (!(avatar instanceof Avatar) || !avatar.object.visible) {
             return;
         }
@@ -17655,13 +17674,17 @@ export class Game {
                     const actor = battle.actor(event.id);
 
                     this.wounds.get(event.id)?.heal(actor.hp, actor.maxHp);
-                    effects.heal(avatar.object.position, avatar.character.height, this.#landing(event.id, "heal"));
+                    // (Not for every player in a crowd who's no one to the player: the plan's 5-9)
+                    if (this.#sideShown(this.#aside(event.id))) {
+                        effects.heal(avatar.object.position, avatar.character.height, this.#landing(event.id, "heal"));
+                    }
+
                     hud.damage(this.#screenAbove(event.id), event.amount || !event.cured?.length ? `+${event.amount}` : "Cured", { kind: "heal" });
                     hud.setHealth(event.id, actor.hp, actor.maxHp);
 
                     // (A spell's healing or cure heard as it lands, its own: #spellLanded)
                     if (!spellSounds(event.spell).land) {
-                        this.sound?.play("healed", { at: avatar.object.position });
+                        this.#sideHeard(this.#aside(event.id), () => this.sound?.play("healed", { at: avatar.object.position }));
                     }
 
                     break;
@@ -19017,7 +19040,7 @@ export class Game {
 
         // (Its swing heard; a creature's own way with a great axe in hand, the Orc King's and his
         // champions', as a battle axe's is)
-        if (!this.sound?.attack(event.animation, avatar.object.position, event.hitAt / 1000) && actor.wild && weaponOf(actor.weapon)?.equipment?.includes("battleAxe")) {
+        if (!this.#sideHeard(this.#aside(event.id, event.target ?? null), () => this.sound?.attack(event.animation, avatar.object.position, event.hitAt / 1000)) && actor.wild && weaponOf(actor.weapon)?.equipment?.includes("battleAxe")) {
             this.sound?.attack("hammer", avatar.object.position, event.hitAt / 1000);
         }
 
@@ -19041,6 +19064,43 @@ export class Game {
         }
     }
 
+    // How far from the player (metres) one of the other players is who's drawn in a crowd and
+    // is no one to the player (not of their party, not who they're fighting, nor fighting them:
+    // app/precedence.js), acting on no one who is (`other`: who it's cast on, struck or healed);
+    // null for anyone else, shown and heard in full. Their spells' effects and their sounds are
+    // thinned (app/sidecosts.js; the plan's 5-9)
+    #aside(id, other = null) {
+        const actor = this.battle.actor(id);
+        const me = this.battle.actor(this.me);
+
+        if (!me || !actor || actor.kind !== "player" || id === this.me || !(this.avatars.get(id) instanceof CrowdAvatar)) {
+            return null;
+        }
+
+        const someone = (each) => Boolean(each) && (each.id === this.me || standingOf(this.viewer, each) < STANDING.rest);
+
+        return someone(actor) || someone(other === null ? null : this.battle.actor(other)) ? null : Math.hypot(actor.x - me.x, actor.y - me.y);
+    }
+
+    // Whether an effect is shown, of someone `away` from the player (#aside's: null, anyone
+    // shown in full): of the players in crowds, a share by how far off they are, and no more at
+    // once than the quality has (world/view.js QUALITY crowdEffects); `lasts` ms
+    #sideShown(away, lasts = 0) {
+        return away === null || this.sideCosts.shown(performance.now(), away, this.view.quality.crowdEffects ?? SIDE.most, lasts);
+    }
+
+    // A sound played (`play`: what plays it), of someone `away` from the player (#aside's: null,
+    // anyone heard in full): of the players in crowds, a share by how far off they are, and never
+    // with the last voices, kept for the player's own, their party's and their target's (audio/
+    // sound.js sparing). Returns what `play` does, or null if it isn't played
+    #sideHeard(away, play) {
+        if (away === null) {
+            return play();
+        }
+
+        return this.sound && this.sideCosts.heard(away) ? this.sound.sparing(SIDE.voices, play) : null;
+    }
+
     // Someone's cast begun (battle.js "cast"): shown and heard swelling to its release, as the
     // copy has it, or, joined (`ahead`), their own as the forecast's begun it, ahead of the copy:
     // then how long they're casting it, and whether it's broken off, the forecast's (#castsHeard)
@@ -19055,7 +19115,16 @@ export class Game {
         // as they're casting it, a heal's or a stun's in its look too)
         this.landing.set(event.target, look);
 
-        if (battle.actor(event.id)?.map === this.mapId) {
+        // (One of the players in a crowd who's no one to the player, casting on no one who is:
+        // their effects and sounds thinned, the plan's 5-9; the cast's landing as its casting was)
+        const aside = this.#aside(event.id, event.target);
+        const shown = this.#sideShown(aside, event.castTime);
+
+        if (aside !== null) {
+            this.sideCasts.set(event.id, shown);
+        }
+
+        if (shown && battle.actor(event.id)?.map === this.mapId) {
             const on = this.avatars.get(event.target);
 
             this.spellFx.cast(event.id, event.spell, {
@@ -19072,7 +19141,7 @@ export class Game {
         avatar.actions.startAttack(kind === "heal" ? "castHeal" : "castStun", { hitAt: spell.castTime / 1000, duration: (spell.castTime / 1000) * 1.7 });
 
         // (Its sound swelling to its release, its missile's flying the last of it)
-        const heard = this.sound?.cast(event.spell, avatar.object.position, event.castTime / 1000, { travel: missileTravel(event.spell, event.castTime) });
+        const heard = this.#sideHeard(aside, () => this.sound?.cast(event.spell, avatar.object.position, event.castTime / 1000, { travel: missileTravel(event.spell, event.castTime) }));
 
         this.castSounds.set(event.id, { source: heard ?? null, spell: event.spell, until: (ahead ? event.time : battle.time) + event.castTime, ahead });
     }
@@ -19113,7 +19182,19 @@ export class Game {
             return;
         }
 
-        this.sound?.landed(event.spell, target.object.position);
+        // (A cast of one of the players in a crowd whose casting wasn't shown: nor its landing,
+        // unless it's on someone to the player now; its sound sparingly. The plan's 5-9)
+        const aside = this.#aside(event.id, event.target);
+        const cast = this.sideCasts.get(event.id);
+
+        this.sideCasts.delete(event.id);
+        this.#sideHeard(aside, () => this.sound?.landed(event.spell, target.object.position));
+
+        if (aside !== null && cast === false) {
+            this.spellFx.stop(event.id);
+
+            return;
+        }
 
         const where = (one) => ({ feet: () => one.object.position, point: () => one.point(0.6), hand: () => one.hand("Left"), height: one.character?.height ?? 1.8 });
         const others = struck.filter((id) => id !== event.target && this.avatars.has(id)).map((id) => where(this.avatars.get(id)));

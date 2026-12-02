@@ -3,7 +3,10 @@
 // on it. Under each is a soft round shadow of the light from all round that their body keeps off
 // the ground at their feet (the way a person's feet are always darker underneath, sun or no sun):
 // darkest under them, fading out over about half their height. All of them are one instanced
-// mesh, a single draw call, the list made again each frame from those drawn.
+// mesh, a single draw call, the list made again each frame from those drawn. With more to shadow
+// than it has room for (or than the quality has: begin's `most`), the nearest to where the
+// player's looking from are shadowed and the furthest go without (the plan's 5-9), not whoever
+// came first in the list.
 
 import * as THREE from "three";
 
@@ -64,9 +67,17 @@ export class ContactShadows {
         this.groundAt = null;
     }
 
-    /** Start the list of those shadowed this frame. */
-    begin() {
+    /**
+     * Start the list of those shadowed this frame: no more than `most` of them (CONTACT.most at
+     * the most), and, with more listed, the nearest to `from` ({ x, z }: the player, say; none
+     * given, the first listed).
+     */
+    begin(from = null, most = CONTACT.most) {
         this.count = 0;
+        this.from = from;
+        this.room = Math.max(0, Math.min(CONTACT.most, Math.floor(most)));
+        this.listed = 0;
+        this.list ??= [];
     }
 
     /**
@@ -75,10 +86,25 @@ export class ContactShadows {
      * hardly seen).
      */
     add(x, y, z, tall, strength = 1) {
-        if (this.count >= CONTACT.most || strength <= 0.01) {
+        if (strength <= 0.01) {
             return;
         }
 
+        // (Listed, to be laid at the end: with more than there's room for, the nearest)
+        const one = (this.list[this.listed] ??= { x: 0, y: 0, z: 0, tall: 0, strength: 0, away: 0 });
+        const from = this.from;
+
+        one.x = x;
+        one.y = y;
+        one.z = z;
+        one.tall = tall;
+        one.strength = strength;
+        one.away = from ? (x - from.x) * (x - from.x) + (z - from.z) * (z - from.z) : this.listed;
+        this.listed++;
+    }
+
+    // One of those listed laid on the ground, the next of the mesh's
+    #lay({ x, y, z, tall, strength }) {
         const across = tall * CONTACT.across;
         const ground = this.groundAt;
 
@@ -98,8 +124,18 @@ export class ContactShadows {
         this.count++;
     }
 
-    /** The list's done: draw these. */
+    /** The list's done: draw these, the nearest of them if there are more than there's room for. */
     end() {
+        const listed = this.list?.slice(0, this.listed ?? 0) ?? [];
+
+        if (listed.length > (this.room ?? CONTACT.most)) {
+            listed.sort((a, b) => a.away - b.away);
+            listed.length = this.room ?? CONTACT.most;
+        }
+
+        this.count = 0;
+        listed.forEach((one) => this.#lay(one));
+
         const { mesh, count } = this;
         const shown = mesh.geometry.attributes.contact;
 
