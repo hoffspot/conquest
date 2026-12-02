@@ -26,7 +26,7 @@ import { ATTACKS, DRAWS, FALL_LANDS, REACTIONS } from "../characters/actions.js"
 import { Character } from "../characters/character.js";
 import { folkLook, followerLook } from "../characters/folk.js";
 import { folkBuild, folkFigureLook, folkKind, folkTint } from "../characters/folkcrowd.js";
-import { heroBuild, heroFigureLook, heroKind, heroTint } from "../characters/herocrowd.js";
+import { heroBuild, heroFigureLook, heroFigureOf, heroKind, heroStandIn, heroTint } from "../characters/herocrowd.js";
 import { Plates3D } from "../world/plates3d.js";
 import { heldByKit, letGoOfIdle } from "../characters/kit.js";
 import { soldierLook } from "../characters/soldiers.js";
@@ -1689,7 +1689,7 @@ export class Game {
         this.viewer = viewerOf();
         this.viewerAt = -Infinity;
         this.viewerTrading = null;
-        this.orders = { soldiers: new Order(), creatures: new Order(), folk: new Order(), bodies: new Order(), throng: new Order(), plates: new Order() };
+        this.orders = { soldiers: new Order(), creatures: new Order(), folk: new Order(), heroes: new Order(), bodies: new Order(), throng: new Order(), plates: new Order() };
 
         // (What the frame's bars over heads are placed by, said once a frame for them all:
         // #barsOverHeads, #plated)
@@ -3214,6 +3214,8 @@ export class Game {
     // building let go (those of a building being got ready are drawn a piece at a time: #visit)
     #mirror() {
         const me = this.battle.actor(this.me);
+        // (Whether another player's been dressed in full at once this time: one at the most)
+        let arrived = false;
 
         for (const actor of this.battle.actors) {
             if (!this.avatars.has(actor.id) && actor.kind !== "folk" && actor.kind !== "soldier" && actor.kind !== "wagon") {
@@ -3242,15 +3244,27 @@ export class Game {
                     continue;
                 }
 
-                // (Another player come with no room in full, or one more than are to be so: in
-                // their people's crowd from the first, never built in full only to be let go; in full once there's room,
-                // #heroRoom)
-                if (this.#roomedHero(actor) && (this.#heldInFull() >= this.#bodiesBudget() || this.#heldInFull((id) => id !== this.me && this.battle.actor(id)?.kind === "player") >= this.#heroesMost())) {
-                    this.#heroToCrowd(actor);
-                    this.hud.track(actor.id, { ...actor, hostile: Boolean(me) && this.battle.hostile(actor, me) });
-                    this.heroClock = 0;
+                // (Another player come into the world, the plan's 5-2 and 5-6: in a crowd from
+                // the first, drawn as the nearest figure made, and built in full a step at a time
+                // if they've a place, #heroRoom, in the order. Never built in full only to be let
+                // go, nor a crowd of them all at once in one frame. But the first to come in a
+                // frame with room in full and no figure to draw them as: dressed here and now, as
+                // they all were, not unseen while they're built)
+                if (this.#roomedHero(actor)) {
+                    const kind = this.#heroKind(actor);
+                    const room = this.#heldInFull() < this.#bodiesBudget() && this.#heldInFull((id) => id !== this.me && this.battle.actor(id)?.kind === "player") < this.#heroesMost();
 
-                    continue;
+                    this.crowds ??= new Crowd(this.view.scene, this.kit, { size: this.view.quality.soldiers?.picture ?? 256 });
+
+                    if (kind && !(room && !arrived && !this.crowds.made(this.#heroDrawnAs(kind)))) {
+                        this.#heroToCrowd(actor, kind);
+                        this.hud.track(actor.id, { ...actor, hostile: Boolean(me) && this.battle.hostile(actor, me) });
+                        this.heroClock = 0;
+
+                        continue;
+                    }
+
+                    arrived = true;
                 }
 
                 const started = performance.now();
@@ -6582,7 +6596,6 @@ export class Game {
     // nothing of them is drawn but their name and bar. Unseen still, if they were
     #heroToCrowd(actor, kind = this.#heroKind(actor)) {
         const { id } = actor;
-        const player = this.worldview.players.get(id);
         const unseen = Boolean(this.avatars.get(id)?.unseen);
 
         this.crowds ??= new Crowd(this.view.scene, this.kit, { size: this.view.quality.soldiers?.picture ?? 256 });
@@ -6591,11 +6604,39 @@ export class Game {
         this.outfits.delete(id);
         this.mounts?.drop(id);
         this.#unenlist([id]);
-        this.#toCrowd(actor, kind.key, 1, { tint: heroTint(kind.hero, heroEquipment(kind.hero.weapon, player.progress.worn(), kind.hero.parts ?? [], player.progress.wielded()), kind.figure), build: heroBuild(kind.hero, kind.figure) });
+        this.#toCrowd(actor, this.#heroDrawnAs(kind), 1);
+        this.#heroDyed(id, kind);
 
         if (unseen) {
             this.#unseen(this.avatars.get(id), true);
         }
+    }
+
+    // The kind of crowd another player's hero is drawn in for now (characters/herocrowd.js
+    // heroStandIn; the plan's 5-6): their own, once its figure's made; till then the nearest to
+    // it that is (their people's townsfolk's, one of their people, of their sex, anyone's, a
+    // soldier's at the last), so that no one's unseen while a figure's made. Their own, with
+    // none of those made: nothing of them can be drawn yet but their name and bar
+    #heroDrawnAs(kind) {
+        return heroStandIn(kind.hero, this.crowds.kinds.keys(), (key) => this.crowds.made(key)) ?? kind.key;
+    }
+
+    // One of the other players in a crowd dyed and built as they are, against the figure they're
+    // drawn as (their own kind's, or the one they're drawn as meanwhile: #heroDrawnAs): their
+    // skin, what they wear and their hair, and their own build; drawn as a soldier, with no
+    // figure of their own people's kind made yet, in that figure's own colours
+    #heroDyed(id, kind = this.#heroKind(this.battle.actor(id))) {
+        const avatar = this.avatars.get(id);
+        const player = this.worldview.players.get(id);
+
+        if (!(avatar instanceof CrowdAvatar) || !player || !kind) {
+            return;
+        }
+
+        const figure = avatar.key === kind.key ? kind.figure : heroFigureOf(avatar.key);
+
+        avatar.tint = figure ? heroTint(kind.hero, heroEquipment(kind.hero.weapon, player.progress.worn(), kind.hero.parts ?? [], player.progress.wielded()), figure) : null;
+        avatar.build = figure ? heroBuild(kind.hero, figure) : [1, 1];
     }
 
     // The other players' heroes held in full no more than the bodies' budget has room for beside
@@ -6652,10 +6693,20 @@ export class Game {
         this.heroCount.crowdable = Math.min(others.length, this.view.quality.heroes ?? others.length);
         this.heroCount.inFull = others.filter(({ id }) => this.#drawnInFull(id)).length;
 
+        // (The figures those about are waiting on, in the order: the first asked for made first)
         const wanted = new Set();
+        const made = (key) => this.crowds?.made(key);
 
-        for (const actor of heroes) {
+        // (In the order of who's held in full first, app/precedence.js: so are the figures still
+        // to be made asked for, and the bodies to be built; the plan's 5-6)
+        const ranked = this.orders.heroes.rank(viewer, heroes, this.#stature).map(({ actor }) => actor);
+        const inOrder = new Set(ranked);
+
+        // (Then those the order has no place for, out of sight or on another map: looked at
+        // all the same, after the rest)
+        for (const actor of [...ranked, ...heroes.filter((each) => !inOrder.has(each))]) {
             const { id } = actor;
+            const kind = this.#heroKind(actor);
 
             // (With a place: dressed in full again, if they're in their crowd, once the player
             // can see them)
@@ -6664,35 +6715,61 @@ export class Game {
                     this.enlisting.push(id);
                 }
 
-                continue;
-            }
-
-            if (crowded(id)) {
-                this.#unqueue(id);
+                // (Seen meanwhile as the nearest figure made, while their body's built)
+                this.#heroShown(id, kind);
 
                 continue;
             }
 
-            // (With none, or far off: in their crowd once its figure's made; in full meanwhile,
-            // and for good where it can't be made, unless that's past the room)
-            const kind = this.#heroKind(actor);
-
-            if (!kind || !this.avatars.has(id)) {
+            if (!kind) {
                 continue;
             }
 
             this.crowds ??= new Crowd(this.view.scene, this.kit, { size: this.view.quality.soldiers?.picture ?? 256 });
 
-            if (this.crowds.template(kind.key, kind.spec) || (this.crowds.failed(kind.key) && this.#heldInFull() > this.#bodiesBudget())) {
-                this.#heroToCrowd(actor, kind);
-            } else {
+            // (Their own kind's figure asked for, whoever they're drawn as meanwhile)
+            if (!this.crowds.template(kind.key, kind.spec) && !this.crowds.failed(kind.key)) {
                 wanted.add(kind.key);
+            }
+
+            if (crowded(id)) {
+                this.#unqueue(id);
+                this.#heroShown(id, kind);
+
+                continue;
+            }
+
+            if (!this.avatars.has(id)) {
+                continue;
+            }
+
+            // (With none, or far off: in a crowd as soon as there's a figure to draw them as,
+            // their own or another's meanwhile; in full till then, and for good where none can
+            // be made, unless that's past the room)
+            if (made(this.#heroDrawnAs(kind)) || (this.crowds.failed(kind.key) && this.#heldInFull() > this.#bodiesBudget())) {
+                this.#heroToCrowd(actor, kind);
             }
         }
 
-        // (The figures those still in full wait on made before any other kind's)
         if (wanted.size) {
             this.crowds.first([...wanted]);
+        }
+    }
+
+    // One of the other players in a crowd drawn as the nearest figure made to their own kind's
+    // (#heroDrawnAs): their own from the look after it's made, dyed and built against it afresh
+    #heroShown(id, kind) {
+        const avatar = this.avatars.get(id);
+
+        if (!(avatar instanceof CrowdAvatar) || !kind) {
+            return;
+        }
+
+        const key = this.#heroDrawnAs(kind);
+
+        if (key !== avatar.key) {
+            avatar.key = key;
+            this.#heroDyed(id, kind);
         }
     }
 
@@ -12101,6 +12178,17 @@ export class Game {
         // (The colossal before anyone: it's seen from far off, and comes for everyone; and a town's
         // siege engines with it, quick to make, each its model at once)
         const colossal = (actor) => Boolean(actor.wild?.colossus || actor.engine);
+        // (Then another player who's someone to the player, their party's, the one they're set
+        // on: the bodies of a crowd come at once built in the order they're held in full, the
+        // plan's 5-6; then anyone but the townsfolk, then the nearer)
+        const dear = (actor) => actor.kind === "player" && actor.id !== this.me && standingOf(this.viewer, actor) < STANDING.rest;
+        const order = (actor) => [colossal(actor) ? 0 : 1, dear(actor) ? 0 : 1, later(actor) ? 1 : 0, far(actor)];
+        const before = (a, b) => {
+            const [one, other] = [order(a), order(b)];
+            const at = one.findIndex((value, k) => value !== other[k]);
+
+            return at >= 0 && one[at] < other[at];
+        };
         const said = this.#roomSaid();
 
         for (const actor of [...[...this.enlistees.values()].map(({ actor }) => actor), ...this.enlisting.map((id) => this.battle.actor(id))]) {
@@ -12118,7 +12206,7 @@ export class Game {
                 continue;
             }
 
-            if (!nearest || (colossal(actor) && !colossal(nearest)) || (colossal(actor) === colossal(nearest) && ((later(nearest) && !later(actor)) || (later(nearest) === later(actor) && far(actor) < far(nearest))))) {
+            if (!nearest || before(actor, nearest)) {
                 nearest = actor;
             }
         }
@@ -12476,7 +12564,7 @@ export class Game {
 
         // (One in their people's crowd: in the colours of what they wear now, #heroRoom)
         if (avatar instanceof CrowdAvatar) {
-            avatar.tint = heroTint(hero, heroEquipment(weapon, worn, hero.parts ?? [], held), heroFigureLook(hero));
+            this.#heroDyed(id);
 
             return;
         }

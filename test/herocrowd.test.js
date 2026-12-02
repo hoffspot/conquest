@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import { gatheredHeroes } from "../client/js/app/gathering.js";
 import { HERO_PEOPLES } from "../client/js/app/hero-basics.js";
 import { FOLK_BUILD, folkFigureLook } from "../client/js/characters/folkcrowd.js";
-import { heroBuild, heroFigureLook, heroKind, heroPeople, heroSex, heroTint } from "../client/js/characters/herocrowd.js";
+import { heroBuild, heroFigureLook, heroFigureOf, heroKind, heroPeople, heroSex, heroStandIn, heroTint } from "../client/js/characters/herocrowd.js";
 
 const heroes = gatheredHeroes(60, 4).map(({ hero }) => hero);
 
@@ -109,16 +109,18 @@ describe("the other players in the bodies' budget (app/game.js #heroRoom, #seats
         const toCrowd = between("    #heroToCrowd(actor, kind = this.#heroKind(actor)) {", "    #heroRoom(dt) {");
         const mirror = between("    #mirror() {", "    #adopted(actor) {");
 
-        assert.match(toCrowd, /this\.#toCrowd\(actor, kind\.key, 1, \{ tint: heroTint\(/);
+        assert.match(toCrowd, /this\.#toCrowd\(actor, this\.#heroDrawnAs\(kind\), 1\);\s+this\.#heroDyed\(id, kind\);/);
+        assert.match(toCrowd, /avatar\.tint = figure \? heroTint\(kind\.hero, heroEquipment\(/);
         assert.match(between("    #toCrowd(actor, key, size = 1, own = {}) {", "    #handOver(id, crowd, avatar) {"), /old\.character\.dispose\(\);/);
         assert.doesNotMatch(toCrowd + room, /offstage\(/);
         assert.match(room, /if \(this\.othersInFull === "all" \|\| this\.#bodiesBudget\(\) === Infinity \|\| !heroes\.length\) \{\s+for \(const \{ id \} of heroes\) \{\s+if \(crowded\(id\) && !queued\(id\)\) \{\s+this\.enlisting\.push\(id\);/);
         assert.match(room, /if \(seats\.now\.has\(id\)\) \{\s+if \(crowded\(id\) && !queued\(id\) && !this\.#walledOff\(actor, me\)\) \{\s+this\.enlisting\.push\(id\);/);
-        assert.match(mirror, /if \(this\.#roomedHero\(actor\) && \(this\.#heldInFull\(\) >= this\.#bodiesBudget\(\) \|\| this\.#heldInFull\(\(id\) => id !== this\.me && this\.battle\.actor\(id\)\?\.kind === "player"\) >= this\.#heroesMost\(\)\)\) \{/);
+        // (One who comes with no room is in a crowd from the first: the arrivals' own tests below)
+        assert.match(mirror, /const room = this\.#heldInFull\(\) < this\.#bodiesBudget\(\) && this\.#heldInFull\(\(id\) => id !== this\.me && this\.battle\.actor\(id\)\?\.kind === "player"\) < this\.#heroesMost\(\);/);
     });
 
     it("leave one whose figure can't be made in full with room, and with only a name and bar past it", () => {
-        assert.match(between("    #heroRoom(dt) {", "    // The crowd one of the townsfolk out in the world is drawn in"), /this\.crowds\.template\(kind\.key, kind\.spec\) \|\| \(this\.crowds\.failed\(kind\.key\) && this\.#heldInFull\(\) > this\.#bodiesBudget\(\)\)/);
+        assert.match(between("    #heroRoom(dt) {", "    // The crowd one of the townsfolk out in the world is drawn in"), /if \(made\(this\.#heroDrawnAs\(kind\)\) \|\| \(this\.crowds\.failed\(kind\.key\) && this\.#heldInFull\(\) > this\.#bodiesBudget\(\)\)\) \{\s+this\.#heroToCrowd\(actor, kind\);/);
     });
 
     it("are as the setting has them (test/others-in-full.test.js): all in full unless on a touch screen, till it's chosen", () => {
@@ -128,7 +130,82 @@ describe("the other players in the bodies' budget (app/game.js #heroRoom, #seats
 
     it("draw a crowded hero's horse and outfit no more, dye them again as they change what they wear, and show as little of one unseen", () => {
         assert.match(game, /\(actor\.mount \|\| this\.mounts\.horses\.has\(actor\.id\)\) && !\(avatar instanceof CrowdAvatar\)/);
-        assert.match(between("    #regear({ id, weapon, worn, held = null }) {", "    drawApart(id, on = true) {"), /if \(avatar instanceof CrowdAvatar\) \{\s+avatar\.tint = heroTint\(/);
+        assert.match(between("    #regear({ id, weapon, worn, held = null }) {", "    drawApart(id, on = true) {"), /if \(avatar instanceof CrowdAvatar\) \{\s+this\.#heroDyed\(id\);/);
         assert.match(between("    #unseen(avatar, on) {", "    #companion({"), /if \(avatar instanceof CrowdAvatar\) \{\s+avatar\.shown = on \? 0\.22 : 1;/);
+    });
+});
+
+describe("a hero drawn as another figure while their own's made (herocrowd.js heroStandIn; the plan's 5-6)", () => {
+    const orc = { race: "orc", shape: { macro: { gender: 0.1 } }, look: {} };
+    const of = (keys, made = keys) => heroStandIn(orc, keys, (key) => made.includes(key));
+
+    it("is their own kind's once it's made, whatever else is", () => {
+        assert.equal(of(["folk:orc:f", "hero:orc:f", "human:m:sword"]), "hero:orc:f");
+    });
+
+    it("is the nearest made till then: their people's and sex's townsfolk's, then their people's, then their sex's, then anyone's, a soldier's last", () => {
+        assert.equal(of(["hero:orc:f", "folk:orc:f", "hero:orc:m", "hero:elf:f"], ["folk:orc:f", "hero:orc:m", "hero:elf:f"]), "folk:orc:f");
+        assert.equal(of(["hero:orc:m", "folk:human:f", "orc:m:sword"]), "hero:orc:m");
+        assert.equal(of(["orc:m:sword", "folk:elf:f"]), "orc:m:sword");
+        assert.equal(of(["hero:elf:f", "hero:elf:m", "folk:human:m"]), "hero:elf:f");
+        assert.equal(of(["folk:human:m", "hero:human:m", "human:m:sword"]), "folk:human:m");
+        assert.equal(of(["human:m:sword", "human:f:bow"]), "human:f:bow");
+    });
+
+    it("is never a kind that isn't a person's of a people, nor one not made; with none, there's nothing to draw yet", () => {
+        assert.equal(of(["herd:wolf:1", "wild:bandit:fighter:sword", "follower:human:m:fighter:3:sword:1"]), null);
+        assert.equal(of(["folk:orc:f", "human:m:sword"], []), null);
+        assert.equal(of([]), null);
+        assert.equal(of(["wild:bandit:fighter:sword", "human:m:sword"]), "human:m:sword");
+    });
+
+    it("is dyed against the figure it's drawn as, where that's a hero's or the townsfolk's; a soldier's is in its own colours", () => {
+        assert.equal(heroFigureOf("hero:orc:f"), folkFigureLook({ people: "orc", sex: "f" }));
+        assert.equal(heroFigureOf("folk:elf:m"), folkFigureLook({ people: "elf", sex: "m" }));
+        assert.equal(heroFigureOf("human:m:sword"), null);
+        assert.equal(heroFigureOf("herd:wolf:1"), null);
+        assert.equal(heroFigureOf("hero:dragon:f"), null);
+
+        // (An orc's own green over an elf's fair figure isn't what it is over an orc's)
+        assert.notDeepEqual([...heroTint(orc, [], heroFigureOf("folk:elf:f"))].slice(0, 3), [...heroTint(orc, [], heroFigureOf("hero:orc:f"))].slice(0, 3));
+    });
+});
+
+describe("a crowd of players come at once (app/game.js #mirror, #heroRoom, #nextEnlistee; the plan's 5-6)", () => {
+    const game = readFileSync(new URL("../client/js/app/game.js", import.meta.url), "utf8");
+    const between = (from, to) => game.slice(game.indexOf(from), game.indexOf(to, game.indexOf(from)));
+
+    it("are in a crowd from the first, drawn as the nearest figure made; one alone with room and nothing to draw them as is dressed at once, as they all were, and no second in that frame", () => {
+        const mirror = between("    #mirror() {", "    #adopted(actor) {");
+
+        assert.match(mirror, /let arrived = false;/);
+        assert.match(mirror, /if \(kind && !\(room && !arrived && !this\.crowds\.made\(this\.#heroDrawnAs\(kind\)\)\)\) \{\s+this\.#heroToCrowd\(actor, kind\);\s+this\.hud\.track\(/);
+        assert.match(mirror, /continue;\s+\}\s+arrived = true;/);
+    });
+
+    it("have their figures asked for, and are looked at, in the order they're held in full; those the order has no place for after the rest", () => {
+        const room = between("    #heroRoom(dt) {", "    #heroShown(id, kind) {");
+
+        assert.match(room, /const ranked = this\.orders\.heroes\.rank\(viewer, heroes, this\.#stature\)\.map\(\(\{ actor \}\) => actor\);/);
+        assert.match(room, /for \(const actor of \[\.\.\.ranked, \.\.\.heroes\.filter\(\(each\) => !inOrder\.has\(each\)\)\]\) \{/);
+        assert.match(room, /if \(!this\.crowds\.template\(kind\.key, kind\.spec\) && !this\.crowds\.failed\(kind\.key\)\) \{\s+wanted\.add\(kind\.key\);/);
+        assert.match(room, /this\.crowds\.first\(\[\.\.\.wanted\]\);/);
+    });
+
+    it("are drawn as their own kind from the look after its figure's made, dyed and built against it afresh", () => {
+        const shown = between("    #heroShown(id, kind) {", "    // The crowd one of the townsfolk out in the world is drawn in");
+
+        assert.match(shown, /const key = this\.#heroDrawnAs\(kind\);\s+if \(key !== avatar\.key\) \{\s+avatar\.key = key;\s+this\.#heroDyed\(id, kind\);/);
+        // (Looked at whether they're on their own kind's or not: one whose own isn't made yet is)
+        assert.doesNotMatch(shown, /avatar\.key === kind\.key/);
+        assert.match(between("    #heroDrawnAs(kind) {", "    #heroDyed(id"), /heroStandIn\(kind\.hero, this\.crowds\.kinds\.keys\(\), \(key\) => this\.crowds\.made\(key\)\) \?\? kind\.key/);
+    });
+
+    it("have their bodies built a step at a time, whoever's someone to the player before the rest", () => {
+        const next = between("    #nextEnlistee(put, busy = false) {", "    #walledOff(actor, me) {");
+
+        assert.match(next, /const dear = \(actor\) => actor\.kind === "player" && actor\.id !== this\.me && standingOf\(this\.viewer, actor\) < STANDING\.rest;/);
+        assert.match(next, /const order = \(actor\) => \[colossal\(actor\) \? 0 : 1, dear\(actor\) \? 0 : 1, later\(actor\) \? 1 : 0, far\(actor\)\];/);
+        assert.match(next, /if \(!nearest \|\| before\(actor, nearest\)\) \{/);
     });
 });

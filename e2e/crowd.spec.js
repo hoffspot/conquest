@@ -386,3 +386,61 @@ test("Other players in full (the plan's 5-4): All till it's chosen here; Automat
     expect(await set()).toEqual(["all", "all", "All", "all"]);
     await expect.poll(async () => (await state()).crowd, { timeout: 240000 }).toBe(0);
 });
+
+test("a crowd of players come at once (the plan's 5-6): forty of every people in their crowds from the first, no more than one built in full in that frame; no one unseen once any figure's made, each drawn as the nearest to their own; and as their own kind once it's made", async ({ page }) => {
+    // (A game loaded, and figures made in software till a hero's own is: a few minutes)
+    test.setTimeout(900000);
+
+    await playing(page, "/?play&seed=1&quality=low&heroes=4");
+    expect(await page.evaluate(() => window.pellagos.game.othersInFull)).toBe(4);
+    expect(await page.evaluate(() => window.pellagos.game.gather(40))).toBe(40);
+
+    const state = () => page.evaluate((prefix) => {
+        const game = window.pellagos.game;
+        const made = (key) => Boolean(game.crowds?.made(key));
+        const heroes = [...game.avatars].filter(([id]) => String(id).startsWith(prefix));
+        const crowd = heroes.filter(([, avatar]) => "crowd" in avatar).map(([id, avatar]) => {
+            const { race = "human", shape } = game.worldview.players.get(id).hero;
+            const own = `hero:${race}:${(shape?.macro?.gender ?? 1) < 0.5 ? "f" : "m"}`;
+
+            return { id, as: avatar.key, own, seen: made(avatar.key), ownMade: made(own), dyed: Boolean(avatar.tint) };
+        });
+
+        return { heroes: heroes.length, full: heroes.length - crowd.length, crowd, made: [...(game.crowds?.kinds ?? [])].filter(([, kind]) => kind.template).map(([key]) => key) };
+    }, GATHERING.prefix);
+
+    // (All forty have an avatar at the first look, one built in full at the most: the rest are
+    // in their crowds, their bodies to be built a step at a time)
+    await expect.poll(async () => (await state()).heroes, { timeout: 30000, intervals: [100] }).toBe(40);
+    expect((await state()).full).toBeLessThanOrEqual(1);
+
+    // (Once any figure of a person's made, whoever's it is, no one's unseen: the look after)
+    await expect.poll(async () => (await state()).made.length, { timeout: 480000, intervals: [1000] }).toBeGreaterThanOrEqual(1);
+
+    const first = Date.now();
+
+    await expect.poll(async () => (await state()).crowd.filter(({ seen }) => !seen).length, { timeout: 20000, intervals: [250] }).toBe(0);
+
+    const within = Date.now() - first;
+    const then = await state();
+
+    expect(then.heroes).toBe(40);
+    expect(then.full).toBeLessThanOrEqual(4);
+    // (Twelve kinds of hero among them: most are drawn as someone else's figure for now)
+    expect(new Set(then.crowd.map(({ own }) => own)).size).toBeGreaterThan(6);
+    expect(then.crowd.filter(({ as, own }) => as !== own).length).toBeGreaterThan(10);
+
+    // (And as their own kind once its figure's made, in their own colours)
+    await expect.poll(async () => (await state()).made.filter((key) => key.startsWith("hero:")).length, { timeout: 480000, intervals: [2000] }).toBeGreaterThanOrEqual(2);
+    await expect.poll(async () => (await state()).crowd.filter(({ as, own, ownMade }) => ownMade && as !== own).length, { timeout: 20000, intervals: [250] }).toBe(0);
+
+    const later = await state();
+    const theirs = later.crowd.filter(({ as, own }) => as === own);
+
+    expect(theirs.length).toBeGreaterThan(0);
+    expect(theirs.every(({ dyed, seen }) => dyed && seen)).toBe(true);
+    expect(later.crowd.every(({ seen }) => seen)).toBe(true);
+    expect(later.full).toBeLessThanOrEqual(4);
+
+    test.info().annotations.push({ type: "forty come at once", description: JSON.stringify({ allSeenMsAfterFirstFigure: within, madeThen: then.made, drawnAsOwn: theirs.length }) });
+});
