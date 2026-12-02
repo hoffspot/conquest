@@ -26,7 +26,7 @@ import { ATTACKS, DRAWS, FALL_LANDS, REACTIONS } from "../characters/actions.js"
 import { Character } from "../characters/character.js";
 import { folkLook, followerLook } from "../characters/folk.js";
 import { folkBuild, folkFigureLook, folkKind, folkTint } from "../characters/folkcrowd.js";
-import { heroBuild, heroFigureLook, heroFigureOf, heroFigureSpec, heroKind, heroKindsAhead, HEROES_AHEAD, heroStandIn, heroTint, SHIPPED_FIGURES } from "../characters/herocrowd.js";
+import { HERO_KINDS_MOST, HERO_KINDS_SPARE, heroBuild, heroClass, heroFigureLook, heroFigureOf, heroFigureSpec, heroKind, heroKindsAhead, heroKindsWanted, HEROES_AHEAD, heroStandIn, heroTint, SHIPPED_FIGURES } from "../characters/herocrowd.js";
 import { Plates3D } from "../world/plates3d.js";
 import { heldByKit, letGoOfIdle } from "../characters/kit.js";
 import { soldierLook } from "../characters/soldiers.js";
@@ -5614,7 +5614,7 @@ export class Game {
 
             // (Another player far from the camera, or one more than are to be in full: in
             // their crowd, as the folk are; but whoever's someone to the player)
-            if (actor.kind === "player" && !first(entry) && ((few && !few.has(entry)) || (this.#farFolk(actor, me, viewer) && this.crowds?.made(this.#heroKind(actor)?.key)))) {
+            if (actor.kind === "player" && !first(entry) && ((few && !few.has(entry)) || (this.#farFolk(actor, me, viewer) && this.#heroDrawable(actor)))) {
                 continue;
             }
 
@@ -6582,18 +6582,80 @@ export class Game {
 
     // The crowd another player's hero is drawn in past the room or far off (#heroRoom), and what
     // its figure's made from (characters/herocrowd.js): their people's and their sex's, the one
-    // their townsfolk are made from, but one that fights, bare-handed, and casts; with the look
-    // it's made from, for their own colours and build. Null if they're no longer in the world
+    // their townsfolk are made from, in armour as heavy as theirs and bearing their kind of arms
+    // (their class, `of`: heroClass, from what they have on and their weapon; the plan's 5-8),
+    // one that fights so and casts; with the look it's made from, for their own colours and
+    // build. Null if they're no longer in the world
     #heroKind(actor) {
-        const hero = this.worldview.players.get(actor.id)?.hero;
+        const player = this.worldview.players.get(actor.id);
+        const hero = player?.hero;
 
         if (!hero) {
             return null;
         }
 
-        const figure = heroFigureLook(hero);
+        const of = heroClass(hero, heroEquipment(hero.weapon, player.progress.worn(), hero.parts ?? [], player.progress.wielded()));
+        const figure = heroFigureLook(hero, of);
 
-        return { key: heroKind(hero), spec: heroFigureSpec(figure), figure, hero };
+        return { key: heroKind(hero, of), spec: heroFigureSpec(figure, of.arms), figure, hero, of };
+    }
+
+    /** The kind of crowd another player's hero is drawn in (by their id), their class's; or null. */
+    heroCrowdKind(id) {
+        const actor = this.battle.actor(id);
+
+        return actor ? (this.#heroKind(actor)?.key ?? null) : null;
+    }
+
+    // How many kinds of hero's figures may be alive at once, made or being made (the plan's
+    // 5-8): the quality's (world/view.js QUALITY heroKinds)
+    #heroKindsMost() {
+        return this.view.quality.heroKinds ?? HERO_KINDS_MOST;
+    }
+
+    // The kinds of hero's figures alive: made or being made (not one that couldn't be)
+    #heroKindsAlive() {
+        return [...(this.crowds?.kinds.keys() ?? [])].filter((key) => key.startsWith("hero:") && !this.crowds.failed(key));
+    }
+
+    // The figures the heroes with no place in full are to be drawn as kept to the most there
+    // may be (characters/herocrowd.js heroKindsWanted; the plan's 5-8): `kinds`, each one's own
+    // (#heroKind's), in the order they're held. The kinds most of them are of asked for while
+    // there's room; with none, a kind alive that none of them is of let go of for each (one
+    // asked for ahead of need, a class no one's of any more, and not for a while yet), those
+    // drawn as it drawn as the nearest left (#heroShown). Whoever's kind has no figure is drawn
+    // as the nearest that has
+    #heroKindsKept(kinds) {
+        const specs = new Map(kinds.map(({ key, spec }) => [key, spec]));
+        const alive = this.#heroKindsAlive();
+        const now = performance.now();
+
+        // (Since when each kind alive has been no one's: one only just so is kept a while,
+        // HERO_KINDS_SPARE, whoever was of it perhaps back in their crowd in a moment)
+        const idle = (this.crowds.idle ??= new Map());
+
+        for (const key of alive) {
+            if (specs.has(key)) {
+                idle.delete(key);
+            } else if (!idle.has(key)) {
+                idle.set(key, now);
+            }
+        }
+
+        for (const key of [...idle.keys()].filter((each) => !alive.includes(each))) {
+            idle.delete(key);
+        }
+
+        const keep = alive.filter((key) => idle.has(key) && now - idle.get(key) < HERO_KINDS_SPARE);
+        const { ask, drop } = heroKindsWanted(kinds.map(({ key }) => key).filter((key) => !this.crowds.failed(key)), alive, this.#heroKindsMost(), { keep });
+
+        for (const key of drop) {
+            this.crowds.letGo(key);
+        }
+
+        for (const key of ask) {
+            this.crowds.template(key, specs.get(key));
+        }
     }
 
     // Another player's hero drawn in their kind's crowd from now on (#toCrowd), in the colours of
@@ -6605,7 +6667,6 @@ export class Game {
         const unseen = Boolean(this.avatars.get(id)?.unseen);
 
         this.crowds ??= new Crowd(this.view.scene, this.kit, { size: this.view.quality.soldiers?.picture ?? 256 });
-        this.crowds.template(kind.key, kind.spec);
         this.#giveUpOutfit(id);
         this.outfits.delete(id);
         this.mounts?.drop(id);
@@ -6685,11 +6746,20 @@ export class Game {
                 break;
             }
 
-            if (!asked.has(key)) {
+            // (While there's room among the kinds of hero's figures: the plan's 5-8)
+            if (!asked.has(key) && (this.crowds.kinds.has(key) || this.#heroKindsAlive().length < this.#heroKindsMost())) {
                 asked.add(key);
                 this.crowds.template(key, heroFigureSpec(figure));
             }
         }
+    }
+
+    // Whether there's a figure made to draw another player's hero as: their own kind's, or one
+    // standing in for it (#heroDrawnAs)
+    #heroDrawable(actor) {
+        const kind = this.crowds ? this.#heroKind(actor) : null;
+
+        return Boolean(kind) && this.crowds.made(this.#heroDrawnAs(kind));
     }
 
     // The kind of crowd another player's hero is drawn in for now (characters/herocrowd.js
@@ -6698,7 +6768,7 @@ export class Game {
     // soldier's at the last), so that no one's unseen while a figure's made. Their own, with
     // none of those made: nothing of them can be drawn yet but their name and bar
     #heroDrawnAs(kind) {
-        return heroStandIn(kind.hero, this.crowds.kinds.keys(), (key) => this.crowds.made(key)) ?? kind.key;
+        return heroStandIn(kind.hero, this.crowds.kinds.keys(), (key) => this.crowds.made(key), kind.of) ?? kind.key;
     }
 
     // One of the other players in a crowd dyed and built as they are, against the figure they're
@@ -6785,9 +6855,20 @@ export class Game {
 
         // (Then those the order has no place for, out of sight or on another map: looked at
         // all the same, after the rest)
-        for (const actor of [...ranked, ...heroes.filter((each) => !inOrder.has(each))]) {
+        const inTurn = [...ranked, ...heroes.filter((each) => !inOrder.has(each))];
+        const kinds = new Map(inTurn.map((actor) => [actor.id, this.#heroKind(actor)]));
+        const placeless = inTurn.filter(({ id }) => !seats.now.has(id) && kinds.get(id)).map(({ id }) => kinds.get(id));
+
+        // (Their own kinds' figures asked for, the most wanted while there's room for more
+        // kinds: the plan's 5-8; whoever they're drawn as meanwhile, or for good with none)
+        if (placeless.length) {
+            this.crowds ??= new Crowd(this.view.scene, this.kit, { size: this.view.quality.soldiers?.picture ?? 256 });
+            this.#heroKindsKept(placeless);
+        }
+
+        for (const actor of inTurn) {
             const { id } = actor;
-            const kind = this.#heroKind(actor);
+            const kind = kinds.get(id);
 
             // (With a place: dressed in full again, if they're in their crowd, once the player
             // can see them)
@@ -6806,10 +6887,8 @@ export class Game {
                 continue;
             }
 
-            this.crowds ??= new Crowd(this.view.scene, this.kit, { size: this.view.quality.soldiers?.picture ?? 256 });
-
-            // (Their own kind's figure asked for, whoever they're drawn as meanwhile)
-            if (!this.crowds.template(kind.key, kind.spec) && !this.crowds.failed(kind.key)) {
+            // (Their own kind's figure, if it's being made: made before any other's)
+            if (this.crowds.kinds.has(kind.key) && !made(kind.key) && !this.crowds.failed(kind.key)) {
                 wanted.add(kind.key);
             }
 

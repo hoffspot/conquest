@@ -115,7 +115,8 @@ test("other players past the limit are drawn in their people's crowds (the plan'
 
         return { heroes: heroes.length, full, crowd: heroes.length - full.length, rationed: game.heroesRationed, calls: game.view.renderer.info.render.calls };
     }, GATHERING.prefix);
-    const figuresMade = () => page.evaluate(() => ["hero:human:m", "hero:human:f"].every((key) => window.pellagos.game.crowds?.made(key)));
+    // (A figure made for the men and one for the women, of whichever of their classes: the plan's 5-8)
+    const figuresMade = () => page.evaluate(() => ["hero:human:m", "hero:human:f"].every((body) => [...(window.pellagos.game.crowds?.kinds ?? [])].some(([key, kind]) => key.startsWith(body) && kind.template)));
 
     // (What a frame draws with no one else about, to set theirs against; then four of them in
     // full at the most)
@@ -322,7 +323,7 @@ test("Other players in full (the plan's 5-4): All till it's chosen here; Automat
     expect(await set()).toEqual(["auto", "auto", "Automatic", "auto"]);
 
     expect(await page.evaluate(() => window.pellagos.game.gather(10, { peoples: ["human"] }))).toBe(10);
-    await expect.poll(() => page.evaluate(() => ["hero:human:m", "hero:human:f"].every((key) => window.pellagos.game.crowds?.made(key))), { timeout: 480000, intervals: [2000] }).toBe(true);
+    await expect.poll(() => page.evaluate(() => ["hero:human:m", "hero:human:f"].every((body) => [...(window.pellagos.game.crowds?.kinds ?? [])].some(([key, kind]) => key.startsWith(body) && kind.template))), { timeout: 480000, intervals: [2000] }).toBe(true);
 
     // (Low's four in full, the other six in their crowds)
     await expect.poll(async () => {
@@ -404,8 +405,8 @@ test("a crowd of players come at once (the plan's 5-6): forty of every people in
         const made = (key) => Boolean(game.crowds?.made(key));
         const heroes = [...game.avatars].filter(([id]) => String(id).startsWith(prefix));
         const crowd = heroes.filter(([, avatar]) => "crowd" in avatar).map(([id, avatar]) => {
-            const { race = "human", shape } = game.worldview.players.get(id).hero;
-            const own = `hero:${race}:${(shape?.macro?.gender ?? 1) < 0.5 ? "f" : "m"}`;
+            // (Their own kind: their people's, their sex's and their class's, the plan's 5-8)
+            const own = game.heroCrowdKind(id);
 
             return { id, as: avatar.key, own, seen: made(avatar.key), ownMade: made(own), dyed: Boolean(avatar.tint) };
         });
@@ -500,6 +501,122 @@ test("a crowd of players come at once (the plan's 5-6): forty of every people in
     test.info().annotations.push({ type: "forty come at once", description: JSON.stringify({ allSeenMsAfterFirstFigure: within, madeThen: then.made, drawnAsOwn: theirs.length, figures: figures.kinds.map(({ key, held }) => `${key} ${(held.total / 1048576).toFixed(2)} MB (corners ${(held.geometry / 1048576).toFixed(2)}, picture ${(held.picture / 1048576).toFixed(2)}, moves ${(held.moves / 1048576).toFixed(2)})`) }) });
 });
 
+test("a hero's class in their figure (the plan's 5-8): forty heroes of every people, armour and arms have eight kinds of figure between them and never more, a people and a sex each; each is drawn as their own class's or the nearest made; plate with a two-hander and robes with a staff are different figures", async ({ page }) => {
+    // (A game loaded, and ten figures made in software: some minutes)
+    test.setTimeout(1200000);
+
+    await playing(page, "/?play&seed=1&quality=low&heroes=4");
+    expect(await page.evaluate(() => window.pellagos.game.view.quality.heroKinds)).toBe(8);
+    expect(await page.evaluate(() => window.pellagos.game.gather(40))).toBe(40);
+
+    const state = () => page.evaluate((prefix) => {
+        const game = window.pellagos.game;
+        const heroes = [...game.avatars].filter(([id]) => String(id).startsWith(prefix));
+        const kinds = [...(game.crowds?.kinds ?? [])].filter(([key, kind]) => key.startsWith("hero:") && !kind.failed).map(([key, kind]) => ({ key, made: Boolean(kind.template), held: kind.template?.held ?? null }));
+
+        return {
+            heroes: heroes.length,
+            kinds,
+            crowd: heroes.filter(([, avatar]) => "crowd" in avatar).map(([id, avatar]) => ({ id, as: avatar.key, own: game.heroCrowdKind(id), seen: Boolean(game.crowds.made(avatar.key)), ownMade: Boolean(game.crowds.made(game.heroCrowdKind(id))), dyed: Boolean(avatar.tint) })),
+        };
+    }, GATHERING.prefix);
+    const body = (key) => key.split(":").slice(0, 3).join(":");
+    let most = 0;
+
+    // (Till eight are made: at every look, no more than eight alive, made or being made)
+    await expect.poll(async () => {
+        const { kinds } = await state();
+
+        most = Math.max(most, kinds.length);
+
+        return kinds.filter(({ made }) => made).length;
+    }, { timeout: 900000, intervals: [3000] }).toBe(8);
+    expect(most).toBe(8);
+
+    // (Whoever's own class has a figure is drawn as it; give the game a look to turn them to it)
+    await expect.poll(async () => (await state()).crowd.filter(({ as, own, ownMade, seen }) => !seen || (ownMade && as !== own)).length, { timeout: 20000, intervals: [250] }).toBe(0);
+
+    const now = await state();
+    const wanted = new Set(now.crowd.map(({ own }) => own));
+
+    expect(now.heroes).toBe(40);
+    expect(now.kinds.length).toBe(8);
+
+    // (Far more classes among them than figures: every one a class of a people and a sex)
+    expect(wanted.size).toBeGreaterThan(16);
+
+    for (const own of wanted) {
+        expect(own).toMatch(/^hero:(human|elf|darkElf|cat|lizard|orc):[mf]:(light|medium|heavy):(great|blade|shield|staff|bow|fists)$/);
+    }
+
+    // (The eight are of eight peoples and sexes: no second class of one while another has none)
+    expect(new Set(now.kinds.map(({ key }) => body(key))).size).toBe(8);
+
+    // (Each figure wanted by someone; some drawn as their own, the rest as the nearest: of their
+    // own people and sex wherever that has a figure, and in their own colours)
+    for (const { key } of now.kinds) {
+        expect(wanted.has(key), key).toBe(true);
+    }
+
+    const own = now.crowd.filter(({ as, own }) => as === own);
+    const standing = now.crowd.filter(({ as, own }) => as !== own);
+    const covered = new Set(now.kinds.map(({ key }) => body(key)));
+
+    expect(own.length).toBeGreaterThanOrEqual(8);
+    expect(standing.length).toBeGreaterThan(10);
+
+    for (const { id, as, own: theirs, dyed } of standing.filter(({ own }) => covered.has(body(own)))) {
+        expect(body(as), `${id}: ${theirs} as ${as}`).toBe(body(theirs));
+        expect(dyed, id).toBe(true);
+    }
+
+    // (What they hold: 2.5 MB a kind at the most, 20 MB between the eight, of the 50 allowed)
+    for (const { key, held: each } of now.kinds) {
+        expect(each.total, key).toBeLessThanOrEqual(FIGURE_MOST);
+    }
+
+    expect(now.kinds.reduce((sum, { held }) => sum + held.total, 0)).toBeLessThanOrEqual(8 * FIGURE_MOST);
+
+    // (No ninth, a while on: the heroes walk about, the same eight serve them)
+    await page.waitForTimeout(5000);
+    expect((await state()).kinds.map(({ key }) => key).sort()).toEqual(now.kinds.map(({ key }) => key).sort());
+
+    // Plate with a two-hander, and robes with a staff: two figures of one people and sex, made
+    // as the game makes them, differ in what they're drawn from (their corners, their triangles)
+    const pair = await page.evaluate(async () => {
+        const game = window.pellagos.game;
+        const { heroFigureLook, heroFigureSpec, heroKind } = await import("./js/characters/herocrowd.js");
+        const hero = { race: "human", shape: { macro: { gender: 1 } } };
+        const classes = [{ weight: "heavy", arms: "great" }, { weight: "light", arms: "staff" }];
+        const keys = classes.map((of) => heroKind(hero, of));
+
+        // (Sent away first, so the game asks for nothing itself meanwhile)
+        game.ungather();
+        classes.forEach((of, k) => game.crowds.template(keys[k], heroFigureSpec(heroFigureLook(hero, of), of.arms)));
+
+        return keys;
+    });
+
+    expect(pair).toEqual(["hero:human:m:heavy:great", "hero:human:m:light:staff"]);
+    await expect.poll(() => page.evaluate((keys) => keys.every((key) => window.pellagos.game.crowds.made(key)), pair), { timeout: 480000, intervals: [2000] }).toBe(true);
+
+    const [plated, robed] = await page.evaluate((keys) => keys.map((key) => {
+        const { template } = window.pellagos.game.crowds.kinds.get(key);
+
+        return { corners: template.geometry.attributes.position.count, near: template.nearIndex.count, held: template.held, height: template.height, moves: Object.keys(template.table).sort() };
+    }), pair);
+
+    expect(plated.corners).not.toBe(robed.corners);
+    expect(Math.abs(plated.near - robed.near)).toBeGreaterThan(100);
+    expect(plated.held.total).toBeLessThanOrEqual(FIGURE_MOST);
+    expect(robed.held.total).toBeLessThanOrEqual(FIGURE_MOST);
+    // (Both fight, each as its arms do, and cast)
+    expect(plated.moves).toEqual(robed.moves);
+    expect(plated.moves).toEqual(expect.arrayContaining(["attack", "cast", "guard", "walk"]));
+
+    test.info().annotations.push({ type: "a hero's class in their figure", description: JSON.stringify({ wanted: wanted.size, kinds: now.kinds.map(({ key, held }) => `${key} ${(held.total / 1048576).toFixed(2)} MB`), asOwn: own.length, standingIn: standing.length, plated, robed }) });
+});
+
 // What's asked of the page for the plain figures that ship with the game (characters/herocrowd.js
 // SHIPPED_FIGURES), kept as it's asked
 function shippedAsked(page) {
@@ -521,10 +638,11 @@ const arrivals = (page) => page.evaluate((prefix) => {
     const made = (key) => Boolean(game.crowds?.made(key));
     const heroes = [...game.avatars].filter(([id]) => String(id).startsWith(prefix));
     const crowd = heroes.filter(([, avatar]) => "crowd" in avatar).map(([id, avatar]) => {
-        const { race = "human", shape } = game.worldview.players.get(id).hero;
+        const { shape } = game.worldview.players.get(id).hero;
         const sex = (shape?.macro?.gender ?? 1) < 0.5 ? "f" : "m";
+        const own = game.heroCrowdKind(id);
 
-        return { id, as: avatar.key, sex, own: `hero:${race}:${sex}`, seen: made(avatar.key), ownMade: made(`hero:${race}:${sex}`), dyed: Boolean(avatar.tint), shown: avatar.object.visible };
+        return { id, as: avatar.key, sex, own, seen: made(avatar.key), ownMade: made(own), dyed: Boolean(avatar.tint), shown: avatar.object.visible };
     });
 
     return { heroes: heroes.length, full: heroes.length - crowd.length, crowd, made: [...(game.crowds?.kinds ?? [])].filter(([, kind]) => kind.template).map(([key, { template }]) => ({ key, held: template.held?.total ?? 0 })) };
