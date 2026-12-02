@@ -26,7 +26,7 @@ import { ATTACKS, DRAWS, FALL_LANDS, REACTIONS } from "../characters/actions.js"
 import { Character } from "../characters/character.js";
 import { folkLook, followerLook } from "../characters/folk.js";
 import { folkBuild, folkFigureLook, folkKind, folkTint } from "../characters/folkcrowd.js";
-import { heroBuild, heroFigureLook, heroFigureOf, heroKind, heroStandIn, heroTint } from "../characters/herocrowd.js";
+import { heroBuild, heroFigureLook, heroFigureOf, heroFigureSpec, heroKind, heroKindsAhead, HEROES_AHEAD, heroStandIn, heroTint, SHIPPED_FIGURES } from "../characters/herocrowd.js";
 import { Plates3D } from "../world/plates3d.js";
 import { heldByKit, letGoOfIdle } from "../characters/kit.js";
 import { soldierLook } from "../characters/soldiers.js";
@@ -52,7 +52,9 @@ import { BESTIARY_LORE } from "../core/lore/bestiary.js";
 import { homeWords, signOf, signsNear, TRAILS, trailsNear } from "../core/tracks.js";
 import { denOf, densOf } from "../core/dens.js";
 import { MASTERED, RESEARCH } from "../core/bestiary.js";
+import { ASSETS } from "./assets.js";
 import { bestiaryOf } from "./bestiary.js";
+import { hashed } from "./catalog.js";
 import { townOf } from "../core/insides.js";
 import { keepOutlook, SCENERY } from "../core/scenery.js";
 import { holderOf, LAIR_KINDS, PLACE_BANDS, placesOf } from "../core/places.js";
@@ -816,10 +818,6 @@ const MANY = Object.freeze({ shadow: 40, again: 48, full: 4 });
 // it's made (#outfitting, Character.merging). `others`: whether they are at all (not, every
 // player's are drawn one by one, as they were; any one of them is by Game.drawApart)
 const OUTFITTING = Object.freeze({ others: true, after: 5, budget: 2 });
-
-// What another player's hero's figure in a crowd is made doing (#heroKind): fighting bare-handed
-// (its figure carries nothing: characters/herocrowd.js), and casting as a wand's does
-const HERO_FIGURE = Object.freeze({ weapon: "gauntlets", cast: "castStun" });
 
 // How the other players' heroes drawn in full are cut while the frames come too slowly, left to
 // the game (app/throng.js Throng's rules, #heroesMost): none kept in full for their own sake
@@ -3255,6 +3253,14 @@ export class Game {
                     const room = this.#heldInFull() < this.#bodiesBudget() && this.#heldInFull((id) => id !== this.me && this.battle.actor(id)?.kind === "player") < this.#heroesMost();
 
                     this.crowds ??= new Crowd(this.view.scene, this.kit, { size: this.view.quality.soldiers?.picture ?? 256 });
+                    this.#shippedFigures();
+
+                    // (With nothing made to draw them as, and the plain figures that ship with
+                    // the game still being read, the plan's 5-12: left a frame or a few, then
+                    // shown as one of those, not as a name and a bar)
+                    if (kind && !this.crowds.shipped && !this.crowds.made(this.#heroDrawnAs(kind))) {
+                        continue;
+                    }
 
                     if (kind && !(room && !arrived && !this.crowds.made(this.#heroDrawnAs(kind)))) {
                         this.#heroToCrowd(actor, kind);
@@ -6587,7 +6593,7 @@ export class Game {
 
         const figure = heroFigureLook(hero);
 
-        return { key: heroKind(hero), spec: { look: figure, guard: guardOf(HERO_FIGURE.weapon), attack: weaponOf(HERO_FIGURE.weapon)?.attacks[0] ?? null, cast: HERO_FIGURE.cast }, figure, hero };
+        return { key: heroKind(hero), spec: heroFigureSpec(figure), figure, hero };
     }
 
     // Another player's hero drawn in their kind's crowd from now on (#toCrowd), in the colours of
@@ -6609,6 +6615,80 @@ export class Game {
 
         if (unseen) {
             this.#unseen(this.avatars.get(id), true);
+        }
+    }
+
+    // The plain figures that ship with the game read into the crowds (characters/herocrowd.js
+    // SHIPPED_FIGURES; the plan's 5-12), once for these crowds: what another player's drawn as
+    // while no figure made here can be, in their own colours and build. Asked for only where
+    // there are other players, or can be (#heroFiguresAhead, #mirror, gather): a game played alone
+    // never fetches them. Returns a promise, settled once they're read or can't be, or after
+    // SHIPPED_FIGURES.wait (`crowds.shipped` from then: one not read by then is still taken when
+    // it comes)
+    #shippedFigures() {
+        const crowds = this.crowds;
+
+        if (!crowds || crowds.shipping) {
+            return crowds?.shipping ?? null;
+        }
+
+        const files = ASSETS.models[SHIPPED_FIGURES.asset]?.files ?? [];
+        const page = globalThis.document?.baseURI ?? globalThis.location?.href;
+        const read = Promise.all(SHIPPED_FIGURES.figures.map(async ({ key, path }) => {
+            const file = files.find((each) => each.path === path);
+
+            if (!file || !page) {
+                return false;
+            }
+
+            try {
+                const answer = await fetch(new URL(hashed(file.path, file.hash), page).href);
+                const given = answer.ok && this.crowds === crowds && crowds.give(key, await answer.arrayBuffer());
+
+                // (Whoever has only a name and a bar looked at again now: #heroRoom)
+                this.heroClock = 0;
+
+                return given;
+            } catch {
+                return false;
+            }
+        }));
+
+        crowds.shipping = Promise.race([read, new Promise((resolve) => setTimeout(resolve, SHIPPED_FIGURES.wait))]).then(() => {
+            crowds.shipped = true;
+        });
+
+        return crowds.shipping;
+    }
+
+    // Figures asked for ahead of anyone needing one (the plan's 5-12), in a world with other
+    // players in it or that can have (joined, opened to others, a world server's), while other
+    // players can be drawn in crowds at all (not `othersInFull` "all", nor with no budget for
+    // bodies): the plain figures that ship with the game read (#shippedFigures), then the
+    // player's own people's kinds and those of the players there asked for (characters/
+    // herocrowd.js heroKindsAhead: a few kinds at the most, each once), made in the frames' time
+    // to spare with the rest (world/crowd.js work; one a device kept from before read, not
+    // made: world/figurestore.js). A game played alone asks for none
+    #heroFiguresAhead() {
+        if (this.othersInFull === "all" || this.#bodiesBudget() === Infinity || !(this.remote || this.hosting || this.together) || !this.kit) {
+            return;
+        }
+
+        this.crowds ??= new Crowd(this.view.scene, this.kit, { size: this.view.quality.soldiers?.picture ?? 256 });
+        this.#shippedFigures();
+
+        const asked = (this.crowds.ahead ??= new Set());
+        const others = this.battle.actors.filter((actor) => actor.kind === "player" && actor.id !== this.me).map(({ id }) => this.worldview.players.get(id)?.hero);
+
+        for (const { key, figure } of heroKindsAhead(this.worldview.players.get(this.me)?.hero, others)) {
+            if (asked.size >= HEROES_AHEAD.most) {
+                break;
+            }
+
+            if (!asked.has(key)) {
+                asked.add(key);
+                this.crowds.template(key, heroFigureSpec(figure));
+            }
         }
     }
 
@@ -6657,6 +6737,7 @@ export class Game {
         }
 
         this.heroClock = MARSHAL.every;
+        this.#heroFiguresAhead();
 
         const me = this.battle.actor(this.me);
 
@@ -20364,6 +20445,13 @@ export class Game {
             const most = globalThis.matchMedia?.("(pointer: coarse)").matches ? GATHERING.touch : GATHERING.most;
 
             this.gathering ??= new Gathering(this.host, { seed: this.world.seed ?? 1 });
+
+            // (The plain figures that ship with the game read before anyone comes, as on going
+            // into a world with others in it: the plan's 5-12)
+            if (this.othersInFull !== "all") {
+                this.crowds ??= new Crowd(this.view.scene, this.kit, { size: this.view.quality.soldiers?.picture ?? 256 });
+                await this.#shippedFigures();
+            }
 
             const room = Math.max(0, Math.min(Math.floor(Number(count)) || 0, most - this.gathering.size));
             const peoples = (of ?? GATHERED_PEOPLES).filter((people) => !this.worldview.war?.hostile(this.self.realm, people));

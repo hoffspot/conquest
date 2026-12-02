@@ -34,6 +34,7 @@
     "build:pointers": "node scripts/build-pointers.js",
     "build:backdrops": "node scripts/build-backdrops.js",
     "build:crest": "node scripts/build-crest.js",
+    "build:figures": "node scripts/build-figures.js",
     "scramble": "node scripts/scramble-model.js",
     "models:fetch": "node scripts/licensed-models.js fetch",
     "build:characters": "node scripts/build-characters.js",

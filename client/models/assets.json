@@ -3299,6 +3299,18 @@
                     "path": "models/dungeons/morning-star.glb"
                 }
             ]
+        },
+        "figure-plain": {
+            "tier": "demand",
+            "label": "The plain figures other players are first drawn as in a crowd, one of each sex (the game's own, made by scripts/build-figures.js)",
+            "files": [
+                {
+                    "path": "models/figures/plain-m.bin"
+                },
+                {
+                    "path": "models/figures/plain-f.bin"
+                }
+            ]
         }
     }
 }

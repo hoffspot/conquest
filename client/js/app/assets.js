@@ -7,7 +7,7 @@
 // says what each field is for.
 
 export const ASSETS = Object.freeze({
-    release: "f42ee4c893",
+    release: "f982a42d68",
     models: {
         "dungeon-rock-cave": {
             "tier": "demand",
@@ -3906,6 +3906,22 @@ export const ASSETS = Object.freeze({
                     "path": "models/dungeons/morning-star.glb",
                     "hash": "8c90666e2b",
                     "bytes": 58588
+                }
+            ]
+        },
+        "figure-plain": {
+            "tier": "demand",
+            "label": "The plain figures other players are first drawn as in a crowd, one of each sex (the game's own, made by scripts/build-figures.js)",
+            "files": [
+                {
+                    "path": "models/figures/plain-m.bin",
+                    "hash": "2e87a17a77",
+                    "bytes": 558336
+                },
+                {
+                    "path": "models/figures/plain-f.bin",
+                    "hash": "d0124ea79c",
+                    "bytes": 557056
                 }
             ]
         }
