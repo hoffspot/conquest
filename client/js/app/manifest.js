@@ -67,7 +67,7 @@ export const MANIFEST = Object.freeze([
             ["js/app/mapicons.js", 48281, "01db35b87b"],
             ["js/app/memoryguard.js", 5673, "927481090c"],
             ["js/app/minimap.js", 61154, "74b29b46c7"],
-            ["js/app/pack.js", 116609, "f3ecb61405"],
+            ["js/app/pack.js", 119695, "60c74b399a"],
             ["js/app/partypanel.js", 65787, "3700d94f93"],
             ["js/app/peer.js", 44995, "2c291ea26a"],
             ["js/app/plan-worker.js", 1669, "a83a0bcb7e"],
