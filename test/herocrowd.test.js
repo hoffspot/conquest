@@ -187,8 +187,10 @@ describe("a crowd of players come at once (app/game.js #mirror, #heroRoom, #next
         const room = between("    #heroRoom(dt) {", "    #heroShown(id, kind) {");
 
         assert.match(room, /const ranked = this\.orders\.heroes\.rank\(viewer, heroes, this\.#stature\)\.map\(\(\{ actor \}\) => actor\);/);
-        assert.match(room, /for \(const actor of \[\.\.\.ranked, \.\.\.heroes\.filter\(\(each\) => !inOrder\.has\(each\)\)\]\) \{/);
-        assert.match(room, /if \(!this\.crowds\.template\(kind\.key, kind\.spec\) && !this\.crowds\.failed\(kind\.key\)\) \{\s+wanted\.add\(kind\.key\);/);
+        assert.match(room, /const inTurn = \[\.\.\.ranked, \.\.\.heroes\.filter\(\(each\) => !inOrder\.has\(each\)\)\];[\s\S]*?for \(const actor of inTurn\) \{/);
+        // (Asked for by how many are of each kind, within the kinds there may be: the plan's 5-8)
+        assert.match(room, /this\.#heroKindsKept\(placeless\);/);
+        assert.match(room, /if \(this\.crowds\.kinds\.has\(kind\.key\) && !made\(kind\.key\) && !this\.crowds\.failed\(kind\.key\)\) \{\s+wanted\.add\(kind\.key\);/);
         assert.match(room, /this\.crowds\.first\(\[\.\.\.wanted\]\);/);
     });
 
@@ -198,7 +200,7 @@ describe("a crowd of players come at once (app/game.js #mirror, #heroRoom, #next
         assert.match(shown, /const key = this\.#heroDrawnAs\(kind\);\s+if \(key !== avatar\.key\) \{\s+avatar\.key = key;\s+this\.#heroDyed\(id, kind\);/);
         // (Looked at whether they're on their own kind's or not: one whose own isn't made yet is)
         assert.doesNotMatch(shown, /avatar\.key === kind\.key/);
-        assert.match(between("    #heroDrawnAs(kind) {", "    #heroDyed(id"), /heroStandIn\(kind\.hero, this\.crowds\.kinds\.keys\(\), \(key\) => this\.crowds\.made\(key\)\) \?\? kind\.key/);
+        assert.match(between("    #heroDrawnAs(kind) {", "    #heroDyed(id"), /heroStandIn\(kind\.hero, this\.crowds\.kinds\.keys\(\), \(key\) => this\.crowds\.made\(key\), kind\.of\) \?\? kind\.key/);
     });
 
     it("have their bodies built a step at a time, whoever's someone to the player before the rest", () => {

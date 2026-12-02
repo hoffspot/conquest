@@ -1563,6 +1563,25 @@ export class Crowd {
         }
     }
 
+    /**
+     * A kind let go of now, whoever's of it (they're drawn as nothing till they're given another
+     * kind: CrowdAvatar `key`): its figure off the graphics card, or no longer made. Whether
+     * there was one.
+     */
+    letGo(key) {
+        const kind = this.kinds.get(key);
+
+        if (!kind) {
+            return false;
+        }
+
+        letGoOf(kind);
+        this.kinds.delete(key);
+        this.waiting = this.waiting.filter((each) => each !== key);
+
+        return true;
+    }
+
     /** Whether a kind's figure is being made, or waiting to be. */
     get busy() {
         return this.waiting.length > 0;

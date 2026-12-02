@@ -5182,7 +5182,8 @@ now in their crowd):
     their name and bar till a figure's made.
   - *Ahead of need.* In such a world, while other players can be in crowds at all, the figures of
     the player's own people are asked for before anyone needs one, their own sex's first, then
-    those of the players there (`heroKindsAhead`: four kinds at the most, each once), made in the
+    those of the players there (`heroKindsAhead`: four kinds at the most, each once, and only
+    while there's room among the kinds of hero's figures, the plan's `5-8`), made in the
     frames' time to spare with the rest. One a device kept from an earlier session is read in a
     frame or two, not made (world/figurestore.js), so on any but a first visit they're there
     almost at once. A kind no one's of for a minute is let go as ever, and read back when wanted.
@@ -5390,10 +5391,41 @@ crowds.
   only just before it (`MARSHAL.margin`), so two as near aren't swapped back and forth. And
   anyone more than 45 metres from the camera is in their crowd whatever room there is, as the
   folk are.
-- **One figure for each people and sex** (`hero:orc:f`, `heroKind`): the figure their people's
-  townsfolk are drawn from (`heroFigureLook`: plain and light, nothing in hand), but one that
-  fights, bare-handed, and casts. Twelve kinds at the most, however many heroes. What a hero
-  carries and the shape of their armour aren't seen so (the plan's `5-8`).
+- **A figure for each people, sex and class** (`hero:orc:f:heavy:great`, `heroKind`): the figure
+  their people's townsfolk are drawn from (`heroFigureLook`: plain and light), in armour as heavy
+  as the hero's and bearing their kind of arms, one that fights so and casts (*A hero's class in
+  their figure*, below; the plan's `5-8`). No more kinds of them alive at once than the quality
+  has, however many heroes.
+- **A hero's class in their figure** (characters/herocrowd.js `heroClass`; the plan's `5-8`): how
+  heavy their armour is, and what arms they bear, taken from what they have on and their weapon.
+  - *Armour, three weights* (`HERO_WEIGHTS`): `light` (cloth, or nothing over it), `medium`
+    (leather, a gambeson, mail: the figure wears a jerkin), `heavy` (plate: mail, a breastplate,
+    gauntlets and sabatons).
+  - *Arms, six kinds* (`HERO_ARMS`): `great` (a war hammer, a greatsword, a battle axe: the
+    figure holds a hammer), `blade` (a sword, a mace, a cleaver: a sword), `shield` (any of
+    those with a shield on the other arm: a sword and a round shield), `staff` (a staff, a wand,
+    a grimoire: a staff, and a robe if the armour's light), `bow` (a bow and quiver), `fists`
+    (spiked gauntlets or boots: nothing in hand).
+  - *The figure* is its people's plain one with the class's armour over it and its arms in
+    hand (drawn and put away as a soldier's are), on its guard and striking as that weapon does.
+    Each hero is still in their own colours and build on it (`heroTint` against the class's
+    look); plate stays steel.
+  - *No more kinds alive than the quality has* (`QUALITY` `heroKinds`: 8 on Low and Medium, 10
+    on High; `#heroKindsKept`, `heroKindsWanted`), made or being made. A figure holds 2.5 MB at
+    the most on Low, so 20 MB there; on High, with its bigger pictures, under 50. Twice a second
+    the heroes with no place in full are counted by kind. With room, the kind that serves the
+    most heroes is asked for: a kind counts for the heroes of it, and, while its people and sex
+    has no figure at all, for every hero of that people and sex too. So each people and sex gets
+    a figure before any gets a second class. With no room, a kind no one's of any more (or one
+    asked for ahead of need) is let go for one that's wanted; a kind someone's of is never let
+    go for another.
+  - *One whose class has no figure* is drawn as the nearest made (`heroStandIn`): of their
+    people and sex first, then bearing their arms, then in armour as heavy, then the plain ones.
+    The plain figures that ship with the game are still the last (`5-12`).
+  - Measured in the harness in software on Low (`e2e/crowd.spec.js`, forty heroes of every
+    people): some thirty classes among them, eight figures, of eight peoples and sexes, 1.2 to
+    1.5 MB each; a human man's in plate with a hammer and one in robes with a staff differ in
+    their corners and their pictures.
 - **Each in their own colours and build** (`heroTint`, `heroBuild`, as the townsfolk's): their
   skin, what they wear above their hips and below, their hair; as tall and broad as they are,
   within 8%. Dyed again as they change what they wear (`#regear`).
