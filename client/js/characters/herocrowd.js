@@ -48,3 +48,60 @@ export function heroTint(hero, equipment, figure = heroFigureLook(hero)) {
 export function heroBuild(hero, figure = heroFigureLook(hero)) {
     return folkBuild(lookOf(hero, [], figure), figure);
 }
+
+// A kind of crowd's people and sex, where its key says them: a hero's ("hero:orc:f"), the
+// townsfolk's ("folk:orc:f"), a soldier's ("orc:f:sword"); null for any other (a herd's, a
+// follower's own, one of the wild's)
+function kindOf(key) {
+    const parts = String(key).split(":");
+    const [people, sex, own] = parts[0] === "hero" || parts[0] === "folk" ? [parts[1], parts[2], parts[0]] : [parts[0], parts[1], "soldier"];
+
+    return (people === "human" || PEOPLES.includes(people)) && (sex === "m" || sex === "f") && (own !== "soldier" || parts.length >= 3) ? { people, sex, own } : null;
+}
+
+/**
+ * The look a crowd's figure was made from, where a hero's colours can be worked out against it
+ * (heroTint, heroBuild): a hero's kind's, or the townsfolk's, the one figure both are made from.
+ * Null for a soldier's, in its uniform: a hero drawn as one is in the figure's own colours.
+ */
+export function heroFigureOf(key) {
+    const kind = kindOf(key);
+
+    return kind && kind.own !== "soldier" ? folkFigureLook({ people: kind.people, sex: kind.sex }) : null;
+}
+
+/**
+ * The kind of crowd a hero is drawn in for now (generated/multiplayer_scaling_plan.md 5-6: never
+ * invisible while their own kind's figure is made): their own, if it's `made` (a function of a
+ * kind's key); else the nearest to it of the kinds made (`keys`: every kind's key, made or not):
+ * their people's and sex's townsfolk's (the plain figure theirs is made from), then one of their
+ * people of the other sex, then one of their sex of another people, then anyone's, a hero's or
+ * the townsfolk's before a soldier's. Null with none of those made: nothing can be drawn yet.
+ */
+export function heroStandIn(hero, keys, made) {
+    const own = heroKind(hero);
+
+    if (made(own)) {
+        return own;
+    }
+
+    const people = heroPeople(hero);
+    const sex = heroSex(hero);
+    let best = null;
+    let most = -1;
+
+    for (const key of keys) {
+        const kind = made(key) ? kindOf(key) : null;
+
+        if (kind) {
+            // (Their people counts for most, then their sex, then how plain it is)
+            const fits = (kind.people === people ? 8 : 0) + (kind.sex === sex ? 4 : 0) + (kind.own === "folk" ? 2 : kind.own === "hero" ? 1 : 0);
+
+            if (fits > most) {
+                [best, most] = [key, fits];
+            }
+        }
+    }
+
+    return best;
+}

@@ -5362,9 +5362,25 @@ crowds.
   outfit's picture and their horse with it, so what the bodies hold doesn't grow with the crowd.
   With a place again they're dressed again a step at a time, their figure fading as they're shown
   (`#handOver`).
-- **One who comes with no room** (`#mirror`) is in their crowd from the first, never built in full
-  only to be let go. Till their kind's figure is made they have only their name and bar (the
-  plan's `5-6`); the figures those about are waiting on are made before any other kind's.
+- **A crowd come at once** (`#mirror`; the plan's `5-6`): every other player who comes into the
+  world is in a crowd from the first, and those with a place are built in full a step at a time
+  after, within what a frame spends on building (`#heroRoom` asks, `#nextEnlistee` builds:
+  whoever's someone to the player first, then the nearest). So a hundred arriving don't stop a
+  frame to build a hundred bodies, and none is built only to be let go. One alone, with room in
+  full and no figure to draw them as, is dressed there and then as they all were, not unseen
+  while they're built; no second in that frame.
+- **Never unseen while a figure's made** (herocrowd.js `heroStandIn`; `#heroDrawnAs`,
+  `#heroShown`): until their own kind's figure is made, a hero in a crowd is drawn as the nearest
+  to it that is: their people's and sex's townsfolk's (the plain figure theirs is made from),
+  then one of their people's of the other sex, then one of their sex's of another people, then
+  anyone's, a soldier's last. Dyed and built against whichever it is (`#heroDyed`,
+  `heroFigureOf`), but as a soldier, in that figure's own colours and gear: for a moment an
+  arriving crowd may be the town's guards. Each is their own kind from the look after its
+  figure's made. With no figure of a person made at all, they have only their name and bar,
+  till the first is.
+- **The figures made in the order** (`crowds.first`): those the heroes about are waiting on before
+  any other kind's, in the order those heroes are held in full (app/precedence.js). A figure
+  made in an earlier session is read, not made (world/figurestore.js).
 - **A figure that can't be made** leaves its heroes in full with room, and past it with only
   their name and bar.
 - **What a figure doesn't do:** emote, sit or ride (a rider in a crowd is drawn on foot, their
@@ -5375,8 +5391,8 @@ Measured with the crowd harness at Low, in software (`e2e/crowd.spec.js`): a hun
 with four in full add 10 to 30 draw calls to the start town's frame (74 alone, 84 with them; 25
 all in full added 247), and what the bodies hold is 30 MB with 25 of them and 28 MB with 100.
 Twelve kinds of figure, a hundred heroes of every people, took eight and a half minutes to make
-drawn in software, each a few seconds on a real graphics card; what they cost in memory is the
-plan's `5-7`.
+drawn in software; what they cost in memory is the plan's `5-7`. Forty of every people come at
+once are all seen within half a second of the first figure being made (a third of a second, measured).
 
 ### Plates in one draw (world/plates3d.js)
 
