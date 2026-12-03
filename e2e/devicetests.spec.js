@@ -17,15 +17,15 @@ const kept = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(ke
 
 test("a pack of device tests runs itself from a link: each measured, judged and kept, the next begun; the overlay shows the results as text and copies them", async ({ page, context }) => {
     // (Copying asked of the browser as a tap asks it; what's on the clipboard isn't read back, a headless browser refusing that)
-    // (Two games loaded, one after the other, and each measured six seconds)
+    // (Two games loaded, one after the other, and each measured half a minute: a frame a second is all a browser drawing in software makes)
     test.setTimeout(420000);
 
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await keeping(page, { debug: true });
 
-    // The first of the pack, as the overlay's Run the pack would begin it, but measured for 0.1
+    // The first of the pack, as the overlay's Run the pack would begin it, but measured for half
     // of a minute each
-    await page.goto("/?play&seed=1&quality=low&measure=solo-low&minutes=0.1&test=solo-low&pack=solo-medium&quick=0.1");
+    await page.goto("/?play&seed=1&quality=low&measure=solo-low&minutes=0.5&test=solo-low&pack=solo-medium&quick=0.5");
     await expect.poll(() => page.evaluate(() => window.pellagos?.tested?.test ?? null), { timeout: 180000, intervals: [1000] }).toBe("solo-low");
 
     const first = await page.evaluate(() => window.pellagos.tested);
