@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -560,7 +560,7 @@ test("Server tests: the server's own suites listed by group; a quick look played
     const top = tab.locator(".panel", { hasText: "The server's own suites" });
 
     // Its suites, by group, each with about how long it takes; the pack in series; no results yet
-    await expect(tab.locator(".panel h2")).toHaveText(["Server tests", "Load", "Step", "Soak", "Restart", "Results"]);
+    await expect(tab.locator(".panel h2")).toHaveText(["Server tests", "Load", "Step", "Soak", "Restart", "Restore drill", "Results"]);
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("Stage 1's gate");
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("about 15 min");
     await expect(tab.locator('tr[data-test="soak-120"]')).toContainText("about 2 hours");
@@ -628,6 +628,22 @@ test("Server tests: the server's own suites listed by group; a quick look played
     } finally {
         server.registry.entries.delete("somewhere");
     }
+
+    // The restore drill: never proved yet, due weekly; run now (played here, as the drill writes
+    // its report), and the backups are proved, with what it restored
+    const drill = tab.locator(".panel", { has: page.locator("h2", { hasText: /^Restore drill$/ }) });
+
+    await expect(drill.locator("#restoreverified")).toHaveText("The backups have never been proved to restore.");
+    await expect(drill).toContainText("It runs by itself every 7 days, at night");
+    server.restoreDrills.playing = async (script, args, onChild) => {
+        onChild({ kill() {} });
+        await writeFile(args.at(-1), JSON.stringify({ ok: true, took: 6500, worlds: [{}, {}, {}], heroes: 14, checked: 14, unbacked: ["abc"], failures: [] }));
+
+        return { out: "", said: "", code: 0, killed: false };
+    };
+    await drill.getByRole("button", { name: "Run a restore drill now" }).click();
+    await expect(drill.locator("#restoreverified")).toContainText("The backups were last proved to restore", { timeout: 30000 });
+    await expect(drill.locator("#restorelast")).toContainText("3 worlds restored and stepped, 14 of 14 kept heroes read and brought in, in 7 s. 1 world has never been backed up.");
 
     // Cleared
     await tab.getByRole("button", { name: "Clear" }).click();

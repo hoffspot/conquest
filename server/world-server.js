@@ -34,6 +34,7 @@ import { capReason, capWorld, mayPass, mostFor, publicReady, publicReason } from
 import { ADMIN_PAGE, listenAdmin } from "./admin.js";
 import { AgeChecks } from "./access/agecheck.js";
 import { Alerts, signalsOf } from "./alerts.js";
+import { RestoreDrills } from "./restoredrills.js";
 import { nannyReady, nannySettings, sourceStale } from "./access/nanny.js";
 import { Moderation } from "./access/moderation.js";
 import { AnomalyLog } from "./access/anomalies.js";
@@ -168,7 +169,7 @@ export class WorldServer {
         return server;
     }
 
-    constructor({ root, folder, access, identity, adminKey = null, awake, interfaces = null, hostname = os.hostname(), name = null, bonjour = null, home = isHome, acme = {}, tokens = null, router = {}, funnel = {}, tunnelPort = null, clientDirectory = CLIENT_DIRECTORY, names = [], onStop = null, onRestart = null, ice = null, restarts = false, update = {}, countries = {}, alerts = {}, log = null, limits = {} }) {
+    constructor({ root, folder, access, identity, adminKey = null, awake, interfaces = null, hostname = os.hostname(), name = null, bonjour = null, home = isHome, acme = {}, tokens = null, router = {}, funnel = {}, tunnelPort = null, clientDirectory = CLIENT_DIRECTORY, names = [], onStop = null, onRestart = null, ice = null, restarts = false, restoreDrill = {}, update = {}, countries = {}, alerts = {}, log = null, limits = {} }) {
         Object.assign(this, { root, folder, access, identity, adminKey, interfaces, hostname, names, onStop, onRestart, ice });
 
         /** Whether it can start itself again (`options.restarts`: it's run by its launcher, launch.js), and whether it's about to (manage.js drain's end: nobody's let in). */
@@ -325,6 +326,20 @@ export class WorldServer {
             ...(alerts.clock ? { clock: alerts.clock } : {}),
             name: () => this.settings.get("name"),
             log: this.log,
+        });
+
+        /**
+         * The restore drill, kept up (restoredrills.js; the plan's 6C-7): its backups proved to
+         * restore every so many days, in a process of its own. Started by serve.js;
+         * `restoreDrill` gives a test its clock and what plays a drill.
+         */
+        this.restoreDrills = new RestoreDrills({
+            root,
+            days: () => this.settings.get("restoreDrillDays"),
+            hour: () => this.settings.get("updateHour"),
+            playersIn: () => this.manage.playersIn(),
+            journal: (text) => this.manage.journal(text),
+            ...restoreDrill,
         });
 
         /** The home's router, asked to let the internet in while it's answered (router.js; none if `router` is false, as most tests have it). */
@@ -1018,6 +1033,7 @@ export class WorldServer {
     async close() {
         this.manage.forgetStops();
         this.manage.forgetDrain();
+        this.restoreDrills.close();
         this.manage.serverTests.close();
         clearInterval(this.looking);
         clearInterval(this.keeping);

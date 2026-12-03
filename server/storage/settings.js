@@ -113,6 +113,7 @@ export const SETTINGS = Object.freeze({
     updateHour: { kind: "integer", min: 0, max: 23, default: 3, about: "The hour it installs new versions by itself from, and takes the restart below, this computer's time (3 is 3 in the morning)" },
     updateNotice: { kind: "integer", min: 0, max: 60, default: 0, about: "With players in at that hour, install a new version anyway after this many minutes' notice to them: they're told, sent out as it restarts, and their games bring them back by themselves. 0: it waits for a night when nobody's in" },
     restartEvery: { kind: "integer", min: 0, max: 90, default: 0, about: "Restart by itself once it's been running this many days, at that hour (an update's restart starts the count again). 0: never. A server that's well needs none: turn it on if Health shows its memory climbing week on week" },
+    restoreDrillDays: { kind: "integer", min: 0, max: 30, default: 7, about: "Prove the backups restore every this many days, at that hour: each world's newest backup restored into a scratch folder, opened, every hero in it read, and the world stepped. It reads the worlds and changes nothing; an alert says if it fails, or if none has passed in eight days. 0: never" },
     restartNotice: { kind: "integer", min: 1, max: 60, default: 15, about: "How many minutes' notice players in are given before that restart (with nobody in, none's needed)" },
 });
 

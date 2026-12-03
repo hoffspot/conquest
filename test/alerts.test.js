@@ -77,7 +77,7 @@ describe("alerts to the owner and the heartbeat (server/alerts.js)", () => {
             assert.ok(hookOf(bad).reason.length > 10);
         }
 
-        assert.deepEqual(Object.keys(ALERT_RULES), ["slow-steps", "save-failed", "backup-failed", "backup-stale", "disk-low", "certificate-expiring", "crash-report", "country-file-stale", "country-list-review", "store-mismatch"]);
+        assert.deepEqual(Object.keys(ALERT_RULES), ["slow-steps", "save-failed", "backup-failed", "backup-stale", "disk-low", "certificate-expiring", "crash-report", "country-file-stale", "country-list-review", "store-mismatch", "restore-unproved"]);
         assert.deepEqual(ALERT_WAITING, { "supply-jump": "6D-4" }, "(the one rule with nothing to read yet)");
         assert.deepEqual(ALERT_TOKENS, { webhook: "alerts:webhook", heartbeat: "alerts:heartbeat" });
     });
@@ -364,7 +364,7 @@ describe("the alerts' guide (docs/SERVER.md, Alerts)", () => {
             assert.ok(part.includes(`| ${title} |`), title);
         }
 
-        for (const words of [`over ${ALERTS.slowMs} ms for five minutes`, `more than ${ALERTS.backupHours} hours`, `under ${ALERTS.diskFree * 100}%`, "under seven days", `for ${ALERTS.crashHours} hours`, `${NANNY_FRESH.reviewDays} days after`, `the latest ${ALERTS.queued} are kept`, "a `GET` each minute", `in the last ${ALERTS.mismatchHours} hours`, ...Object.values(ALERT_WAITING), "/api/v1/server/alerts/test"]) {
+        for (const words of [`over ${ALERTS.slowMs} ms for five minutes`, `more than ${ALERTS.backupHours} hours`, `under ${ALERTS.diskFree * 100}%`, "under seven days", `for ${ALERTS.crashHours} hours`, `${NANNY_FRESH.reviewDays} days after`, `the latest ${ALERTS.queued} are kept`, "a `GET` each minute", `in the last ${ALERTS.mismatchHours} hours`, `in ${ALERTS.restoreDays} days`, ...Object.values(ALERT_WAITING), "/api/v1/server/alerts/test"]) {
             assert.ok(part.includes(words), words);
         }
 

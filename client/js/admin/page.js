@@ -2613,6 +2613,7 @@ async function renderServerTests() {
     clearTimeout(serverTestsTimer);
 
     const { tests, pack, going, now, playersIn, results, kept } = await call("GET", "/server/servertests");
+    const drill = await call("GET", "/server/restore-drill");
     const status = h("p", { class: "warning", role: "status" });
     const out = h("div", {});
     // (Copied; or, where the page isn't let, shown selected to copy by hand)
@@ -2696,6 +2697,7 @@ async function renderServerTests() {
                 ),
             ),
         ),
+        restoreDrillPanel(drill, { status, again: renderServerTests }),
         panel(
             "Results",
             results.length
@@ -2759,9 +2761,44 @@ async function renderServerTests() {
     );
 
     // (One going: followed, while this tab's the one shown)
-    if (going) {
+    if (going || drill.going) {
         serverTestsTimer = setTimeout(() => state.tab === "servertests" && renderServerTests().catch(() => {}), SERVER_TESTS_EVERY);
     }
+}
+
+// The restore drill (server/restoredrills.js; the scaling plan's 6C-7): when the backups were last
+// proved to restore, how the last drill went, when the next is due, and one run now
+function restoreDrillPanel(drill, { status, again }) {
+    const { last, verified, days, going } = drill;
+    const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+    return panel(
+        "Restore drill",
+        h("p", { class: "muted small" }, "Proof that the backups restore: each world's newest backup is restored into a scratch folder (never over the world), opened as the server opens a world, every hero it keeps read and brought in, and the world stepped 200 times. It reads the worlds and changes nothing, in a process of its own; about a minute."),
+        h(
+            "p",
+            { id: "restoreverified", class: verified ? "good" : "warning" },
+            verified ? `The backups were last proved to restore ${when(verified)}.` : last?.ok ? "No world here has a backup yet: there's been nothing to prove." : "The backups have never been proved to restore.",
+        ),
+        last
+            ? h(
+                  "p",
+                  { id: "restorelast", class: last.ok ? "" : "warning bad" },
+                  last.ok
+                      ? `The last drill, ${when(last.at)}${last.by ? ` (${last.by === "itself" ? "by itself" : `asked by ${last.by}`})` : ""}: ${count(last.worlds, "world")} restored and stepped, ${last.checked} of ${count(last.heroes, "kept hero", "kept heroes")} read and brought in, in ${Math.round((last.took ?? 0) / 1000)} s.${last.unbacked ? ` ${count(last.unbacked, "world has", "worlds have")} never been backed up.` : ""}`
+                      : `The last drill, ${when(last.at)}, failed: ${(last.failures ?? []).slice(0, 5).join(" ")}${(last.failures ?? []).length > 5 ? ` (and ${last.failures.length - 5} more: the server's journal has them)` : ""}`,
+              )
+            : null,
+        h("p", { class: "muted small" }, days > 0 ? `It runs by itself every ${count(days, "day")}, at night${drill.next ? ` (next due ${when(drill.next)})` : ""}; an alert says if it fails, or if none has passed in eight days. "Prove the backups restore", in Settings.` : 'It never runs by itself ("Prove the backups restore", in Settings, is 0), and no alert says so.'),
+        going
+            ? h("p", { class: "warning" }, `A drill is going, since ${when(going.started)}.`)
+            : h("div", { class: "row" }, button("Run a restore drill now", async () => {
+                  if (await doing(() => call("POST", "/server/restore-drill"), { status })) {
+                      status.textContent = "The drill's begun: this page says how it went in a minute or so.";
+                      setTimeout(() => state.tab === "servertests" && again().catch(() => {}), 5000);
+                  }
+              })),
+    );
 }
 
 // The results, a line each, as plain text (server/servertests.js resultsText's twin, for the page)
