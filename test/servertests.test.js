@@ -73,7 +73,7 @@ describe("the server's tests, as they're listed (server/servertests.js SERVER_TE
             for (const run of test.runs) {
                 assert.ok(SERVER_TEST_SCRIPTS.includes(run.script), `${run.script} goes in a release`);
                 assert.ok(existsSync(path.join(ROOT, "scripts", run.script)), run.script);
-                assert.ok(["load", "gate", "step", "soak", "view", "drill"].includes(run.kind));
+                assert.ok(["load", "gate", "step", "soak", "view", "drill", "trade"].includes(run.kind));
                 assert.ok(!run.args.includes("--out"), "the runner says where its report's written");
             }
         }

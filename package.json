@@ -26,6 +26,7 @@
     "soak:view": "node scripts/view-soak.js",
     "drill:drain": "node scripts/drain-drill.js",
     "drill:restore": "node scripts/restore-drill.js",
+    "soak:trade": "node scripts/trade-soak.js",
     "record:view": "node scripts/record-view.js",
     "snapshot-fixture": "node scripts/snapshot-fixture.js",
     "vendor:three": "node scripts/vendor-three.js",

@@ -2347,4 +2347,61 @@ describe("a trade kept whole (the scaling plan's 6D-3; server/world-worker.js, s
         assert.deepEqual([await gold("rows", bryn), rows("undone").length], [30, 0]);
         assert.equal(server.worlds.get(world).store.database.heroRead(world, ada.player, 1), null, "hers is out of the world for good");
     });
+
+    it("puts a hero made new since the save back to how the world first made them, with all a hero's made with, not gone and not empty-handed", async () => {
+        const work = await scratch();
+        const first = await WorldServer.open(work, { cost: CHEAP, awake: () => ({ stop() {} }) });
+
+        await first.settings.change({ storage: "both" });
+        await first.close();
+
+        const server = await serve({}, work);
+        const made = await server.createWorld({ name: "Newwick", race: "human", seed: 3 });
+        const database = databaseAt(path.join(work, DATABASE_FILE));
+        const kept = (one) => JSON.parse(database.heroRead(made.world, one.player, 1)?.record ?? "null");
+        const players = [];
+
+        // (Two who make their heroes here, now: nothing's kept of either yet)
+        for (const name of ["Ada", "Bryn"]) {
+            const entered = (await server.call("POST", "/enter", { body: { world: made.world, key: made.playerKey, net: NET_VERSION } })).json;
+            const game = await play(server, made.world, entered.session, { hero: "new", character: { hero: { ...HERO, name } } });
+            const one = { ...entered, name, game, id: game.message("welcome").id, seq: 0 };
+
+            one.does = async (command) => {
+                const seq = ++one.seq;
+
+                game.say({ kind: "command", seq, command });
+                await until(() => game.message("self")?.seq >= seq || game.line("closed"), `${name}'s ${command.type} to be had`);
+            };
+            players.push(one);
+        }
+
+        const [ada, bryn] = players;
+
+        await until(() => server.registry.lifeOf(made.world).state?.running, "the clock to run");
+        assert.deepEqual([kept(ada), kept(bryn)], [null, null]);
+        await ada.does({ type: "trade", with: bryn.id });
+        await bryn.does({ type: "trade", with: ada.id });
+        await ada.does({ type: "offer", gold: 5, items: [] });
+        await ada.does({ type: "agree", rev: 1 });
+        await bryn.does({ type: "agree", rev: 1 });
+        await until(() => kept(ada), "the trade kept");
+        assert.deepEqual([kept(ada).character.progress.gold, kept(bryn).character.progress.gold], [15, 25]);
+
+        // Stopped dead before any save has them: opened again, each is as the world first made
+        // them (a hero's 20 gold, where they stood), theirs to come back as
+        await server.registry.entries.get(made.world).thread.thread.terminate();
+        await until(() => server.registry.lifeOf(made.world).life === "stored", "stored again");
+
+        const again = (await server.call("POST", "/enter", { body: { world: made.world, key: made.playerKey, ticket: ada.ticket } })).json;
+
+        assert.deepEqual(again.heroes.map((hero) => hero.name), ["Ada"]);
+
+        const back = await play(server, made.world, again.session, { hero: 1 });
+
+        assert.ok(back.message("welcome"), JSON.stringify(back.message("refused")));
+        await until(() => kept(bryn)?.character.progress.gold === 20, "Bryn's put back");
+        assert.deepEqual([kept(ada).character.progress.gold, kept(bryn).character.progress.gold, kept(bryn).character.hero.name, Number.isFinite(kept(bryn).character.place?.x)], [20, 20, "Bryn", true]);
+        assert.equal((await server.worlds.get(made.world).store.characters.holdings()).gold, 40);
+    });
 });

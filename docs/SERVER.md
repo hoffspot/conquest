@@ -895,6 +895,13 @@ spending, trading and saving, stopped dead at random, after every step of which 
 is must be what was minted less what was sunk. The same through a running server is *a trade kept
 whole* in `test/world-server.test.js`; the database's part is `test/ledger.test.js`.
 
+And the trading soak does it to a real server from outside (`scripts/trade-soak.js`; `npm run
+soak:trade`, or **Server tests › Trading while the server's killed**): a world server in a folder
+of its own with players who only trade, its process killed dead again and again with no warning
+and started again. Each time it's dead, what it kept is read: the heroes must have all their
+gold between them, to the piece. It takes `--players`, `--kills`, `--every` (seconds between
+kills), `--json` and `--out FILE`, and exits 1 if anything was wrong.
+
 **A world's supply** (`server/supply.js`; the scaling plan's 6D-4). Each time a running world is
 saved (and no more than once a minute), the server counts all the gold and all the things it
 has: what its players carry, wear and keep in their stashes, what their hired adventurers are
@@ -1871,6 +1878,7 @@ nothing of this server's worlds is touched.
 | Soak | Server soak, 30 minutes; 2 hours | 31 min; 2 h | 8 players. The 2 hours is the one that judges memory (flat after the first hour) |
 | Soak | Replicated-world soak | 11 min | 8 players playing from views alone: what the views cost, the bytes each is sent |
 | Restart | Drain and restart drill | 2 min | 25 players given 20 seconds' notice, drained, the server started again: back within 30 s at the 95th percentile, as who they were, no character lost (6C-3's gate) |
+| Restart | Trading while the server's killed | 3 min | A second world server of its own, keeping its worlds in its database too, with 4 players passing gold back and forth; its process killed dead 6 times with no warning and started again. Each time, and at the end, the heroes it kept have all their gold between them and no more (6D-4) |
 
 - **Run** plays one. **Run all in series** plays the pack one after another (the step budget,
   the table, the gate, the two 10-minute soaks, the replicated soak and the drill: about an
@@ -1893,7 +1901,7 @@ nothing of this server's worlds is touched.
   them all go.
 
 A release carries the scripts they play (`scripts/load.js`, `step-budget.js`, `server-soak.js`,
-`view-soak.js`, `stage2.js`, `drain-drill.js`: the Mac app, the Linux archive and the Docker
+`view-soak.js`, `stage2.js`, `drain-drill.js`, `restore-drill.js`, `trade-soak.js`: the Mac app, the Linux archive and the Docker
 image). The routes are the admin's alone: `GET /api/v1/server/servertests` (the tests, what's
 going, who's in, the results without their text), `POST {test}`, `{tests}` or `{pack: true}`
 (with players in, only with `confirmed: true`; else 409 `players-in`), `DELETE
