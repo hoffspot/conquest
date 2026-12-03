@@ -72,6 +72,7 @@ import { PlayerStore } from "./storage/players.js";
 import { CHARACTER_RULES, isOffline, RULE_MODES, ruleOf, WORLD_SETTINGS } from "./storage/worlds.js";
 import { SERVER_VERSION } from "./storage/versions.js";
 import { ServerMetrics } from "./server-metrics.js";
+import { Supplies } from "./supply.js";
 
 const CLIENT_DIRECTORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../client");
 
@@ -208,6 +209,8 @@ export class WorldServer {
          * page's own listener, on this computer alone (admin.js): never on the play port.
          */
         this.metrics = new ServerMetrics();
+        /** Each world's gold and goods, counted as it's saved (supply.js; the scaling plan's 6D-4): two gauges and an alert. */
+        this.supplies = new Supplies({ world: (id) => this.worlds?.get(id), onCount: (id, count) => this.metrics.supply(id, count) });
         this.metrics.watch(this);
 
         /** How its worlds are kept, as its `storage` setting was when it started (storage/store.js): "files", as shipped, or with the database beside them. */
@@ -261,6 +264,8 @@ export class WorldServer {
             onState: (world, state) => {
                 this.metrics.heard(world, state);
                 this.alerts.heard(world, state);
+                // (Its supply counted again, if it's saved since: off its thread, supply.js)
+                this.supplies.heard(world, state)?.catch(() => {});
 
                 // (What its thread says went wrong since it last said: a save that didn't reach the disk, time let go)
                 if (state?.metrics?.failures > 0) {

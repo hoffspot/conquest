@@ -734,6 +734,7 @@ export class Management {
         this.server.access.removeWorld(id);
         this.server.worlds.delete(id);
         this.server.history.forget(id);
+        this.server.supplies?.forget(id);
         // (And all the server's database has of it, where it's kept there too)
         await stored.store.drop().catch(() => {});
         await rm(stored.folder, { recursive: true, force: true });

@@ -77,8 +77,8 @@ describe("alerts to the owner and the heartbeat (server/alerts.js)", () => {
             assert.ok(hookOf(bad).reason.length > 10);
         }
 
-        assert.deepEqual(Object.keys(ALERT_RULES), ["slow-steps", "save-failed", "backup-failed", "backup-stale", "disk-low", "certificate-expiring", "crash-report", "country-file-stale", "country-list-review", "store-mismatch", "restore-unproved"]);
-        assert.deepEqual(ALERT_WAITING, { "supply-jump": "6D-4" }, "(the one rule with nothing to read yet)");
+        assert.deepEqual(Object.keys(ALERT_RULES), ["slow-steps", "save-failed", "backup-failed", "backup-stale", "disk-low", "certificate-expiring", "crash-report", "country-file-stale", "country-list-review", "store-mismatch", "restore-unproved", "supply-jump"]);
+        assert.deepEqual(ALERT_WAITING, {}, "(no rule waits on anything to read now)");
         assert.deepEqual(ALERT_TOKENS, { webhook: "alerts:webhook", heartbeat: "alerts:heartbeat" });
     });
 
@@ -190,6 +190,15 @@ describe("alerts to the owner and the heartbeat (server/alerts.js)", () => {
         alerts.note("backup-failed", "w1", false);
         await alerts.tick();
         assert.deepEqual(told(), ["backup-failed firing", "backup-failed resolved"]);
+
+        // A world's gold or goods leapt in the hour (the plan's 6D-4; supply.js), till it's no longer so
+        read.supply = [{ id: "w1", name: "Thornwick", what: "gold", from: 1200, to: 48000 }];
+        await alerts.tick();
+        assert.deepEqual(told(), ["supply-jump firing"]);
+        assert.match([...alerts.firing.values()].find((one) => one.rule === "supply-jump").text, /^Thornwick has 48,000 gold in all, up from 1,200 within the hour: more than double\. If nothing explains it, turn its trading off and look/);
+        read.supply = [];
+        await alerts.tick();
+        assert.deepEqual(told(), ["supply-jump resolved"]);
 
         // No backup for more than 26 hours of running; not of a world that isn't
         time.now += ALERTS.backupHours * HOUR + MINUTE;

@@ -69,6 +69,7 @@ Each alert is sent when it begins and again when it's over.
 | Nanny Mode's country list is due a review | 90 days since its oldest entry was reviewed | [MODERATION.md](MODERATION.md), *Every 90 days: review the country list* |
 | The database and the files disagree | With **storage** set to keep both, something read from the database didn't match the files in the last 24 hours | Players are unaffected: the files' answer is the one used. Health, **The server and its computer**, lists the latest (which world, heroes or saves, what differed). If you restored a backup or copied files in by hand, that's the cause: restart the server, which copies every world's files into the database afresh. If you did neither, it's a fault in the database's side: report it with those lines, and leave storage as it is or set it back to files |
 | The backups haven't been proved to restore | The weekly restore drill failed, or none has passed in 8 days | Open **Server tests › Restore drill**: it names the world and what was wrong (a save that doesn't read, a hero's file that doesn't). The world itself is untouched and still running from its own files; what's in doubt is its newest backup. Back the world up by hand now (its page, **Back up now**), then **Run a restore drill now**: if the fresh backup passes, the older one was bad and time will retire it. If it still fails, the fault is in the world's own files: report it with the drill's words, and don't delete older backups. If it says none has passed in 8 days, the server was off or busy at night: run one now |
+| A world's gold or goods have leapt | A world's total gold, or its count of things, at least doubled within an hour | It may be honest (a big hoard found, many players arriving with full packs). If nothing explains it, turn that world's **Players may trade with each other** off (its Rules) so nothing spreads while you look, and read its journal for a restore or a stop around then. Graph `pellagos_world_gold` and `pellagos_world_items` to see when it began. [SERVER.md](SERVER.md), *A world's supply* |
 
 ## When the heartbeat stops
 
@@ -144,6 +145,7 @@ answered on its own computer, so a small agent on that computer reads them and s
    | --- | --- |
    | A world's slowest steps | `histogram_quantile(0.99, sum by (le, world) (rate(pellagos_world_step_seconds_bucket[5m])))` |
    | Players in each world | `pellagos_world_players` |
+   | A world's gold and goods | `pellagos_world_gold`, `pellagos_world_items` |
    | The server's memory | `pellagos_rss_bytes` |
    | Phones' typical frame time | `histogram_quantile(0.5, sum by (le) (rate(pellagos_client_frame_seconds_bucket{q="p50", device="phone"}[1h])))` |
    | Refusals by reason | `sum by (reason) (rate(pellagos_refusals_total[5m]))` |
