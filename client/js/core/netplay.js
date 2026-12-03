@@ -166,7 +166,7 @@ import { WARY } from "./wary.js";
  * Bumped whenever what's said changes: a game of another version can't join. (Not for what's
  * added and opted into: contribution.md, section 3.)
  */
-export const NET_VERSION = 264;
+export const NET_VERSION = 265;
 
 /**
  * The ways a world can be played with those who join it (its netcode): `lockstep`, each game
@@ -713,6 +713,12 @@ export class Session {
          * "them"), refused alike on every copy. None: everyone may. The scaling plan's 6B-9.
          */
         this.mayTrade = null;
+        /**
+         * Trading between players off in this world, as whoever hosts says (a world server's
+         * world, by its `trading` setting): every `trade` asked is held (`held`: "off"), refused
+         * alike on every copy. A trade already under way goes on to its end. The scaling plan's 6D-3.
+         */
+        this.tradesOff = false;
         this.dropped = 0;
 
         /** How many commands have been let go of for coming out of their turn (a number no higher than the last: #command), and how many refused for their shape (core/commandshape.js). */
@@ -1738,10 +1744,10 @@ export class Session {
 
         // (No further at once than HEARD.walk: every copy's told where that came to)
         const walker = !wrong && command.type === "move" ? this.host.battle.actor(id) : null;
-        // (A trade asked by, or of, one who may not trade yet: held, and said so with the
-        // command. What a game says of `held` itself is never taken)
+        // (A trade asked where trading's off, or by or of one who may not trade yet: held, and
+        // said so with the command. What a game says of `held` itself is never taken)
         const trading = !wrong && command.type === "trade";
-        const held = !trading || !this.mayTrade ? null : !this.mayTrade(id) ? "you" : this.host.players.has(command.with) && !this.mayTrade(command.with) ? "them" : null;
+        const held = !trading ? null : this.tradesOff ? "off" : !this.mayTrade ? null : !this.mayTrade(id) ? "you" : this.host.players.has(command.with) && !this.mayTrade(command.with) ? "them" : null;
         const trade = trading && (held || Object.hasOwn(command, "held")) ? { type: "trade", with: command.with, ...(held ? { held } : {}) } : null;
         const given = wrong ? MISSHAPEN : walker ? { ...command, to: nearer(walker, command.to, HEARD.walk) } : (trade ?? command);
 
@@ -2489,7 +2495,7 @@ export class Hosting {
 
 // Each of a hosting's parts' own, as the hosting's own: read and set there as they always were
 for (const [part, keys] of [
-    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "allowances", "overflow", "onFlood", "mayTrade", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock", "filter"]],
+    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "allowances", "overflow", "onFlood", "mayTrade", "tradesOff", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock", "filter"]],
     ["feed", ["ops", "steps", "checkDue", "motionDue", "sendsPlaces", "asked", "worlds", "sparing", "taken"]],
 ]) {
     for (const key of keys) {

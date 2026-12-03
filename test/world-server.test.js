@@ -2282,4 +2282,21 @@ describe("a trade kept whole (the scaling plan's 6D-3; server/world-worker.js, s
         await server.manage.setAside(world);
         assert.deepEqual([await gold("rows", ada), await gold("rows", bryn), await gold("files", ada), await gold("files", bryn)], [35, 30, 35, 30]);
     });
+
+    it("takes no new trade while the world's trading is off (its own setting, changed as it runs), and takes them again once it's on", async () => {
+        const { server, world, database, ada, bryn, gold, trade } = await trading("Shutwick");
+        const heldOff = (one) => one.game.messages.some((message) => message.kind === "ops" && JSON.stringify(message.ops).includes('"held":"off"'));
+
+        assert.equal(server.worlds.get(world).meta.settings.trading, true, "on, as every world is unless it says");
+        await server.manage.change(world, { settings: { trading: false } }, { by: "a test" });
+        await trade();
+        await until(() => heldOff(ada) && heldOff(bryn), "every game told the trade as it was held");
+        assert.deepEqual([database.ledgerSince(world), await gold("rows", ada), await gold("rows", bryn)], [[], 60, 5]);
+
+        await server.manage.change(world, { settings: { trading: true } }, { by: "a test" });
+        await trade();
+        await until(() => database.ledgerSince(world).length, "the trade in the ledger");
+        assert.deepEqual([await gold("rows", ada), await gold("rows", bryn)], [35, 30]);
+        await assert.rejects(server.manage.change(world, { settings: { trading: "sometimes" } }), /trading must be true or false/);
+    });
 });
