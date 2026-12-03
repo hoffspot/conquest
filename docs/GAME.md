@@ -8747,6 +8747,59 @@ game's own count of what it holds is set against what iOS says it killed the pag
 count read every two (`held.mb`) to within ten seconds of the end, and is sent when the phone's
 next in the world. The memory guard's marks (*The memory guard*) are reset from that.
 
+## Device tests
+
+Every performance test and soak that has to be run on a device itself is a **device test**
+(client/js/app/devicetests.js): a preset of a measured run (*Measuring a device*, above) with what
+it's judged by. They're run from the debug overlay (Debug mode, on the title screen), under
+**Device tests**. A test that needs a device belongs here: add its preset and its checks to
+`DEVICE_TESTS`, and the menu, the pack, the results and the server's table all have it.
+
+**The tests** (`DEVICE_TESTS`, in the order the pack runs them):
+
+| Test | What's run | Minutes |
+|---|---|---|
+| `solo-low`, `solo-medium`, `solo-high` | The quick start alone, at each quality: the baselines | 12 each |
+| `crowd-25-full` | 25 scripted heroes, every one a full character (the plan's Phone C0) | 12 |
+| `crowd-100` | 100 scripted heroes, four in full and the rest in their crowds: Stage 5's gate run (5-11; Phone C2, C7, C8) | 12 |
+| `crowd-100-casting` | The hundred, each casting a heal every few seconds (`&casting=1`, app/gathering.js `cast`; Phone C9) | 6 |
+| `soak-crowd` | 30 minutes among fifty heroes, left to the game to draw | 30 |
+| `here` | The world as it is, measured where the player stands: a real crowd on a world server, a battle | 12 |
+
+**What each is judged by** (its `checks`; a result's verdict is its worst check's):
+
+- *Every test:* the plan's phone frame threshold. It ran its whole length; frame time's 95th
+  percentile is 25 ms or under (up to 33 is **amber**: reported, not failed); under 1% of frames
+  over 50 ms; heat (work late in the run over work early) 1.25 or under; memory counted 400 MB or
+  under. A browser asking for fewer than 50 frames a second (a phone saving its battery) is amber.
+- *`crowd-100`:* Stage 5's gate beside them. Median frame 16.7 ms or under; 300 draw calls a frame
+  at the most; the players adding 60 or fewer over this device's `solo-low`; the bodies' phase
+  3 ms or under at its 95th percentile and never over 50 ms.
+- *`crowd-100-casting`:* their spells adding 40 draw calls or fewer over this device's `crowd-100`.
+- *`soak-crowd`:* memory at the end no more than 1.15 times memory at the start; the memory guard
+  at rest.
+- A check with nothing to judge (no heat on a short run; no baseline on this device yet) is
+  **noted**, not failed: run the baseline and it's judged from then on.
+
+**Running them** (app/debug.js; main.js `debug.tests`):
+
+- **Run** runs the test chosen. One from the quick start loads the page again as its link says
+  (`testLink`: `?play&seed=1&...&measure=<id>&minutes=<n>&test=<id>`), so a game under way is left;
+  `here` begins at once where the player is.
+- **Run the pack** runs every test from the quick start in turn, unattended (96 minutes): each
+  ends, its result's kept, and four seconds later the next begins by itself (`&pack=` carries the
+  rest). When the last ends the page goes back to where the pack was begun.
+- As a test ends, the countdown's place says its verdict and which checks weren't met, and the
+  result's kept on the device (`DeviceResults`, localStorage `pellagos.devicetests`: the newest
+  40): the test, when, the device's kind, a few numbers (`numbersOf`) and each check.
+- **Results** shows this device's results as text in the overlay, with the last run's whole
+  report, to select; **Copy** puts them on the clipboard at the tap. This is how results come
+  off a device with no server.
+- **Send results** sends those not yet sent to the world server the player's on. They're also
+  sent by themselves as a test ends in a world on a server, and on next coming into a world
+  there, if the server's said it takes this player's (docs/SERVER.md *Device tests*).
+- `&quick=<minutes>` beside a pack's link measures each for that long instead (the browser test).
+
 ## A crowd of heroes
 
 What a town full of other players costs a device can't be seen until there's a world with that

@@ -765,3 +765,58 @@ test("its Archive: the whole server archived, the archive opened, its worlds bro
     expect(server.worlds.size).toBe(before + 1);
     await rm(file, { force: true });
 });
+
+test("Device tests: what players' devices made of the tests, by test and device, with each one's checks; copied and cleared", async ({ page }) => {
+    const { deviceTest, resultOf } = await import("../client/js/app/devicetests.js");
+    const run = (device, p95, calls) => ({ measure: 1, quality: "low", hz: 60, guard: 0, minutes: 12, seconds: 720, done: true, frames: 43200, over: { 50: 10 }, calls: { mean: calls, most: calls + 30 }, heldMB: 300, heat: 1.1, total: { interval: { p50: 16, p95, p99: 40, worst: 90 }, bodies: { p95: 1, worst: 20 } }, held: { mb: [280, 290] }, device });
+    const phone = { agent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1", screen: "393x852", ratio: 3 };
+    const mac = { agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.1 Safari/605.1.15", screen: "1728x1117", ratio: 2 };
+    const result = (test, device, p95, calls, k) => JSON.parse(JSON.stringify(resultOf(deviceTest(test), run(device, p95, calls), { id: `e2e-${k}`, at: new Date(Date.UTC(2026, 11, 3, 8, k)) })));
+
+    await server.deviceTests.clear();
+    await server.deviceTests.add([result("solo-low", phone, 18, 90, 1), result("crowd-100", phone, 22, 140, 2), result("crowd-100", phone, 41, 150, 3), result("crowd-100", mac, 9, 120, 4)], { world: "w1", player: "p1", name: "Ada", role: "moderator", from: "home" });
+
+    await page.goto(`http://localhost:${server.adminPort}/`);
+    await page.locator('[data-tab="tests"]').click();
+
+    const tests = page.locator("#tests");
+
+    await expect(tests.getByRole("heading", { name: "Device tests" })).toBeVisible();
+    await expect(tests).toContainText("Sent by the server's admin and worlds' owners and moderators");
+    await expect(tests.getByRole("heading", { name: "Baseline: Solo, Low" })).toBeVisible();
+    await expect(tests.getByRole("heading", { name: "Crowd: 100 players in their crowds" })).toBeVisible();
+
+    // The crowd of a hundred: a row a device; the phone's two runs, one passed and one failed, the last failed
+    const crowd = tests.locator('[data-test="crowd-100"] tbody tr');
+
+    await expect(crowd).toHaveCount(2);
+
+    const row = tests.locator('[data-test="crowd-100"] tr[data-device="iPhone 393x852 @3"]');
+
+    await expect(row.locator("td").nth(1)).toContainText("2");
+    await expect(row.locator("td").nth(1)).toContainText("1 passed, 1 failed");
+    await expect(row.locator("td").nth(2)).toContainText("Failed");
+    await expect(row.locator("td").nth(3)).toContainText("22");
+    await expect(row.locator("td").nth(3)).toContainText("worst 41");
+    await expect(tests.locator('[data-test="crowd-100"] tr[data-device="Mac, Safari"] td').nth(2)).toContainText("Noted");
+
+    // Its last run's checks: each with what it came to and what it's held to; the players' draw
+    // calls set against that phone's solo run
+    await row.getByRole("button", { name: "Checks" }).click();
+
+    const checks = tests.locator('[data-result="e2e-3"]');
+
+    await expect(checks).toContainText("100 players in their crowds on iPhone 393x852 @3");
+    await expect(checks).toContainText("sent by Ada (moderator)");
+    await expect(checks.locator("tr", { hasText: "Frame time, 95th percentile" })).toContainText("≤ 25 ms");
+    await expect(checks.locator("tr", { hasText: "Frame time, 95th percentile" })).toContainText("Failed");
+    await expect(checks.locator("tr", { hasText: "Draw calls the players add" })).toContainText("60");
+    await expect(checks.locator("tr", { hasText: "Draw calls the players add" })).toContainText("Passed");
+
+    // Cleared, its name typed nowhere: asked first
+    await tests.getByRole("button", { name: "Clear" }).click();
+    await page.getByRole("button", { name: "Clear them" }).click();
+    await expect(tests).toContainText("None yet: no device has sent a test's result.");
+    expect(await server.deviceTests.list()).toEqual([]);
+});
+

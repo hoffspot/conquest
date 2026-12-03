@@ -72,6 +72,13 @@ export const SETTINGS = Object.freeze({
         words: { files: "Files alone (as it's always been)", both: "Files, with the database beside them and every read compared", sqlite: "The database's answers, the files still written (to try it: not yet for a server players rely on)" },
         about: "How worlds' heroes and saves are kept. Files alone is the server as it's always been. With the database beside them (pellagos.db), everything's written to both and every read compared, and Health says if they ever disagree: a week of that with no mismatch is what's wanted before anything moves. Takes effect when the server next starts",
     },
+    deviceTests: {
+        kind: "choice",
+        of: ["off", "staff", "everyone"],
+        default: "staff",
+        words: { off: "Nobody (results are refused)", staff: "Its admin, and worlds' owners and moderators", everyone: "Every player in a world here" },
+        about: "Who may send this server the results of the device tests run from the game's debug overlay (how a phone or a computer kept up: frame times, memory, draw calls, a verdict against the targets), for Device tests on this page. Of whoever sends one it keeps their id and name in the world, as a measured run does; a device is told by its kind and screen alone",
+    },
     clientBeacons: { kind: "boolean", default: false, about: "Take a beacon a minute from players' games of how the game runs for them (frame times, memory, round trip, errors, build, kind of device), counted together in Health's numbers with nothing kept of who sent it. A player's game sends none with Send crash reports turned off" },
     publicWorlds: { kind: "boolean", default: true, about: "Public worlds here are open. Turned off, everyone in a public world is sent out at once, nobody can go into one, and no world can be made public, till it's on again" },
     anyoneMakes: { kind: "boolean", default: false, about: "Let any player make worlds here from the game with no creator key (Multiplayer, Host on a Server): each their own, up to the most below" },

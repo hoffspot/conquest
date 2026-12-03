@@ -8908,6 +8908,32 @@ dialog#menu.wide {
     border-radius: 4px;
 }
 
+/* (The device tests: the pack and Send on rows of their own, what's said of them across, and
+   the results as text, to select and copy) */
+#debugtestpack,
+#debugtestsend,
+#debugtestsaid {
+    grid-column: 2 / -1;
+}
+
+#debugtestsaid {
+    font-size: 11px;
+    opacity: 0.85;
+}
+
+#debugcontrols textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font: 11px/1.3 ui-monospace, monospace;
+    color: inherit;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(120, 200, 160, 0.3);
+    border-radius: 4px;
+    resize: vertical;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
 #debugcontrols .field {
     grid-template-columns: 6em 1fr auto;
 }

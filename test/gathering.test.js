@@ -186,7 +186,7 @@ describe("the crowd harness in the game (app/game.js gather; main.js ?crowd)", (
     const debug = readFileSync(new URL("../client/js/app/debug.js", import.meta.url), "utf8");
 
     it("is refused joined or hosting, read only when asked for, capped on a touch screen, and sent away when the world's opened to others", () => {
-        const gather = game.slice(game.indexOf("    async gather(count, { peoples: of = null } = {}) {"), game.indexOf("    // The crowd harness's heroes walked about"));
+        const gather = game.slice(game.indexOf("    async gather(count, { peoples: of = null, casting = false } = {}) {"), game.indexOf("    // The crowd harness's heroes walked about"));
         const gathered = game.slice(game.indexOf("    #gathered() {"), game.indexOf("    fieldBattle(size) {"));
 
         assert.match(gather, /if \(this\.remote \|\| this\.hosting \|\| this\.together\) \{\s+this\.hud\.message\(/);
