@@ -64,7 +64,10 @@ import { WATER_DETAIL } from "./water.js";
  * heroes are drawn in full with Other players in full left to the game (Automatic: app/game.js
  * #heroesMost; the plan's 5-4), beside whoever's someone to the player; `heroKinds`: how many
  * kinds of hero's figures are alive at once at the most, made or being made (the plan's 5-8:
- * app/game.js #heroKindsKept); `bodies`: how many bodies can be held in full
+ * app/game.js #heroKindsKept); `contacts`: how many have the ground darkened under them, the
+ * nearest the player (world/contacts.js; the plan's 5-9); `crowdEffects`: how many spells'
+ * effects are shown at once of the players in crowds who are no one to the player (app/
+ * sidecosts.js; 5-9); `bodies`: how many bodies can be held in full
  * at once (a body's about ten megabytes on Low and Medium, page and graphics card, more on High,
  * its skins four times the pixels; an iPhone's tab let go at 54 of them on Low, steady at 40), the
  * soldiers about past it drawn in their crowds, never fewer in full than `soldiers.full`:
@@ -76,9 +79,9 @@ import { WATER_DETAIL } from "./water.js";
  * (app/governor.js) draws a level or two lower, or fewer pixels, while a device can't keep up.
  */
 export const QUALITY = Object.freeze({
-    low: { label: "Low", pixelRatio: 1, shadows: 1024, lampShadows: { lamps: 0, size: 0, every: 0 }, antialias: false, hair: 0.2, skin: 512, undergrowth: 0.5, grass: null, motes: 0, smoke: 0.5, ground: [1, 2, 4], water: 0, fields: 0, far: FAR_LEVELS.low, farTrees: 0, cliffs: 0, rocks: "low", signs: 0.5, crowd: 2, soldiers: { full: 4, picture: 256 }, heroes: 4, heroKinds: 8, bodies: 32, models: 40, frameRate: 60 },
-    medium: { label: "Medium", pixelRatio: 1.5, shadows: 2048, lampShadows: { lamps: 1, size: 256, every: 4 }, antialias: true, hair: 0.3, skin: 512, undergrowth: 0.75, grass: { inner: 6, near: 12, far: 28, distant: 44 }, motes: 150, smoke: 0.75, ground: [1, 2, 4], water: 1, fields: 1, far: FAR_LEVELS.medium, farTrees: 700, cliffs: 1, rocks: "medium", signs: 1, crowd: 4, soldiers: { full: 6, picture: 256 }, heroes: 6, heroKinds: 8, bodies: 32, models: 40, frameRate: 60 },
-    high: { label: "High", pixelRatio: 2, shadows: 2048, lampShadows: { lamps: 1, size: 256, every: 2 }, antialias: true, hair: 0.45, skin: 1024, undergrowth: 1, grass: { inner: 9, near: 18, far: 40, distant: 62 }, motes: 300, smoke: 1, ground: [1, 1, 2], water: 1, fields: 1, far: FAR_LEVELS.high, farTrees: 1200, cliffs: 1, rocks: "high", signs: 1, crowd: 6, soldiers: { full: 10, picture: 512 }, heroes: 12, heroKinds: 10, bodies: 24, models: 40, frameRate: 60 },
+    low: { label: "Low", pixelRatio: 1, shadows: 1024, lampShadows: { lamps: 0, size: 0, every: 0 }, antialias: false, hair: 0.2, skin: 512, undergrowth: 0.5, grass: null, motes: 0, smoke: 0.5, ground: [1, 2, 4], water: 0, fields: 0, far: FAR_LEVELS.low, farTrees: 0, cliffs: 0, rocks: "low", signs: 0.5, crowd: 2, soldiers: { full: 4, picture: 256 }, heroes: 4, heroKinds: 8, contacts: 48, crowdEffects: 6, bodies: 32, models: 40, frameRate: 60 },
+    medium: { label: "Medium", pixelRatio: 1.5, shadows: 2048, lampShadows: { lamps: 1, size: 256, every: 4 }, antialias: true, hair: 0.3, skin: 512, undergrowth: 0.75, grass: { inner: 6, near: 12, far: 28, distant: 44 }, motes: 150, smoke: 0.75, ground: [1, 2, 4], water: 1, fields: 1, far: FAR_LEVELS.medium, farTrees: 700, cliffs: 1, rocks: "medium", signs: 1, crowd: 4, soldiers: { full: 6, picture: 256 }, heroes: 6, heroKinds: 8, contacts: 96, crowdEffects: 8, bodies: 32, models: 40, frameRate: 60 },
+    high: { label: "High", pixelRatio: 2, shadows: 2048, lampShadows: { lamps: 1, size: 256, every: 2 }, antialias: true, hair: 0.45, skin: 1024, undergrowth: 1, grass: { inner: 9, near: 18, far: 40, distant: 62 }, motes: 300, smoke: 1, ground: [1, 1, 2], water: 1, fields: 1, far: FAR_LEVELS.high, farTrees: 1200, cliffs: 1, rocks: "high", signs: 1, crowd: 6, soldiers: { full: 10, picture: 512 }, heroes: 12, heroKinds: 10, contacts: 128, crowdEffects: 12, bodies: 24, models: 40, frameRate: 60 },
 });
 
 /**

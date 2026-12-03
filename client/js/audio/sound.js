@@ -139,7 +139,7 @@ const SIDE = 14;
 const MOST_PAN = 0.85;
 
 // At most this many sound effects at once
-const VOICES = 24;
+export const VOICES = 24;
 
 // If the browser's clock stands still this long (seconds) while it says it's playing, it's
 // started again; if it's stuck again that soon after, it's made anew
@@ -1764,6 +1764,25 @@ export class Sound {
     }
 
     /**
+     * Sounds played sparingly: whatever `play` plays (a function, called now) is played only
+     * while `spare` of the voices that can sound at once (VOICES) are still free, kept for what
+     * matters more (app/sidecosts.js: the sounds of players in crowds who are no one to the
+     * player never take the last voices from their party's or their target's). Returns what
+     * `play` does.
+     */
+    sparing(spare, play) {
+        const before = this.spare ?? 0;
+
+        this.spare = Math.max(0, Math.min(VOICES, spare));
+
+        try {
+            return play();
+        } finally {
+            this.spare = before;
+        }
+    }
+
+    /**
      * Play a sound (a SOUNDS name) from a point in the world ({ x, z } metres; null for
      * everywhere), `volume` times its own, starting `delay` seconds from now, `rate` times as fast
      * (higher), heard no further off than `far` metres; its `variant` (by default any but the last
@@ -1809,7 +1828,8 @@ export class Sound {
             return null;
         }
 
-        if (!this.playing || !buffers?.length || this.sounding.length >= VOICES) {
+        // (Too many sounding: not played; one played sparingly, sooner: sparing)
+        if (!this.playing || !buffers?.length || this.sounding.length >= VOICES - (this.spare ?? 0)) {
             return null;
         }
 

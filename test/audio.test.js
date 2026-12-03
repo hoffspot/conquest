@@ -11,7 +11,7 @@ import { sampleFiles, scoreFiles } from "../client/js/audio/instruments.js";
 import { SURFACES } from "../client/js/audio/footing.js";
 import { useSound, wearSound } from "../client/js/audio/handling.js";
 import { ON_DEMAND, RECORDED, RECORDED_LEVEL, RECORDED_RATES, SOURCES } from "../client/js/audio/recorded.js";
-import { ARMOUR, BATTLE_OUT, BUSES, CREATURE_VOICES, creatureSounds, DECODED_BUDGET, FIRST, FOOTSTEPS, GAITS, gainOf, ITEM_SOUNDS, LAND_FADE, LANDS, MADE_AHEAD, MADE_KEPT, MADE_QUICK, mp3Rate, MURMUR, PLACES, RECORDED_ONLY, recordedFiles, SCORES, Sound, spellSounds, SQUEEZED_KEPT, VOLUME_DEFAULTS } from "../client/js/audio/sound.js";
+import { VOICES, ARMOUR, BATTLE_OUT, BUSES, CREATURE_VOICES, creatureSounds, DECODED_BUDGET, FIRST, FOOTSTEPS, GAITS, gainOf, ITEM_SOUNDS, LAND_FADE, LANDS, MADE_AHEAD, MADE_KEPT, MADE_QUICK, mp3Rate, MURMUR, PLACES, RECORDED_ONLY, recordedFiles, SCORES, Sound, spellSounds, SQUEEZED_KEPT, VOLUME_DEFAULTS } from "../client/js/audio/sound.js";
 import { SCORE } from "../client/js/audio/score.js";
 import { CLIP_SOUNDS } from "../client/js/beasts/sounds.js";
 import { BEDS, LEVEL, loudness, PEAKS, render, SAMPLE_RATE, SOUNDS, wind } from "../client/js/audio/synth.js";
@@ -338,6 +338,37 @@ async function started(options) {
 
     return { sound, played };
 }
+
+describe("sounds played sparingly (sound.js sparing; app/sidecosts.js; the plan's 5-9)", () => {
+    it("never take the last voices: kept for what's played as ever, a party's and a target's", async () => {
+        const { sound, played } = await started();
+        const spare = 8;
+        const at = { x: 0, z: 0 };
+
+        played.length = 0;
+
+        // (A crowd's sounds, played sparingly: all but the voices kept, then no more)
+        const crowd = Array.from({ length: VOICES + 6 }, () => sound.sparing(spare, () => sound.play("slash", { at }))).filter(Boolean).length;
+
+        assert.equal(crowd, VOICES - spare);
+        assert.equal(sound.sparing(spare, () => sound.play("slash", { at })), null);
+
+        // (Anything else still plays, till every voice is sounding)
+        const others = Array.from({ length: spare + 4 }, () => sound.play("slash", { at })).filter(Boolean).length;
+
+        assert.equal(others, spare);
+        assert.equal(sound.sounding.length, VOICES);
+
+        // (Sparing is for what's played within it only, and gives back what that returns)
+        assert.equal(sound.spare ?? 0, 0);
+        assert.equal(sound.sparing(spare, () => "told"), "told");
+        assert.throws(() => sound.sparing(spare, () => {
+            throw new Error("no");
+        }), /no/);
+        assert.equal(sound.spare ?? 0, 0);
+        sound.close();
+    });
+});
 
 describe("every sound described, for the sound studio (catalog.js, sound-studio.html)", () => {
     const described = (entry) => ["label", "about", "plays"].every((key) => typeof entry[key] === "string" && entry[key].length > 2);
