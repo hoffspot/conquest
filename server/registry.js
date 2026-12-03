@@ -59,15 +59,16 @@ export class Registry {
      * @param {object} options.settings - The server's settings (storage/settings.js Settings): worldsAtOnce, setAsideMinutes, keepAwake.
      * @param {function} [options.spawn] - A running world's thread (stored, hooks): world-thread.js WorldThread, but for the tests.
      * @param {function} [options.awake] - The machine kept awake: returns what stops it (platform/ keepAwake, but for the tests).
+     * @param {function} [options.standing] - Whether a public world here is open (the server's to say): kept awake for it, with the keepAwakeWhen setting at "public".
      * @param {function} [options.onSend] - What a world sends a player's game (world, peer, text).
      * @param {function} [options.onClose] - A player a world's sent out (world, peer, reason).
      * @param {function} [options.onChange] - Told whenever a world's life, or who's in it, changes (world).
      * @param {function} [options.onState] - Told how a world says it is, each time it says (world, state: world-worker.js report).
      * @param {function} [options.onJournal] - Told each line a world's thread puts in its journal (world, text).
      */
-    constructor({ store, settings, spawn = (stored, hooks) => new WorldThread(stored, hooks), awake = keepAwake, onSend = () => {}, onClose = () => {}, onChange = () => {}, onState = () => {}, onJournal = () => {}, onBinary = null, onSaid = null, onReport = null, onBlock = null, onFlood = null, onTally = null }) {
+    constructor({ store, settings, spawn = (stored, hooks) => new WorldThread(stored, hooks), awake = keepAwake, standing = () => false, onSend = () => {}, onClose = () => {}, onChange = () => {}, onState = () => {}, onJournal = () => {}, onBinary = null, onSaid = null, onReport = null, onBlock = null, onFlood = null, onTally = null }) {
         // (onBinary: bytes a world sends a player's game (world, peer, bytes): a frame, the scaling plan's 3-12)
-        Object.assign(this, { store, settings, spawn, awake, onSend, onClose, onChange, onState, onJournal, onBinary });
+        Object.assign(this, { store, settings, spawn, awake, standing, onSend, onClose, onChange, onState, onJournal, onBinary });
         // (onSaid, onReport: a line said in a public world, and a report made in one (world, peer, ...): the plan's 6B-6)
         Object.assign(this, { onSaid, onReport, onBlock, onFlood, onTally });
 
@@ -239,13 +240,41 @@ export class Registry {
         this.#awake();
     }
 
-    // Kept awake while anyone's present in any world (and the server's settings say so)
-    #awake() {
-        const present = this.going.some((entry) => entry.thread.state?.present > 0);
+    /**
+     * Why the machine's to be kept awake now, by the server's settings (keepAwake, and when:
+     * keepAwakeWhen): "players" (someone's present in a world), "public" (a public world here is
+     * open, whoever's in: `standing` says so), "always"; or null if it isn't to be.
+     */
+    get awakeFor() {
+        if (this.stopped || !this.settings.get("keepAwake")) {
+            return null;
+        }
 
-        if (present && this.settings.get("keepAwake") && !this.holding) {
+        const when = this.settings.get("keepAwakeWhen");
+
+        if (when === "always") {
+            return "always";
+        }
+
+        if (when === "public" && this.standing()) {
+            return "public";
+        }
+
+        return this.going.some((entry) => entry.thread.state?.present > 0) ? "players" : null;
+    }
+
+    /** The machine kept awake, or let sleep, as things now stand: asked for when a setting or a world's own changes (it's looked at whenever a world says how it is, besides). */
+    refreshAwake() {
+        this.#awake();
+    }
+
+    // Kept awake while the server's settings say so (awakeFor): while anyone's present in any world, as it ships
+    #awake() {
+        const wanted = this.awakeFor !== null;
+
+        if (wanted && !this.holding) {
             this.holding = this.awake();
-        } else if ((!present || !this.settings.get("keepAwake")) && this.holding) {
+        } else if (!wanted && this.holding) {
             this.holding.stop();
             this.holding = null;
         }
@@ -344,6 +373,9 @@ export class Registry {
     async shutdown(why = "the server stopped") {
         this.queue = [];
         await Promise.all(this.going.map((entry) => this.setAside(entry.id, why)));
+        // (And the machine let sleep, whatever it was kept awake for: nothing's served now)
+        this.stopped = true;
+        this.#awake();
     }
 
     /** A world's life (LIFE), and how it last said it was (or null). */

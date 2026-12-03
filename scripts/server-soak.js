@@ -37,6 +37,13 @@
 //                  beside lockstep, never sent (core/viewfeed.js; the scaling plan's 3-14). The
 //                  report's `views` and a line at the end say what they cost: the pass's mean
 //                  time a step, and the bytes a second each player's frames came to
+//     --sockets N  N more links to the play socket held open all the while, beside the players'
+//                  (generated/multiplayer_scaling_plan.md 6C-5: 300 is the plan's case). Each is
+//                  opened as a game opens one, asked whether the server's still there, held a
+//                  few seconds and let go as another's opened, so N are always open: what a Mac
+//                  must take with its limit on open files (a process started from the Finder or
+//                  launchd has 256 unless raised, which Node does as it starts). It fails if any
+//                  is refused or goes unanswered, or the server never had N open at once
 //     --scenario stage2
 //                  Stage 2's exit scenario (scripts/stage2.js; the scaling plan's 2-35): a
 //                  `shared` world, everyone human in the humans' town, in two parties of four;
@@ -60,6 +67,7 @@ import { STEP_MS } from "../client/js/core/battle.js";
 import { Bot, ThinBot } from "../client/js/core/bot.js";
 import { LIMITS } from "../server/access/limits.js";
 import { WORLD_SETTINGS } from "../server/storage/worlds.js";
+import { PLAY_PATH, PLAY_PROTOCOL } from "../server/play.js";
 import { WorldServer } from "../server/world-server.js";
 import { judgeStage2, STAGE2, Stage2Play } from "./stage2.js";
 
@@ -296,12 +304,125 @@ export function judge(samples, { settle = SERVER_SOAK.settle, growth = SERVER_SO
  * it always is). A world's own setting takes 8 at the most, a server LIMITS.players in all its
  * worlds and LIMITS.socketsPerAddress from one address, which they all come from here.
  */
-export function limitsFor(players) {
+export function limitsFor(players, sockets = 0) {
     return {
         ...(players > WORLD_SETTINGS.mostPlayers.max ? { mostPlayers: players } : {}),
         ...(players > LIMITS.players ? { players } : {}),
-        ...(players > LIMITS.socketsPerAddress ? { socketsPerAddress: players } : {}),
+        // (And `sockets` more links than the players' own, all from this one address, none of
+        // them in a world: holdSockets)
+        ...(players + sockets > LIMITS.socketsPerAddress ? { socketsPerAddress: players + sockets + (sockets ? SOCKETS.spare : 0) } : {}),
     };
+}
+
+/**
+ * Links held open beside the players' (--sockets): how long each is held before it's let go and
+ * another opened in its place (`hold`, ms: under the time a link has to enter a world, server/
+ * play.js PLAY_LIMITS.enterWithin, which none of these does), how long one has to open and be
+ * answered (`answer`, ms), how often those due are replaced (`every`, ms), and how many more
+ * than asked the server's opened to take from one address (`spare`: one being let go as its
+ * replacement opens).
+ */
+export const SOCKETS = Object.freeze({ hold: 6000, answer: 5000, every: 250, spare: 64 });
+
+/**
+ * `count` links to the play socket at `port` held open till stopped, each opened as a game
+ * opens one (the play socket's subprotocol), asked whether the server's there ("ping") and
+ * held SOCKETS.hold before another takes its place. `open` says how many the server has open
+ * now (its own count), looked at as they're replaced. Returns { stop() }: stopped, it resolves
+ * to { asked, opened, answered, refused (never opened, or closed unanswered), most (the most the
+ * server had open at once) }.
+ */
+export function holdSockets({ port, count, open = () => 0, hold = SOCKETS.hold }) {
+    const held = new Set();
+    const tally = { asked: count, opened: 0, answered: 0, refused: 0, most: 0 };
+    let stopped = false;
+
+    const one = () => {
+        const socket = new WebSocket(`ws://127.0.0.1:${port}${PLAY_PATH}`, PLAY_PROTOCOL);
+        const link = { socket, answered: false, since: performance.now(), done: false };
+        const end = (refused) => {
+            if (!link.done) {
+                link.done = true;
+                held.delete(link);
+                clearTimeout(link.timer);
+                tally.refused += refused && !stopped ? 1 : 0;
+            }
+        };
+
+        held.add(link);
+        // (Not opened and answered in time: refused, as far as a game could tell)
+        link.timer = setTimeout(() => {
+            if (!link.answered) {
+                end(true);
+                socket.close();
+            }
+        }, SOCKETS.answer);
+        socket.addEventListener("open", () => {
+            tally.opened++;
+            socket.send("ping");
+        });
+        socket.addEventListener("message", (event) => {
+            if (!link.answered && String(event.data).split("\n")[0] === "pong") {
+                link.answered = true;
+                tally.answered++;
+                clearTimeout(link.timer);
+            }
+        });
+        socket.addEventListener("error", () => end(!link.answered));
+        socket.addEventListener("close", () => end(!link.answered));
+    };
+
+    for (let k = 0; k < count; k++) {
+        one();
+    }
+
+    const timer = setInterval(() => {
+        const now = performance.now();
+
+        tally.most = Math.max(tally.most, open());
+
+        // (Those held long enough let go, another opened first in each one's place)
+        for (const link of [...held]) {
+            if (link.answered && now - link.since >= hold) {
+                one();
+                link.done = true;
+                held.delete(link);
+                link.socket.close();
+            }
+        }
+
+        // (And any that were refused made up for, so `count` are asked for all the while)
+        for (let k = held.size; k < count; k++) {
+            one();
+        }
+    }, SOCKETS.every);
+
+    return {
+        stop: async () => {
+            tally.most = Math.max(tally.most, open());
+            stopped = true;
+            clearInterval(timer);
+
+            for (const link of [...held]) {
+                link.done = true;
+                clearTimeout(link.timer);
+                link.socket.close();
+            }
+
+            held.clear();
+
+            return { ...tally };
+        },
+    };
+}
+
+/** What's wrong with how the links held open went (holdSockets' tally), as failures: none refused or unanswered, and the server had them all open at once. */
+export function socketFailures({ asked, opened, answered, refused, most }) {
+    return [
+        ...(refused ? [`${refused} of the ${opened + refused} links opened beside the players' were refused or went unanswered.`] : []),
+        ...(answered < asked ? [`Only ${answered} links were answered, of ${asked} to be held open at once.`] : []),
+        ...(most < asked ? [`The server never had more than ${most} links open at once, of ${asked} asked for.`] : []),
+    ];
 }
 
 /**
@@ -404,14 +525,14 @@ export async function watched(server, world, { minutes, started = Date.now(), lo
     return samples;
 }
 
-export async function soakServer({ seed = 2, minutes = 120, players: count = 8, thin = 0, hold = false, fights = false, oneTown = false, tunnel = false, replication = null, shadow = false, scenario = null, log = console.log } = {}) {
+export async function soakServer({ seed = 2, minutes = 120, players: count = 8, thin = 0, hold = false, fights = false, oneTown = false, tunnel = false, replication = null, shadow = false, scenario = null, sockets = 0, log = console.log } = {}) {
     // (Stage 2's scenario: a `shared` world, everyone human in the humans' town, in parties)
     const stage2 = scenario === "stage2";
 
     oneTown = oneTown || stage2;
 
     const folder = await mkdtemp(path.join(os.tmpdir(), "pellagos-server-soak-"));
-    const limits = limitsFor(count + thin);
+    const limits = limitsFor(count + thin, sockets);
     const server = await WorldServer.open(folder, { awake: () => ({ stop() {} }), router: false, funnel: false, ...(Object.keys(limits).length ? { limits } : {}) });
     const players = [];
     const samples = [];
@@ -459,7 +580,20 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
             log(`${thin} thin players in${hold ? ", holding their sticks" : ""}${fights ? ", starting fights" : ""}`);
         }
 
+        // (And so many more links held open beside theirs, all the while: --sockets)
+        const holding = sockets > 0 ? holdSockets({ port, count: sockets, open: () => server.play.sockets.size }) : null;
+
+        if (holding) {
+            log(`${sockets} more links held open beside the players'`);
+        }
+
         samples.push(...(await watched(server, made.world, { minutes, started, log })));
+
+        const held = holding ? await holding.stop() : null;
+
+        if (held) {
+            failures.push(...socketFailures(held));
+        }
 
         const reports = [];
 
@@ -495,7 +629,7 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
 
         const passes = server.metrics.passesOf(made.world);
 
-        return { seed, minutes, options: { players: count, thin, hold, fights, layout: oneTown ? "one-town" : "spread", tunnel, ...(stage2 ? { scenario } : {}), ...(replication ? { replication } : {}), ...(shadow ? { shadow } : {}) }, limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count + thin), ...(shadows ? { shadows } : {}), ...(staged ? { stage2: staged } : {}), judged, resyncs: sum("resyncs"), desyncs: sum("desyncs"), skips: sum("skips"), failures };
+        return { seed, minutes, options: { players: count, thin, hold, fights, layout: oneTown ? "one-town" : "spread", tunnel, ...(stage2 ? { scenario } : {}), ...(replication ? { replication } : {}), ...(shadow ? { shadow } : {}), ...(sockets ? { sockets } : {}) }, limits, players: reports, samples, ...(held ? { sockets: held } : {}), histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count + thin), ...(shadows ? { shadows } : {}), ...(staged ? { stage2: staged } : {}), judged, resyncs: sum("resyncs"), desyncs: sum("desyncs"), skips: sum("skips"), failures };
     } finally {
         for (const one of players) {
             one.stop();
@@ -521,6 +655,7 @@ const { values } = parseArgs({
         replication: { type: "string" },
         shadow: { type: "boolean" },
         scenario: { type: "string" },
+        sockets: { type: "string" },
         seed: { type: "string" },
         json: { type: "boolean" },
         out: { type: "string" },
@@ -555,6 +690,7 @@ if (values.join) {
         replication: values.replication ?? null,
         shadow: values.shadow === true,
         scenario: values.scenario ?? null,
+        sockets: Number(values.sockets ?? 0),
     });
 
     // (Its report where it's asked for (--out: the server's own tests, server/servertests.js,
@@ -600,6 +736,10 @@ if (values.join) {
     }
 
     console.log(`The world sent again to a copy ${report.resyncs} time(s) in all: ${report.desyncs} for a copy found astray, ${report.skips} for one fallen too far behind to catch up`);
+    if (report.sockets) {
+        console.log(`Links held open beside the players': ${report.sockets.asked} asked for at once, the server's most ${report.sockets.most}; ${report.sockets.opened} opened and ${report.sockets.answered} answered in all, ${report.sockets.refused} refused`);
+    }
+
     console.log(`Memory ${judged.settled ? `${Math.round(judged.settled / 1048576)} MB an hour in, ${Math.round(judged.latest / 1048576)} MB at the end (${judged.growth >= 0 ? "+" : ""}${Math.round(judged.growth * 100)}%)` : "not yet an hour in"}; steps' worst minute p99 ${judged.worstP99.toFixed(1)} ms; pace ${(judged.pace * 100).toFixed(1)}%`);
     console.log(report.failures.length ? `Failed:\n${report.failures.map((why) => `  ${why}`).join("\n")}` : "Passed");
     process.exit(report.failures.length ? 1 : 0);

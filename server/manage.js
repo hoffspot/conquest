@@ -1540,7 +1540,8 @@ export class Management {
             admin: server.adminPort ? `http://localhost:${server.adminPort}` : null,
             adminKey: null,
             internet: this.internet(),
-            power: { keepAwake: server.settings.get("keepAwake"), holding: Boolean(server.registry.holding), platform: process.platform },
+            // (Whether it's kept awake, when (keepAwakeWhen), why it is now (registry.js awakeFor), and whether a public world here is open: one asleep answers no stranger)
+            power: { keepAwake: server.settings.get("keepAwake"), when: server.settings.get("keepAwakeWhen"), holding: Boolean(server.registry.holding), for: server.registry.awakeFor, publicOpen: server.registry.standing(), platform: process.platform },
             bonjour: this.bonjour(),
             nearby: server.nearby.list(),
             worlds: { kept: server.worlds.size, going: server.registry.going.length, waiting: server.registry.queue.length, atOnce: server.settings.get("worldsAtOnce") },
@@ -1901,6 +1902,8 @@ export class Management {
         }
 
         this.server.registry.refill();
+        // (Kept awake, or let sleep, as the settings now have it: registry.js awakeFor)
+        this.server.registry.refreshAwake();
 
         // (Replicated views turned dark or off: every running world told at once, with no restart)
         if (Object.hasOwn(changes, "replication")) {

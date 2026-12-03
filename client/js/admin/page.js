@@ -790,10 +790,21 @@ async function renderOverview() {
         panel(
             "Power",
             facts([
-                ["Keep the computer awake while players are in", overview.power.keepAwake ? "On" : "Off"],
-                ["Now", overview.power.holding ? h("span", { class: "good" }, "Kept awake: players are in") : "Not held awake: nobody's in"],
+                ["Keep the computer awake", overview.power.keepAwake ? ({ players: "While players are in", public: "All the time, while a public world here is open", always: "All the time the server runs" }[overview.power.when] ?? "On") : "Off"],
+                [
+                    "Now",
+                    overview.power.holding
+                        ? h("span", { class: "good" }, { players: "Kept awake: players are in", public: "Kept awake: a public world here is open", always: "Kept awake: all the time" }[overview.power.for] ?? "Kept awake")
+                        : overview.power.keepAwake
+                          ? "Not held awake: nobody's in"
+                          : "Not held awake",
+                ],
             ]),
-            h("p", { class: "muted small" }, "Sleep stops the server. A laptop on battery, or with its lid closed, may sleep anyway."),
+            // (A public world on a computer that sleeps when nobody's in: no stranger reaches it then)
+            overview.power.publicOpen && !(overview.power.keepAwake && overview.power.when !== "players")
+                ? h("p", { class: "warning", id: "sleepswarning" }, 'A public world here is open, and this computer may sleep when nobody\'s in: asleep, it answers no one. In Settings, set "When the computer\'s kept awake" to all the time while a public world is open.')
+                : null,
+            h("p", { class: "muted small" }, "Sleep stops the server. A laptop on battery, or with its lid closed, may sleep anyway: docs/SERVER.md, The Mac as a server, has the settings a Mac kept as one wants."),
         ),
         panel(
             "Worlds",

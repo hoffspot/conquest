@@ -8,18 +8,32 @@
 // and never settings, and a short soak of nine thin players in one world, one more than a world's
 // own setting can allow.
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { describe, it } from "node:test";
 import { STEP_MS } from "../client/js/core/battle.js";
 import { LIMITS } from "../server/access/limits.js";
 import { SETTINGS } from "../server/storage/settings.js";
 import { WORLD_SETTINGS } from "../server/storage/worlds.js";
-import { judge, limitsFor, SERVER_SOAK, soakServer, stayed, viewsOf } from "../scripts/server-soak.js";
+import { holdSockets, judge, limitsFor, SERVER_SOAK, soakServer, socketFailures, SOCKETS, stayed, viewsOf } from "../scripts/server-soak.js";
+import { PLAY_LIMITS } from "../server/play.js";
+import { WorldServer } from "../server/world-server.js";
 
 const MB = 1048576;
 
 // A soak's samples, a minute each: the world's memory (MB) and its steps' 99th percentile (ms) by minute
 const samples = (minutes, { memory = () => 200, p99 = () => 12, dropped = () => 0 } = {}) =>
     Array.from({ length: minutes }, (_, k) => ({ minute: k + 1, world: { heap: memory(k + 1) * MB, external: 0, count: 1200, mean: 5, p99: p99(k + 1), worst: p99(k + 1), ms: 60000, dropped: dropped(k + 1) }, server: { rss: 600 * MB } }));
+
+async function until(test, what, ms = 10000) {
+    const end = Date.now() + ms;
+
+    while (!(await test())) {
+        assert.ok(Date.now() < end, `waited for ${what}`);
+        await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+}
 
 describe("the server soak's judgement", () => {
     it("passes memory that's flat after the first hour, and steps under a step's time once everyone's in", () => {
@@ -103,6 +117,62 @@ describe("the server soak's players", () => {
         assert.deepEqual(limitsFor(29), { mostPlayers: 29 });
         assert.deepEqual(limitsFor(LIMITS.socketsPerAddress + 1), { mostPlayers: 33, socketsPerAddress: 33 });
         assert.deepEqual(limitsFor(LIMITS.players + 36), { mostPlayers: 100, players: 100, socketsPerAddress: 100 });
+    });
+
+    it("holds so many more links open beside the players' (--sockets; the scaling plan's 6C-5): each opened as a game's, answered, and replaced, the server's own count reaching them all; on a server not opened to take them, refused, and said", { timeout: 60000 }, async () => {
+        // (Opened to take them from the one address: the players' and these, with some to spare)
+        assert.deepEqual(limitsFor(8, 300), { socketsPerAddress: 8 + 300 + SOCKETS.spare });
+        assert.deepEqual(limitsFor(2, 20), {});
+        assert.ok(SOCKETS.hold < PLAY_LIMITS.enterWithin, "let go before a link that's entered no world is closed for it");
+
+        const serve = async (limits) => {
+            const folder = await mkdtemp(path.join(os.tmpdir(), "pellagos-sockets-"));
+            const server = await WorldServer.open(folder, { awake: () => ({ stop() {} }), router: false, funnel: false, ...(limits ? { limits } : {}) });
+
+            await server.listen(0, "127.0.0.1");
+
+            return { server, folder };
+        };
+        const taking = await serve(limitsFor(2, 60));
+        const refusing = await serve(null);
+
+        try {
+            const held = holdSockets({ port: taking.server.port, count: 60, open: () => taking.server.play.sockets.size, hold: 600 });
+
+            await new Promise((resolve) => setTimeout(resolve, 2500));
+
+            const tally = await held.stop();
+
+            assert.equal(tally.asked, 60);
+            assert.equal(tally.refused, 0);
+            assert.ok(tally.most >= 60, `the server had ${tally.most} open at once`);
+            assert.ok(tally.opened > 60 && tally.answered >= 60, "held, let go and replaced");
+            assert.deepEqual(socketFailures(tally), []);
+            await until(() => taking.server.play.sockets.size === 0, "every link let go");
+
+            // (A server as it ships takes 16 from one address that have entered no world: the rest refused, and the case says so)
+            const kept = holdSockets({ port: refusing.server.port, count: 60, open: () => refusing.server.play.sockets.size, hold: 600 });
+
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+
+            const short = await kept.stop();
+
+            assert.ok(short.refused > 0 && short.most < 60, JSON.stringify(short));
+            assert.ok(socketFailures(short).some((line) => /were refused or went unanswered/.test(line)));
+            assert.ok(socketFailures(short).some((line) => /never had more than \d+ links open at once, of 60 asked for/.test(line)));
+        } finally {
+            await taking.server.close();
+            await refusing.server.close();
+            await rm(taking.folder, { recursive: true, force: true });
+            await rm(refusing.folder, { recursive: true, force: true });
+        }
+
+        assert.deepEqual(socketFailures({ asked: 300, opened: 900, answered: 900, refused: 0, most: 302 }), []);
+        assert.deepEqual(socketFailures({ asked: 300, opened: 250, answered: 250, refused: 50, most: 250 }), [
+            "50 of the 300 links opened beside the players' were refused or went unanswered.",
+            "Only 250 links were answered, of 300 to be held open at once.",
+            "The server never had more than 250 links open at once, of 300 asked for.",
+        ]);
     });
 
     it("has no setting that could raise them: a world's own takes 8 at the most, and the server's two settings for them go no higher than what a server takes anyway", () => {

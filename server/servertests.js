@@ -9,7 +9,8 @@
 //            look, the baseline table (8, 25, 50 and 100 players), and Stage 1's gate.
 //   Step     scripts/step-budget.js: every step of a world within its budget, judged.
 //   Soak     scripts/server-soak.js: a second world server in a folder of its own with players in
-//            Node, for 10 minutes, 30 minutes or 2 hours, and one with 25 thin players besides;
+//            Node, for 10 minutes, 30 minutes or 2 hours, one with 25 thin players besides, and one
+//            with 300 more links held open (the plan's 6C-5);
 //            scripts/view-soak.js: the same with every player playing from views alone.
 //   Restart  scripts/drain-drill.js: 25 players given notice, drained, the server started again,
 //            and how fast they're back with no character lost (the plan's 6C-3 gate).
@@ -48,6 +49,7 @@ export const SERVER_TESTS = Object.freeze(
         { id: "step-budget", group: "Step", label: "The step budget", about: "A world stepped for a minute as a world server steps it: no step over its budget, and what counting one for the metrics costs.", minutes: 2, judged: true, runs: [{ title: "A world's steps for 60 s, seed 2", script: "step-budget.js", kind: "step", args: ["--seconds", 60] }] },
         { id: "soak-10", group: "Soak", label: "Server soak, 10 minutes", about: "A second world server in a folder of its own, 4 players in Node each with a copy of the world: steps on time each minute, the world keeping its pace, everyone still in.", minutes: 11, judged: true, runs: [soak(10, 4)] },
         { id: "soak-thin", group: "Soak", label: "Server soak with a crowd, 10 minutes", about: "The same with 25 thin players besides (they hold no copy of the world): a world of 29.", minutes: 11, judged: true, runs: [soak(10, 4, 25)] },
+        { id: "soak-sockets", group: "Soak", label: "Server soak with 300 links open, 3 minutes", about: "2 players in a world, and 300 more links to the play socket held open at once all the while: none refused, the server holding them all. What a Mac must take with its limit on open files.", minutes: 4, judged: true, runs: [{ title: "2 players and 300 links held open for 3 minutes", script: "server-soak.js", kind: "soak", args: ["--minutes", 3, "--players", 2, "--sockets", 300] }] },
         { id: "soak-30", group: "Soak", label: "Server soak, 30 minutes", about: "8 players for half an hour.", minutes: 31, judged: true, runs: [soak(30, 8)] },
         { id: "soak-120", group: "Soak", label: "Server soak, 2 hours", about: "8 players for two hours: the one that judges memory (flat after the first hour).", minutes: 121, judged: true, runs: [soak(120, 8)] },
         { id: "soak-view", group: "Soak", label: "Replicated-world soak, 10 minutes", about: "8 players playing from views alone (the netcode for worlds of more than 8): what the views cost a step, the bytes each is sent, everyone still in.", minutes: 11, judged: true, runs: [{ title: "8 players from views alone for 10 minutes", script: "view-soak.js", kind: "view", args: ["--minutes", 10, "--players", 8] }] },
@@ -121,6 +123,7 @@ export function numbersOf(kind, report) {
                     ["Pace kept", percent(report.judged?.pace)],
                     ["World's memory at the end", mb(report.judged?.latest)],
                     ["Memory's growth after the first hour", report.judged?.settled ? percent(report.judged.growth) : "not judged (under an hour)"],
+                    ...(report.sockets ? [["Links held open at once", `${report.sockets.most} of ${report.sockets.asked} (${report.sockets.refused} refused)`]] : []),
                     ...(Number.isFinite(report.views?.ms) ? [["Views, a step", ms(report.views.ms, 2)]] : []),
                     ...(Number.isFinite(report.views?.bytesASecond) ? [["Views sent to each player", `${Math.round(report.views.bytesASecond)} bytes a second`]] : []),
                     ["Failures", String(Array.isArray(report.failures) ? report.failures.length : "?")],

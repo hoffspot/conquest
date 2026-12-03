@@ -131,7 +131,10 @@ Its menu says the same in words (and **Updating** while it starts again as a new
   same.
 
 **Sleep.** While anyone is in a world, the server keeps the Mac awake (`caffeinate`), and lets it
-sleep again when the last player leaves. It never changes your Energy settings. A MacBook on
+sleep again when the last player leaves; set so (`keepAwakeWhen`, in Settings), it keeps it awake
+all the time a public world is open, or always
+([SERVER.md](SERVER.md#the-mac-as-a-server), which also has what a Mac kept as a server wants
+set: back after a power cut, no macOS updates by themselves). It never changes your Energy settings. A MacBook on
 battery, or with its lid closed, may sleep anyway: keep it plugged in and open while people play.
 
 **Where things are.** Worlds and settings are in
