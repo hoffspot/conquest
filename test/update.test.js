@@ -528,7 +528,8 @@ describe("the updater, with players in, and the restart it's set to take (the sc
             // (Overnight with its setting: downloaded, checked, then its minutes' notice given)
             await server.settings.change({ updateNotice: 10 });
             assert.deepEqual(await server.updater.overnight(), { updating: "99.0.0" });
-            await until(() => server.manage.draining, "the notice to be given");
+            // (Its notice is told once its journal's written: waited for, not only the drain's beginning)
+            await until(() => server.manage.draining && told.length, "the notice to be given");
             assert.equal(server.updater.busy.stage, "notice");
             assert.deepEqual([server.manage.draining.why, server.manage.draining.minutes, server.manage.draining.by], ["update", 10, "itself, overnight"]);
             assert.deepEqual(told, [["notice", 600, "update"]]);
