@@ -9,7 +9,9 @@
 //
 //   heroes       a kept hero: (world, player, slot) -> its record as a world's heroes/ file has it
 //   saves        a world's saves, the newest SAVES_KEPT: its snapshot's text, gzipped
-//   ledger       a row a trade (the plan's 6D-3 writes them: none is written yet)
+//   ledger       a row a trade, written with both traders' heroes in one transaction (ledgerCommit;
+//                the plan's 6D-3), under a key of its own: the same key twice changes nothing
+//   settled      how far down a world's ledger its files have been made sure of (store.js settle)
 //   seeded       the worlds whose files have been copied in
 //   compared     how many reads of each part were compared, and how many disagreed
 //   mismatches   the latest MISMATCHES_KEPT that disagreed: when, which world, which part, what
@@ -36,7 +38,7 @@ export const DATABASE_FILES = Object.freeze([DATABASE_FILE, `${DATABASE_FILE}-wa
 export const BUSY_MS = 5000;
 
 /** How the database is laid out (its user_version): bump it, with a step in SCHEMA, when a table changes. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** How many of a world's saves are kept (as its files keep: the latest and five autosaves), and how many mismatches. */
 export const SAVES_KEPT = 6;
@@ -55,6 +57,12 @@ const SCHEMA = Object.freeze({
         CREATE TABLE seeded (world TEXT PRIMARY KEY, at TEXT NOT NULL) WITHOUT ROWID;
         CREATE TABLE compared (part TEXT PRIMARY KEY, reads INTEGER NOT NULL DEFAULT 0, mismatched INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
         CREATE TABLE mismatches (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, world TEXT NOT NULL, part TEXT NOT NULL, what TEXT NOT NULL);
+    `,
+    // (The ledger's rows keyed, so a trade's can't be written twice; and how far each world's files are settled: 6D-3)
+    1: `
+        ALTER TABLE ledger ADD COLUMN key TEXT;
+        CREATE UNIQUE INDEX ledger_key ON ledger (world, key) WHERE key IS NOT NULL;
+        CREATE TABLE settled (world TEXT PRIMARY KEY, seq INTEGER NOT NULL) WITHOUT ROWID;
     `,
 });
 
@@ -118,7 +126,12 @@ export class Database {
             saveList: prepare("SELECT seq, saved_at, why FROM saves WHERE world = ? ORDER BY seq DESC"),
             saveRead: prepare("SELECT about, zipped FROM saves WHERE world = ? AND seq = ?"),
             ledgerAdd: prepare("INSERT INTO ledger (world, at, entry) VALUES (?, ?, ?)"),
-            ledgerSince: prepare("SELECT seq, at, entry FROM ledger WHERE world = ? AND seq > ? ORDER BY seq"),
+            ledgerSince: prepare("SELECT seq, at, key, entry FROM ledger WHERE world = ? AND seq > ? ORDER BY seq"),
+            ledgerKeyed: prepare("INSERT INTO ledger (world, at, key, entry) VALUES (?, ?, ?, ?)"),
+            ledgerByKey: prepare("SELECT seq, at FROM ledger WHERE world = ? AND key = ?"),
+            settledGet: prepare("SELECT seq FROM settled WHERE world = ?"),
+            settledSet: prepare("INSERT INTO settled (world, seq) VALUES (?, ?) ON CONFLICT (world) DO UPDATE SET seq = excluded.seq"),
+            dropSettled: prepare("DELETE FROM settled WHERE world = ?"),
             seededGet: prepare("SELECT at FROM seeded WHERE world = ?"),
             seededSet: prepare("INSERT INTO seeded (world, at) VALUES (?, ?) ON CONFLICT (world) DO UPDATE SET at = excluded.at"),
             dropHeroes: prepare("DELETE FROM heroes WHERE world = ?"),
@@ -216,9 +229,50 @@ export class Database {
         return { seq: Number(lastInsertRowid), at };
     }
 
-    /** A world's ledger rows after `seq`, in order: [{ seq, at, entry }]. */
+    /** A world's ledger rows after `seq`, in order: [{ seq, at, key (null for one written with none), entry }]. */
     ledgerSince(world, seq = 0) {
-        return this.statements.ledgerSince.all(world, seq).map((row) => ({ seq: row.seq, at: row.at, entry: JSON.parse(row.entry) }));
+        return this.statements.ledgerSince.all(world, seq).map((row) => ({ seq: row.seq, at: row.at, key: row.key ?? null, entry: JSON.parse(row.entry) }));
+    }
+
+    /**
+     * What changed hands, kept all at once or not at all (the plan's 6D-3): a row in a world's
+     * ledger under `key` (`entry`: what changed hands), and with it each hero whose record the
+     * change made (`heroes`: [{ player, slot, record (JSON text), writtenAt }]). One transaction:
+     * a power cut keeps the row and every hero, or none of them. The same key twice changes
+     * nothing: the row there already is given back, `again` true, and no hero's written. Returns
+     * { seq, at, again }.
+     */
+    ledgerCommit(world, { key, entry, heroes = [] }) {
+        if (typeof key !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(key)) {
+            throw new DatabaseError("A ledger row's key is 8 to 64 letters, digits, - and _.");
+        }
+
+        return this.#together(() => {
+            const there = this.statements.ledgerByKey.get(world, key);
+
+            if (there) {
+                return { seq: there.seq, at: there.at, again: true };
+            }
+
+            const at = this.clock().toISOString();
+
+            for (const { player, slot, record, writtenAt } of heroes) {
+                this.statements.heroWrite.run(world, player, slot, writtenAt, record);
+            }
+
+            const { lastInsertRowid } = this.statements.ledgerKeyed.run(world, at, key, JSON.stringify(entry));
+
+            return { seq: Number(lastInsertRowid), at, again: false };
+        });
+    }
+
+    /** How far down a world's ledger its files have been made sure of (a row's seq; 0, none). */
+    settledSeq(world) {
+        return this.statements.settledGet.get(world)?.seq ?? 0;
+    }
+
+    settledSet(world, seq) {
+        this.statements.settledSet.run(world, seq);
     }
 
     // ---- A world's files copied in, and a world let go of
@@ -247,10 +301,10 @@ export class Database {
         });
     }
 
-    /** Everything of a world let go of: its heroes, saves and ledger, and that it was copied in. */
+    /** Everything of a world let go of: its heroes, saves and ledger, how far it's settled, and that it was copied in. */
     drop(world) {
         this.#together(() => {
-            for (const name of ["dropHeroes", "dropSaves", "dropLedger", "dropSeeded"]) {
+            for (const name of ["dropHeroes", "dropSaves", "dropLedger", "dropSeeded", "dropSettled"]) {
                 this.statements[name].run(world);
             }
         });

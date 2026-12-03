@@ -29,7 +29,9 @@ import { guard, hostsOf, originsOf, Refusal } from "../server/guards.js";
 import { parseText } from "../server/metrics.js";
 import { BINARY, PLAY_BINARY, PLAY_LIMITS, PLAY_PROTOCOL } from "../server/play.js";
 import { RECONNECTING, Socket } from "../server/relay.js";
+import { DATABASE_FILE, databaseAt, sqliteAvailable } from "../server/storage/sqlite.js";
 import { REMEMBERED } from "../server/storage/visitors.js";
+import { JOURNAL } from "../server/storage/worlds.js";
 import { WorldServer } from "../server/world-server.js";
 
 // Short codes hashed cheaply in the tests (the server's own cost takes 128 MiB and a good part of a second)
@@ -64,8 +66,8 @@ async function until(test, what, ms = 30000) {
 }
 
 // A world server listening on loopback, its worlds set aside as soon as they're empty (unless `settings` say otherwise)
-async function serve(settings = {}) {
-    const server = await WorldServer.open(await scratch(), { cost: CHEAP, awake: () => ({ stop() {} }) });
+async function serve(settings = {}, work = null) {
+    const server = await WorldServer.open(work ?? (await scratch()), { cost: CHEAP, awake: () => ({ stop() {} }) });
 
     await server.settings.change({ setAsideMinutes: 0, ...settings });
     await server.listen(0, "127.0.0.1");
@@ -2128,5 +2130,156 @@ describe("beacons over the play socket (the scaling plan's 6A-7; server/beacons.
 
         game.close();
         await until(() => server.registry.lifeOf(made.world).life === "stored", "set aside");
+    });
+});
+
+describe("a trade kept whole (the scaling plan's 6D-3; server/world-worker.js, storage/store.js)", { skip: !sqliteAvailable() && "this Node has no node:sqlite" }, () => {
+    // A server keeping its worlds in its database too (it takes effect as it starts), a world
+    // on it, and two players in it by heroes it keeps: Ada with 60 gold, Bryn with 5
+    async function trading(name) {
+        const work = await scratch();
+        const first = await WorldServer.open(work, { cost: CHEAP, awake: () => ({ stop() {} }) });
+
+        await first.settings.change({ storage: "both" });
+        await first.close();
+
+        const server = await serve({}, work);
+        // (Made by the server itself: its admin key's told once only, as it first starts)
+        const made = await server.createWorld({ name, race: "human", seed: 3 });
+        const stored = server.worlds.get(made.world);
+        const players = [];
+
+        assert.equal(stored.store.kind, "both");
+
+        for (const [hero, gold] of [["Ada", 60], ["Bryn", 5]]) {
+            const entered = (await server.call("POST", "/enter", { body: { world: made.world, key: made.playerKey, net: NET_VERSION } })).json;
+
+            await stored.store.characters.keep(entered.player, { hero: { ...HERO, name: hero }, progress: { gold } }, { slot: 1 });
+            players.push({ ...entered, name: hero });
+        }
+
+        const enter = async (one) => {
+            const again = (await server.call("POST", "/enter", { body: { world: made.world, key: made.playerKey, ticket: one.ticket } })).json;
+
+            assert.deepEqual(again.heroes.map((hero) => hero.name), [one.name]);
+            one.game = await play(server, made.world, again.session, { hero: 1 });
+            one.id = one.game.message("welcome").id;
+            one.seq = 0;
+            // (A command, and the world's word that it's had it: each in its own step, in the order given)
+            one.does = async (command) => {
+                const { game } = one;
+                const seq = ++one.seq;
+
+                game.say({ kind: "command", seq, command });
+                await until(() => game.message("self")?.seq >= seq || game.line("closed"), `${one.name}'s ${command.type} to be had`);
+            };
+        };
+
+        for (const one of players) {
+            await enter(one);
+        }
+
+        await until(() => server.registry.lifeOf(made.world).state?.running, "the clock to run");
+
+        const database = databaseAt(path.join(work, DATABASE_FILE));
+        const gold = async (from, one) => (from === "rows" ? JSON.parse(database.heroRead(made.world, one.player, 1).record).character : (await stored.store.heroes.files.read(one.player, 1)).character).progress.gold;
+        const [ada, bryn] = players;
+        // (Ada gives Bryn 25 gold for nothing: asked, taken, offered, and agreed by both)
+        const trade = async () => {
+            await ada.does({ type: "trade", with: bryn.id });
+            await bryn.does({ type: "trade", with: ada.id });
+            await ada.does({ type: "offer", gold: 25, items: [] });
+            await ada.does({ type: "agree", rev: 1 });
+            await bryn.does({ type: "agree", rev: 1 });
+        };
+
+        return { server, world: made.world, stored, database, ada, bryn, gold, trade, enter, journal: () => readFile(path.join(stored.folder, JOURNAL), "utf8") };
+    }
+
+    it("keeps both traders and a row of what changed hands as the trade's made, they still in the world; and a world that then stops dead opens again with both as the trade left them", async () => {
+        const { server, world, stored, database, ada, bryn, gold, trade, enter, journal } = await trading("Tradewick");
+
+        // (A save with both in it as they came: what the world would open again from)
+        await server.manage.save(world);
+        assert.deepEqual([database.ledgerSince(world), await gold("rows", ada), await gold("rows", bryn)], [[], 60, 5]);
+        await trade();
+        await until(() => database.ledgerSince(world).length, "the trade in the ledger");
+
+        const [row] = database.ledgerSince(world);
+
+        assert.match(row.key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+        assert.deepEqual([row.entry.kind, row.entry.from, row.entry.to, row.entry.given[ada.id], row.entry.given[bryn.id]], ["trade", ada.id, bryn.id, { gold: 25, items: [] }, { gold: 0, items: [] }]);
+        assert.deepEqual(row.entry.heroes, [{ player: ada.player, slot: 1 }, { player: bryn.player, slot: 1 }]);
+        assert.ok(Number.isFinite(row.entry.worldTime));
+        // (Both, at once with it: neither's left, and no save's been made since)
+        assert.deepEqual([await gold("rows", ada), await gold("rows", bryn)], [35, 30]);
+        assert.equal(server.registry.lifeOf(world).state.players.length, 2);
+        await until(async () => (await gold("files", ada)) === 35 && (await gold("files", bryn)) === 30, "their files written after");
+
+        // Stopped dead (its thread gone, nothing saved, nobody kept as they left): both told
+        await server.registry.entries.get(world).thread.thread.terminate();
+        await until(() => ada.game.line("closed") && bryn.game.line("closed"), "both told");
+        assert.deepEqual([ada.game.line("closed"), bryn.game.line("closed"), server.registry.lifeOf(world).life], ["closed broken", "closed broken", "stored"]);
+
+        // Opened again from its save, which has both in it with what they had before the trade:
+        // each stands as kept, not as the save had them, so neither half's undone
+        await enter(ada);
+        await until(async () => /2 heroes the save had in the world were kept after it was made: each stands as kept/.test(await journal()), "the journal's word of it");
+        assert.deepEqual([await gold("rows", ada), await gold("rows", bryn)], [35, 30]);
+        await enter(bryn);
+        await server.manage.setAside(world);
+        assert.deepEqual([await gold("rows", ada), await gold("rows", bryn), await gold("files", ada), await gold("files", bryn)], [35, 30, 35, 30], "as they left it: 65 gold between them, as there always was");
+        assert.equal(database.ledgerSince(world).length, 1);
+        assert.equal(stored.store.kind, "both");
+    });
+
+    it("stops the world where a trade can't be kept: nobody told it was made, its journal told why, and both as they were", async () => {
+        const { server, world, database, ada, bryn, gold, trade, journal } = await trading("Stopwick");
+
+        await server.manage.save(world);
+        // (The database's ledger out of reach, as a full disk or a spoilt file would leave it)
+        database.db.exec("ALTER TABLE ledger RENAME TO ledger_away");
+        await trade();
+        await until(() => ada.game.line("closed") && bryn.game.line("closed"), "both told the world's stopped");
+        database.db.exec("ALTER TABLE ledger_away RENAME TO ledger");
+        assert.deepEqual([ada.game.line("closed"), bryn.game.line("closed"), server.registry.lifeOf(world).life], ["closed broken", "closed broken", "stored"]);
+        assert.match(await journal(), /A trade couldn't be kept \(.*\): the world's stopped here, to be opened again as it last saved\./);
+        await until(async () => /Its thread ended unexpectedly \(code 1\): stored, from its last save\./.test(await journal()), "the server's own word of it");
+        // (Neither half kept, anywhere; and neither was told the trade was done)
+        assert.deepEqual([database.ledgerSince(world), await gold("rows", ada), await gold("rows", bryn), await gold("files", ada), await gold("files", bryn)], [[], 60, 5, 60, 5]);
+
+        for (const one of [ada, bryn]) {
+            assert.ok(!one.game.messages.some((message) => JSON.stringify(message).includes('"change":"done"')), "no word of a trade done");
+        }
+    });
+
+    it("puts a world back to an older save of itself with every hero as they are today: the save's own time goes with it, so those kept since stand, both halves of a trade among them", async () => {
+        const { server, world, stored, database, ada, bryn, gold, trade, enter, journal } = await trading("Backwick");
+
+        // (A save with both in it before the trade; the trade; and the world saved again after it)
+        await server.manage.save(world);
+
+        const before = (await server.manage.backups(world)).find((one) => one.id === "now").when;
+
+        await trade();
+        await until(() => database.ledgerSince(world).length, "the trade in the ledger");
+        await server.manage.setAside(world);
+
+        const older = (await server.manage.backups(world)).find((one) => one.kind === "autosave" && one.id !== "now" && one.when === before);
+
+        assert.ok(older, "the save from before the trade is still among its autosaves");
+        await server.manage.restore(world, older.id, { by: "a test" });
+        // (The save put back is as old as it was, by its file and by the world's own word)
+        assert.equal((await server.manage.backups(world)).find((one) => one.id === "now").when, before);
+        assert.equal(stored.meta.savedAt, before);
+        assert.deepEqual([await gold("rows", ada), await gold("rows", bryn), await gold("files", ada), await gold("files", bryn)], [35, 30, 35, 30]);
+
+        // Opened from it: it has both in the world with what they had before the trade, and each
+        // stands as kept since
+        await enter(ada);
+        await until(async () => /2 heroes the save had in the world were kept after it was made: each stands as kept/.test(await journal()), "the journal's word of it");
+        await enter(bryn);
+        await server.manage.setAside(world);
+        assert.deepEqual([await gold("rows", ada), await gold("rows", bryn), await gold("files", ada), await gold("files", bryn)], [35, 30, 35, 30]);
     });
 });

@@ -48,6 +48,7 @@
 //                          { type: "saved", id, ok } / "stopped"
 
 import { performance } from "node:perf_hooks";
+import { randomUUID } from "node:crypto";
 import { parentPort, workerData } from "node:worker_threads";
 import { salvageKept } from "../client/js/app/character-file.js";
 import { copyOf, freshOf, isGuid } from "../client/js/core/guid.js";
@@ -126,6 +127,22 @@ const saving = [];
 // heroes kept last (LAST_IN)
 const lastIn = [];
 
+// Whether a hero kept here was kept at or after the save the world's carried on from, where
+// the world keeps a ledger (the scaling plan's 6D-3): they left, or traded, after it was made,
+// and their record is the newer. Where no ledger's kept (files alone), never: as it's always been
+async function keptSince(player, slot) {
+    if (!stored.store.ledger.kept || !opened.savedAt) {
+        return false;
+    }
+
+    const theirs = (await stored.store.characters.list(player).catch(() => [])).find((one) => one.slot === slot);
+
+    return Boolean(theirs?.savedAt) && Date.parse(theirs.savedAt) >= Date.parse(opened.savedAt);
+}
+
+// (Those the save had in the world whose heroes were kept since it was made: left as kept)
+let keptNewer = 0;
+
 // (Anyone the save had in the world, who never left it, as the server stopped: out of it, and
 // their heroes kept where they were; or, visitors, what the world knows of them remembered)
 for (const id of [...host.players.keys()]) {
@@ -139,7 +156,13 @@ for (const id of [...host.players.keys()]) {
     const [, player, slot] = slotOf(id) ?? [];
 
     if (kept && player && character) {
-        saving.push(stored.store.characters.keep(player, { ...character, place, vitals }, { slot: Number(slot) }));
+        // (Kept since the save was made, by leaving or by a trade: that record's the newer, and
+        // stands. The save's would put them back to before it, and a trade's other half with it)
+        if (await keptSince(player, Number(slot))) {
+            keptNewer++;
+        } else {
+            saving.push(stored.store.characters.keep(player, { ...character, place, vitals }, { slot: Number(slot) }));
+        }
     } else if (!kept && character) {
         saving.push(stored.visitors.keep(id, { ...character, place, vitals }));
     }
@@ -153,6 +176,10 @@ if (kept && !lastIn.length) {
 }
 
 await Promise.all(saving);
+
+if (keptNewer) {
+    await stored.journal(`${keptNewer === 1 ? "A hero the save had in the world was" : `${keptNewer} heroes the save had in the world were`} kept after it was made: ${keptNewer === 1 ? "theirs" : "each"} stands as kept, not as the save had ${keptNewer === 1 ? "them" : "it"}.`).catch(() => {});
+}
 
 const openedAt = clock();
 const runner = new WorldRunner(host, { clock });
@@ -195,6 +222,42 @@ const replicate = (mode) => {
         }
     }
 };
+
+// A trade kept as it's made, where the world keeps a ledger (the scaling plan's 6D-3; store.js
+// ledger.commit): a row of what changed hands under a key of its own, and with it both traders'
+// heroes as they now are, in one transaction of the server's database, done in the step the
+// trade's made in and before anything of that step is told to anyone. Kept whole, or not at all.
+// If it can't be kept, the world stops here, in the same step (the thread's ended at once, its
+// journal told why first: the host would only refuse the command were this to throw, with the
+// trade made and unkept; its server stores the world again and tells whoever was in it), so
+// that what nobody's been told of is all that's lost: the world as it last saved has neither
+// half of the trade.
+if (stored.store.ledger.kept) {
+    host.onSwap = ({ trade, from, to, given }) => {
+        const heroes = [];
+
+        for (const id of [from, to]) {
+            const [, player, slot] = slotOf(id) ?? [];
+            const character = kept && player ? host.keptNow(id) : null;
+
+            if (character) {
+                heroes.push({ player, slot: Number(slot), character });
+            }
+        }
+
+        let done;
+
+        try {
+            done = stored.store.ledger.commit({ key: randomUUID(), entry: { kind: "trade", trade, from, to, given, worldTime: host.battle.time }, heroes });
+        } catch (error) {
+            stored.journalNow(`A trade couldn't be kept (${error.message}): the world's stopped here, to be opened again as it last saved.`);
+            process.exit(1);
+        }
+
+        // (Their files written after, in turn with whatever else is kept: a leaver's hero isn't written under it)
+        keeping = keeping.then(() => done.mirrored);
+    };
+}
 
 // (How the world's played with those who come in: its own setting, core/netplay.js NETCODES)
 hosting.session.netcode = settings.netcode ?? "lockstep";
@@ -447,6 +510,10 @@ const carried = (brought) => ({ hero: brought.hero, talks: { memory: {}, knowled
 // character in the whole world, by its own id). Null if it can't be, or { refused } saying why
 // ("copied": that character's been copied in already)
 async function characterFor(one, { character, hero = "new" }) {
+    // (Whoever's just left is kept before anyone's hero is read: one gone and back at once isn't
+    // given the hero as it was before they last came in, nor a slot that's about to be taken)
+    await keeping;
+
     // (A public world keeps its players' own heroes, made in it: none brought, none copied in.
     // Its settings can't be otherwise, access/cap.js publicReason; this holds it here too)
     if (takesReports() && (!kept || hero === "copy")) {

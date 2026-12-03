@@ -21,7 +21,8 @@
 // short, or spoilt), the newest that does is carried on from, and the journal says so.
 
 import { randomBytes } from "node:crypto";
-import { appendFile, cp, readdir, rename, rm } from "node:fs/promises";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFile, cp, readdir, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { elapsedOf } from "../../client/js/core/daytime.js";
 import { decode, encode } from "../../client/js/core/wire.js";
@@ -414,7 +415,8 @@ export class StoredWorld {
 
     /**
      * The latest snapshot of it that reads: { snapshot, from (its file's name), passed (those
-     * newer that didn't read: [{ name, reason }]) }, the journal told if it wasn't the latest;
+     * newer that didn't read: [{ name, reason }]), savedAt (when it was saved, ISO: its file's
+     * time) }, the journal told if it wasn't the latest;
      * or { snapshot: null } if it's never been saved (a new world, made from its seed). Throws if
      * it's been saved but none reads (generated/world_server_plan.md §5.1: its owner's offered a
      * fresh start from the seed).
@@ -436,7 +438,8 @@ export class StoredWorld {
                     await this.journal(`${passed.map(({ name: each, reason }) => `${each} couldn't be read (${reason})`).join("; ")}: carried on from ${name}.`, when());
                 }
 
-                return { snapshot, from: name, passed };
+                // (And when it was saved, by its file's own time: what a kept hero's record is set against, reopen.js)
+                return { snapshot, from: name, passed, savedAt: await stat(file).then(({ mtime }) => mtime.toISOString(), () => null) };
             } catch (error) {
                 passed.push({ name, reason: error.message });
             }
@@ -449,6 +452,20 @@ export class StoredWorld {
         }
 
         return { snapshot: null, from: null, passed };
+    }
+
+    /**
+     * A line in its journal written before this returns (and told to nobody else), for the one
+     * time there's no after: a world's thread stopping itself (server/world-worker.js, a trade
+     * that couldn't be kept). Never throws.
+     */
+    journalNow(text, when = new Date()) {
+        try {
+            mkdirSync(this.folder, { recursive: true });
+            appendFileSync(path.join(this.folder, JOURNAL), `${when.toISOString()} ${text}\n`, { mode: FILE_MODE });
+        } catch {
+            // (Nowhere to say it: it stops all the same)
+        }
     }
 
     /** A line in its journal (when it was, then what). */
@@ -487,6 +504,21 @@ export class WorldStore {
     // A world opened by the server itself (never by its own thread): its files copied into the
     // database beside them, afresh in "both", where the files are what's right; in "sqlite", once
     async #opened(world) {
+        // (First, its files made sure of what its ledger kept: a trade's two heroes are in the
+        // database before they're in their files, and copying the files in afresh would lose them)
+        try {
+            const righted = await world.store.settle();
+
+            if (righted.length) {
+                await world.journal(`${righted.length === 1 ? "A hero's file was" : `${righted.length} heroes' files were`} brought up to what the ledger kept of ${righted.length === 1 ? "its" : "their"} last trade: the server stopped before ${righted.length === 1 ? "it was" : "they were"} written.`).catch(() => {});
+            }
+        } catch (error) {
+            // (Not made sure of: the database is left as it is, with what only it may have, and the journal told)
+            await world.journal(`Its files couldn't be made sure of what its ledger kept (${error.message}): the database was left as it is.`).catch(() => {});
+
+            return world;
+        }
+
         if (world.store.kind === "both" || (world.store.kind === "sqlite" && !world.store.seeded)) {
             await world.store.resync();
         }

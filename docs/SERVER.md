@@ -815,7 +815,7 @@ Back it up with the rest of the computer. The Mac app's log is in
 
 On Linux installed as a service (*On Linux*), the data folder is `/var/lib/pellagos-server`.
 
-**A world's store** (`server/storage/store.js`; the scaling plan's 6D-1 and 6D-2). The server
+**A world's store** (`server/storage/store.js`; the scaling plan's 6D-1 to 6D-3). The server
 reads and writes three things of a world through one interface, its `store`: its players' heroes
 (`store.characters`), its own state (`store.world`: `state/`'s save and autosaves) and a ledger
 of what changes hands (`store.ledger`). Nothing outside `server/storage/` reaches a world's
@@ -845,6 +845,38 @@ server says so and keeps to files), opened once by the server and once by each w
 in write-ahead mode with a busy timeout of 5 seconds. Every statement is in
 `server/storage/sqlite.js`. An update leaves `pellagos.db` out of the server's own backup, and a
 rolled-back update lets go of it: the next start copies every world's files into a new one.
+
+**A trade kept whole** (the scaling plan's 6D-3; `server/world-worker.js`, `store.ledger.commit`).
+With the database on (`both` or `sqlite`), a trade between two players is kept as it's made, not
+when one of them next leaves: both heroes as they then are and a row of the world's ledger (who
+gave whom what, under a key of its own) are written to the database in one transaction, in the
+step the trade's made in and before either game's told it's done. Either all of it is kept or
+none of it, and the same key twice changes nothing. The heroes' files are written just after.
+This closes the ways a stop at the wrong moment could leave one half of a trade kept and the
+other not:
+
+- **A trade that can't be kept stops the world.** If the database refuses the commit (a full
+  disk, a spoilt file), the world's thread ends there: its journal says *A trade couldn't be
+  kept*, the players in it are sent out (their games say the world broke), and it opens again
+  from its last save, with neither half of the trade. Losing a minute of play is the price of
+  never keeping half a trade.
+- **A hero kept after a save stands.** When a world's opened from a save that has players in it
+  (its server stopped dead), each one's hero is normally kept again as the save had them. With
+  the database on, a hero whose kept record is newer than the save (they left since, or traded)
+  is left as kept, and the world's journal says how many.
+- **Files a stop left behind are put right.** As the server opens a world, before it copies the
+  world's files into the database, each hero the ledger's newer rows name is copied from the
+  database to its file if the file's older (the server stopped between the commit and the
+  file). It's done once for each row, and the journal says so.
+- **An older save put back keeps its own time.** Restoring one of a world's autosaves (Backups)
+  puts the world back and leaves every hero as they are today: the save's file keeps the time it
+  was made, so heroes kept since aren't put back to what it had of them.
+- A player who leaves and comes straight back waits for their hero to be written before it's
+  read again.
+
+On files alone, as shipped, none of this changes: no ledger is kept, and a trade's two heroes
+are written when each next leaves, or the world's set aside. Its tests are `test/ledger.test.js`
+and *a trade kept whole* in `test/world-server.test.js`.
 
 ## How it keeps up
 
