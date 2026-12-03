@@ -317,6 +317,8 @@ hosting.blocks = (member, from) => {
 hosting.mayChat = (id) => oneOf(id)?.silenced !== true;
 // (Too new to the server to trade with another player yet, as the supervisor says: access/trust.js)
 hosting.mayTrade = (id) => oneOf(id)?.fresh !== true;
+// (And nobody, where the world's own `trading` setting is off: storage/worlds.js WORLD_SETTINGS)
+hosting.tradesOff = settings.trading === false;
 hosting.onBlock = (peer, { who, on }) => {
     const about = oneOf(who)?.peer;
 
@@ -864,6 +866,7 @@ parentPort.on("message", async (message) => {
             settings = { ...settings, ...changed };
             hosting.most = mostPlayers();
             hosting.welcomes = welcomes();
+            hosting.tradesOff = settings.trading === false;
             // (Made public, or no longer: reports taken or not from now, every game told)
             hosting.reports = takesReports();
             hosting.tellReports();

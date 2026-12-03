@@ -878,6 +878,15 @@ On files alone, as shipped, none of this changes: no ledger is kept, and a trade
 are written when each next leaves, or the world's set aside. Its tests are `test/ledger.test.js`
 and *a trade kept whole* in `test/world-server.test.js`.
 
+**Trading turned off in a world.** Each world has a rule, **Players may trade with each other**
+(`trading`, on as it ships; a world's Rules on the management page, or `settings: { trading }`
+to the API), whatever the server's storage. Turned off, it takes effect at once, with players
+in: nobody can ask a new trade, and whoever tries is told *Trading between players is off in
+this world.* A trade already under way goes on to its end, and shops aren't changed. It's the
+way to stop trades in one world while something about them is looked into, without taking the
+world offline. (The command goes to every copy as `{ type: "trade", with, held: "off" }`,
+refused alike as `tradingOff`: core/netplay.js Session `tradesOff`; `NET_VERSION` 265.)
+
 ## How it keeps up
 
 Each running world steps 20 times a second in a thread of its own, about 110 MB when it's started

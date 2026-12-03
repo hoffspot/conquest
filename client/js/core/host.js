@@ -1315,6 +1315,7 @@ export const REFUSALS = Object.freeze({
     trading: "You're trading with someone already.",
     tooNew: "You're new here: you can trade with other players once you've played a couple of hours over two days.",
     tooNewThem: "They're new here, and can't trade with other players yet.",
+    tradingOff: "Trading between players is off in this world.",
     elsewhere: "They're trading with someone else.",
     changed: "Something offered isn't there any more: look again.",
     reoffered: "The offer changed as you agreed: look again.",
@@ -6317,6 +6318,11 @@ export class Host {
         // (Held back by whoever hosts, said with the command so that every copy refuses it
         // alike: one of the two is too new to the server to trade yet. core/netplay.js Session
         // `mayTrade`; the scaling plan's 6B-9)
+        // (Or trading's off in this world: its `trading` setting, the plan's 6D-3)
+        if (held === "off") {
+            return refuse("tradingOff");
+        }
+
         if (held === "you" || held === "them") {
             return refuse(held === "you" ? "tooNew" : "tooNewThem");
         }

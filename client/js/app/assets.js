@@ -7,7 +7,7 @@
 // says what each field is for.
 
 export const ASSETS = Object.freeze({
-    release: "aeaac42a7e",
+    release: "d979ed2423",
     models: {
         "dungeon-rock-cave": {
             "tier": "demand",

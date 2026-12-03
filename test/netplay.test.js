@@ -798,6 +798,21 @@ describe("playing together (netplay.js)", () => {
         hosting.mayTrade = () => true;
         assert.deepEqual(trade(cole, brynId)[1], { type: "trade", with: brynId });
         assert.notEqual(given.at(-1)[2].reason, "tooNewThem");
+        host.command(coleId, { type: "cancel" });
+
+        // Trading off in the world (the plan's 6D-3): whoever asks, whoever of, held as "off"
+        // before anything else is looked at, and never by a game's own word
+        assert.equal(hosting.tradesOff, false);
+        hosting.tradesOff = true;
+        hosting.mayTrade = (id) => id !== brynId;
+        assert.deepEqual(trade(cole, brynId), [coleId, { type: "trade", with: brynId, held: "off" }, { ok: false, reason: "tradingOff" }]);
+        assert.deepEqual(trade(bryn, coleId, { held: "them" }).slice(1), [{ type: "trade", with: coleId, held: "off" }, { ok: false, reason: "tradingOff" }]);
+        assert.match(REFUSALS.tradingOff, /Trading between players is off in this world/);
+        assert.equal(host.trades.size, 0);
+        hosting.tradesOff = false;
+        hosting.mayTrade = () => true;
+        assert.deepEqual(trade(cole, brynId)[1], { type: "trade", with: brynId });
+        assert.notEqual(given.at(-1)[2].reason, "tradingOff");
     });
 
     it("takes commands from one who's joined no faster than HEARD allows, and nothing longer than a character: more is let go of, the world none the worse", () => {

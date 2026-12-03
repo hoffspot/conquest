@@ -36,6 +36,8 @@ const SWITCHES = Object.freeze({
     // (Sending out a player whose game floods: off till it's been watched counting, 6B-3)
     "server floodKicks": "2027-11-29",
     "server clientBeacons": "2027-11-30",
+    // (Trading between players in a world, on as it ships: turned off, a way to stop trades: 6D-3)
+    "world trading": "2027-12-03",
     "server storage": "2027-12-01",
     // (Who may send the device tests' results: admins, owners and moderators as it ships)
     "server deviceTests": "2027-12-03",
@@ -251,7 +253,7 @@ describe("the switches' expiry (test/helpers.js unexpired)", () => {
     it("has a date for every switch there is, none of them passed", () => {
         // (A setting that's one of a few is a switch, and so is a world's experimental mark: one
         // added without a date here fails)
-        const switches = [...Object.entries(WORLD_SETTINGS).map(([key, setting]) => [`world ${key}`, setting]), ...Object.entries(SETTINGS).map(([key, setting]) => [`server ${key}`, setting])].filter(([name, { kind }]) => kind === "choice" || name === "world experimental" || name === "world public" || name === "server publicWorlds" || name === "server floodKicks" || name === "server clientBeacons").map(([name]) => name);
+        const switches = [...Object.entries(WORLD_SETTINGS).map(([key, setting]) => [`world ${key}`, setting]), ...Object.entries(SETTINGS).map(([key, setting]) => [`server ${key}`, setting])].filter(([name, { kind }]) => kind === "choice" || name === "world experimental" || name === "world public" || name === "world trading" || name === "server publicWorlds" || name === "server floodKicks" || name === "server clientBeacons").map(([name]) => name);
 
         assert.deepEqual(switches.sort(), Object.keys(SWITCHES).sort());
 

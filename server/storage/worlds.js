@@ -143,6 +143,7 @@ export const WORLD_SETTINGS = Object.freeze({
     netcode: { kind: "choice", of: NETCODES, words: NETCODE_WORDS, default: "lockstep", about: "How it's played with those who come in (changed only while nobody's in it)" },
     preset: { kind: "choice", of: PRESETS, words: PRESET_WORDS, default: "company", about: "Its rules, set together (changed only while nobody's in it)" },
     public: { kind: "boolean", default: false, about: "Public: a world for strangers. Only with the Shared preset, on a server ready for public worlds (none is yet)" },
+    trading: { kind: "boolean", default: true, about: "Players may trade with each other. Turned off, no new trade can be asked (one under way goes on to its end); shops aren't changed" },
     experimental: { kind: "boolean", default: false, about: "Experimental: said so on its card, to whoever sees it. For a world that tries what isn't finished" },
 });
 
