@@ -36,6 +36,26 @@ export const REJOIN_STAGES = Object.freeze({
     ]),
 });
 
+/**
+ * Back in after a world server's restart (its link closed saying "server-restarting", after its
+ * notice: server/manage.js drain; the scaling plan's 6C-3). The way back in is tried again by
+ * itself for `for` (ms: three minutes) from when the link closed (a record's `restart`, kept so a
+ * page loaded again meanwhile carries on): after `first` the first time, twice as long each time
+ * after to `most`, each wait shortened by up to `jitter` of itself, so a server's players don't
+ * all come back in the same instant.
+ */
+export const RESTART = Object.freeze({ for: 180000, first: 1500, most: 10000, jitter: 0.5 });
+
+/** How long to wait (ms) before trying again, having tried `tries` times (`random`: 0 to 1). */
+export function restartWait(tries, random = Math.random()) {
+    const whole = Math.min(RESTART.most, RESTART.first * 2 ** Math.min(16, Math.max(0, tries)));
+
+    return Math.round(whole * (1 - RESTART.jitter * Math.min(1, Math.max(0, random))));
+}
+
+/** Whether the way back into `record`'s world is still being tried by itself, as of `now` (ms). */
+export const restartTrying = (record, now = Date.now()) => Number.isFinite(record?.restart) && now >= record.restart && now - record.restart < RESTART.for;
+
 const CODE = /^[A-Z]{4}$/;
 
 // A kept record as it should be: { kind: "server", server, world, ... } or { kind: "friend", code,

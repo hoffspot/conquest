@@ -642,7 +642,7 @@ const TOGETHER = Object.freeze({
     hosting: "Your world's link to the others dropped. Reconnecting…",
     away: "The host's connection dropped. Waiting for them…",
     // (Stopped, by why: core/netplay.js PAUSES; by someone named, "Bryn has paused the game.")
-    paused: { host: "The host has paused the game.", away: "The host's game is in the background: the world waits for them.", still: "The game's paused." },
+    paused: { host: "The host has paused the game.", away: "The host's game is in the background: the world waits for them.", restarting: "The server's restarting: you'll be taken back in as soon as it's up.", still: "The game's paused." },
     behind: "Catching up with the world…",
     waiting: "Waiting for the host…",
 });

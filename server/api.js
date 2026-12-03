@@ -95,8 +95,12 @@
 //   GET, DELETE /server/worlds/:id/measures  the measured runs a world keeps (its last MEASURES.kept), and cleared
 //   GET    /server/journal, /server/health  what's happened; how it's keeping up
 //   GET    /server/history/day, /week       how it's been keeping up: what Health charts
-//   GET, POST {kind}, DELETE /server/loadtest   the server's own load test (loadtest.js): how it stands, begun, stopped
-//   GET    /server/loadtest/report          its last report (text), to download
+//   GET    /server/servertests              the server's own tests (servertests.js): the tests there are, what's
+//                                           going, who's in, and the results kept (each without its text)
+//   POST   /server/servertests {test | tests | pack, confirmed?}   one begun, several in series, or the pack; with
+//                                           players in, only `confirmed` (else 409 players-in, with how many)
+//   DELETE /server/servertests/going        the one going stopped, and those still to come
+//   GET    /server/servertests/:id          a result whole, with its text; DELETE /server/servertests clears them
 //   GET, POST {label}, DELETE /server/creators[/:id]                  creator keys
 //   PUT    /server/certificate {key, cert}  a certificate of the owner's own (PEM) put in; DELETE takes it out
 //   GET    /server/certificate/acme         what a free certificate needs: routes, DNS hosts, the CA's terms
@@ -105,7 +109,11 @@
 //   POST   /server/router                   the router asked again to let the internet in (router.js)
 //   POST   /server/funnel                   Tailscale Funnel asked for again (funnel.js)
 //   GET    /server/update                   how updating stands: the version, a newer one, the last update (update/updater.js)
-//   POST   /server/update {check} | {version}   asked again whether there's a newer one; or updated to it
+//   POST   /server/update {check} | {version, notice?}   asked again whether there's a newer one; or updated
+//          to it (with players in, only with `notice`: so many minutes' notice to them first, manage.js drain)
+//   GET    /server/drain                    how its restart stands: whether it can, who's in, a notice counting down
+//   POST   /server/drain {minutes}          restarted, with so many minutes' notice to everyone in (manage.js drain)
+//   DELETE /server/drain                    the notice taken back
 //   POST   /server/admin-key, /server/stop  a new admin key; stopped (every world saved): on the computer itself alone
 //   GET    /server/archive                  the whole server as one file (storage/archive.js), every world going saved first
 //   POST   /server/archive/read (an archive's file)   read, and kept a while: { id, worlds, restorable, why }
@@ -126,6 +134,7 @@ import { RACE } from "../client/js/core/worldplan/plan.js";
 import { AGECHECK, AgeRefusal } from "./access/agecheck.js";
 import { ModerationRefused, WORLD_FOR } from "./access/moderation.js";
 import { DEVICE_RESULTS, maySendTests } from "./storage/devicetests.js";
+import { SERVER_RESULTS } from "./storage/servertests.js";
 import { plainAddress } from "./access/addresses.js";
 import { Rate } from "./access/limits.js";
 import { REFUSED } from "./access/policy.js";
@@ -163,7 +172,7 @@ export class Download {
 }
 
 // What each refusal is, as HTTP says it
-const STATUS = Object.freeze({ "no-world": 404, loadtest: 409, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, outranked: 403, long: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, ageAsked: 403, tooYoung: 403, publicOff: 403, network: 403, manyNew: 429, "made-each": 409, "made-most": 409 });
+const STATUS = Object.freeze({ "no-world": 404, key: 401, banned: 403, banished: 403, locked: 403, offline: 409, home: 403, role: 403, outranked: 403, long: 403, full: 409, version: 409, netcode: 409, replication: 409, code: 401, wait: 429, busy: 429, maker: 403, unproved: 401, ageAsked: 403, tooYoung: 403, publicOff: 403, network: 403, manyNew: 429, "made-each": 409, "made-most": 409, "server-restarting": 503 });
 
 // The status each age check's refusal answers with (access/agecheck.js AGE_REFUSED)
 const AGE_STATUS = Object.freeze({ "no-provider": 404, "no-identity": 403, "age-passed": 409, "age-tries": 429, "age-session": 409, "age-provider": 502 });
@@ -313,6 +322,12 @@ export function apiHandler(server, { mac = false } = {}) {
 
     // Into a world, for a principal the policy's identified: refused, or { session, ticket, role, world, card, player, heroes, life, position }
     const enter = async (principal, world, body) => {
+        // (About to restart, its notice all but run out: nobody new comes in only to be sent out.
+        // Their game tries again by itself: manage.js drain, the plan's 6C-3)
+        if (server.restarting || manage.draining?.shut) {
+            throw refuse("server-restarting");
+        }
+
         const meta = server.metaOf(world);
         const allowed = policy.allows(principal, "world.enter", { world, meta });
 
@@ -1175,33 +1190,36 @@ export function apiHandler(server, { mac = false } = {}) {
 
             return manage.health();
         }],
-        ["GET", /^\/server\/loadtest$/, { server: true }, async (request) => {
+        ["GET", /^\/server\/servertests$/, { server: true }, async (request) => {
             admin(request);
 
-            return manage.loadtest.status();
+            return { ...manage.serverTests.status(), playersIn: manage.playersIn(), results: await server.serverTestResults.list(), kept: SERVER_RESULTS.kept };
         }],
-        ["POST", /^\/server\/loadtest$/, { server: true }, async (request, body) => {
-            admin(request);
+        ["POST", /^\/server\/servertests$/, { server: true }, async (request, body) => {
+            const principal = admin(request);
 
-            try {
-                return manage.loadtest.start(String(body.kind ?? ""));
-            } catch (error) {
-                throw refuse("loadtest", { message: error.message });
-            }
+            return doing(async () => manage.startServerTests({ tests: Array.isArray(body?.tests) ? body.tests : [body?.test], pack: body?.pack === true, confirmed: body?.confirmed === true, by: byOf(principal) }));
         }],
-        ["DELETE", /^\/server\/loadtest$/, { server: true }, async (request) => {
+        ["DELETE", /^\/server\/servertests\/going$/, { server: true }, async (request) => {
             admin(request);
 
-            return manage.loadtest.stop();
+            return manage.serverTests.stop();
         }],
-        ["GET", /^\/server\/loadtest\/report$/, { server: true }, async (request) => {
+        ["GET", /^\/server\/servertests\/([0-9a-z-]{1,60})$/, { server: true }, async (request, body, [, id]) => {
             admin(request);
 
-            if (!manage.loadtest.report) {
-                throw refuse("loadtest", { message: "No load test has been played since the server started." });
+            const result = await server.serverTestResults.get(id);
+
+            if (!result) {
+                throw new Refusal(404, "no-result", "That result isn't kept any more.");
             }
 
-            return new Download(manage.loadtest.name, Buffer.from(manage.loadtest.report), "text/plain; charset=utf-8");
+            return result;
+        }],
+        ["DELETE", /^\/server\/servertests$/, { server: true }, async (request) => {
+            admin(request);
+
+            return { cleared: await server.serverTestResults.clear() };
         }],
         ["GET", /^\/server\/history\/(day|week)$/, { server: true }, async (request, body, [, span]) => {
             admin(request);
@@ -1275,7 +1293,22 @@ export function apiHandler(server, { mac = false } = {}) {
                 return server.updater.check();
             }
 
-            return doing(() => server.updater.update({ version: String(body?.version ?? ""), by: byOf(principal) }));
+            return doing(() => server.updater.update({ version: String(body?.version ?? ""), by: byOf(principal), notice: Number.isFinite(body?.notice) ? body.notice : null }));
+        }],
+        ["GET", /^\/server\/drain$/, { server: true }, async (request) => {
+            admin(request);
+
+            return manage.drainState();
+        }],
+        ["POST", /^\/server\/drain$/, { server: true }, async (request, body) => {
+            const principal = admin(request);
+
+            return doing(() => manage.drain({ minutes: Number.isFinite(body?.minutes) ? body.minutes : NaN, why: "restart", by: byOf(principal) }));
+        }],
+        ["DELETE", /^\/server\/drain$/, { server: true }, async (request) => {
+            const principal = admin(request);
+
+            return doing(() => manage.cancelDrain({ by: byOf(principal) }));
         }],
         ["GET", /^\/server\/archive$/, { server: true }, async (request) => {
             const principal = admin(request);

@@ -111,6 +111,9 @@ export const SERVER_REFUSALS = Object.freeze({
     "world-deleted": "That world was deleted.",
     "set-aside": "The world's owner set it aside for now: it's saved, and you can come back in.",
     "server-stopping": "The server's stopping.",
+    // (It's to start again, after its notice: said of a link it closed, and of a world it won't
+    // let anyone into meanwhile; a game sent out so goes back in by itself, app/rejoin.js RESTART)
+    "server-restarting": "The server's restarting: try again in a minute.",
     internet: "That server only answers its own Wi-Fi.",
     secure: "From the internet, that server takes secure connections alone: use its https:// address.",
     "internet-closed": "The server's owner closed it to the internet.",

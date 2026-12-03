@@ -7,6 +7,7 @@
 // first; its service's unit, shut in and given time to save; and taken away again, every world
 // saved to an archive first if so asked (nothing taken away if the archive can't be made), or the
 // server alone with --keep-data. On Linux with systemd, the Linux workflow runs it for real.
+import { SERVER_TEST_SCRIPTS } from "../server/servertests.js";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
@@ -229,7 +230,7 @@ describe("what goes with it: the workflow's releases and the image", () => {
         assert.ok(!/npm (ci|install)/.test(image));
 
         // (What scripts/build-mac-app.js copyServer puts in a release's archive)
-        for (const part of ["package.json", "LICENSE", "server", "client", "scripts/load.js"]) {
+        for (const part of ["package.json", "LICENSE", "server", "client", ...SERVER_TEST_SCRIPTS.map((script) => `scripts/${script}`)]) {
             assert.ok(image.includes(part) && ignored.includes(`!${part}`), part);
         }
 

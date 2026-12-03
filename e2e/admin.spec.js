@@ -546,7 +546,7 @@ test("Health's charts: the last day drawn from what the server's kept, the serve
     expect(errors).toEqual([]);
 });
 
-test("Health's load test: a quick look played on the server's own computer from the page, said as it goes, and its report downloaded as text", async ({ page }) => {
+test("Server tests: the server's own suites listed by group; a quick look played on the server's own computer from the page, followed as it goes, its result kept with its numbers and copied out as text; asked first with players in; cleared", async ({ page }) => {
     // (A world of 8 made and played 20 s in a process of its own: longer than most here)
     test.setTimeout(240000);
 
@@ -554,31 +554,140 @@ test("Health's load test: a quick look played on the server's own computer from 
 
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`http://localhost:${server.adminPort}/`);
-    await page.locator('[data-tab="health"]').click();
+    await page.locator('[data-tab="servertests"]').click();
 
-    const panel = page.locator("#health .panel", { hasText: "Load test" });
+    const tab = page.locator("#servertests");
+    const top = tab.locator(".panel", { hasText: "The server's own suites" });
 
-    // Its kinds, each with about how long it takes; no report yet
-    await expect(panel.getByRole("button", { name: "The baseline table (about 10 min)" })).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Stage 1's gate (about 15 min)" })).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Download the report" })).toHaveCount(0);
+    // Its suites, by group, each with about how long it takes; the pack in series; no results yet
+    await expect(tab.locator(".panel h2")).toHaveText(["Server tests", "Load", "Step", "Soak", "Restart", "Results"]);
+    await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("Stage 1's gate");
+    await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("about 15 min");
+    await expect(tab.locator('tr[data-test="soak-120"]')).toContainText("about 2 hours");
+    await expect(tab.locator('tr[data-test="load-table"]')).toContainText("noted, not judged");
+    await expect(tab.locator('tr[data-test="drain-drill"]')).toContainText("no character lost");
+    await expect(top.getByRole("button", { name: /^Run all in series \(7 tests, about \d+ min\)$/ })).toBeVisible();
+    await expect(top).toContainText("Nobody's in: a good time to run them.");
+    await expect(tab).toContainText("None yet: no test has been run here.");
 
-    // Begun: said to be going, with a way to stop it; ended, its report to download
-    await panel.getByRole("button", { name: "A quick look (about 1 min)" }).click();
-    await expect(panel).toContainText("Going: run 1 of 1 (8 players spread, walking, 20 s, seed 2)");
-    await expect(panel.getByRole("button", { name: "Stop" })).toBeVisible();
-    await expect(panel).toContainText("The last one ended after", { timeout: 200000 });
+    // Begun: said to be going, with a way to stop it, and no other to be begun meanwhile; ended, its result
+    await tab.locator('tr[data-test="load-quick"]').getByRole("button", { name: "Run" }).click();
+    await expect(tab.locator("#servertestgoing")).toContainText("Going: A quick look", { timeout: 30000 });
+    await expect(tab.getByRole("button", { name: "Stop" })).toBeVisible();
+    await expect(tab.locator('tr[data-test="step-budget"]').getByRole("button", { name: "Run" })).toBeDisabled();
 
-    const [download] = await Promise.all([page.waitForEvent("download"), panel.getByRole("button", { name: "Download the report" }).click()]);
-    const text = await readFile(await download.path(), "utf8");
+    const row = tab.locator('#servertestresults tr[data-test="load-quick"]');
 
-    expect(download.suggestedFilename()).toMatch(/^pellagos-load-quick-[\d-]+\.txt$/);
-    expect(text).toContain("Pellagos load test report");
-    expect(text).toContain("Test: A quick look (quick), 1 of 1 runs");
+    await expect(row).toBeVisible({ timeout: 200000 });
+    await expect(row).toContainText("Noted");
+    await expect(row).toContainText("Nobody");
+    await expect(row).toContainText(/Step, mean: \d+\.\d\d ms/);
+    await expect(row).toContainText("Players: 8");
+
+    // Copied out: its whole text, shown too (to copy by hand where the page isn't let)
+    await row.getByRole("button", { name: "Copy the result" }).click();
+
+    const text = await tab.locator("textarea.copy-out").inputValue();
+
+    expect(text).toContain("Pellagos server test result");
+    expect(text).toContain("Test: A quick look (load-quick)");
+    expect(text).toContain("Verdict: noted (its numbers are noted, not judged)");
+    expect(text).toContain("The live server meanwhile: 0 players in");
     expect(text).toContain("=== 1 of 1: 8 players spread, walking, 20 s, seed 2");
     // (What the load itself says of the run: its steps' mean, and nothing gone wrong)
     expect(text).toMatch(/mean \d/);
     expect(text).not.toContain("(It ended with");
+
+    // And the table, a line a result
+    await tab.getByRole("button", { name: "Copy the table" }).click();
+    expect(await tab.locator("textarea.copy-out").inputValue()).toMatch(/^Pellagos server tests\nstarted\ttest\tverdict[^\n]*\n[^\n]*\tA quick look\tnoted\t\d+ s\t0, 0, 0\tPlayers: 8; /);
+
+    // With players in: asked first, saying what it costs them; not gone on with, nothing's begun; gone on with, it's played and its result says they were in
+    server.registry.entries.set("somewhere", { thread: { state: { present: 2 } } });
+    server.manage.serverTests.playing = async (script, args, onChild) => {
+        onChild({ kill() {} });
+
+        return { out: "Played.\n", said: "", code: 0, killed: false };
+    };
+
+    try {
+        await tab.getByRole("button", { name: "Again" }).click();
+        await expect(top).toContainText("2 players are in now: you'll be asked before a test starts.");
+        await tab.locator('tr[data-test="drain-drill"]').getByRole("button", { name: "Run" }).click();
+        await expect(page.locator("#confirmtitle")).toHaveText("2 players are in");
+        await expect(page.locator("#confirm")).toContainText("they'll be slower meanwhile");
+        await page.locator("#confirmback").click();
+        expect(server.manage.serverTests.status().going).toBe(false);
+        await tab.locator('tr[data-test="drain-drill"]').getByRole("button", { name: "Run" }).click();
+        await page.locator("#confirmgo").click();
+
+        const drill = tab.locator('#servertestresults tr[data-test="drain-drill"]');
+
+        await expect(drill).toContainText("Passed", { timeout: 30000 });
+        await expect(drill).toContainText("2 at the most");
+    } finally {
+        server.registry.entries.delete("somewhere");
+    }
+
+    // Cleared
+    await tab.getByRole("button", { name: "Clear" }).click();
+    await page.locator("#confirmgo").click();
+    await expect(tab).toContainText("None yet: no test has been run here.");
+    expect(errors).toEqual([]);
+});
+
+test("its Restart: a server that can't start itself again says so; one that can gives those in notice, counting down, to be taken back; and says whether it restarts by itself", async ({ page }) => {
+    const errors = [];
+
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`http://localhost:${server.adminPort}/`);
+    await page.locator('[data-tab="settings"]').click();
+
+    const panel = page.locator("#settings .panel", { has: page.locator("h2", { hasText: /^Restart$/ }) });
+
+    // Not started by its launcher: nothing to press
+    await expect(panel).toContainText("This server wasn't started by its launcher, so it can't start itself again");
+    await expect(panel).toContainText("It never restarts by itself");
+    await expect(panel.getByRole("button")).toHaveCount(0);
+
+    // Started by it, with players in: notice, 5 minutes or 15
+    let restarted = 0;
+
+    server.restarts = true;
+    server.onRestart = () => restarted++;
+    server.registry.entries.set("somewhere", { thread: { state: { present: 2 }, notice() {}, restarting() {} } });
+
+    try {
+        await page.locator('[data-tab="overview"]').click();
+        await page.locator('[data-tab="settings"]').click();
+        await expect(panel).toContainText("2 players are in.");
+        await expect(panel.getByRole("button", { name: "Restart with 15 minutes' notice" })).toBeVisible();
+        await panel.getByRole("button", { name: "Restart with 5 minutes' notice" }).click();
+        await expect(page.locator("#confirmtitle")).toHaveText("Restart with 5 minutes' notice");
+        await expect(page.locator("#confirm")).toContainText("their games bring them back in by themselves");
+        await page.locator("#confirmgo").click();
+        await expect(panel.locator("#draining")).toContainText(/The server restarts at .+ \(in 5 minutes\), as .+ asked\. 2 players are in, and nobody new is let in for its last minute\./);
+        expect(server.manage.draining.minutes).toBe(5);
+
+        // Taken back: as it was
+        await panel.getByRole("button", { name: "Take the notice back" }).click();
+        await expect(panel.getByRole("button", { name: "Restart with 5 minutes' notice" })).toBeVisible();
+        expect(server.manage.draining).toBeNull();
+        expect(restarted).toBe(0);
+
+        // Set to restart by itself: said, with its notice
+        await server.settings.change({ restartEvery: 7 });
+        await page.locator('[data-tab="overview"]').click();
+        await page.locator('[data-tab="settings"]').click();
+        await expect(panel).toContainText("It restarts by itself once it's been running 7 days");
+        await expect(panel).toContainText("with 15 minutes' notice to anyone in");
+    } finally {
+        server.registry.entries.delete("somewhere");
+        server.restarts = false;
+        server.onRestart = null;
+        await server.settings.change({ restartEvery: 0 });
+    }
+
     expect(errors).toEqual([]);
 });
 
@@ -605,7 +714,8 @@ test("an update followed as the server starts again: what it's doing, then, the 
         version: SERVER_VERSION,
         install: { kind: "release", commands: null },
         checks: true,
-        overnight: { on: true, from: 3, hours: 2 },
+        overnight: { on: true, from: 3, hours: 2, notice: 0 },
+        restart: { every: 0, notice: 15, since: new Date().toISOString() },
         checked: { at: new Date().toISOString() },
         newer: { version: "99.0.0", notes: "Worlds bring their weather with them.", page: "https://example.invalid/99.0.0" },
         key: false,
@@ -791,7 +901,7 @@ test("Device tests: what players' devices made of the tests, by test and device,
 
     await expect(crowd).toHaveCount(2);
 
-    const row = tests.locator('[data-test="crowd-100"] tr[data-device="iPhone 393x852 @3"]');
+    const row = tests.locator('[data-test="crowd-100"] tr[data-device="iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)"]');
 
     await expect(row.locator("td").nth(1)).toContainText("2");
     await expect(row.locator("td").nth(1)).toContainText("1 passed, 1 failed");
@@ -806,7 +916,7 @@ test("Device tests: what players' devices made of the tests, by test and device,
 
     const checks = tests.locator('[data-result="e2e-3"]');
 
-    await expect(checks).toContainText("100 players in their crowds on iPhone 393x852 @3");
+    await expect(checks).toContainText("100 players in their crowds on iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)");
     await expect(checks).toContainText("sent by Ada (moderator)");
     await expect(checks.locator("tr", { hasText: "Frame time, 95th percentile" })).toContainText("≤ 25 ms");
     await expect(checks.locator("tr", { hasText: "Frame time, 95th percentile" })).toContainText("Failed");

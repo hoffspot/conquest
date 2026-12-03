@@ -579,14 +579,18 @@ let reported = 0;
 const { ticks } = metrics;
 const behind = { reported: { time: 0, dropped: 0 }, told: -Infinity, untold: 0 };
 
+// The server's about to restart (manage.js drain's end): the world stopped as it stands, whoever's in
+let restarting = false;
+
 // Who's present (in, linked, loaded, or loading too long to wait on), whether the world's clock
-// runs, and if it doesn't, why: no one's ready yet; or alone in it, its one player's menu is open or their page hidden
+// runs, and if it doesn't, why: the server's restarting; no one's ready yet; or alone in it, its
+// one player's menu is open or their page hidden
 function look() {
     const now = clock();
     const here = [...peers.values()].filter((one) => one.linked && hosting.players.has(one.peer));
     const loaded = here.filter((one) => one.ready || now - one.since > WORKER.loading);
     const alone = here.length === 1 ? loaded[0] : null;
-    const why = !loaded.length ? "waiting" : alone && (alone.held || (settings.pauseWhenHidden && alone.hidden)) ? "alone" : null;
+    const why = restarting ? "restarting" : !loaded.length ? "waiting" : alone && (alone.held || (settings.pauseWhenHidden && alone.hidden)) ? "alone" : null;
     const runs = why === null;
     const was = present;
 
@@ -852,6 +856,15 @@ parentPort.on("message", async (message) => {
         // (To be stopped by the server's keeper, so long from now: everyone in it told)
         case "stopping":
             hosting.session.stopping(message.seconds);
+            break;
+        // (The server's to restart, so long from now, or won't after all: everyone in it told)
+        case "notice":
+            hosting.session.notice(message.seconds, message.why);
+            break;
+        // (And about to: the world stopped as it stands, to be saved so)
+        case "restarting":
+            restarting = message.on !== false;
+            look();
             break;
         case "stop":
             for (const peer of [...peers.keys()]) {

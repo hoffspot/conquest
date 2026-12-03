@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { DEVICE_PACK, DEVICE_TESTING, DEVICE_TESTS, DeviceResults, deviceName, deviceTest, numbersOf, packOf, resultChecked, resultOf, resultsTable, testLink, verdictOf, VERDICTS } from "../client/js/app/devicetests.js";
+import { DEVICE_PACK, DEVICE_TESTING, DEVICE_TESTS, DeviceResults, deviceName, IPHONE_SCREENS, deviceTest, numbersOf, packOf, resultChecked, resultOf, resultsTable, testLink, verdictOf, VERDICTS } from "../client/js/app/devicetests.js";
 import { GATHERING, Gathering } from "../client/js/app/gathering.js";
 import { MEASURE } from "../client/js/app/measure.js";
 import { measureOf } from "../client/js/app/measuring.js";
@@ -176,14 +176,23 @@ describe("a result's numbers and its verdict (devicetests.js numbersOf, verdictO
     it("makes a result of a run: the test, when, the device's kind, the numbers and the verdict; small", () => {
         const result = resultOf(deviceTest("crowd-100"), report(), { against: { "solo-low": { calls: 90 } }, at: new Date("2026-12-03T10:00:00Z"), id: "abcd-1234" });
 
-        assert.deepEqual({ ...result, numbers: null, checks: null }, { format: 1, id: "abcd-1234", test: "crowd-100", at: "2026-12-03T10:00:00.000Z", device: "iPhone 393x852 @3", quality: "low", code: "abc1234567", build: "b1", numbers: null, verdict: "pass", checks: null });
+        assert.deepEqual({ ...result, numbers: null, checks: null }, { format: 1, id: "abcd-1234", test: "crowd-100", at: "2026-12-03T10:00:00.000Z", device: "iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)", quality: "low", code: "abc1234567", build: "b1", numbers: null, verdict: "pass", checks: null });
         assert.equal(result.checks.length, deviceTest("crowd-100").checks.length);
         assert.ok(JSON.stringify(result).length < 2500, `${JSON.stringify(result).length} bytes`);
         assert.match(resultOf(deviceTest("solo-low"), report()).id, /^[\w-]{4,40}$/);
     });
 
     it("tells a device by its kind and screen alone", () => {
-        assert.equal(deviceName(IPHONE), "iPhone 393x852 @3");
+        assert.equal(deviceName(IPHONE), "iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)");
+        // (Safari's own version where it's the later: since iOS 26 the agent's "OS 18_6" stands still)
+        assert.equal(deviceName({ agent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Version/26.1 Mobile/15E148 Safari/604.1", screen: "402x874", ratio: 3 }), "iPhone 16 Pro, 17 or 17 Pro, iOS 26.1 (402x874 @3)");
+        // (Chrome there says no Version: the agent's OS; and the screen read either way up)
+        assert.equal(deviceName({ agent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 CriOS/126.0 Mobile/15E148 Safari/604.1", screen: "844x390", ratio: 3 }), "iPhone 12, 13, 14 or 16e, iOS 17.5 (844x390 @3)");
+        // (A screen no iPhone has, a zoomed display's: no guess)
+        assert.equal(deviceName({ agent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Version/18.1 Safari/604.1", screen: "320x693", ratio: 3 }), "iPhone, iOS 18.1 (320x693 @3)");
+        assert.equal(deviceName({ agent: "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) Version/17.5 Safari/604.1", screen: "820x1180", ratio: 2 }), "iPad, iPadOS 17.5 (820x1180 @2)");
+        assert.equal(deviceName({ agent: "iPhone" }), "iPhone");
+        assert.ok(Object.values(IPHONE_SCREENS).every((models) => `iPhone ${models}, iOS 26.10 (440x956 @3)`.length <= 60));
         assert.equal(deviceName(MAC), "Mac, Safari");
         assert.equal(deviceName({ agent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36", screen: "412x915", ratio: 2.625 }), "Android phone 412x915 @2.6");
         assert.equal(deviceName({ agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36 Edg/131.0" }), "Windows, Edge");

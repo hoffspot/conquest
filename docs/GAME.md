@@ -7871,6 +7871,23 @@ the Bindings page till one's chosen.
        - in a friend's: reaching the server, finding the world by its code (and linking to it),
          and coming in;
        - in their own: loading it, and opening it to their friends again.
+     - **A server's restart** (the scaling plan's 6C-3; docs/SERVER.md *Restarting, with
+       notice*). A world server about to restart, for its keeper or for a new version, says so
+       first: "The server restarts in 15 minutes. Everything's saved first, and you'll be taken
+       back in as soon as it's up." (a "notice": said as it's given, and again at 5 minutes, 1
+       minute and 10 seconds; "The server won't restart after all: carry on." if it's taken
+       back). When the notice runs out the world stops as it stands ("The server's restarting:
+       you'll be taken back in as soon as it's up."), the link's closed saying why
+       (`server-restarting`), and the game goes straight back in from the title by this same
+       dialog. While the server's expected back nothing's crossed out and there's nothing to
+       press: a stage that can't be got past is tried again by itself for three minutes
+       (`RESTART`: after 1.5 s, then twice as long each time up to 10 s, each wait shortened by
+       up to half so a server's players don't all arrive in the same instant; "The server isn't
+       back yet: trying again in 3 s…"). When the restart began is kept with where they were, so
+       a page loaded again meanwhile carries on trying. A server back as a newer version than
+       the game loads the page again, once, into the game that plays it, and carries on. After
+       three minutes it's a stage gone wrong as any other, with **Try again**. A game that
+       doesn't know the notice reads past it, and is sent out as by any closed link.
      - **Each stage** is marked under way (a gold ring turning), done (a tick), or where it went
        wrong (a cross), with why, in the words joining uses (the server's, the relay's or the
        host's), and **Try again**. **Cancel** (or Escape) stops it, closing whatever link it had
@@ -8791,7 +8808,12 @@ it's judged by. They're run from the debug overlay (Debug mode, on the title scr
   rest). When the last ends the page goes back to where the pack was begun.
 - As a test ends, the countdown's place says its verdict and which checks weren't met, and the
   result's kept on the device (`DeviceResults`, localStorage `pellagos.devicetests`: the newest
-  40): the test, when, the device's kind, a few numbers (`numbersOf`) and each check.
+  40): the test, when, the device's kind (`deviceName`: an iPhone by the models its screen could
+  be and its system's version, "iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)"; Safari says no
+  more of the model than its screen's size, which several models share, so it's a guess among
+  them (`IPHONE_SCREENS`), and none for a phone set to its zoomed display. Another phone or
+  tablet by its kind and screen, a computer by its system and browser), a few numbers
+  (`numbersOf`) and each check.
 - **Results** shows this device's results as text in the overlay, with the last run's whole
   report, to select; **Copy** puts them on the clipboard at the tap. This is how results come
   off a device with no server.

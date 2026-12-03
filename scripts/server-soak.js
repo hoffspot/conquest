@@ -523,6 +523,7 @@ const { values } = parseArgs({
         scenario: { type: "string" },
         seed: { type: "string" },
         json: { type: "boolean" },
+        out: { type: "string" },
     },
     strict: false,
 });
@@ -556,8 +557,14 @@ if (values.join) {
         scenario: values.scenario ?? null,
     });
 
-    await mkdir(path.dirname(REPORT), { recursive: true });
-    await writeFile(REPORT, JSON.stringify(report, null, 2));
+    // (Its report where it's asked for (--out: the server's own tests, server/servertests.js,
+    // whose code may be somewhere nothing's to be written), else among the test results)
+    if (values.out) {
+        await writeFile(values.out, JSON.stringify(report, null, 2));
+    } else {
+        await mkdir(path.dirname(REPORT), { recursive: true });
+        await writeFile(REPORT, JSON.stringify(report, null, 2));
+    }
 
     if (values.json) {
         console.log(JSON.stringify(report, null, 2));

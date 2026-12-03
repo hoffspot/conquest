@@ -2018,6 +2018,7 @@ async function renderSettings() {
     $("#settings").replaceChildren(
         panel("The server's settings", form),
         await updatesPanel(),
+        await restartPanel(),
         archivePanel(),
         panel(
             "Creator keys",
@@ -2211,6 +2212,7 @@ async function afterRestart() {
 const UPDATING = Object.freeze({
     downloading: "Downloading the new version…",
     checking: "Checking it's the project's release…",
+    notice: "Downloaded and checked. Those in have been given notice: it installs when that runs out…",
     "backing-up": "Backing up every world and the server's settings…",
     unpacking: "Unpacking it beside this one…",
     restarting: "Saving every world, then starting again as the new version…",
@@ -2229,18 +2231,21 @@ async function updatesPanel() {
     const itself = updates.install.commands
         ? null
         : overnight.on
-          ? `New versions install themselves at night, between ${clock(overnight.from)} and ${clock(overnight.from + overnight.hours)} (this computer's time), when nobody's in, with every world backed up first; the computer has to be awake then. Turn it off with "Install new versions by itself", above.`
+          ? `New versions install themselves at night, between ${clock(overnight.from)} and ${clock(overnight.from + overnight.hours)} (this computer's time), ${overnight.notice ? `after ${overnight.notice} minutes' notice to anyone in` : "when nobody's in"}, with every world backed up first; the computer has to be awake then. Turn it off with "Install new versions by itself", above.`
           : 'New versions wait for you to click Update ("Install new versions by itself", above, is off).';
-    const update = async () => {
+    // (`notice`: the minutes' notice those in are given first, server/manage.js drain; null with nobody in)
+    const update = async (notice = null) => {
         const note = [
-            "Every world is set aside and backed up first, with the server's settings. Nobody can be in.",
+            notice === null
+                ? "Every world is set aside and backed up first, with the server's settings. Nobody can be in."
+                : `Everyone in is told now that the server restarts in ${notice} minutes for a new version, and again as it nears. Then they're sent out, every world is set aside and backed up with the server's settings, and their games bring them back in by themselves once it's up.`,
             "The server stops, then starts again as the new version, bringing every world forward. If it can't, it goes back to this version, with everything as it was.",
             onMac() ? 'macOS may ask again whether "node" may accept incoming network connections: allow it.' : "",
         ].join(" ");
 
         if (await confirmIt({ title: `Update to ${newer.version}`, note, go: "Update" })) {
-            if (await doing(() => call("POST", "/server/update", { version: newer.version }), { status })) {
-                await followUpdate(newer.version, updates.version, status);
+            if (await doing(() => call("POST", "/server/update", { version: newer.version, ...(notice === null ? {} : { notice }) }), { status })) {
+                await followUpdate(newer.version, updates.version, status, Date.now() + (FOLLOW_MINUTES + (notice ?? 0)) * 60000);
             }
         }
     };
@@ -2265,8 +2270,11 @@ async function updatesPanel() {
                       : !updates.checkedBy
                         ? h("p", { class: "muted" }, updates.key ? `Version ${newer.version} isn't signed with the project's key, which this server checks new versions with: install it by hand.` : `GitHub doesn't say what version ${newer.version}'s archive should be, so it can't be checked: install it by hand.`)
                         : updates.playersIn
-                          ? [h("p", { class: "muted" }, `${updates.playersIn === 1 ? "A player is" : `${updates.playersIn} players are`} in: update when nobody's in, or set their worlds aside.`), button(`Update to ${newer.version}`, update, "primary")]
-                          : button(`Update to ${newer.version}`, update, "primary"),
+                          ? [
+                                h("p", { class: "muted" }, `${updates.playersIn === 1 ? "A player is" : `${updates.playersIn} players are`} in. Update with notice to them: they're told, sent out as the server restarts, and their games bring them back in by themselves. Or wait till nobody's in.`),
+                                h("div", { class: "row" }, button(`Update to ${newer.version} with 5 minutes' notice`, () => update(5), "primary"), button("With 15 minutes' notice", () => update(15))),
+                            ]
+                          : button(`Update to ${newer.version}`, () => update(), "primary"),
               ]
             : checked && !checked.error
               ? h("p", { class: "muted small" }, "It's the newest version.")
@@ -2282,6 +2290,59 @@ async function updatesPanel() {
                 }
             }),
         ),
+        status,
+    );
+}
+
+// Restarting the server (server/manage.js drain; the scaling plan's 6C-3): now, with nobody in,
+// or with notice to those who are, counting down, to be taken back; and whether it restarts by
+// itself (its restartEvery setting, above)
+async function restartPanel() {
+    const [drain, updates] = await Promise.all([call("GET", "/server/drain"), call("GET", "/server/update")]);
+    const status = h("p", { class: "warning", role: "status" });
+    const { draining, playersIn } = drain;
+    const restart = async (minutes) => {
+        const note = minutes
+            ? `Everyone in is told now that the server restarts in ${minutes} minutes, and again at 5 minutes, 1 minute and 10 seconds. Then every world is saved as it stands, they're sent out, and their games bring them back in by themselves once it's up (usually well within a minute). You can take the notice back until it runs out.`
+            : "Nobody's in. Every world going is saved, and the server stops and starts again: it's back in a few seconds.";
+
+        if (await confirmIt({ title: minutes ? `Restart with ${minutes} minutes' notice` : "Restart the server now", note, go: "Restart" })) {
+            if (await doing(() => call("POST", "/server/drain", { minutes }), { status })) {
+                if (minutes) {
+                    await renderSettings();
+                } else {
+                    status.textContent = "Saving every world, then starting again…";
+                    await afterRestart();
+                }
+            }
+        }
+    };
+    const itself = updates.restart.every
+        ? `It restarts by itself once it's been running ${updates.restart.every} day${updates.restart.every === 1 ? "" : "s"} (it started ${when(updates.restart.since)}), at night, with ${updates.restart.notice} minutes' notice to anyone in: "Restart by itself", above.`
+        : 'It never restarts by itself ("Restart by itself", above, is 0). A server that\'s well needs no restart but an update\'s: turn it on only if Health shows its memory climbing week on week.';
+
+    return panel(
+        "Restart",
+        draining
+            ? [
+                  h(
+                      "p",
+                      { class: "warning", id: "draining" },
+                      draining.ending
+                          ? "The notice has run out: the server's saving every world and starting again."
+                          : `The server ${draining.why === "update" ? "installs a new version and restarts" : "restarts"} at ${new Date(draining.at).toLocaleTimeString()} (in ${draining.seconds >= 120 ? `${Math.round(draining.seconds / 60)} minutes` : `${draining.seconds} seconds`})${draining.by ? `, as ${draining.by} asked` : ""}. ${playersIn === 1 ? "A player is" : `${playersIn || "No"} players are`} in, and ${draining.shut ? "nobody new is let in now" : "nobody new is let in for its last minute"}.`,
+                  ),
+                  draining.ending ? null : h("div", { class: "row" }, button("Take the notice back", async () => (await doing(() => call("DELETE", "/server/drain"), { status })) && renderSettings())),
+              ]
+            : !drain.can
+              ? h("p", { class: "muted" }, "This server wasn't started by its launcher, so it can't start itself again: stop it and start it by hand.")
+              : playersIn
+                ? [
+                      h("p", {}, `${playersIn === 1 ? "A player is" : `${playersIn} players are`} in. They're given notice, and their games bring them back in by themselves afterwards.`),
+                      h("div", { class: "row" }, button(`Restart with ${drain.minutes.urgent} minutes' notice`, () => restart(drain.minutes.urgent)), button(`Restart with ${drain.minutes.restart} minutes' notice`, () => restart(drain.minutes.restart))),
+                  ]
+                : [h("p", { class: "muted" }, "Nobody's in."), h("div", { class: "row" }, button("Restart now", () => restart(0)))],
+        h("p", { class: "muted small" }, itself),
         status,
     );
 }
@@ -2538,6 +2599,176 @@ async function renderActivity() {
     $("#activity").replaceChildren(panel("What's happened", h("div", { class: "row" }, field("From", from), button("Again", () => renderActivity())), h("p", { class: "muted small" }, "Players coming in and leaving, keys, saves and backups, the admin's doings: newest first."), holder));
 }
 
+// ---- Server tests: the server's own suites (server/servertests.js), run here on its computer,
+// each in a process of its own; what's going, and each result kept, to read and to copy out
+
+const SERVER_VERDICT_WORDS = Object.freeze({ pass: "Passed", noted: "Noted", stopped: "Stopped", fail: "Failed", error: "Couldn't be played" });
+const SERVER_VERDICT_CLASS = Object.freeze({ pass: "good", noted: "muted", stopped: "muted", fail: "warning bad", error: "warning bad" });
+
+/** While a server test's going, its tab's asked for again this often (ms), to follow it. */
+const SERVER_TESTS_EVERY = 4000;
+let serverTestsTimer = null;
+
+async function renderServerTests() {
+    clearTimeout(serverTestsTimer);
+
+    const { tests, pack, going, now, playersIn, results, kept } = await call("GET", "/server/servertests");
+    const status = h("p", { class: "warning", role: "status" });
+    const out = h("div", {});
+    // (Copied; or, where the page isn't let, shown selected to copy by hand)
+    const copy = async (text, done) => {
+        const area = h("textarea", { class: "copy-out", readOnly: true, rows: 16 });
+
+        area.value = text;
+        out.replaceChildren(area);
+
+        try {
+            await navigator.clipboard.writeText(text);
+            status.textContent = done;
+        } catch {
+            area.select();
+            status.textContent = "Copying wasn't allowed here: it's selected below to copy yourself.";
+        }
+    };
+    const minutes = (n) => (n >= 90 ? `about ${Math.round(n / 60)} hours` : `about ${n} min`);
+    // (With players in, asked first: a test takes the processors their worlds are stepped with)
+    const begin = async (body, title, about) => {
+        if (playersIn) {
+            const sure = await confirmIt({
+                title: `${playersIn === 1 ? "A player is" : `${playersIn} players are`} in`,
+                note: `${title} runs on this computer, in a process of its own, for ${about}. It takes processors and memory the worlds going here are stepped with: they'll be slower meanwhile, and the test's own numbers worse for sharing. Its result will say players were in. It's truest, and kindest, with nobody in.`,
+                go: "Run it anyway",
+            });
+
+            if (!sure) {
+                return;
+            }
+        }
+
+        if (await doing(() => call("POST", "/server/servertests", { ...body, confirmed: Boolean(playersIn) }), { status })) {
+            await renderServerTests();
+        }
+    };
+    const groups = [...new Set(tests.map(({ group }) => group))];
+    const labelOf = (id) => tests.find((test) => test.id === id)?.label ?? id;
+
+    $("#servertests").replaceChildren(
+        panel(
+            "Server tests",
+            h("p", { class: "muted small" }, `The server's own suites, run on this computer: each in a process of its own, never in the server's, one at a time. A soak starts a second, throwaway server in a folder of its own with pretend players; nothing of this server's worlds is touched. The newest ${kept} results are kept across restarts, each with its numbers, who was in meanwhile, and its whole text to copy out.`),
+            going
+                ? [
+                      h("p", { class: "warning", id: "servertestgoing" }, `Going: ${now.label}${now.runs > 1 ? `, run ${now.run} of ${now.runs}` : ""}${now.title ? ` (${now.title})` : ""}, ${duration(Date.now() - Date.parse(now.started))} so far${now.by ? `, asked by ${now.by}` : ""}.${now.queue.length ? ` Then: ${now.queue.map(labelOf).join(", ")}.` : ""}`),
+                      h("div", { class: "row" }, button(now.queue.length ? "Stop it, and those still to come" : "Stop", async () => (await doing(() => call("DELETE", "/server/servertests/going"), { status })) && renderServerTests())),
+                  ]
+                : [
+                      h("p", {}, playersIn ? `${playersIn === 1 ? "A player is" : `${playersIn} players are`} in now: you'll be asked before a test starts.` : "Nobody's in: a good time to run them."),
+                      h("div", { class: "row" }, button(`Run all in series (${pack.tests.length} tests, ${minutes(pack.minutes)})`, () => begin({ pack: true }, "The pack", minutes(pack.minutes)), "primary")),
+                      h("p", { class: "muted small" }, `In series: ${pack.tests.map(labelOf).join(", ")}. The longer soaks are run by themselves.`),
+                  ],
+            status,
+        ),
+        ...groups.map((group) =>
+            panel(
+                group,
+                h(
+                    "div",
+                    { class: "table", dataset: { group } },
+                    h(
+                        "table",
+                        {},
+                        h(
+                            "tbody",
+                            {},
+                            tests
+                                .filter((test) => test.group === group)
+                                .map((test) =>
+                                    h(
+                                        "tr",
+                                        { dataset: { test: test.id } },
+                                        h("td", {}, test.label, h("div", { class: "muted small" }, test.about)),
+                                        h("td", { class: "muted small" }, `${minutes(test.minutes)}${test.judged ? "" : "; noted, not judged"}`),
+                                        h("td", {}, h("button", { type: "button", disabled: going, onClick: () => begin({ test: test.id }, test.label, minutes(test.minutes)) }, "Run")),
+                                    ),
+                                ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        panel(
+            "Results",
+            results.length
+                ? [
+                      h(
+                          "div",
+                          { class: "row" },
+                          button("Again", () => renderServerTests()),
+                          button("Copy the table", () => copy(serverResultsText(results), results.length === 1 ? "Copied the result's line." : `Copied all ${results.length} results' lines.`)),
+                          h(
+                              "button",
+                              {
+                                  type: "button",
+                                  class: "danger",
+                                  onClick: async () => {
+                                      if (await confirmIt({ title: "Clear the server tests' results", note: "They're gone from the server for good: copy them first if they're wanted.", go: "Clear them" })) {
+                                          if (await doing(() => call("DELETE", "/server/servertests"), { status, done: "Cleared." })) {
+                                              await renderServerTests();
+                                          }
+                                      }
+                                  },
+                              },
+                              "Clear",
+                          ),
+                      ),
+                      h(
+                          "div",
+                          { class: "table", id: "servertestresults" },
+                          h(
+                              "table",
+                              {},
+                              h("thead", {}, h("tr", {}, ["Test", "", "When", "Players in", "Measured", ""].map((head) => h("th", {}, head)))),
+                              h(
+                                  "tbody",
+                                  {},
+                                  results.map((result) =>
+                                      h(
+                                          "tr",
+                                          { dataset: { result: result.id, test: result.test } },
+                                          h("td", {}, result.label, h("div", { class: "muted small" }, result.pack ? "in the pack" : "")),
+                                          h("td", { class: SERVER_VERDICT_CLASS[result.verdict] ?? "" }, SERVER_VERDICT_WORDS[result.verdict] ?? result.verdict),
+                                          h("td", {}, when(result.started), h("div", { class: "muted small" }, `took ${duration(result.took * 1000)}${result.by ? `, by ${result.by}` : ""}`)),
+                                          h("td", {}, result.players.most ? `${result.players.most} at the most` : "Nobody", h("div", { class: "muted small" }, result.players.most ? `${result.players.before} before, ${result.players.after} after; live worlds' slowest step ${result.live.p99} ms` : "")),
+                                          h("td", { class: "small" }, (result.numbers ?? []).slice(0, 8).map(([what, much]) => h("div", {}, `${what}: ${much}`)), (result.numbers ?? []).length > 8 ? h("div", { class: "muted" }, `and ${result.numbers.length - 8} more in its text`) : null),
+                                          h("td", {}, button("Copy the result", async () => {
+                                              const whole = await doing(() => call("GET", `/server/servertests/${result.id}`), { status });
+
+                                              if (whole) {
+                                                  await copy(whole.text, `Copied ${result.label}'s result: paste it to whoever reads it.`);
+                                              }
+                                          })),
+                                      ),
+                                  ),
+                              ),
+                          ),
+                      ),
+                      out,
+                  ]
+                : [h("p", { class: "muted" }, "None yet: no test has been run here."), out],
+        ),
+    );
+
+    // (One going: followed, while this tab's the one shown)
+    if (going) {
+        serverTestsTimer = setTimeout(() => state.tab === "servertests" && renderServerTests().catch(() => {}), SERVER_TESTS_EVERY);
+    }
+}
+
+// The results, a line each, as plain text (server/servertests.js resultsText's twin, for the page)
+function serverResultsText(results) {
+    return ["Pellagos server tests", "started\ttest\tverdict\ttook\tplayers in (before, most, after)\tnumbers", ...results.map((one) => [one.started, one.label, one.verdict, `${one.took} s`, `${one.players?.before ?? 0}, ${one.players?.most ?? 0}, ${one.players?.after ?? 0}`, (one.numbers ?? []).map(([what, much]) => `${what}: ${much}`).join("; ")].join("\t"))].join("\n");
+}
+
 // ---- Device tests: what players' devices made of the tests run from the game's debug overlay
 // (app/devicetests.js; the server's storage/devicetests.js), by test and by device
 
@@ -2749,7 +2980,6 @@ async function renderHealth() {
                 : []),
         ),
         ...(await call("GET", "/server/clients").then((clients) => [clientsPanel(clients), crashesPanel(clients)], () => [])),
-        loadTest(await call("GET", "/server/loadtest").catch(() => null)),
         charts(),
     );
 }
@@ -2827,35 +3057,6 @@ function crashesPanel(clients) {
               )
             : h("p", { class: "muted", id: "crash-builds-none" }, "None: no game has fallen over in a world here and sent one."),
         crashes.count ? h("p", { class: "muted small" }, `The latest: ${crashes.latest.slice(0, 5).map((one) => `${one.worldName} (${when(one.received)})`).join(", ")}. Each world keeps its own under Crash reports.`) : "",
-    );
-}
-
-// The server's own load test (server/loadtest.js): begun, stopped, and its report downloaded
-function loadTest(test) {
-    if (!test) {
-        return "";
-    }
-
-    const status = h("p", { class: "muted small" });
-    const { going, report } = test;
-    const last = test.test;
-    const begin = (kind) => doing(() => call("POST", "/server/loadtest", { kind }).then(() => show("health")), { status });
-
-    return panel(
-        "Load test",
-        h("p", { class: "muted small" }, "Plays worlds of 8 to 100 pretend players on this computer and measures what each step costs. It takes the processors while it runs: worlds going here are slower meanwhile, and its numbers are truest with no one playing."),
-        going
-            ? h("p", {}, `Going: run ${last.run} of ${last.runs} (${last.title}), ${duration(Date.now() - last.started)} so far.`)
-            : last
-              ? h("p", { class: last.error ? "bad" : "" }, last.error ? `The last one went wrong: ${last.error}` : `The last one ${last.stopped ? "was stopped" : "ended"} after ${duration(last.ended - last.started)}.`)
-              : "",
-        h(
-            "div",
-            { class: "row" },
-            ...(going ? [button("Stop", () => doing(() => call("DELETE", "/server/loadtest").then(() => show("health")), { status }))] : test.kinds.map(({ id, name, minutes }) => button(`${name} (about ${minutes} min)`, () => begin(id)))),
-            ...(report ? [button("Download the report", () => doing(() => download("/server/loadtest/report"), { status, done: "The report's in your downloads: paste it to whoever reads it." }), "primary")] : []),
-        ),
-        status,
     );
 }
 
@@ -3020,7 +3221,7 @@ function charts() {
 
 // ---- The sections
 
-const RENDER = { overview: renderOverview, worlds: renderWorlds, new: async () => {}, settings: renderSettings, moderation: renderModeration, activity: renderActivity, health: renderHealth, tests: renderTests };
+const RENDER = { overview: renderOverview, worlds: renderWorlds, new: async () => {}, settings: renderSettings, moderation: renderModeration, activity: renderActivity, health: renderHealth, tests: renderTests, servertests: renderServerTests };
 
 // (Shown again every so often, while they're on screen: not the forms)
 const LIVE = new Set(["overview", "worlds", "health"]);

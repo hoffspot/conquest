@@ -22,6 +22,7 @@ import { parseArgs } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { APP_ID, APP_NAME } from "../server/platform/names.js";
 import { SERVICE } from "../server/platform/bonjour.js";
+import { SERVER_TEST_SCRIPTS } from "../server/servertests.js";
 import { SERVER_VERSION } from "../server/storage/versions.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -192,9 +193,12 @@ async function copyServer(into, { version }) {
     await mkdir(into, { recursive: true });
     await cp(path.join(root, "server"), path.join(into, "server"), { recursive: true });
     await cp(path.join(root, "client"), path.join(into, "client"), { recursive: true });
-    // (The load the server's own load test plays: server/loadtest.js)
+    // (What the server's own tests play, from its admin page: server/servertests.js)
     await mkdir(path.join(into, "scripts"), { recursive: true });
-    await cp(path.join(root, "scripts/load.js"), path.join(into, "scripts/load.js"));
+
+    for (const script of SERVER_TEST_SCRIPTS) {
+        await cp(path.join(root, "scripts", script), path.join(into, "scripts", script));
+    }
     await writeFile(path.join(into, "package.json"), packageJson({ version }));
 
     await cp(path.join(root, "LICENSE"), path.join(into, "LICENSE"));

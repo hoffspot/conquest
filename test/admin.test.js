@@ -7,7 +7,7 @@
 // it (its name typed); its players' games send it crash reports, for the admin alone to see and
 // clear; and the server's settings, creator keys, journal and health.
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -24,6 +24,7 @@ import { clockOf, EXPORT_FORMAT, IMPORT_LIMIT } from "../server/manage.js";
 import { PLAY_PROTOCOL } from "../server/play.js";
 import { CRASHES, CRASHES_FILE } from "../server/storage/crashes.js";
 import { DEVICE_TESTS_FILE } from "../server/storage/devicetests.js";
+import { SERVER_TESTS_FILE } from "../server/storage/servertests.js";
 import { MEASURES, MEASURES_FILE } from "../server/storage/measures.js";
 import { deviceTest, resultOf } from "../client/js/app/devicetests.js";
 import { SERVER_VERSION } from "../server/storage/versions.js";
@@ -713,7 +714,7 @@ describe("the device tests' results (server/api.js, storage/devicetests.js; clie
 
         assert.equal(read.senders, "staff");
         assert.deepEqual(read.results.map(({ id, role, world: where, verdict }) => [id, role, where, verdict]), [["adm-crowd-100-2", "owner", world.world, "noted"], ["adm-solo-low-1", "owner", world.world, "pass"]]);
-        assert.deepEqual(read.table.map(({ test, devices }) => [test, devices.map(({ device, runs }) => [device, runs])]), [["solo-low", [["iPhone 393x852 @3", 1]]], ["crowd-100", [["iPhone 393x852 @3", 1]]]]);
+        assert.deepEqual(read.table.map(({ test, devices }) => [test, devices.map(({ device, runs }) => [device, runs])]), [["solo-low", [["iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)", 1]]], ["crowd-100", [["iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)", 1]]]]);
 
         // (Everyone: a player's taken too, and told so on the way in; off: nobody's, the admin's own included)
         assert.equal((await admin.call("PATCH", "/server", { settings: { deviceTests: "everyone" } })).status, 200);
@@ -980,5 +981,87 @@ describe("a world's late steps, on a server (generated/multiplayer_scaling_plan.
         }
 
         game.close();
+    });
+});
+
+describe("the management page's Server tests (server/servertests.js; docs/SERVER.md, Server tests)", () => {
+    it("lists the server's tests, begins one or the pack (asked first with players in), follows it, keeps its result to read whole, and clears them; the admin's alone", async () => {
+        const server = await serve();
+        const { call } = await mac(server);
+        let release = null;
+
+        // (Each run played here, not in a process of its own: held till let go, then a report as the drill writes it)
+        server.manage.serverTests.playing = async (script, args, onChild) => {
+            onChild({ kill() {} });
+            await new Promise((resolve) => (release = resolve));
+            await writeFile(args.at(-1), JSON.stringify({ back: 25, options: { players: 25 }, times: { p50: 5000, p95: 7000, worst: 7100 }, restart: 100, failures: [] }));
+
+            return { out: "The drill, played\n", said: "", code: 0, killed: false };
+        };
+
+        assert.equal((await raw(server.port, { route: "/api/v1/server/servertests" })).status, 403);
+
+        const first = (await call("GET", "/server/servertests")).json;
+
+        assert.equal(first.going, false);
+        assert.equal(first.playersIn, 0);
+        assert.deepEqual(first.results, []);
+        assert.ok(first.tests.some(({ id, group }) => id === "drain-drill" && group === "Restart"));
+        assert.ok(first.pack.tests.includes("load-gate") && first.pack.minutes > 30);
+
+        // (Not a test; and, with players in, not without being confirmed)
+        assert.equal((await call("POST", "/server/servertests", { test: "format-the-disk" })).json.error, "servertests");
+        server.registry.entries.set("somewhere", { thread: { state: { present: 2 } } });
+
+        const asked = await call("POST", "/server/servertests", { test: "drain-drill" });
+
+        assert.equal(asked.status, 409);
+        assert.equal(asked.json.error, "players-in");
+        assert.match(asked.json.message, /2 players are in: a test takes the processors/);
+
+        const begun = (await call("POST", "/server/servertests", { test: "drain-drill", confirmed: true })).json;
+
+        assert.equal(begun.going, true);
+        assert.equal(begun.now.test, "drain-drill");
+        assert.equal((await call("POST", "/server/servertests", { test: "load-quick", confirmed: true })).json.error, "servertests");
+        assert.equal((await call("GET", "/server/servertests")).json.playersIn, 2);
+        await until(() => release, "the run to begin");
+        release();
+        await server.manage.serverTests.done;
+        server.registry.entries.delete("somewhere");
+
+        // (Its result kept: listed without its text, read whole with it)
+        const after = (await call("GET", "/server/servertests")).json;
+
+        assert.equal(after.going, false);
+        assert.equal(after.results.length, 1);
+
+        const [listed] = after.results;
+
+        assert.deepEqual([listed.test, listed.verdict, listed.players.before, listed.pack], ["drain-drill", "pass", 2, false]);
+        assert.deepEqual(listed.numbers[2], ["Out of the world, 95th percentile", "7.0 s"]);
+        assert.ok(!("text" in listed));
+        assert.match(listed.by, /admin/);
+
+        const whole = (await call("GET", `/server/servertests/${listed.id}`)).json;
+
+        assert.match(whole.text, /^Pellagos server test result/);
+        assert.match(whole.text, /Verdict: pass/);
+        assert.match(whole.text, /2 players in 1 worlds going before/);
+        assert.match(whole.text, /The drill, played/);
+        assert.equal((await call("GET", "/server/servertests/nothing-here")).status, 404);
+        assert.ok(JSON.parse(await readFile(path.join(server.root, SERVER_TESTS_FILE), "utf8")).results.length === 1, "kept in the server's folder");
+
+        // (The pack, begun and stopped: the one going ends, none after it)
+        release = null;
+        assert.deepEqual((await call("POST", "/server/servertests", { pack: true })).json.now.queue.length, after.pack.tests.length - 1);
+        await until(() => release, "the pack's first run to begin");
+        assert.equal((await call("DELETE", "/server/servertests/going")).json.now.stopping, true);
+        release();
+        await server.manage.serverTests.done;
+        assert.deepEqual((await call("GET", "/server/servertests")).json.results.map(({ verdict, pack }) => [verdict, pack]), [["stopped", true], ["pass", false]]);
+
+        assert.deepEqual((await call("DELETE", "/server/servertests")).json, { cleared: 2 });
+        assert.deepEqual((await call("GET", "/server/servertests")).json.results, []);
     });
 });

@@ -30,6 +30,7 @@
 // Exits 1 if any step went over the budget (after the world's opening step and what's round the
 // players made ahead: what a player waits for while they load), or if counting a step costs more
 // than it may.
+import { writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { STEP_MS } from "../client/js/core/battle.js";
@@ -267,8 +268,13 @@ export async function stepBudget({ seed = 2, seconds = 60, ahead: making = true,
 }
 
 async function main() {
-    const { values } = parseArgs({ options: { seed: { type: "string", default: "2" }, seconds: { type: "string", default: "60" }, field: { type: "string", default: "0" }, "no-ahead": { type: "boolean", default: false }, json: { type: "boolean", default: false } } });
+    const { values } = parseArgs({ options: { seed: { type: "string", default: "2" }, seconds: { type: "string", default: "60" }, field: { type: "string", default: "0" }, "no-ahead": { type: "boolean", default: false }, json: { type: "boolean", default: false }, out: { type: "string" } } });
     const result = await stepBudget({ seed: Number(values.seed), seconds: Number(values.seconds), ahead: !values["no-ahead"], field: Number(values.field) || 0 });
+
+    // (Its numbers written where they're asked for: the server's own tests, server/servertests.js)
+    if (values.out) {
+        await writeFile(values.out, JSON.stringify(result, null, 2));
+    }
 
     if (values.json) {
         console.log(JSON.stringify(result, null, 2));

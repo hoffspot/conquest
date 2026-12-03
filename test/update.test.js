@@ -440,7 +440,7 @@ describe("the updater, overnight", () => {
 
         try {
             await found.add({ version: "99.0.0", archive, sha256: sha256Of(archive) });
-            assert.deepEqual((await server.updater.state()).overnight, { on: true, from: 3, hours: 2 });
+            assert.deepEqual((await server.updater.state()).overnight, { on: true, from: 3, hours: 2, notice: 0 });
 
             // (By day: nothing done, not even asked)
             assert.equal(await server.updater.overnight(), null);
@@ -470,6 +470,145 @@ describe("the updater, overnight", () => {
             await until(() => restarted === 1, "the server to be restarted");
             assert.equal((await readCurrent(root)).by, "itself, overnight");
             assert.match(await readFile(path.join(root, SERVER_JOURNAL), "utf8"), /to 99\.0\.0 by itself, overnight, with nobody in/);
+        } finally {
+            await found.close();
+        }
+    });
+});
+
+describe("the updater, with players in, and the restart it's set to take (the scaling plan's 6C-4)", () => {
+    // Someone "in": a world going with so many present, and what its thread's told kept
+    const someoneIn = (server, present = 2) => {
+        const told = [];
+
+        server.registry.entries.set("somewhere", { thread: { state: { present }, notice: (seconds, why) => told.push(["notice", seconds, why]), restarting: (on) => told.push(["restarting", on]) } });
+
+        return told;
+    };
+
+    it("ships waiting for a night with nobody in, never restarting by itself; each a setting of the server's", async () => {
+        const server = await WorldServer.open(await scratch(), { awake: () => ({ stop() {} }), router: false, funnel: false });
+
+        servers.push(server);
+        assert.deepEqual([server.settings.get("updateNotice"), server.settings.get("restartEvery"), server.settings.get("restartNotice")], [0, 0, 15]);
+
+        const state = await server.updater.state();
+
+        assert.equal(state.overnight.notice, 0);
+        assert.deepEqual({ ...state.restart, since: null }, { every: 0, notice: 15, since: null });
+        assert.equal((await server.settings.change({ restartNotice: 0 })).ok, false);
+        assert.equal((await server.settings.change({ updateNotice: 61 })).ok, false);
+        assert.equal((await server.settings.change({ restartEvery: 91 })).ok, false);
+        assert.equal((await server.settings.change({ updateNotice: 10, restartEvery: 7, restartNotice: 5 })).ok, true);
+        assert.deepEqual((await server.updater.state()).restart.every, 7);
+    });
+
+    it("updates with players in only after notice to them: asked for with it, or its updateNotice setting's overnight; taken back, nothing's installed and they play on", async () => {
+        const work = await scratch();
+        const archive = await readFile(await release(work, "99.0.0"));
+        const found = await releases([]);
+        const root = await scratch();
+        let now = new Date(2026, 9, 17, 3, 20);
+        let restarted = 0;
+        const server = await WorldServer.open(root, { awake: () => ({ stop() {} }), router: false, funnel: false, restarts: true, onRestart: () => restarted++, update: { releases: found.url, key: null, code: path.join(work, "pellagos-server-98.0.0"), clock: () => now } });
+
+        servers.push(server);
+
+        try {
+            await found.add({ version: "99.0.0", archive, sha256: sha256Of(archive) });
+            await server.updater.check();
+
+            const told = someoneIn(server, 2);
+
+            // (No notice to give: refused, as ever; nor a notice it can't give)
+            await assert.rejects(server.updater.update({ version: "99.0.0" }), { error: "players-in", message: /2 players are in: update with notice to them/ });
+            await assert.rejects(server.updater.update({ version: "99.0.0", notice: 61 }), { status: 400 });
+            assert.equal(await server.updater.overnight(), null, "its setting gives no notice: it waits");
+
+            // (Overnight with its setting: downloaded, checked, then its minutes' notice given)
+            await server.settings.change({ updateNotice: 10 });
+            assert.deepEqual(await server.updater.overnight(), { updating: "99.0.0" });
+            await until(() => server.manage.draining, "the notice to be given");
+            assert.equal(server.updater.busy.stage, "notice");
+            assert.deepEqual([server.manage.draining.why, server.manage.draining.minutes, server.manage.draining.by], ["update", 10, "itself, overnight"]);
+            assert.deepEqual(told, [["notice", 600, "update"]]);
+            assert.equal(await server.updater.overnight(), null, "one thing at a time");
+            await assert.rejects(server.manage.drain({ minutes: 5 }), { error: "draining" });
+
+            // (Taken back: nothing installed, said why, and they play on)
+            await server.manage.cancelDrain({ by: "the admin" });
+            await until(() => server.updater.failed, "the update to stop");
+            assert.match(server.updater.failed.why, /The notice was taken back: it wasn't installed\./);
+            assert.equal(server.updater.busy, null);
+            assert.equal(await readCurrent(root), null);
+            assert.equal(server.restarting, false);
+            assert.equal(restarted, 0);
+
+            // (Asked for with a notice, run out: they're sent out, it's installed, and the server restarts as it)
+            told.length = 0;
+            now = new Date(2026, 9, 18, 14, 0);
+            assert.deepEqual(await server.updater.update({ version: "99.0.0", by: "the admin", notice: 0.02 }), { updating: "99.0.0" });
+            await until(() => restarted === 1, "the server to be restarted");
+            assert.deepEqual(told.filter(([what]) => what === "restarting"), [["restarting", true]]);
+            assert.deepEqual(told[0], ["notice", 1, "update"]);
+            assert.equal(server.restarting, true);
+            assert.equal((await readCurrent(root)).version, "99.0.0");
+
+            const journal = await readFile(path.join(root, SERVER_JOURNAL), "utf8");
+
+            assert.match(journal, /The server gives 1 second's notice to install a new version, as the admin asked: 2 players in\./);
+            assert.match(journal, /to 99\.0\.0, as the admin asked, after its notice to those in/);
+        } finally {
+            await found.close();
+        }
+    });
+
+    it("restarts by itself once it's run as many days as it's set to, at night: at once with nobody in, with its notice to anyone who is; never unless set, nor a server that can't start itself again", async () => {
+        const found = await releases([]);
+        const work = await scratch();
+        let now = new Date(2026, 9, 16, 3, 20);
+        let restarted = 0;
+        const open = async (options = {}) => {
+            const server = await WorldServer.open(await scratch(), { awake: () => ({ stop() {} }), router: false, funnel: false, onRestart: () => restarted++, update: { releases: found.url, key: null, code: path.join(work, "pellagos-server-98.0.0"), clock: () => now }, ...options });
+
+            servers.push(server);
+
+            return server;
+        };
+
+        try {
+            const server = await open({ restarts: true });
+            const unlaunched = await open();
+
+            // (As it ships: never, however long it's run)
+            now = new Date(2026, 10, 16, 3, 20);
+            assert.equal(await server.updater.overnight(), null);
+            assert.equal(restarted, 0);
+
+            // (Set to every 3 days: not before, not by day, and not one that can't start itself)
+            await server.settings.change({ restartEvery: 3 });
+            await unlaunched.settings.change({ restartEvery: 3 });
+            now = new Date(2026, 9, 18, 3, 20);
+            assert.equal(await server.updater.overnight(), null, "two days in");
+            now = new Date(2026, 9, 19, 14, 0);
+            assert.equal(await server.updater.overnight(), null, "by day");
+            now = new Date(2026, 9, 19, 3, 20);
+            assert.equal(await unlaunched.updater.overnight(), null);
+
+            // (With someone in: its notice, 15 minutes as it ships; taken back, it's asked again the next time it looks)
+            const told = someoneIn(server, 1);
+            const noticed = await server.updater.overnight();
+
+            assert.deepEqual([noticed.draining.why, noticed.draining.minutes, noticed.draining.by], ["restart", 15, "itself, after 3 days running"]);
+            assert.deepEqual(told, [["notice", 900, "restart"]]);
+            assert.equal(await server.updater.overnight(), null, "its notice counting down");
+            await server.manage.cancelDrain();
+            assert.equal(restarted, 0);
+
+            // (With nobody in: at once)
+            server.registry.entries.delete("somewhere");
+            assert.equal((await server.updater.overnight()).draining.minutes, 0);
+            await until(() => restarted === 1, "the server to be restarted");
         } finally {
             await found.close();
         }

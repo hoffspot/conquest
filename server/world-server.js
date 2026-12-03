@@ -18,6 +18,7 @@
 // certificate of the server's own.
 
 import { DEVICE_TESTS_FILE, DeviceTests } from "./storage/devicetests.js";
+import { SERVER_TESTS_FILE, ServerTestResults } from "./storage/servertests.js";
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import https from "node:https";
@@ -149,6 +150,8 @@ export class WorldServer {
         server.moderation = new Moderation(server, options.clock ? { clock: options.clock } : {});
         // (The device tests' results players' games send, for the whole server: storage/devicetests.js)
         server.deviceTests = new DeviceTests(path.join(root, DEVICE_TESTS_FILE));
+        // (The results of the server's own tests, run from the admin page: servertests.js, storage/servertests.js)
+        server.serverTestResults = new ServerTestResults(path.join(root, SERVER_TESTS_FILE));
         // (The networks a ban closes to newcomers, and how many newcomers an address brings: access/networks.js)
         server.networks = await Networks.open(root, options.clock ? { clock: options.clock } : {});
         // (How much each player does in an hour of a public world: access/anomalies.js)
@@ -165,8 +168,12 @@ export class WorldServer {
         return server;
     }
 
-    constructor({ root, folder, access, identity, adminKey = null, awake, interfaces = null, hostname = os.hostname(), name = null, bonjour = null, home = isHome, acme = {}, tokens = null, router = {}, funnel = {}, tunnelPort = null, clientDirectory = CLIENT_DIRECTORY, names = [], onStop = null, onRestart = null, ice = null, update = {}, countries = {}, alerts = {}, log = null, limits = {} }) {
+    constructor({ root, folder, access, identity, adminKey = null, awake, interfaces = null, hostname = os.hostname(), name = null, bonjour = null, home = isHome, acme = {}, tokens = null, router = {}, funnel = {}, tunnelPort = null, clientDirectory = CLIENT_DIRECTORY, names = [], onStop = null, onRestart = null, ice = null, restarts = false, update = {}, countries = {}, alerts = {}, log = null, limits = {} }) {
         Object.assign(this, { root, folder, access, identity, adminKey, interfaces, hostname, names, onStop, onRestart, ice });
+
+        /** Whether it can start itself again (`options.restarts`: it's run by its launcher, launch.js), and whether it's about to (manage.js drain's end: nobody's let in). */
+        this.restarts = Boolean(restarts);
+        this.restarting = false;
 
         /** The limits it was opened with in place of its own (open's `limits`: none, on any server that's run as one). */
         this.limits = Object.freeze(Object.fromEntries(["mostPlayers", "players", "socketsPerAddress", "socketsPerPrefix", "waitingPerAddress", "socketsWaiting"].filter((key) => Number.isInteger(limits?.[key]) && limits[key] > 0).map((key) => [key, limits[key]])));
@@ -1010,6 +1017,8 @@ export class WorldServer {
 
     async close() {
         this.manage.forgetStops();
+        this.manage.forgetDrain();
+        this.manage.serverTests.close();
         clearInterval(this.looking);
         clearInterval(this.keeping);
         this.metrics.stop();
@@ -1031,7 +1040,8 @@ export class WorldServer {
         await this.funnel?.close();
         await this.closeTunnel();
         this.second?.close();
-        this.play?.close("server-stopping");
+        // (Stopping to start again, after its notice: said so, and their games come back by themselves)
+        this.play?.close(this.restarting ? "server-restarting" : "server-stopping");
         this.broker?.close();
         await this.registry.shutdown();
         // (Its database, where it keeps one beside the files: every world's thread has ended)

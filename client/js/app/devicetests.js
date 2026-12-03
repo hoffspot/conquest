@@ -212,17 +212,61 @@ export function verdictOf(test, numbers, against = {}) {
 }
 
 /**
+ * The iPhones a screen could be, by its size in points (the shorter side first) and its pixel
+ * ratio: Safari says no more of the model than that, and several models share each screen. (A
+ * phone set to its zoomed display has a screen none of them has, and gets no guess.)
+ */
+export const IPHONE_SCREENS = Object.freeze({
+    "320x568@2": "5s or SE (1st)",
+    "375x667@2": "6, 7, 8 or SE (2nd, 3rd)",
+    "414x736@3": "6 to 8 Plus",
+    "375x812@3": "X, XS, 11 Pro or a mini",
+    "414x896@2": "XR or 11",
+    "414x896@3": "XS Max or 11 Pro Max",
+    "390x844@3": "12, 13, 14 or 16e",
+    "428x926@3": "12, 13 Pro Max or 14 Plus",
+    "393x852@3": "14 Pro, 15 or 16",
+    "430x932@3": "14 Pro Max, 15 or 16 Plus",
+    "402x874@3": "16 Pro, 17 or 17 Pro",
+    "440x956@3": "16 or 17 Pro Max",
+    "420x912@3": "Air",
+});
+
+// An iPhone's or iPad's system version, from its browser's agent: Safari's own version where it's
+// the later (it's the system's, and since iOS 26 the agent's "OS 18_6" no longer moves), else the
+// "OS 17_5" the agent gives (Chrome and the others there have no Version)
+function appleVersion(agent) {
+    const os = /OS (\d{1,2})_(\d{1,2})/.exec(agent);
+    const safari = /Version\/(\d{1,2})\.(\d{1,2})/.exec(agent);
+    const best = safari && (!os || Number(safari[1]) >= Number(os[1])) ? safari : os;
+
+    return best ? `${Number(best[1])}.${Number(best[2])}` : null;
+}
+
+/**
  * The device a run was measured on, in a few words, from what its report says of it
- * (game.deviceAbout: { agent, ratio, screen }): what the server's table groups results by. A
- * phone or tablet by its kind and screen ("iPhone 393x852 @3"), a computer by its system and
- * browser ("Mac, Safari"). Nothing that tells one person's device from another's of its kind.
+ * (game.deviceAbout: { agent, ratio, screen }): what the server's table groups results by. An
+ * iPhone by the models its screen could be (IPHONE_SCREENS), its system's version and its screen
+ * ("iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)"); another phone or tablet by its kind and
+ * screen ("Android phone 412x915 @2.6"); a computer by its system and browser ("Mac, Safari").
+ * Nothing that tells one person's device from another's of its kind.
  */
 export function deviceName(device) {
     const agent = String(device?.agent ?? "");
     const screen = /^\d+x\d+$/.test(String(device?.screen ?? "")) ? device.screen : null;
     const ratio = Number.isFinite(device?.ratio) ? ` @${Math.round(device.ratio * 10) / 10}` : "";
     const browser = /Edg\//.test(agent) ? "Edge" : /Firefox\//.test(agent) ? "Firefox" : /Chrome\/|CriOS\//.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : "a browser";
-    const handheld = /iPhone/.test(agent) ? "iPhone" : /iPad/.test(agent) ? "iPad" : /Android/.test(agent) ? `Android${/Mobile/.test(agent) ? " phone" : " tablet"}` : null;
+    const apple = /iPhone/.test(agent) ? "iPhone" : /iPad/.test(agent) ? "iPad" : null;
+
+    if (apple) {
+        const version = appleVersion(agent);
+        const [short, long] = (screen ?? "").split("x").map(Number).sort((a, b) => a - b);
+        const model = apple === "iPhone" && screen && Object.hasOwn(IPHONE_SCREENS, `${short}x${long}@${Math.round(device?.ratio)}`) ? IPHONE_SCREENS[`${short}x${long}@${Math.round(device.ratio)}`] : null;
+
+        return `${apple}${model ? ` ${model}` : ""}${version ? `, ${apple === "iPad" ? "iPadOS" : "iOS"} ${version}` : ""}${screen ? ` (${screen}${ratio})` : ""}`.slice(0, 60);
+    }
+
+    const handheld = /Android/.test(agent) ? `Android${/Mobile/.test(agent) ? " phone" : " tablet"}` : null;
 
     if (handheld) {
         return `${handheld}${screen ? ` ${screen}` : ""}${ratio}`.slice(0, 60);

@@ -43,7 +43,7 @@ import { reportOf } from "./storage/crashes.js";
 import { runOf } from "./storage/measures.js";
 import { ensureFolder, exists, FILE_MODE, readGzip, readJSON, SERVER_JOURNAL, stampOf, writeGzip } from "./storage/files.js";
 import { LAYOUT_VERSION } from "./storage/folder.js";
-import { LoadTest } from "./loadtest.js";
+import { SERVER_PACK, ServerTestRunner } from "./servertests.js";
 import { schemaReason } from "./storage/settings.js";
 import { NewerDataError, SERVER_VERSION } from "./storage/versions.js";
 import { BACKUP_NAME, CHARACTER_RULES, FIRST_HEROES, HERO_MODES, HEROES, isOffline, JOURNAL, netcodeOf, NOW, presetOf, RULE_MODES, ruleOf, settingsOf, STATE, StoredWorld, VISITORS, WORLD_FILE, WORLD_SETTINGS } from "./storage/worlds.js";
@@ -83,6 +83,27 @@ export const SLOW_STEP = 50;
  * everyone; the keeper can, and says so first.
  */
 export const STOP_NOTICE = 60;
+
+/**
+ * The server's restart with notice (drain: generated/multiplayer_scaling_plan.md 6C-3). How many
+ * minutes' notice a restart it's set to take is given (`restart`), an urgent one (`urgent`), and
+ * the most that can be asked; how long before the end (seconds) everyone in is told again
+ * (`marks`: so they're told as it starts, at 5 minutes, at 1 minute and at 10 seconds); from how
+ * long before it (seconds) nobody new is let in (`shut`), so no one comes in only to be sent out;
+ * and how long its worlds stand stopped ("restarting") before the links are closed (`settle`,
+ * ms), for each game to hear it.
+ */
+export const DRAIN = Object.freeze({ restart: 15, urgent: 5, most: 60, marks: Object.freeze([300, 60, 10]), shut: 60, settle: 400 });
+
+/** Why the server's draining (core/netplay.js NOTICES), as its journal says it. */
+const DRAIN_WORDS = Object.freeze({ restart: "to restart", update: "to install a new version" });
+
+// "15 minutes' notice", "1 minute's notice", "30 seconds' notice", "no notice"
+const noticeWords = (seconds) => {
+    const [n, unit] = seconds >= 60 ? [Math.round(seconds / 60), "minute"] : [seconds, "second"];
+
+    return n ? `${n} ${unit}${n === 1 ? "'s" : "s'"} notice` : "no notice";
+};
 
 const gzipped = promisify(gzip);
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -138,11 +159,14 @@ export class Management {
         /** The worlds being stopped with notice (stopSoon), by id: { at (ms), timer }. */
         this.stops = new Map();
 
+        /** The server's restart with notice, if one's counting down (drain): { why, by, began, at (ms), minutes, shut, ending, timers, done }. */
+        this.draining = null;
+
         /** Archives read, to be restored or brought in from: id → { archive, at }. */
         this.archives = new Map();
 
-        /** The server's own load test (loadtest.js): played from the admin page's Health. */
-        this.loadtest = new LoadTest({ busy: () => ({ worlds: this.server.registry.going.length, players: this.server.registry.going.reduce((sum, entry) => sum + (entry.thread.state?.players ?? []).filter((one) => one.id).length, 0) }) });
+        /** The server's own tests (servertests.js), played from the admin page's Server tests: each in a process of its own, its result kept (storage/servertests.js). */
+        this.serverTests = new ServerTestRunner({ look: () => this.#look(), store: { add: (result) => this.server.serverTestResults?.add(result) } });
     }
 
     #world(id) {
@@ -418,6 +442,227 @@ export class Management {
         }
 
         this.stops.clear();
+    }
+
+    // How the live server is now, for a test's result (servertests.js): who's in, its worlds' slowest steps, its memory, the machine's load
+    #look() {
+        const going = this.server.registry.going;
+
+        return {
+            players: this.playersIn(),
+            worlds: going.length,
+            p99: Math.max(0, ...going.map((entry) => entry.thread?.state?.steps?.p99 ?? 0)),
+            rss: process.memoryUsage().rss,
+            load: os.loadavg()[0],
+        };
+    }
+
+    /**
+     * The server's tests begun (`tests`: their ids; or, `pack`, the pack in series): refused if
+     * one's going, if any isn't a test, or if players are in and it wasn't `confirmed` (the page
+     * asks first: a test takes the processors their worlds are stepped with). Returns the
+     * runner's status.
+     */
+    startServerTests({ tests = [], pack = false, confirmed = false, by = null } = {}) {
+        const playing = this.playersIn();
+
+        if (playing && !confirmed) {
+            throw new Refused(409, "players-in", `${playing === 1 ? "A player is" : `${playing} players are`} in: a test takes the processors their worlds are stepped with. Confirm to run it anyway.`);
+        }
+
+        try {
+            return this.serverTests.start(pack ? SERVER_PACK : tests, { by, pack: Boolean(pack) });
+        } catch (error) {
+            throw new Refused(409, "servertests", error.message);
+        }
+    }
+
+    // ---- The server's restart with notice (the plan's 6C-3)
+
+    /** Players in any world now. */
+    playersIn() {
+        return [...this.server.registry.entries.values()].reduce((sum, entry) => sum + (entry.thread?.state?.present ?? 0), 0);
+    }
+
+    /**
+     * How the server's restart stands, for the page: { can (whether it can start itself again: run
+     * by its launcher), playersIn, minutes ({ restart, urgent, most }: DRAIN's), draining (null, or
+     * { why, by, began, at (ISO), minutes, seconds (left), shut (nobody new let in now), ending }) }.
+     */
+    drainState(now = Date.now()) {
+        const draining = this.draining;
+
+        return {
+            can: Boolean(this.server.restarts && this.server.onRestart),
+            playersIn: this.playersIn(),
+            minutes: { restart: DRAIN.restart, urgent: DRAIN.urgent, most: DRAIN.most },
+            draining: draining && {
+                why: draining.why,
+                by: draining.by,
+                began: new Date(draining.began).toISOString(),
+                at: new Date(draining.at).toISOString(),
+                minutes: draining.minutes,
+                seconds: Math.max(0, Math.ceil((draining.at - now) / 1000)),
+                shut: draining.shut,
+                ending: draining.ending,
+            },
+        };
+    }
+
+    // Everyone in every world going told the server's to restart so many seconds from now (or, null, that it won't)
+    #notice(seconds, why) {
+        for (const { thread } of this.server.registry.going) {
+            thread?.notice?.(seconds, why);
+        }
+    }
+
+    /**
+     * The server drained, to restart (`why` "restart") or for a new version (`why` "update"),
+     * with `minutes` of notice (DRAIN; none, 0, with nobody to tell): everyone in every world told
+     * now, and again at DRAIN.marks; nobody new let in from DRAIN.shut before the end ("server-restarting");
+     * then every world stopped as it stands (its pause "restarting"), each player's link closed
+     * saying "server-restarting" (their games come back by themselves: client/js/app/rejoin.js
+     * RESTART), and the server saves every world and stops to be started again by its launcher
+     * (launch.js RESTART). `restart` false, it's left there, stopped and empty, for whoever asked
+     * to carry on (the updater: its install, then the restart). Refused if one's counting down, or
+     * (to restart) if this server can't start itself again. Returns drainState(); what's counting
+     * down has `done`, a promise: true once it's drained, false if it was called off (cancelDrain).
+     */
+    async drain({ minutes = DRAIN.restart, why = "restart", by = null, restart = true } = {}) {
+        if (this.draining) {
+            throw new Refused(409, "draining", `The server's already giving notice ${DRAIN_WORDS[this.draining.why]}.`);
+        }
+
+        if (!Number.isFinite(minutes) || minutes < 0 || minutes > DRAIN.most) {
+            throw new Refused(400, "bad-request", `The notice is from 0 to ${DRAIN.most} minutes.`);
+        }
+
+        if (!Object.hasOwn(DRAIN_WORDS, why)) {
+            throw new Refused(400, "bad-request", "That isn't a reason this server gives notice for.");
+        }
+
+        if (restart && !(this.server.restarts && this.server.onRestart)) {
+            throw new Refused(409, "no-launcher", "This server wasn't started by its launcher, so it can't start itself again: stop it and start it by hand.");
+        }
+
+        const seconds = Math.round(minutes * 60);
+        const began = Date.now();
+        const draining = { why, by, began, at: began + seconds * 1000, minutes, shut: seconds <= DRAIN.shut, ending: false, restart, timers: [], done: null, settle: null };
+        const after = (ms, what) => {
+            const timer = setTimeout(what, Math.max(0, ms));
+
+            timer.unref?.();
+            draining.timers.push(timer);
+        };
+
+        draining.done = new Promise((resolve) => (draining.settle = resolve));
+        this.draining = draining;
+        await this.journal(`The server gives ${noticeWords(seconds)} ${DRAIN_WORDS[why]}${by ? `, as ${by} asked` : ""}: ${count(this.playersIn(), "player")} in.`);
+
+        // (Called off while that was written)
+        if (this.draining !== draining) {
+            return this.drainState();
+        }
+
+        if (seconds > 0) {
+            this.#notice(seconds, why);
+        }
+
+        for (const mark of DRAIN.marks.filter((each) => each < seconds)) {
+            after((seconds - mark) * 1000, () => this.#notice(mark, why));
+        }
+
+        if (!draining.shut) {
+            after((seconds - DRAIN.shut) * 1000, () => (draining.shut = true));
+        }
+
+        after(seconds * 1000, () => this.#drained(draining).catch((error) => this.journal(`The server couldn't be drained: ${error.message}`).catch(() => {})));
+
+        return this.drainState();
+    }
+
+    // The notice run out: nobody let in, every world stopped as it stands, every link closed; and (to restart) the server stopped to be started again
+    async #drained(draining) {
+        if (this.draining !== draining || draining.ending) {
+            return;
+        }
+
+        draining.ending = true;
+        draining.shut = true;
+        this.server.restarting = true;
+
+        for (const { thread } of this.server.registry.going) {
+            thread?.restarting?.(true);
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, DRAIN.settle));
+
+        const sent = this.server.play?.closeWhere(() => true, "server-restarting") ?? 0;
+
+        await this.journal(`The server's drained ${DRAIN_WORDS[draining.why]}: ${count(sent, "player")} sent out, to come back by themselves.`);
+        draining.settle(true);
+
+        if (draining.restart) {
+            this.server.onRestart?.();
+        }
+    }
+
+    /**
+     * The notice taken back: everyone told the server won't restart after all. Refused if none's
+     * counting down, or once it's run out (the worlds are stopped and the links closed by then).
+     * Returns drainState().
+     */
+    async cancelDrain({ by = null } = {}) {
+        const draining = this.draining;
+
+        if (!draining) {
+            throw new Refused(409, "not-draining", "The server isn't giving notice of anything.");
+        }
+
+        if (draining.ending) {
+            throw new Refused(409, "drained", "The notice has run out: the server's restarting.");
+        }
+
+        this.#forgetDrain();
+        this.#notice(null, draining.why);
+        draining.settle(false);
+        await this.journal(`The server's notice ${DRAIN_WORDS[draining.why]} was taken back${by ? ` by ${by}` : ""}: it carries on.`);
+
+        return this.drainState();
+    }
+
+    #forgetDrain() {
+        for (const timer of this.draining?.timers ?? []) {
+            clearTimeout(timer);
+        }
+
+        this.draining = null;
+    }
+
+    /**
+     * A drain that ended without the restart it was for (the update it was for couldn't be
+     * installed: update/updater.js): the worlds let go on, and players let in again.
+     */
+    undrain() {
+        this.#forgetDrain();
+        this.server.restarting = false;
+
+        for (const { thread } of this.server.registry.going) {
+            thread?.restarting?.(false);
+        }
+    }
+
+    /** The drain's timers let go of (the server's closing: world-server.js close). */
+    forgetDrain() {
+        const draining = this.draining;
+
+        for (const timer of draining?.timers ?? []) {
+            clearTimeout(timer);
+        }
+
+        if (draining && !draining.ending) {
+            draining.settle(false);
+        }
     }
 
     /**

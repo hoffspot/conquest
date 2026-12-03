@@ -1,0 +1,364 @@
+// The server's own tests, run from its admin page's Server tests (docs/SERVER.md *Server tests*):
+// the suites that judge a world server on the computer it runs on, each played in a process of
+// its own (never in the server's), one after another, with what each said and measured kept as
+// a result to read, compare and copy out as plain text. They're the server's side of what the
+// game's debug overlay runs on a device (client/js/app/devicetests.js).
+//
+// The suites (SERVER_TESTS), by group:
+//   Load     scripts/load.js: the world authority's load (the scaling plan's 0-11, 1-14). A quick
+//            look, the baseline table (8, 25, 50 and 100 players), and Stage 1's gate.
+//   Step     scripts/step-budget.js: every step of a world within its budget, judged.
+//   Soak     scripts/server-soak.js: a second world server in a folder of its own with players in
+//            Node, for 10 minutes, 30 minutes or 2 hours, and one with 25 thin players besides;
+//            scripts/view-soak.js: the same with every player playing from views alone.
+//   Restart  scripts/drain-drill.js: 25 players given notice, drained, the server started again,
+//            and how fast they're back with no character lost (the plan's 6C-3 gate).
+// SERVER_PACK is the ones run by "Run all in series".
+//
+// A test takes the computer's processors (a soak, most of them) while it runs: the worlds going
+// are slower for it, and its numbers worse for them. So the page asks first when players are in,
+// each result says who was in before, after and at the most, and while a test runs the live
+// server's own state is sampled (its worlds' slowest steps, its memory, the machine's load) and
+// kept with the result.
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { NET_VERSION } from "../client/js/core/netplay.js";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+/** The scripts the tests play, in scripts/: what a release of the server carries of them (scripts/build-mac-app.js copyServer). */
+export const SERVER_TEST_SCRIPTS = Object.freeze(["load.js", "step-budget.js", "server-soak.js", "view-soak.js", "stage2.js", "drain-drill.js"]);
+
+const walk = (players, seconds = 120) => ({ title: `${players} players spread, walking, ${seconds} s, seed 2`, script: "load.js", kind: "load", args: ["--players", players, "--layout", "spread", "--activity", "walk", "--seconds", seconds, "--seed", 2] });
+const soak = (minutes, players, thin = 0) => ({ title: `${players} players${thin ? ` and ${thin} thin ones` : ""} for ${minutes} minutes`, script: "server-soak.js", kind: "soak", args: ["--minutes", minutes, "--players", players, ...(thin ? ["--thin", thin] : [])] });
+
+/**
+ * The tests: each its id, group, name on the page, what it's for (`about`), about how long it
+ * takes (`minutes`), whether it passes or fails (`judged`; else its numbers are only noted) and
+ * its runs ({ title, script (in scripts/), kind (how its report's read: numbersOf), args }).
+ */
+export const SERVER_TESTS = Object.freeze(
+    [
+        { id: "load-quick", group: "Load", label: "A quick look", about: "One short run of 8 players walking, to see that the load plays here.", minutes: 1, judged: false, runs: [walk(8, 20)] },
+        { id: "load-table", group: "Load", label: "The baseline table", about: "8, 25, 50 and 100 players spread and walking, two minutes each: what a step costs and where, what each player's sent, memory.", minutes: 10, judged: false, runs: [8, 25, 50, 100].map((players) => walk(players)) },
+        { id: "load-gate", group: "Load", label: "Stage 1's gate", about: "100 spread walking, 100 spread with fights, an invasion and night, and 8 spread, each on two seeds, with its verdict.", minutes: 15, judged: true, runs: [{ title: "Stage 1's gate: six runs and its verdict", script: "load.js", kind: "gate", args: ["--gate"] }] },
+        { id: "step-budget", group: "Step", label: "The step budget", about: "A world stepped for a minute as a world server steps it: no step over its budget, and what counting one for the metrics costs.", minutes: 2, judged: true, runs: [{ title: "A world's steps for 60 s, seed 2", script: "step-budget.js", kind: "step", args: ["--seconds", 60] }] },
+        { id: "soak-10", group: "Soak", label: "Server soak, 10 minutes", about: "A second world server in a folder of its own, 4 players in Node each with a copy of the world: steps on time each minute, the world keeping its pace, everyone still in.", minutes: 11, judged: true, runs: [soak(10, 4)] },
+        { id: "soak-thin", group: "Soak", label: "Server soak with a crowd, 10 minutes", about: "The same with 25 thin players besides (they hold no copy of the world): a world of 29.", minutes: 11, judged: true, runs: [soak(10, 4, 25)] },
+        { id: "soak-30", group: "Soak", label: "Server soak, 30 minutes", about: "8 players for half an hour.", minutes: 31, judged: true, runs: [soak(30, 8)] },
+        { id: "soak-120", group: "Soak", label: "Server soak, 2 hours", about: "8 players for two hours: the one that judges memory (flat after the first hour).", minutes: 121, judged: true, runs: [soak(120, 8)] },
+        { id: "soak-view", group: "Soak", label: "Replicated-world soak, 10 minutes", about: "8 players playing from views alone (the netcode for worlds of more than 8): what the views cost a step, the bytes each is sent, everyone still in.", minutes: 11, judged: true, runs: [{ title: "8 players from views alone for 10 minutes", script: "view-soak.js", kind: "view", args: ["--minutes", 10, "--players", 8] }] },
+        { id: "drain-drill", group: "Restart", label: "Drain and restart drill", about: "25 players given 20 seconds' notice, drained, the server started again: back within 30 s at the 95th percentile, as who they were, no character lost.", minutes: 2, judged: true, runs: [{ title: "25 players, 20 seconds' notice, a restart", script: "drain-drill.js", kind: "drill", args: [] }] },
+    ].map((test) => Object.freeze({ ...test, runs: Object.freeze(test.runs) })),
+);
+
+/** The tests "Run all in series" plays, in order (the two long soaks are run by themselves). */
+export const SERVER_PACK = Object.freeze(["step-budget", "load-table", "load-gate", "soak-10", "soak-thin", "soak-view", "drain-drill"]);
+
+/** How a result ended: passed or failed (a judged test), its numbers noted (one that isn't), stopped by hand, or it couldn't be played. */
+export const SERVER_VERDICTS = Object.freeze(["pass", "noted", "stopped", "fail", "error"]);
+
+/** How often the live server's looked at while a test runs (`sample`, ms); and the most kept of what a run said, and of a whole result's text (characters). */
+export const SERVER_TESTING = Object.freeze({ sample: 15000, said: 60000, text: 120000 });
+
+/** The test called `id`, or null. */
+export const serverTest = (id) => SERVER_TESTS.find((test) => test.id === id) ?? null;
+
+const ms = (value, digits = 1) => (Number.isFinite(value) ? `${value.toFixed(digits)} ms` : "?");
+const mb = (bytes) => (Number.isFinite(bytes) ? `${Math.round(bytes / 2 ** 20)} MB` : "?");
+const seconds = (value) => (Number.isFinite(value) ? `${(value / 1000).toFixed(1)} s` : "?");
+const percent = (share) => (Number.isFinite(share) ? `${(share * 100).toFixed(1)}%` : "?");
+
+/**
+ * The numbers worth a line from a run's report (`report`: what its script wrote, by `kind`), as
+ * [what, how much] pairs in words: what the page's table and the copied text show of it. Nothing
+ * of a report that isn't shaped as its script writes it.
+ */
+export function numbersOf(kind, report) {
+    const is = (value) => value !== null && typeof value === "object";
+
+    if (!is(report)) {
+        return [];
+    }
+
+    try {
+        switch (kind) {
+            case "load":
+                return [
+                    ["Players", String(report.run?.players ?? "?")],
+                    ["Step, mean", ms(report.steps?.wall?.mean, 2)],
+                    ["Step, 99th percentile", ms(report.steps?.wall?.p99)],
+                    ["Step, worst", ms(report.steps?.wall?.worst)],
+                    ["Late steps", String(report.steps?.late ?? "?")],
+                    ["Pace kept", percent(report.steps?.pace)],
+                    ["Sent to each player", Number.isFinite(report.bytes?.perPeer?.mean) ? `${Math.round(report.bytes.perPeer.mean)} bytes a second` : "?"],
+                    ["Heap at the most", mb(report.memory?.heapMost)],
+                ];
+            case "gate":
+                return [
+                    ["The gate", report.met === true ? "met" : report.failed ? "not met" : report.gate === false ? "not the gate's runs" : "no line missed, but not called: there was no baseline to hold the regression to"],
+                    ...(Array.isArray(report.rows) ? [["Lines judged", String(report.rows.length)]] : []),
+                ];
+            case "step":
+                return [
+                    ["Steps", String(report.steps?.count ?? "?")],
+                    ["Step, mean", ms(report.steps?.mean, 2)],
+                    ["Step, 99th percentile", ms(report.steps?.p99)],
+                    ["Step, worst", ms(report.steps?.worst)],
+                    ["In the thread's own time, worst", ms(report.cpu?.worst)],
+                    ["Steps over the budget", String(Array.isArray(report.over) ? report.over.length : "?")],
+                    ["Heap", Number.isFinite(report.heap) ? `${report.heap} MB` : "?"],
+                ];
+            case "soak":
+            case "view":
+                return [
+                    ["Players", String((report.options?.players ?? 0) + (report.options?.thin ?? 0))],
+                    ["Minutes", String(report.minutes ?? "?")],
+                    ["Steps' worst minute, 99th percentile", ms(report.judged?.worstP99)],
+                    ["Pace kept", percent(report.judged?.pace)],
+                    ["World's memory at the end", mb(report.judged?.latest)],
+                    ["Memory's growth after the first hour", report.judged?.settled ? percent(report.judged.growth) : "not judged (under an hour)"],
+                    ...(Number.isFinite(report.views?.ms) ? [["Views, a step", ms(report.views.ms, 2)]] : []),
+                    ...(Number.isFinite(report.views?.bytesASecond) ? [["Views sent to each player", `${Math.round(report.views.bytesASecond)} bytes a second`]] : []),
+                    ["Failures", String(Array.isArray(report.failures) ? report.failures.length : "?")],
+                ];
+            case "drill":
+                return [
+                    ["Players back", `${report.back ?? "?"} of ${report.options?.players ?? "?"}`],
+                    ["Out of the world, median", seconds(report.times?.p50)],
+                    ["Out of the world, 95th percentile", seconds(report.times?.p95)],
+                    ["Out of the world, longest", seconds(report.times?.worst)],
+                    ["The server down", seconds(report.restart)],
+                    ["Failures", String(Array.isArray(report.failures) ? report.failures.length : "?")],
+                ];
+            default:
+                return [];
+        }
+    } catch {
+        return [];
+    }
+}
+
+// One run: its script in a process of its own; what it said, and how it ended
+function play(script, args, onChild) {
+    return new Promise((resolve) => {
+        const child = execFile(process.execPath, [script, ...args.map(String)], { maxBuffer: 2 ** 28, cwd: os.tmpdir() }, (error, out, said) => {
+            resolve({ out: String(out ?? ""), said: String(said ?? ""), code: error ? (error.code ?? 1) : 0, killed: Boolean(error?.killed) });
+        });
+
+        onChild(child);
+    });
+}
+
+// What the live server's like now, for a sample: { players, worlds, p99 (its worlds' slowest), rss, load }
+const idle = () => ({ players: 0, worlds: 0, p99: 0, rss: process.memoryUsage().rss, load: os.loadavg()[0] });
+
+// Every runner there is: a run still going when the server's process ends, ended with it
+const runners = new Set();
+
+process.once("exit", () => {
+    for (const { child } of runners) {
+        child?.kill();
+    }
+});
+
+/** A result as the page's table shows it: everything but its text. */
+export const summaryOf = ({ text: _text, ...rest }) => rest;
+
+export class ServerTestRunner {
+    /**
+     * @param {object} [options]
+     * @param {() => { players, worlds, p99, rss, load } | Promise<object>} [options.look] - How the live server is now.
+     * @param {{ add: Function }} [options.store] - Where results are kept (storage/servertests.js).
+     * @param {Function} [options.play] - Plays a run ((script, args, onChild) => Promise<{ out, said, code, killed }>): the tests' own.
+     * @param {string} [options.scripts] - The folder the scripts are in.
+     * @param {() => number} [options.now]
+     * @param {number} [options.sample] - How often the live server's looked at meanwhile (ms).
+     */
+    constructor({ look = idle, store = null, play: playing = play, scripts = path.join(ROOT, "scripts"), now = Date.now, sample = SERVER_TESTING.sample } = {}) {
+        Object.assign(this, { look, store, playing, scripts, now, sample });
+
+        /** What's going: { test, label, started, run, runs, title, by, pack, queue (the tests still to come), stopped }, or null. */
+        this.state = null;
+
+        /** The last result made, whole (with its text), whether or not it could be kept. */
+        this.last = null;
+        this.child = null;
+        this.done = Promise.resolve();
+        runners.add(this);
+    }
+
+    /** The tests there are, the pack, and what's going now (which test, which run of how many, what's still to come). */
+    status() {
+        const state = this.state;
+
+        return {
+            tests: SERVER_TESTS.map(({ id, group, label, about, minutes, judged, runs }) => ({ id, group, label, about, minutes, judged, runs: runs.length })),
+            pack: { tests: [...SERVER_PACK], minutes: SERVER_PACK.reduce((sum, id) => sum + (serverTest(id)?.minutes ?? 0), 0) },
+            going: Boolean(state),
+            now: state && { test: state.test, label: state.label, started: new Date(state.started).toISOString(), run: state.run, runs: state.runs, title: state.title, by: state.by, pack: state.pack, queue: [...state.queue], stopping: state.stopped },
+        };
+    }
+
+    /**
+     * Begin `ids` (tests' ids), one after another: returns status() at once; `done` (a promise)
+     * settles when they're all over. Throws if any isn't a test, or one's going. `by` is who
+     * asked; `pack`, that they're the pack run in series.
+     */
+    start(ids, { by = null, pack = false } = {}) {
+        const tests = (Array.isArray(ids) ? ids : []).map((id) => serverTest(String(id)));
+
+        if (!tests.length || tests.some((test) => !test)) {
+            throw new Error("That isn't one of the server's tests.");
+        }
+
+        if (this.state) {
+            throw new Error("A server test is going already.");
+        }
+
+        // (The first of them going from now: said so at once)
+        const state = { test: tests[0].id, label: tests[0].label, started: this.now(), run: 0, runs: tests[0].runs.length, title: "", by, pack, queue: tests.map((test) => test.id), stopped: false };
+
+        this.state = state;
+        this.done = (async () => {
+            while (state.queue.length && !state.stopped) {
+                const test = serverTest(state.queue.shift());
+
+                Object.assign(state, { test: test.id, label: test.label, started: this.now(), run: 0, runs: test.runs.length, title: "" });
+                await this.#run(state, test).catch(() => {});
+            }
+
+            this.state = null;
+        })();
+
+        return this.status();
+    }
+
+    /** Let go of (its server's closing): whatever's going stopped. */
+    close() {
+        this.stop();
+        runners.delete(this);
+    }
+
+    /** Stop the test going, and those still to come: what it had measured is still kept. */
+    stop() {
+        if (this.state) {
+            this.state.stopped = true;
+            this.state.queue.length = 0;
+            this.child?.kill();
+        }
+
+        return this.status();
+    }
+
+    // One test: its runs played, the live server sampled meanwhile, and its result kept
+    async #run(state, test) {
+        const { started } = state;
+        const before = await this.look();
+        const live = { samples: 0, players: before.players, p99: before.p99, rss: before.rss, load: before.load };
+        const parts = [];
+        const numbers = [];
+        let failed = false;
+        let error = null;
+
+        const sampling = setInterval(() => {
+            Promise.resolve(this.look()).then((seen) => {
+                live.samples++;
+                live.players = Math.max(live.players, seen.players);
+                live.p99 = Math.max(live.p99, seen.p99);
+                live.rss = Math.max(live.rss, seen.rss);
+                live.load = Math.max(live.load, seen.load);
+            }, () => {});
+        }, this.sample);
+
+        sampling.unref?.();
+
+        try {
+            for (const run of test.runs) {
+                if (state.stopped) {
+                    break;
+                }
+
+                state.run++;
+                state.title = run.title;
+
+                // (A folder of its own for what the run writes: the gate writes each of its runs' reports beside its own)
+                const folder = await mkdtemp(path.join(os.tmpdir(), "pellagos-servertest-"));
+                const out = path.join(folder, "report.json");
+                const began = this.now();
+                const { out: words, said, code, killed } = await this.playing(path.join(this.scripts, run.script), [...run.args, "--out", out], (child) => (this.child = child));
+
+                this.child = null;
+                failed ||= code !== 0 && !killed;
+
+                const report = await readFile(out, "utf8").then(JSON.parse, () => null);
+                const found = numbersOf(run.kind, report);
+
+                await rm(folder, { recursive: true, force: true });
+                numbers.push(...found.map(([what, much]) => [test.runs.length > 1 ? `${run.title.split(",")[0]}: ${what}` : what, much]));
+                parts.push(
+                    [
+                        `=== ${state.run} of ${state.runs}: ${run.title} (${Math.round((this.now() - began) / 1000)} s to play) ===`,
+                        ...found.map(([what, much]) => `${what}: ${much}`),
+                        ...(found.length ? [""] : []),
+                        words.trim().slice(-SERVER_TESTING.said) || "(It said nothing.)",
+                        ...(killed ? ["(Stopped before it ended.)"] : code && said.trim() ? [`(It ended with ${code}: ${said.trim().slice(-4000)})`] : code ? [`(It ended with ${code}.)`] : []),
+                    ].join("\n"),
+                );
+            }
+        } catch (thrown) {
+            error = thrown.message;
+        } finally {
+            clearInterval(sampling);
+        }
+
+        const after = await this.look();
+        const ended = this.now();
+        const cpus = os.cpus();
+        const version = await readFile(path.join(ROOT, "package.json"), "utf8").then((text) => JSON.parse(text).version, () => "unknown");
+        const gb = (bytes) => `${(bytes / 2 ** 30).toFixed(1)} GB`;
+        const verdict = error ? "error" : state.stopped ? "stopped" : failed ? "fail" : test.judged ? "pass" : "noted";
+        const machine = `${os.platform()} ${os.arch()} ${os.release()}; ${cpus[0]?.model ?? "unknown processor"}, ${cpus.length} cores; ${gb(os.totalmem())} memory; Node ${process.version}`;
+        const players = { before: before.players, most: Math.max(live.players, after.players), after: after.players };
+        const result = {
+            id: `${started.toString(36)}-${test.id}`,
+            test: test.id,
+            label: test.label,
+            group: test.group,
+            started: new Date(started).toISOString(),
+            took: Math.round((ended - started) / 1000),
+            verdict,
+            by: state.by,
+            pack: state.pack,
+            players,
+            worlds: { before: before.worlds, after: after.worlds },
+            live: { samples: live.samples, p99: Math.round(live.p99 * 10) / 10, rss: live.rss, load: Math.round(live.load * 100) / 100 },
+            version,
+            net: NET_VERSION,
+            machine,
+            numbers,
+            text: "",
+        };
+
+        result.text = [
+            "Pellagos server test result (server/servertests.js; docs/SERVER.md, Server tests)",
+            `Test: ${test.label} (${test.id})${state.pack ? ", in the pack run in series" : ""}`,
+            `Verdict: ${verdict}${test.judged ? "" : " (its numbers are noted, not judged)"}${error ? `: ${error}` : ""}`,
+            `Started: ${result.started}; took ${result.took} s${state.by ? `; asked by ${state.by}` : ""}`,
+            `Game: version ${version}, NET_VERSION ${NET_VERSION}`,
+            `Computer: ${machine}`,
+            `The live server meanwhile: ${players.before} players in ${before.worlds} worlds going before, ${players.most} at the most, ${players.after} in ${after.worlds} after${players.most ? " (their worlds shared the processors with the test: its numbers are worse for it, and theirs were slower)" : ""}; its worlds' slowest step (99th percentile) ${result.live.p99} ms, its memory ${mb(live.rss)} and the machine's load ${result.live.load} at the most, over ${live.samples} looks`,
+            "",
+            parts.join("\n\n") || "(Nothing was played.)",
+            "",
+        ]
+            .join("\n")
+            .slice(0, SERVER_TESTING.text);
+
+        this.last = result;
+        await this.store?.add(result);
+    }
+}
