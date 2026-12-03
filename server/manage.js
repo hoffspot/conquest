@@ -20,7 +20,7 @@
 import { publicReady } from "./access/cap.js";
 import { FRONTS } from "./guards.js";
 import { randomBytes } from "node:crypto";
-import { appendFile, cp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, cp, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -987,10 +987,21 @@ export class Management {
 
         await stored.backUp("before-restore");
 
+        let restoredAt = null;
+
         if (from.save) {
             const text = await readGzip(from.save);
+            // (When that save was made: kept with it, as its file's time and the world's own, so
+            // that as the world's next opened, a hero kept since isn't put back to what this
+            // older save had of them. Every hero keeps today's, the world goes back: the plan's 6D-3)
+            const made = await stat(from.save).then(({ mtime }) => mtime, () => null);
 
             await writeGzip(path.join(stored.folder, STATE, NOW), text);
+
+            if (made) {
+                await utimes(path.join(stored.folder, STATE, NOW), made, made).catch(() => {});
+                restoredAt = made.toISOString();
+            }
         } else {
             for (const part of [STATE, HEROES, VISITORS]) {
                 await rm(path.join(stored.folder, part), { recursive: true, force: true });
@@ -1004,6 +1015,11 @@ export class Management {
             const { meta } = await StoredWorld.open(from.folder);
 
             await stored.writeMeta({ ...meta, id });
+        }
+
+        // (An older save put back: the world's own word of when it was saved is that save's)
+        if (restoredAt) {
+            await stored.writeMeta({ savedAt: restoredAt });
         }
 
         await stored.reload();

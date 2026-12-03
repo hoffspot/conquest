@@ -211,7 +211,7 @@ export const MANIFEST = Object.freeze([
             ["js/core/formation.js", 10146, "74ea6ea444"],
             ["js/core/grid.js", 3936, "04891a8840"],
             ["js/core/hellrift.js", 13414, "f1c9483981"],
-            ["js/core/host.js", 1038751, "54a2420500"],
+            ["js/core/host.js", 1039952, "7379be7144"],
             ["js/core/hotevents.js", 15912, "2b44491f17"],
             ["js/core/hurry.js", 7027, "3563c756d4"],
             ["js/core/insides.js", 108567, "4badbf259e"],

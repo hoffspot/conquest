@@ -2059,6 +2059,15 @@ export class Host {
          */
         this.runsCapped = true;
         /**
+         * Told of a trade as it's made, by whoever alone keeps the world (a world server's
+         * thread: server/world-worker.js, the scaling plan's 6D-3), with what changed hands
+         * ({ trade, from, to, given }), in the step it's made in and before anything's told of
+         * it: for both traders to be kept with a row of the ledger, all at once. Null on every
+         * other copy, and in a browser's own world. Nothing of the world's: it changes nothing
+         * here, and nothing of it is kept or told.
+         */
+        this.onSwap = null;
+        /**
          * Duels (DUEL): who's been asked to one, by the one asked ({ from, until }); who's in one,
          * by each of the two ({ with, at: when it begins }); and who isn't accepting them.
          */
@@ -2401,6 +2410,17 @@ export class Host {
         player.readyAt = Object.fromEntries(waits(vitals.abilities).filter(([ability]) => ABILITIES[ability]).map(([ability, wait]) => [ability, now + Math.min(ms(wait), ABILITIES[ability].cooldown)]));
         actor.spellReadyAt = now + ms(vitals.spell);
         actor.spellsReadyAt = Object.fromEntries(waits(vitals.spells).filter(([spell]) => SPELLS[spell]).map(([spell, wait]) => [spell, now + ms(wait)]));
+    }
+
+    /**
+     * A player's character as it would be kept were they to leave now (as `leave` gives it, with
+     * where they are and how they are), they staying in the world: null if they aren't here.
+     * Read, nothing changed.
+     */
+    keptNow(id) {
+        const player = this.players.get(id);
+
+        return player ? { ...this.characterOf(player), place: this.placeOf(id), vitals: this.vitalsOf(id) } : null;
     }
 
     /**
@@ -6446,6 +6466,8 @@ export class Host {
         }
 
         this.trades.delete(trade.id);
+        // (Kept, where the world's kept by one alone: both traders and what changed hands, at once)
+        this.onSwap?.({ trade: trade.id, from: trade.from, to: trade.to, given: swapped.given });
 
         for (const [one, from] of [[trade.from, trade.to], [trade.to, trade.from]]) {
             this.#event("trade", { id: one, with: from, name: this.players.get(from)?.hero.name ?? null, trade: trade.id, from: trade.from, change: "done", got: swapped.given[from], gave: swapped.given[one] });

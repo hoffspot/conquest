@@ -259,9 +259,22 @@ export class KeptHeroes {
             return { ok: false, reason: "full" };
         }
 
-        await this.kept.write(player, this.#slot(player, into), { saveVersion: SAVE_VERSION, writtenBy: SERVER_VERSION, savedAt: when.toISOString(), character });
+        await this.kept.write(player, this.#slot(player, into), KeptHeroes.recordOf(character, when));
 
         return { ok: true, slot: into };
+    }
+
+    /**
+     * A hero's record as it's kept (what `keep` writes): the character, its hero with its own id
+     * (given one if it hasn't), the version it's kept in and when. For whoever must write one
+     * with something else, all at once (store.js: a trade's two heroes and its ledger row).
+     */
+    static recordOf(given, when = new Date()) {
+        if (!isObject(given) || !isObject(given.hero)) {
+            throw new Error("Not a character: it has no hero.");
+        }
+
+        return { saveVersion: SAVE_VERSION, writtenBy: SERVER_VERSION, savedAt: when.toISOString(), character: { ...given, hero: withGuid(given.hero) } };
     }
 
     /** A player's hero in `slot` forgotten. Returns whether there was one. */
