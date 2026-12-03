@@ -17,9 +17,8 @@
 //
 // The rules (ALERT_RULES) are worked out each minute from what the server already knows: each
 // world's thread's reports (`heard`), the worlds' backups and crash reports, the disk, the
-// certificate, Nanny Mode's country source (access/nanny.js), and the restore drill (restoredrills.js). Two of the plan's rules have
-// nothing to read yet and aren't here: a store mismatch (6D-2's second store) and supply jumping
-// (6D-4's supply metrics): ALERT_WAITING.
+// certificate, Nanny Mode's country source (access/nanny.js), the restore drill (restoredrills.js),
+// the two stores' disagreements (6D-2) and each world's supply as it's counted (supply.js; 6D-4).
 //
 // What's firing is kept in memory: a server started again tells of whatever's still wrong afresh.
 
@@ -53,10 +52,11 @@ export const ALERT_RULES = Object.freeze({
     "country-list-review": "Nanny Mode's country list is due a review",
     "store-mismatch": "The database and the files disagree",
     "restore-unproved": "The backups haven't been proved to restore",
+    "supply-jump": "A world's gold or goods have leapt",
 });
 
-/** The plan's rules that wait on what they'd read, and the slice that builds it. */
-export const ALERT_WAITING = Object.freeze({ "supply-jump": "6D-4" });
+/** The plan's rules that wait on what they'd read, and the slice that builds it: none now. */
+export const ALERT_WAITING = Object.freeze({});
 
 /**
  * A URL as it's kept: https only, without its scheme, and nothing a token store won't take (no
@@ -128,6 +128,8 @@ export async function signalsOf(server, { now = Date.now(), disk = statfs } = {}
         store: server.storing?.({ since: new Date(now - ALERTS.mismatchHours * 3600000) }) ?? null,
         // (The restore drill: when the backups were last proved, and how the last went. restoredrills.js)
         restore: (await server.restoreDrills?.state().catch(() => null)) ?? null,
+        // (Each world whose gold or goods have leapt in the last hour, as its saves were counted: supply.js)
+        supply: (server.supplies?.jumps(now) ?? []).map((jump) => ({ ...jump, name: server.worlds.get(jump.id)?.meta?.name ?? jump.id })),
     };
 }
 
@@ -260,6 +262,10 @@ export class Alerts {
             const days = Math.floor((signals.certificate - now) / DAY);
 
             add("certificate-expiring", null, days < 0 ? "The server's certificate has run out: games can't reach it from the internet." : `The server's certificate runs out in ${days} ${days === 1 ? "day" : "days"} and hasn't been renewed.`);
+        }
+
+        for (const { id, name, what, from, to } of signals.supply ?? []) {
+            add("supply-jump", id, `${name} has ${to.toLocaleString("en-US")} ${what === "gold" ? "gold" : "things"} in all, up from ${from.toLocaleString("en-US")} within the hour: more than double. If nothing explains it, turn its trading off and look. See docs/OPERATIONS.md.`);
         }
 
         if (signals.nanny?.fileStale) {

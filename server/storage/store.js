@@ -9,6 +9,7 @@
 //       list(player)                  theirs, each { slot, name, savedAt, ... }
 //       origins()                     who made each, for a world's first-hero rule
 //       lastPlaces(options)           where each was last, for the map
+//       holdings(options)             what they all have between them (the world's supply)
 //       get(player, slot)             one, as the world takes it in
 //       keep(player, character, options)   one kept (its slot given back)
 //       forget(player, slot)          one let go of
@@ -75,7 +76,7 @@ export const STORE_OWN = Object.freeze(["resync", "drop", "settle"]);
 
 /** What every store answers to: its parts, and each part's methods. */
 export const STORE = Object.freeze({
-    characters: Object.freeze(["slotsOf", "list", "origins", "lastPlaces", "get", "keep", "forget"]),
+    characters: Object.freeze(["slotsOf", "list", "origins", "lastPlaces", "holdings", "get", "keep", "forget"]),
     world: Object.freeze(["load", "save", "saveText", "newest"]),
     ledger: Object.freeze(["append", "since", "commit", "mark", "saved", "undo", "close"]),
 });

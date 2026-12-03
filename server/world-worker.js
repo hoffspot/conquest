@@ -62,6 +62,7 @@ import { decode } from "../client/js/core/wire.js";
 import { Ahead } from "./ahead.js";
 import { Keeper } from "./keeper.js";
 import { Ledgering } from "./ledgering.js";
+import { supplyIn } from "./supply.js";
 import { areaChatFor, openWorld, runsCappedFor } from "./reopen.js";
 import { ANOMALY, Tally } from "./access/anomalies.js";
 import { WordFilter } from "./access/wordfilter.js";
@@ -167,9 +168,16 @@ await ledgering.reopened({ hash: opened.hash, inWorld });
 const openedAt = clock();
 const runner = new WorldRunner(host, { clock });
 const keeper = new Keeper(runner, stored);
+// What the world had in it as its last save was taken ({ gold, items, heroes }: supply.js), or null before one
+let supply = null;
 
 // (Each save marked in the ledger as its text's taken: what's kept before the mark is in it)
-keeper.onTake = (text, worldTime) => ledgering.saving(text, worldTime);
+keeper.onTake = (text, worldTime) => {
+    ledgering.saving(text, worldTime);
+    // (And what the world has in it counted, as each save's taken: told with its next report,
+    // for the server's count of its supply, supply.js; the scaling plan's 6D-4)
+    supply = supplyIn(host);
+};
 const ahead = new Ahead(host.world, { host, clock });
 const hosting = new Hosting(host, {
     send: (peer, text) => post({ type: "send", peer, text }),
@@ -709,6 +717,7 @@ function report() {
         elapsed: elapsedOf(host.war),
         played: keeper.played,
         saved: keeper.saved,
+        supply,
         failed: keeper.failed ? { why: keeper.failed.why, message: keeper.failed.error.message } : null,
         steps: runner.times?.toJSON() ?? null,
         // (The whole of each look at the world, its steps among it; and how much of the time it

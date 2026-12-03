@@ -148,6 +148,8 @@ export class ServerMetrics {
             players: metrics.gauge("pellagos_world_players", "How many players are in a world.", ["world"]),
             present: metrics.gauge("pellagos_world_present", "How many of a world's players are present: linked and loaded.", ["world"]),
             running: metrics.gauge("pellagos_world_running", "Whether a world's clock runs (1) or is stopped (0).", ["world"]),
+            gold: metrics.gauge("pellagos_world_gold", "All the gold a world has: its players' and their hired adventurers', its ground's, and every hero's it keeps. Counted as it's saved.", ["world"]),
+            items: metrics.gauge("pellagos_world_items", "All the things a world has: carried, worn, stashed, lying on its ground, and every hero's it keeps. Counted as it's saved.", ["world"]),
         };
 
         /**
@@ -484,8 +486,14 @@ export class ServerMetrics {
     }
 
     /** A world set aside (its thread ended): what was so of it while it ran let go of; what it counted kept. */
+    /** A world's supply as just counted (supply.js Supplies): { gold, items }. */
+    supply(id, { gold, items }) {
+        this.world.gold.with({ world: id }).set(gold);
+        this.world.items.with({ world: id }).set(items);
+    }
+
     setAside(id) {
-        for (const gauge of [this.world.actors, this.world.players, this.world.present, this.world.running]) {
+        for (const gauge of [this.world.actors, this.world.players, this.world.present, this.world.running, this.world.gold, this.world.items]) {
             gauge.forget({ world: id });
         }
 

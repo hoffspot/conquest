@@ -36,7 +36,7 @@ const HERO = { hero: { name: "Ada", race: "human", weapon: "sword" }, talks: {},
 describe("a world's store (server/storage/store.js)", () => {
     it("is one interface: characters, the world and a ledger, each with its methods; and nothing that isn't whole passes for one", () => {
         assert.deepEqual([STORE_KINDS, STORE_OWN], [["files", "both", "sqlite"], ["resync", "drop", "settle"]]);
-        assert.deepEqual(STORE, { characters: ["slotsOf", "list", "origins", "lastPlaces", "get", "keep", "forget"], world: ["load", "save", "saveText", "newest"], ledger: ["append", "since", "commit", "mark", "saved", "undo", "close"] });
+        assert.deepEqual(STORE, { characters: ["slotsOf", "list", "origins", "lastPlaces", "holdings", "get", "keep", "forget"], world: ["load", "save", "saveText", "newest"], ledger: ["append", "since", "commit", "mark", "saved", "undo", "close"] });
 
         const whole = () => ({
             kind: "files",

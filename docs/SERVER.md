@@ -895,6 +895,17 @@ spending, trading and saving, stopped dead at random, after every step of which 
 is must be what was minted less what was sunk. The same through a running server is *a trade kept
 whole* in `test/world-server.test.js`; the database's part is `test/ledger.test.js`.
 
+**A world's supply** (`server/supply.js`; the scaling plan's 6D-4). Each time a running world is
+saved (and no more than once a minute), the server counts all the gold and all the things it
+has: what its players carry, wear and keep in their stashes, what their hired adventurers are
+owed and wear, what lies on its ground, and the same of every hero it keeps for a player who's
+out of it. The two totals are on `/metrics` as `pellagos_world_gold` and `pellagos_world_items`,
+by world. Gold is found and spent all the time, so the totals drift; what they're for is the
+alert **A world's gold or goods have leapt**, which fires when either at least doubles within an
+hour (and rises by at least 5,000 gold or 500 things, so a new world filling up isn't one), and a
+graph for a human to look at. It works whatever the server's storage. The proof that nothing's
+had twice is the duplication suite above, not this count.
+
 **Trading turned off in a world.** Each world has a rule, **Players may trade with each other**
 (`trading`, on as it ships; a world's Rules on the management page, or `settings: { trading }`
 to the API), whatever the server's storage. Turned off, it takes effect at once, with players
@@ -1217,11 +1228,11 @@ server hanging or stopping. The server can't tell you any of those itself.
 | Nanny Mode's country list is due a review | 90 days after its oldest entry's review |
 | The database and the files disagree | a read of the two disagreed in the last 24 hours (only with **storage** set to keep both: *A world's store*) |
 | The backups haven't been proved to restore | the last restore drill failed; or, with a backup there to prove, none has passed in 8 days (counted from when the server first looked; not with `restoreDrillDays` at 0: *The restore drill*) |
+| A world's gold or goods have leapt | a world's gold, or its count of things, is at least double its lowest of the last hour, and up by at least 5,000 gold or 500 things (counted as the world's saved: *A world's supply*, below) |
 
 The rules are worked out once a minute. What's firing is shown on the page and in
 `GET /api/v1/server/alerts`, whether or not an address is set. It's kept in memory: a server
-started again tells you afresh of whatever is still wrong. One of the plan's alerts isn't here
-yet because there's nothing to read: supply jumping (6D-4).
+started again tells you afresh of whatever is still wrong.
 
 ### How a world's played, and the replication switch
 

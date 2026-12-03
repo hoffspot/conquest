@@ -16,6 +16,7 @@ import { SAVE_VERSION } from "../../client/js/app/save.js";
 import { isGuid, withGuid } from "../../client/js/core/guid.js";
 import { exists, readJSON, writeJSON } from "./files.js";
 import { forward, SERVER_VERSION } from "./versions.js";
+import { heldBy } from "../supply.js";
 
 /** The most heroes a player has in a world (as on a device). */
 export const MOST_HEROES = 6;
@@ -173,6 +174,38 @@ export class KeptHeroes {
         }
 
         return found;
+    }
+
+    /**
+     * What every hero kept here has between them (server/supply.js heldBy: gold, and things by
+     * their count), but for those in `except` (a Set of "player.slot": those in the world now,
+     * whose kept record is an older copy of them): { gold, items, heroes }. One that can't be
+     * read counts for nothing. For the world's supply (the scaling plan's 6D-4).
+     */
+    async holdings({ except = new Set() } = {}) {
+        const total = { gold: 0, items: 0, heroes: 0 };
+
+        for (const player of await this.kept.players()) {
+            if (!PLAYER.test(player)) {
+                continue;
+            }
+
+            for (const slot of await this.slotsOf(player).catch(() => [])) {
+                if (except.has(`${player}.${slot}`)) {
+                    continue;
+                }
+
+                const held = await this.#read(player, slot).then(({ character }) => heldBy(character), () => null);
+
+                if (held) {
+                    total.gold += held.gold;
+                    total.items += held.items;
+                    total.heroes++;
+                }
+            }
+        }
+
+        return total;
     }
 
     /**

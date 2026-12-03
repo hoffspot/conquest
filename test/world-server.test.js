@@ -2205,6 +2205,9 @@ describe("a trade kept whole (the scaling plan's 6D-3; server/world-worker.js, s
         // (A save with both in it as they came: what the world would open again from; marked in its ledger)
         await server.manage.save(world);
         assert.deepEqual([rows(), rows("save").length > 0, await gold("rows", ada), await gold("rows", bryn)], [[], true, 60, 5]);
+        // (And its supply counted as it was saved: all its gold, on /metrics. The plan's 6D-4; supply.js)
+        await until(() => (parseText(server.metrics.registry.text()).pellagos_world_gold?.samples ?? []).some((sample) => sample.labels.world === world && sample.value === 65), "its gold counted");
+        assert.equal(server.supplies.latest(world).heroes, 2);
         await trade();
         await until(() => rows().length, "the trade in the ledger");
 
