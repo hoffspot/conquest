@@ -268,6 +268,20 @@ function paintClouds() {
 
 export class WorldMap {
     /**
+     * Where the player's been, as the game now has it (core/explored.js): given again whenever
+     * the map's opened, and when a game in another's world is sent the world again (core/host.js
+     * `adopt`: every player in its copy is made again, and what they've explored with them, so
+     * the one it was given before is no longer theirs and learns of nothing more). Drawn again
+     * if it's another than it had.
+     */
+    setExplored(explored) {
+        if (explored && explored !== this.explored) {
+            this.explored = explored;
+            this.redraw();
+        }
+    }
+
+    /**
      * @param {HTMLCanvasElement} canvas - Where to draw it (sized by the page's styles).
      * @param {object} world - From buildWorld (core/overworld.js).
      * @param {import("../core/explored.js").Explored} explored - Where the player's been.
@@ -279,6 +293,8 @@ export class WorldMap {
         this.explored = explored;
         this.land = null;
         this.fog = null;
+        // (Whose fog it is, and as of which change of theirs: painted again when either differs)
+        this.fogOf = null;
         this.fogVersion = -1;
 
         // The fog's clouds (a pattern), and where the fog's drawn through its chunks
@@ -664,8 +680,9 @@ export class WorldMap {
 
         // The fog, over every chunk the player hasn't set foot in: its clouds (moving with the map
         // as it's dragged), kept to those chunks
-        if (this.fogVersion !== this.explored.version) {
+        if (this.fogOf !== this.explored || this.fogVersion !== this.explored.version) {
             this.fog = paintFog(this.explored);
+            this.fogOf = this.explored;
             this.fogVersion = this.explored.version;
         }
 

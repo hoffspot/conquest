@@ -8862,10 +8862,13 @@ export class Game {
     icons() {
         const { explored, landmarks } = this;
 
-        if (landmarks.version !== explored.version) {
+        // (Made again for another record of where they've been, as well as for a change to this
+        // one: a game sent the world again has a new one, counting its changes from nothing)
+        if (landmarks.of !== explored || landmarks.version !== explored.version) {
             const buildings = this.world.interiors?.buildings;
 
             landmarks.icons = [...explored.entered].map((key) => buildings?.get(key)).filter((building) => building?.at).map(({ kind, at, name }) => ({ kind, x: at[0], z: at[1], about: name && ICON_NAMES[kind] ? `${name} (${ICON_NAMES[kind].toLowerCase()})` : (name ?? null) }));
+            landmarks.of = explored;
             landmarks.version = explored.version;
         }
 

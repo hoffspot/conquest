@@ -2150,6 +2150,10 @@ async function openWorldMap({ pick = null, travel = null, build = null, war = nu
 
     const map = state.worldMap;
 
+    // (Where they've been, as the game has it now: another than the map was made with, once a
+    // game in another's world has been sent the world again)
+    map.setExplored(game.explored);
+
     state.picking = pick;
     state.travel = travel;
     state.plans = build;
@@ -3418,6 +3422,8 @@ async function joinByCode(code, save, tell, { broker = undefined } = {}) {
     joined.joining.onState = () => {
         fetcher.hold("the world again", { for: 5000 });
         state.game?.rehost();
+        // (Every player in its copy made again, what they've explored with them: the map's told whose it now is)
+        state.worldMap?.setExplored(state.game?.explored);
     };
 
     // (The downloader timing the round trip to the host, as the game does every second, and told
@@ -5723,6 +5729,8 @@ async function playServerWorld(client, entered, { save = null, hero = undefined,
     joined.joining.onState = () => {
         fetcher.hold("the world again", { for: 5000 });
         state.game?.rehost();
+        // (Every player in its copy made again, what they've explored with them: the map's told whose it now is)
+        state.worldMap?.setExplored(state.game?.explored);
     };
 
     let delay = joined.joining.delay;
