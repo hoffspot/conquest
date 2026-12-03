@@ -4,6 +4,7 @@
 // to reach the disk too: so a crash or a power cut leaves the old file or the new one, never half
 // of either. Folders are the owner's alone (0700), and so are files (0600).
 
+import { createHash } from "node:crypto";
 import { randomBytes } from "node:crypto";
 import { access, mkdir, open, readFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
@@ -18,6 +19,12 @@ export const SERVER_JOURNAL = "journal.log";
 
 /** Who may open what the server keeps: its owner alone. */
 export const FOLDER_MODE = 0o700;
+
+/**
+ * A save's own mark: its text's hash (hex). What says which save a world was opened again from,
+ * whichever of its saves that was, to its ledger (store.js `ledger.saved`; the scaling plan's 6D-4).
+ */
+export const saveHash = (text) => createHash("sha1").update(text).digest("hex");
 export const FILE_MODE = 0o600;
 
 const gzipped = promisify(gzip);

@@ -20,7 +20,7 @@
 import { publicReady } from "./access/cap.js";
 import { FRONTS } from "./guards.js";
 import { randomBytes } from "node:crypto";
-import { appendFile, cp, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { appendFile, cp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -41,7 +41,8 @@ import { bringForward, freshStart, importSolo } from "./reopen.js";
 import { ARCHIVE_LIMIT, archiveFolder, ArchiveError, readArchive, stageRestore, worldBundle, worldIds, worldsIn } from "./storage/archive.js";
 import { reportOf } from "./storage/crashes.js";
 import { runOf } from "./storage/measures.js";
-import { ensureFolder, exists, FILE_MODE, readGzip, readJSON, SERVER_JOURNAL, stampOf, writeGzip } from "./storage/files.js";
+import { ensureFolder, exists, FILE_MODE, readGzip, readJSON, saveHash, SERVER_JOURNAL, stampOf, writeGzip } from "./storage/files.js";
+import { Ledgering } from "./ledgering.js";
 import { LAYOUT_VERSION } from "./storage/folder.js";
 import { SERVER_PACK, ServerTestRunner } from "./servertests.js";
 import { schemaReason } from "./storage/settings.js";
@@ -829,6 +830,18 @@ export class Management {
             throw new Refused(409, "playing", "Leave the world first: a character's taken home only while you're not in it.");
         }
 
+        // (Taken as the world's own save has them, where it keeps a ledger: the world saved first
+        // if it's going, so their leaving's in it; or, stored, its heroes put back to how its
+        // save has them, as opening it would. One taken home ahead of the world's save would be
+        // had twice were the world then opened from that save. The plan's 6D-4)
+        if (stored.store.ledger.kept) {
+            if (this.#going(id)) {
+                await this.save(id);
+            } else {
+                await new Ledgering(stored).putBack((await stored.store.world.load().catch(() => null))?.hash ?? null);
+            }
+        }
+
         const hero = (await stored.store.characters.get(player, slot))?.hero;
 
         if (hero?.origin) {
@@ -987,21 +1000,19 @@ export class Management {
 
         await stored.backUp("before-restore");
 
-        let restoredAt = null;
+        // (How many heroes went back with it: an older save of its own, where its ledger knows it)
+        let wentBack = null;
 
         if (from.save) {
             const text = await readGzip(from.save);
-            // (When that save was made: kept with it, as its file's time and the world's own, so
-            // that as the world's next opened, a hero kept since isn't put back to what this
-            // older save had of them. Every hero keeps today's, the world goes back: the plan's 6D-3)
-            const made = await stat(from.save).then(({ mtime }) => mtime, () => null);
 
             await writeGzip(path.join(stored.folder, STATE, NOW), text);
-
-            if (made) {
-                await utimes(path.join(stored.folder, STATE, NOW), made, made).catch(() => {});
-                restoredAt = made.toISOString();
-            }
+            // (Its heroes go back with it, where the server's database is on and its ledger still
+            // knows that save: each as that save had them, so that nothing a hero took from the
+            // world since is there twice, in the world put back and in their pack. A save older
+            // than its ledger knows, or a world on files alone: the heroes stay as they are today,
+            // as they always did. The scaling plan's 6D-3 and 6D-4; ledgering.js)
+            wentBack = await new Ledgering(stored).putBack(saveHash(text), { unmarked: "none", why: "restored" });
         } else {
             for (const part of [STATE, HEROES, VISITORS]) {
                 await rm(path.join(stored.folder, part), { recursive: true, force: true });
@@ -1017,11 +1028,8 @@ export class Management {
             await stored.writeMeta({ ...meta, id });
         }
 
-        // (An older save put back: the world's own word of when it was saved is that save's)
-        if (restoredAt) {
-            await stored.writeMeta({ savedAt: restoredAt });
-        }
-
+        // (Whatever its ledger still held of before: nothing of it is undone under what's been put back)
+        stored.store.ledger.close();
         await stored.reload();
         // (Whatever's kept beside its files, copied from them afresh: the files put back are what's right)
         await stored.store.resync();
@@ -1033,7 +1041,7 @@ export class Management {
             await stored.writeMeta({ worldTime: loaded.snapshot.battle?.time ?? 0, elapsed: elapsedOf(loaded.snapshot.war) });
         }
 
-        await stored.journal(`Restored from ${backup}${by ? ` by ${by}` : ""}: what it was before is in the backup made just now (before-restore).`);
+        await stored.journal(`Restored from ${backup}${by ? ` by ${by}` : ""}: what it was before is in the backup made just now (before-restore).${wentBack ? ` ${wentBack.heroes.length === 1 ? "A hero" : `${wentBack.heroes.length} heroes`} kept since that save went back with it.` : ""}`);
 
         return this.details(id);
     }

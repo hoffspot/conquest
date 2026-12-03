@@ -25,7 +25,15 @@
 //                                     traders' heroes in one transaction, at once (not a promise:
 //                                     it's done when it returns, before the step's words leave).
 //                                     The same key twice changes nothing. Null where none's kept;
-//                                     it throws if it couldn't be kept, and nothing was
+//                                     it throws if it couldn't be kept, and nothing was. With
+//                                     each hero, what it was before is kept in the row
+//       mark(entry, { keep })         a mark that isn't of anything changing hands (a save taken,
+//                                     a backup put back), at once; of a kind, the newest `keep`
+//       saved(hash)                   the newest save's mark by its save's hash (its seq, or null)
+//       undo(seq)                     every row after one undone, at once (the plan's 6D-4): each
+//                                     hero a row wrote as it was before, so the heroes are as at
+//                                     that row; then their files, `mirrored`. Null: nothing to
+//       close()                       nothing here can be undone any more (a backup put back)
 //   store.settle()                    its files made sure of what its ledger's rows kept (a crash
 //                                     between a trade's commit and its files): each hero a row
 //                                     named, newer in the database than in its file, written to
@@ -52,6 +60,7 @@ import { isDeepStrictEqual, promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
 import { decode, encode } from "../../client/js/core/wire.js";
 import { elapsedOf } from "../../client/js/core/daytime.js";
+import { saveHash } from "./files.js";
 import { KeptHeroes } from "./heroes.js";
 import { databaseAt } from "./sqlite.js";
 
@@ -68,7 +77,7 @@ export const STORE_OWN = Object.freeze(["resync", "drop", "settle"]);
 export const STORE = Object.freeze({
     characters: Object.freeze(["slotsOf", "list", "origins", "lastPlaces", "get", "keep", "forget"]),
     world: Object.freeze(["load", "save", "saveText", "newest"]),
-    ledger: Object.freeze(["append", "since", "commit"]),
+    ledger: Object.freeze(["append", "since", "commit", "mark", "saved", "undo", "close"]),
 });
 
 /**
@@ -130,7 +139,7 @@ export class FileStore {
         });
 
         /** No ledger's kept in files: nothing's written at a trade (the plan's 6D-3 keeps one). */
-        this.ledger = Object.freeze({ kept: false, append: async () => null, since: async () => [], commit: () => null });
+        this.ledger = Object.freeze({ kept: false, append: async () => null, since: async () => [], commit: () => null, mark: () => null, saved: () => null, undo: () => null, close: () => {} });
 
         checkStore(this);
     }
@@ -284,21 +293,26 @@ export class SaveRows {
 
     // (Refused, as a save's file is, if it isn't a snapshot of a world: worlds.js readSnapshot)
     async #read(seq) {
-        const snapshot = decode((await unzip(this.database.saveRead(this.world, seq).zipped)).toString("utf8"));
+        return (await this.#readSave(seq)).snapshot;
+    }
+
+    async #readSave(seq) {
+        const text = (await unzip(this.database.saveRead(this.world, seq).zipped)).toString("utf8");
+        const snapshot = decode(text);
 
         if (snapshot === null || typeof snapshot !== "object" || Array.isArray(snapshot) || !Number.isInteger(snapshot.version) || snapshot.battle === null || typeof snapshot.battle !== "object" || Array.isArray(snapshot.battle)) {
             throw new Error("it isn't a snapshot of a world");
         }
 
-        return snapshot;
+        return { snapshot, hash: saveHash(text) };
     }
 
     async load() {
         const passed = [];
 
-        for (const { seq, savedAt } of this.database.saveList(this.world)) {
+        for (const { seq } of this.database.saveList(this.world)) {
             try {
-                return { snapshot: await this.#read(seq), from: `save ${seq}`, passed, savedAt };
+                return { ...(await this.#readSave(seq)), from: `save ${seq}`, passed };
             } catch (error) {
                 passed.push({ name: `save ${seq}`, reason: error.message });
             }
@@ -407,8 +421,9 @@ export class PairedStore {
              * nothing written), mirrored }.
              */
             commit: ({ key, entry, heroes = [], when = new Date() }) => {
-                const records = heroes.map(({ player, slot, character }) => ({ player, slot, record: KeptHeroes.recordOf(character, when) }));
-                const kept = database.ledgerCommit(world, { key, entry: { ...entry, heroes: records.map(({ player, slot }) => ({ player, slot })) }, heroes: records.map(({ player, slot, record }) => ({ player, slot, record: JSON.stringify(record), writtenAt: when.getTime() })) });
+                // (`fresh`: one never kept, as they first came in: what the row's undone to. The plan's 6D-4)
+                const records = heroes.map(({ player, slot, character, fresh = null }) => ({ player, slot, record: KeptHeroes.recordOf(character, when), fresh: fresh ? JSON.stringify(KeptHeroes.recordOf(fresh, new Date(0))) : null }));
+                const kept = database.ledgerCommit(world, { key, entry: { ...entry, heroes: records.map(({ player, slot }) => ({ player, slot })) }, heroes: records.map(({ player, slot, record, fresh }) => ({ player, slot, record: JSON.stringify(record), writtenAt: when.getTime(), fresh })) });
 
                 if (!kept.again) {
                     mirroring = mirroring.then(async () => {
@@ -420,6 +435,30 @@ export class PairedStore {
 
                 return { ...kept, mirrored: mirroring };
             },
+            mark: (entry, options) => database.ledgerMark(world, entry, options),
+            saved: (hash) => database.ledgerSaved(world, hash),
+            /**
+             * Every row after `seq` undone (sqlite.js ledgerUndo): the heroes in the database as
+             * they were at that row, done as this returns; then their files the same, in turn
+             * (`mirrored`; what a stop leaves unwritten, settle writes). Returns { seq, at, rows,
+             * heroes: [{ player, slot, gone }], mirrored }, or null with nothing to undo.
+             */
+            undo: (seq, entry) => {
+                const undone = database.ledgerUndo(world, seq, entry);
+
+                if (!undone) {
+                    return null;
+                }
+
+                mirroring = mirroring.then(async () => {
+                    for (const { player, slot, record } of undone.heroes) {
+                        await (record === null ? fileHeroes.remove(player, slot) : fileHeroes.write(player, slot, JSON.parse(record))).catch((error) => noted("characters")(`${player}'s hero in slot ${slot}, put back as a save had it: in the database and not its file (${error.message})`));
+                    }
+                });
+
+                return { seq: undone.seq, at: undone.at, rows: undone.rows, heroes: undone.heroes.map(({ player, slot, record }) => ({ player, slot, gone: record === null })), mirrored: mirroring };
+            },
+            close: () => database.ledgerClose(world),
         });
 
         checkStore(this);
@@ -476,11 +515,18 @@ export class PairedStore {
         let last = from;
 
         for (const { seq, entry } of this.database.ledgerSince(this.stored.id, from)) {
+            // (Rows undone: whatever the database has of each hero is what's right, older or gone)
+            const undone = entry?.kind === "undone";
+
             for (const { player, slot } of Array.isArray(entry?.heroes) ? entry.heroes : []) {
                 const kept = await rows.read(player, slot).catch(() => null);
                 const filed = await files.read(player, slot).catch(() => null);
 
-                if (kept && (!filed || Date.parse(kept.savedAt) > Date.parse(filed.savedAt))) {
+                if (undone && !kept) {
+                    if (filed && (await files.remove(player, slot))) {
+                        righted.push({ seq, player, slot });
+                    }
+                } else if (undone ? kept.savedAt !== filed?.savedAt : kept && (!filed || Date.parse(kept.savedAt) > Date.parse(filed.savedAt))) {
                     await files.write(player, slot, kept);
                     righted.push({ seq, player, slot });
                 }

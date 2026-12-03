@@ -88,11 +88,11 @@ export async function openWorld(stored, { build = buildWorld } = {}) {
     }
 
     const { snapshot, from } = loaded;
-    // (When the save it's carried on from was made: a hero kept since is newer than what it has of them)
-    const savedAt = loaded.savedAt ?? null;
+    // (Which save it's carried on from, by its text's own mark: what its ledger knows it by, ledgering.js)
+    const hash = loaded.hash ?? null;
 
     if (!snapshot) {
-        return { host: new Host(build({ seed: stored.meta.seed, race: stored.meta.race }), { rules: rulesFor(stored.meta) }), from: null, forwarded: null, savedAt: null };
+        return { host: new Host(build({ seed: stored.meta.seed, race: stored.meta.race }), { rules: rulesFor(stored.meta) }), from: null, forwarded: null, hash: null };
     }
 
     if (snapshot.version > SNAPSHOT_VERSION) {
@@ -115,7 +115,7 @@ export async function openWorld(stored, { build = buildWorld } = {}) {
         await stored.journal(`Its save (${from}) brought forward from version ${forwarded} of the game to ${SNAPSHOT_VERSION}.`);
     }
 
-    return { host, from, forwarded, savedAt };
+    return { host, from, forwarded, hash };
 }
 
 /**

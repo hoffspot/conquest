@@ -114,11 +114,73 @@ describe("a trade in the server's database (sqlite.js ledgerCommit)", { skip: !s
 
         const database = new Database(file);
 
-        assert.equal(SCHEMA_VERSION, 2);
-        assert.equal(database.db.prepare("PRAGMA user_version").get().user_version, 2);
+        assert.equal(SCHEMA_VERSION, 3);
+        assert.equal(database.db.prepare("PRAGMA user_version").get().user_version, 3);
         assert.deepEqual(database.ledgerSince("w1"), [{ seq: 1, at: "2026-12-01T00:00:00.000Z", key: null, entry: { kind: "old" } }]);
         assert.deepEqual([database.ledgerCommit("w1", { key: KEY, entry: {}, heroes: [] }).seq, database.ledgerCommit("w1", { key: KEY, entry: {}, heroes: [] }).again], [2, true]);
         assert.equal(database.settledSeq("w1"), 0);
+        database.close();
+    });
+});
+
+describe("what's kept undone, back to a save (sqlite.js ledgerMark, ledgerUndo; the plan's 6D-4)", { skip: !sqliteAvailable() && "this Node has no node:sqlite" }, () => {
+    it("keeps what each hero was before with every row, marks each save by its hash, and undoes every row after a mark at once: each hero as it was at the mark, one never kept before as they came in or gone", async () => {
+        let now = Date.UTC(2026, 11, 3, 10);
+        const database = new Database(path.join(await folder(), DATABASE_FILE), { clock: () => new Date(now) });
+        const gold = (player) => JSON.parse(database.heroRead("w1", player, 1)?.record ?? "null")?.character.progress.gold ?? null;
+        const kept = (player, amount, fresh) => ({ player, slot: 1, record: recordOf(player, amount, now), writtenAt: now, ...(fresh === undefined ? {} : { fresh: recordOf(player, fresh, 0) }) });
+        const key = (n) => `key-${String(n).padStart(8, "0")}`;
+        const [CAM, NEW] = ["C4M9XZD2HV", "N3W9XZD2HV"];
+
+        database.heroWrite("w1", PLAYER, 1, recordOf(PLAYER, 60, now), now);
+        database.heroWrite("w1", OTHER, 1, recordOf(OTHER, 5, now), now);
+
+        const first = database.ledgerMark("w1", { kind: "save", hash: "aaa" }, { keep: 3 });
+
+        assert.deepEqual([database.ledgerSaved("w1", "aaa"), database.ledgerSaved("w1", "zzz"), database.ledgerSaved("w2", "aaa")], [first.seq, null, null]);
+        // (A trade; then one who came in new leaves, as they came in with 100; one with nothing known of before; and the first trader again)
+        now += 1000;
+        database.ledgerCommit("w1", { key: key(1), entry: { kind: "trade" }, heroes: [kept(PLAYER, 10), kept(OTHER, 55)] });
+        database.ledgerCommit("w1", { key: key(2), entry: { kind: "leave" }, heroes: [kept(CAM, 130, 100)] });
+        database.ledgerCommit("w1", { key: key(3), entry: { kind: "leave" }, heroes: [kept(NEW, 7)] });
+        now += 1000;
+        database.ledgerCommit("w1", { key: key(4), entry: { kind: "leave" }, heroes: [kept(PLAYER, 2)] });
+        assert.deepEqual([gold(PLAYER), gold(OTHER), gold(CAM), gold(NEW)], [2, 55, 130, 7]);
+
+        const undone = database.ledgerUndo("w1", first.seq, { why: "reopened" });
+
+        assert.deepEqual([undone.rows, undone.heroes.map(({ player, record }) => [player, record === null])], [4, [[PLAYER, false], [NEW, true], [CAM, false], [OTHER, false]]]);
+        assert.deepEqual([gold(PLAYER), gold(OTHER), gold(CAM), gold(NEW)], [60, 5, 100, null], "each as at the mark: through two rows for one of them");
+
+        const rows = database.ledgerSince("w1");
+
+        assert.deepEqual(rows.map(({ entry }) => entry.kind), ["save", "trade", "leave", "leave", "leave", "undone"]);
+        assert.deepEqual([rows.at(-1).entry.after, rows.at(-1).entry.rows, rows.at(-1).entry.why, rows.at(-1).entry.heroes.length], [first.seq, 4, "reopened", 4]);
+        // (Once: there's nothing left to undo, and nothing's written for it)
+        assert.equal(database.ledgerUndo("w1", first.seq), null);
+        assert.equal(database.ledgerSince("w1").length, 6);
+
+        // What's kept after is undone from the same mark, the rows undone before passed over
+        now += 1000;
+        database.ledgerCommit("w1", { key: key(5), entry: { kind: "trade" }, heroes: [kept(PLAYER, 0), kept(OTHER, 65)] });
+        assert.equal(database.ledgerUndo("w1", first.seq).rows, 1);
+        assert.deepEqual([gold(PLAYER), gold(OTHER)], [60, 5]);
+
+        // A mark kept of no more than asked: the oldest let go of, and what was before every row
+        // older than the oldest kept (it's in every save there is, and never undone)
+        database.ledgerCommit("w1", { key: key(6), entry: { kind: "leave" }, heroes: [kept(PLAYER, 59)] });
+
+        const marks = ["bbb", "ccc", "ddd"].map((hash) => database.ledgerMark("w1", { kind: "save", hash }, { keep: 3 }).seq);
+
+        assert.deepEqual([database.ledgerSaved("w1", "aaa"), database.ledgerSaved("w1", "bbb"), database.ledgerSaved("w1", "ddd")], [null, marks[0], marks[2]]);
+        assert.equal(database.ledgerUndo("w1", 0), null, "nothing older than the oldest mark kept can be undone");
+        assert.equal(gold(PLAYER), 59);
+
+        // And nothing at all, once it's closed (a backup put back under it)
+        database.ledgerCommit("w1", { key: key(7), entry: { kind: "leave" }, heroes: [kept(PLAYER, 1)] });
+        database.ledgerClose("w1");
+        assert.equal(database.ledgerUndo("w1", 0), null);
+        assert.equal(gold(PLAYER), 1);
         database.close();
     });
 });
@@ -127,7 +189,7 @@ describe("a trade through a world's store (store.js ledger.commit, settle)", { s
     const worldsOf = (work, mode) => new WorldStore(work, { storage: () => mode });
 
     it("is part of what every store answers to; kept nowhere by files alone", async () => {
-        assert.deepEqual(STORE.ledger, ["append", "since", "commit"]);
+        assert.deepEqual(STORE.ledger, ["append", "since", "commit", "mark", "saved", "undo", "close"]);
         assert.deepEqual(STORE_OWN, ["resync", "drop", "settle"]);
 
         const { id } = await worldsOf(await folder(), "files").create({ name: "Filewick", seed: 3, race: "human" });
@@ -203,6 +265,19 @@ describe("a trade through a world's store (store.js ledger.commit, settle)", { s
         assert.deepEqual([await gold(store.heroes.files, PLAYER, 1), await gold(store.heroes.files, OTHER, 2)], [10, 70]);
         assert.deepEqual(await store.settle(), [], "each row once");
         assert.equal(store.database.settledSeq(world.id), 1);
+
+        // What was undone and never reached its files (the server stopped between): settled as
+        // the database has it, older than the file or gone from it
+        const mark = store.ledger.mark({ kind: "save", hash: "abc" });
+
+        store.database.ledgerCommit(world.id, { key: "undone-key-1", entry: { kind: "leave", heroes: [{ player: PLAYER, slot: 1 }] }, heroes: [{ player: PLAYER, slot: 1, record: kept("Ada", 500, t0 + 20000), writtenAt: t0 + 20000 }] });
+        store.database.ledgerCommit(world.id, { key: "undone-key-2", entry: { kind: "leave", heroes: [{ player: "N3W9XZD2HV", slot: 1 }] }, heroes: [{ player: "N3W9XZD2HV", slot: 1, record: kept("Nell", 9, t0 + 20000), writtenAt: t0 + 20000 }] });
+        await store.settle();
+        assert.deepEqual([await gold(store.heroes.files, PLAYER, 1), await gold(store.heroes.files, "N3W9XZD2HV", 1)], [500, 9]);
+        assert.equal(store.database.ledgerUndo(world.id, mark.seq).rows, 2);
+        assert.deepEqual([await gold(store.heroes.files, PLAYER, 1), await gold(store.heroes.files, "N3W9XZD2HV", 1)], [500, 9], "(the files not yet)");
+        assert.deepEqual((await store.settle()).map(({ player }) => player).sort(), ["K7Q2MXD4RT", "N3W9XZD2HV"]);
+        assert.deepEqual([await gold(store.heroes.files, PLAYER, 1), await gold(store.heroes.files, "N3W9XZD2HV", 1), await gold(store.heroes.rows, PLAYER, 1)], [10, null, 10]);
 
         // (The server opening the world does it before it copies the files in afresh, which would
         // otherwise lose what only the database had; and its journal says)

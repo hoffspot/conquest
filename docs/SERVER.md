@@ -846,37 +846,54 @@ in write-ahead mode with a busy timeout of 5 seconds. Every statement is in
 `server/storage/sqlite.js`. An update leaves `pellagos.db` out of the server's own backup, and a
 rolled-back update lets go of it: the next start copies every world's files into a new one.
 
-**A trade kept whole** (the scaling plan's 6D-3; `server/world-worker.js`, `store.ledger.commit`).
-With the database on (`both` or `sqlite`), a trade between two players is kept as it's made, not
-when one of them next leaves: both heroes as they then are and a row of the world's ledger (who
-gave whom what, under a key of its own) are written to the database in one transaction, in the
-step the trade's made in and before either game's told it's done. Either all of it is kept or
-none of it, and the same key twice changes nothing. The heroes' files are written just after.
-This closes the ways a stop at the wrong moment could leave one half of a trade kept and the
-other not:
+**A trade kept whole, and nothing had twice** (the scaling plan's 6D-3 and 6D-4;
+`server/ledgering.js`, `store.ledger`). A world is saved once a minute, and a hero is kept the
+moment their player leaves. So a hero's record can be newer than the world's last save, and a
+world that stopped dead and opened again from that save could have a hero ahead of it: with what
+they picked up before leaving, which the save still has on the ground, or with their half of a
+trade whose other half the save puts back. With the database on (`both` or `sqlite`), that can't
+happen:
 
+- **A trade is kept as it's made.** Both heroes as they then are and a row of the world's ledger
+  (who gave whom what, under a key of its own) are written to the database in one transaction,
+  in the step the trade's made in and before either game's told it's done. All of it is kept or
+  none of it, and the same key twice changes nothing. The heroes' files are written just after.
 - **A trade that can't be kept stops the world.** If the database refuses the commit (a full
   disk, a spoilt file), the world's thread ends there: its journal says *A trade couldn't be
   kept*, the players in it are sent out (their games say the world broke), and it opens again
-  from its last save, with neither half of the trade. Losing a minute of play is the price of
-  never keeping half a trade.
-- **A hero kept after a save stands.** When a world's opened from a save that has players in it
-  (its server stopped dead), each one's hero is normally kept again as the save had them. With
-  the database on, a hero whose kept record is newer than the save (they left since, or traded)
-  is left as kept, and the world's journal says how many.
+  from its last save, with neither half of the trade.
+- **Every hero kept ahead of the save can be put back.** A player leaving is kept with a row of
+  the ledger too, and every row holds what each hero was before it. Each save is marked in the
+  ledger as it's taken, by its text's own hash.
+- **A world opened from a save has its heroes as that save had them.** As a world's opened, the
+  ledger finds the mark of the save it's opened from and undoes every row after it, newest
+  first. Then the players the save has in the world are kept as it has them, as ever. The
+  journal says *Opened from a save made before...* and how many heroes were put back. What's
+  lost is what a world that stops dead always lost, the time since its last save (a minute at
+  most), for everyone alike, those who left in that minute among them. A hero made new in that
+  minute is put back to how they first came in.
+- **An older save put back takes its heroes with it.** Restoring one of a world's autosaves
+  (Backups) undoes the ledger back to that save's mark, so heroes kept since go back with the
+  world. A save older than the ledger's marks (it keeps the last eight), or a backup, which has
+  its own heroes, leaves the ledger with nothing more to undo.
+- **A hero's taken home as the world's save has them.** Taking a hero home from a world that's
+  going saves the world first.
 - **Files a stop left behind are put right.** As the server opens a world, before it copies the
   world's files into the database, each hero the ledger's newer rows name is copied from the
-  database to its file if the file's older (the server stopped between the commit and the
-  file). It's done once for each row, and the journal says so.
-- **An older save put back keeps its own time.** Restoring one of a world's autosaves (Backups)
-  puts the world back and leaves every hero as they are today: the save's file keeps the time it
-  was made, so heroes kept since aren't put back to what it had of them.
+  database to its file where the two differ. Once for each row; the journal says so.
 - A player who leaves and comes straight back waits for their hero to be written before it's
   read again.
 
-On files alone, as shipped, none of this changes: no ledger is kept, and a trade's two heroes
-are written when each next leaves, or the world's set aside. Its tests are `test/ledger.test.js`
-and *a trade kept whole* in `test/world-server.test.js`.
+On files alone, as shipped, none of this changes: no ledger is kept, a hero kept as their player
+leaves stands, and a world that stops dead inside that minute can leave something had twice.
+That's the reason to turn the database on for a world strangers share.
+
+The duplication suite (`test/duplication.test.js`, part of `npm run check`) holds it: the world
+stopped dead before a trade's kept, after it and after its words have left; each of the five ways
+a thing could be had twice; and a thousand seeded runs of joining, leaving, looting, dropping,
+spending, trading and saving, stopped dead at random, after every step of which the gold there
+is must be what was minted less what was sunk. The same through a running server is *a trade kept
+whole* in `test/world-server.test.js`; the database's part is `test/ledger.test.js`.
 
 **Trading turned off in a world.** Each world has a rule, **Players may trade with each other**
 (`trading`, on as it ships; a world's Rules on the management page, or `settings: { trading }`

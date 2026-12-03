@@ -37,6 +37,12 @@ export class Keeper {
         /** Told of each save once it's on the disk, or has failed: (ms it took, by the runner's clock if it has one; ok). */
         this.onSave = null;
 
+        /**
+         * Told of each save's text as it's taken, before anything else can happen in the world:
+         * (text, the world's time). The world's thread marks it in its ledger (ledgering.js).
+         */
+        this.onTake = null;
+
         // (Every save asked for, in order)
         this.saving = Promise.resolve();
 
@@ -68,7 +74,11 @@ export class Keeper {
         this.turnAt = null;
 
         const about = { worldTime: host.battle.time, elapsed: elapsedOf(host.war), versions: { snapshot: SNAPSHOT_VERSION, war: host.war ? WAR_VERSION : null } };
-        const saving = this.stored.store.world.saveText(host.snapshotText(), about, { why, played: this.played }).then(
+        const text = host.snapshotText();
+
+        this.onTake?.(text, host.battle.time);
+
+        const saving = this.stored.store.world.saveText(text, about, { why, played: this.played }).then(
             () => {
                 this.saved++;
                 this.onSave?.(took(), true);
