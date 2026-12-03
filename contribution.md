@@ -468,6 +468,15 @@ npm run check:motion -- --data vitruvian  # on another body's data (the baseline
 
 ### Measuring a real device
 
+**A test that has to be run on a device is a device test** (docs/GAME.md, *Device tests*): a
+preset of a measured run with its checks, in `DEVICE_TESTS` in `client/js/app/devicetests.js`.
+Add it there and nowhere else: the debug overlay's Device tests lists it, the performance and
+testing pack runs it, its result is kept on the device and sent to a world server whose
+`deviceTests` setting lets the player send, and the management page's **Device tests** tab shows
+it by test and device (docs/SERVER.md, *Device tests*). A test's `id` is never used again for
+another; a new number a check needs goes in `numbersOf`. `test/devicetests.test.js` holds every
+test to the plan's phone thresholds, and `e2e/devicetests.spec.js` runs a short pack in a browser.
+
 No check here says how the game keeps up on a phone: CI draws in software, and a rack of charging
 phones says nothing of heat. That's measured by hand, with a link. `measure=<name>&minutes=12` in
 the link a game's opened with counts every frame of that game for twelve minutes and leaves a

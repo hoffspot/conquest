@@ -37,6 +37,8 @@ const SWITCHES = Object.freeze({
     "server floodKicks": "2027-11-29",
     "server clientBeacons": "2027-11-30",
     "server storage": "2027-12-01",
+    // (Who may send the device tests' results: admins, owners and moderators as it ships)
+    "server deviceTests": "2027-12-03",
 });
 
 const CHEAP = Object.freeze({ N: 2 ** 10, r: 8, p: 1, length: 32, maxmem: 32 * 1024 * 1024 });

@@ -729,6 +729,15 @@ export class ServerClient {
         return this.#call("POST", `/worlds/${world}/measures`, { session, body: { report } });
     }
 
+    /**
+     * The device tests' results sent to the server, by the player's session in a world on it
+     * (app/devicetests.js: tests run from the debug overlay): { taken: the ids it has now,
+     * refused, kept }. Throws ServerRefusal (`forbidden`: its settings don't let this player send).
+     */
+    async reportTests({ world, session, results }) {
+        return this.#call("POST", `/worlds/${world}/tests`, { session, body: { results } });
+    }
+
     /** A short code traded for its world and key, then into it, as enter(). Proves the server first. */
     // The player's own identity's proof, for the server it's proved (made fresh each time: a server takes each once)
     #shown() {

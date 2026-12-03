@@ -14,6 +14,7 @@
 //   how it's been over the last day or week, charted (what the server keeps of it: history.js).
 
 import { qrcode } from "../../vendor/qrcode-generator-2.0.4/qrcode.min.js";
+import { deviceTest } from "../app/devicetests.js";
 import { addressOf, inviteLink } from "../app/invites.js";
 
 const API = "/api/v1";
@@ -2537,6 +2538,126 @@ async function renderActivity() {
     $("#activity").replaceChildren(panel("What's happened", h("div", { class: "row" }, field("From", from), button("Again", () => renderActivity())), h("p", { class: "muted small" }, "Players coming in and leaving, keys, saves and backups, the admin's doings: newest first."), holder));
 }
 
+// ---- Device tests: what players' devices made of the tests run from the game's debug overlay
+// (app/devicetests.js; the server's storage/devicetests.js), by test and by device
+
+const VERDICT_WORDS = Object.freeze({ pass: "Passed", noted: "Noted", amber: "Amber", fail: "Failed" });
+const VERDICT_CLASS = Object.freeze({ pass: "good", noted: "muted", amber: "warning", fail: "warning" });
+
+async function renderTests() {
+    const { results, table, kept, senders } = await call("GET", "/server/tests");
+    const status = h("p", { class: "warning", role: "status" });
+    const out = h("div", {});
+    const number = (value, unit = "") => (Number.isFinite(value) ? `${value}${unit}` : "—");
+    const copy = async (text, done) => {
+        out.replaceChildren();
+
+        try {
+            await navigator.clipboard.writeText(text);
+            status.textContent = done;
+        } catch {
+            const area = h("textarea", { class: "copy-out", readOnly: true, rows: 12 });
+
+            area.value = text;
+            out.replaceChildren(area);
+            area.select();
+            status.textContent = "Copying wasn't allowed here: it's selected below to copy yourself.";
+        }
+    };
+    // (A result's checks, each with what it came to and what it's held to)
+    const checks = (result) =>
+        h(
+            "div",
+            { class: "table", dataset: { result: result.id } },
+            h("p", { class: "small" }, `${deviceTest(result.test)?.label ?? result.test} on ${result.device}, ${when(result.at)}${result.name ? `, sent by ${result.name}${result.role && result.role !== "player" ? ` (${result.role})` : ""}` : ""}${result.code ? `; code ${result.code}` : ""}`),
+            h(
+                "table",
+                {},
+                h("thead", {}, h("tr", {}, ["Check", "Measured", "Held to", ""].map((head) => h("th", {}, head)))),
+                h(
+                    "tbody",
+                    {},
+                    (result.checks ?? []).map((check) => h("tr", {}, h("td", {}, check.label), h("td", {}, number(check.value)), h("td", {}, check.limit), h("td", { class: VERDICT_CLASS[check.verdict] ?? "" }, VERDICT_WORDS[check.verdict] ?? check.verdict))),
+                ),
+            ),
+        );
+    const who = { off: "Nobody may send results now (Settings, deviceTests).", staff: "Sent by the server's admin and worlds' owners and moderators (Settings, deviceTests).", everyone: "Sent by any player in a world here (Settings, deviceTests)." }[senders] ?? "";
+
+    $("#tests").replaceChildren(
+        panel(
+            "Device tests",
+            h("p", { class: "muted small" }, `In the game, Debug mode's overlay has Device tests: each runs a measured test on that device (alone, in a crowd of scripted heroes, a long soak, or the world as it is), judges it against the targets, and sends its result here the next time the player's in a world on this server. The newest ${kept} are kept, for the whole server. A device is told by its kind and screen alone. ${who}`),
+            h(
+                "div",
+                { class: "row" },
+                button("Again", () => renderTests()),
+                h("button", { type: "button", class: "primary", disabled: !results.length, onClick: () => copy(JSON.stringify({ results }, null, 2), results.length === 1 ? "Copied the result." : `Copied all ${results.length} results.`) }, "Copy all"),
+                h(
+                    "button",
+                    {
+                        type: "button",
+                        class: "danger",
+                        disabled: !results.length,
+                        onClick: async () => {
+                            if (await confirmIt({ title: "Clear the device tests' results", note: "They're gone from the server for good: copy them first if they're wanted.", go: "Clear them" })) {
+                                if (await doing(() => call("DELETE", "/server/tests"), { status, done: "Cleared." })) {
+                                    await renderTests();
+                                }
+                            }
+                        },
+                    },
+                    "Clear",
+                ),
+            ),
+            results.length ? null : h("p", { class: "muted" }, "None yet: no device has sent a test's result."),
+            status,
+        ),
+        ...table.map((test) =>
+            panel(
+                `${test.group}: ${test.label}`,
+                h("p", { class: "muted small" }, test.about),
+                h(
+                    "div",
+                    { class: "table", dataset: { test: test.test } },
+                    h(
+                        "table",
+                        {},
+                        h("thead", {}, h("tr", {}, ["Device", "Runs", "Last", "Frame p95 (ms)", "Draw calls", "Memory (MB)", "Heat", ""].map((head) => h("th", {}, head)))),
+                        h(
+                            "tbody",
+                            {},
+                            test.devices.map((device) =>
+                                h(
+                                    "tr",
+                                    { dataset: { device: device.device } },
+                                    h("td", {}, device.device, h("div", { class: "muted small" }, device.last?.quality ? `last drawn at ${device.last.quality}` : "")),
+                                    h("td", {}, String(device.runs), h("div", { class: "muted small" }, [device.pass ? `${device.pass} passed` : null, device.amber ? `${device.amber} amber` : null, device.fail ? `${device.fail} failed` : null, device.noted ? `${device.noted} noted` : null].filter(Boolean).join(", "))),
+                                    h("td", { class: VERDICT_CLASS[device.last?.verdict] ?? "" }, VERDICT_WORDS[device.last?.verdict] ?? "—", h("div", { class: "muted small" }, when(device.last?.at))),
+                                    h("td", {}, number(device.p95.median), h("div", { class: "muted small" }, `worst ${number(device.p95.worst)}`)),
+                                    h("td", {}, number(device.calls.median), h("div", { class: "muted small" }, `most ${number(device.calls.worst)}`)),
+                                    h("td", {}, number(device.heldMB.median), h("div", { class: "muted small" }, `most ${number(device.heldMB.worst)}`)),
+                                    h("td", {}, number(device.heat.median, "x"), h("div", { class: "muted small" }, `worst ${number(device.heat.worst, "x")}`)),
+                                    h(
+                                        "td",
+                                        { class: "actions" },
+                                        button("Checks", () => {
+                                            status.textContent = "";
+                                            out.replaceChildren(checks(device.last));
+                                            out.scrollIntoView({ block: "nearest" });
+                                        }),
+                                        button("Copy", () => copy(JSON.stringify(results.filter((each) => each.test === test.test && each.device === device.device), null, 2), "Copied.")),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        out,
+    );
+}
+
 // ---- How it's keeping up
 
 async function renderHealth() {
@@ -2899,7 +3020,7 @@ function charts() {
 
 // ---- The sections
 
-const RENDER = { overview: renderOverview, worlds: renderWorlds, new: async () => {}, settings: renderSettings, moderation: renderModeration, activity: renderActivity, health: renderHealth };
+const RENDER = { overview: renderOverview, worlds: renderWorlds, new: async () => {}, settings: renderSettings, moderation: renderModeration, activity: renderActivity, health: renderHealth, tests: renderTests };
 
 // (Shown again every so often, while they're on screen: not the forms)
 const LIVE = new Set(["overview", "worlds", "health"]);

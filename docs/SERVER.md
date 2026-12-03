@@ -697,6 +697,7 @@ networks.json            networks a ban has closed to newcomers (kept 7 days), a
 blocked-words.txt        your own words for the public worlds' filter, one a line (optional)
 chat/<world>/            what's said in its public worlds, a file a day (kept 30 days)
 history.json.gz          how it's been running, for Health's charts (the last day and week)
+device-tests.json        the device tests' results players' games have sent (the newest 500: Device tests, below)
 pellagos.db              the server's database, only with storage set to keep one beside the
                          files (A world's store, below): heroes, saves, a ledger, and how the two compare
 worlds/<id>/             each world: world.json, state/ (its save and autosaves), heroes/,
@@ -1613,6 +1614,34 @@ browser, screen and cores). No game sends one unless its link asked for the run.
   world: the report as the game makes it (a format number, a row for each minute, 31 rows and
   64 KB at most; the game's own is under 48 KB for fifteen minutes); six a minute from one address
   at most. The admin's are `GET` and `DELETE /api/v1/server/worlds/:id/measures` (server/api.js).
+
+## Device tests
+
+The game's debug overlay runs **device tests** (docs/GAME.md *Device tests*): each a measured run
+on a player's device with a verdict against the scaling plan's targets. Their results come here.
+
+- **Who may send them** is the `deviceTests` setting (Settings): *Nobody*; *its admin, and
+  worlds' owners and moderators* (as it ships); or *every player in a world here*. A game is
+  told on its way into a world whether its player may (`deviceTests: true` in `/api/v1/enter`'s
+  answer), and sends none otherwise.
+- **What's kept** (server/storage/devicetests.js): for the whole server, not a world, in
+  `device-tests.json` in the server's folder: the newest 500 results. Each is the test, when it
+  ended, the device's kind and screen ("iPhone 393x852 @3", "Mac, Safari": never anything that
+  tells one person's device from another's of its kind), the quality, the game's code and build,
+  some two dozen numbers (frame times, draw calls, memory, heat) and each check with its verdict.
+  Of whoever sent it: their id and name in the world, their part in it, the world, and whether
+  they came from home or the internet, as a measured run keeps.
+- **Its verdict is worked out here**, from its numbers, not taken from the game: a result can't
+  say it passed what it didn't. A check set against another test (the players' draw calls over
+  that device's solo run) is set against that device's newest result of it kept here.
+- **Reading them:** the management page's **Device tests** tab. A panel for each test, a row for
+  each kind of device: how many runs and how they went, the last one's verdict, and the median
+  and the worst of frame time's 95th percentile, draw calls, memory and heat. **Checks** shows
+  the last run's checks, each with what it came to and what it's held to. **Copy** and **Copy
+  all** give the results as JSON; **Clear** lets them all go.
+- **Sending them:** `POST /api/v1/worlds/:id/tests {results}` with a session in that world: up
+  to 20 at once, 48 KB, six sendings a minute from one address; one sent twice is kept once. The
+  admin's are `GET` and `DELETE /api/v1/server/tests`.
 
 ### Measuring a phone
 

@@ -18,6 +18,7 @@
 
 import { BANDS, BEHEMOTH } from "../core/invasions.js";
 import { RARE_CARDS } from "../core/rare.js";
+import { DEVICE_PACK, DEVICE_TESTS, deviceTest } from "./devicetests.js";
 import { formatBytes } from "./loader.js";
 
 // How often the numbers are updated (ms)
@@ -168,6 +169,8 @@ export class Debug {
         this.fetcher = null;
         this.view = null;
         this.game = null;
+        /** What runs the device tests (main.js: { run, pack, send, copy, told }). */
+        this.tests = null;
         this.builds = {};
         this.counted = null;
         this.graph = element("canvas", { class: "graph", width: 240, height: 40, "aria-hidden": "true" });
@@ -395,6 +398,63 @@ export class Debug {
         const gather = element("button", { type: "button", id: "debuggather", onclick: () => this.game?.gather(Number(heroes.value)) }, "Gather");
         const ungather = element("button", { type: "button", id: "debugungather", onclick: () => this.game?.ungather() }, "Send away");
 
+        // (The device tests, app/devicetests.js: each a measured run with a verdict, from the quick
+        // start (the page loads again as its link says) or where the player is; the pack, all
+        // of them in turn; their results sent to a world server the player's on, or copied)
+        const tests = element("select", { id: "debugtest" }, ...DEVICE_TESTS.map((test) => element("option", { value: test.id, title: test.about }, `${test.group}: ${test.label} (${test.minutes} min)`)));
+        const packMinutes = DEVICE_PACK.reduce((sum, id) => sum + deviceTest(id).minutes, 0);
+        const run = element("button", { type: "button", id: "debugtestrun", onclick: () => this.tests?.run(tests.value) }, "Run");
+        const pack = element("button", { type: "button", id: "debugtestpack", title: `Every test from the quick start in turn, unattended: ${DEVICE_PACK.length} tests, ${packMinutes} minutes`, onclick: () => this.tests?.pack() }, `Run the pack (${packMinutes} min)`);
+        const send = element("button", { type: "button", id: "debugtestsend", onclick: () => this.tests?.send() }, "Send results");
+        // (This device's results as text, to take off it by hand: shown here, selectable, with
+        // Copy beside them. Read first and copied at the tap itself: a browser lets a page copy
+        // only as it's tapped, not a moment after)
+        const shown = element("textarea", { id: "debugtestout", readOnly: true, rows: 8, hidden: true, "aria-label": "This device's test results" });
+        const copy = element(
+            "button",
+            {
+                type: "button",
+                id: "debugtestcopy",
+                hidden: true,
+                onclick: async () => {
+                    shown.focus();
+                    shown.select();
+
+                    try {
+                        await navigator.clipboard.writeText(shown.value);
+                        this.testsTold("Copied. Paste them wherever you're sending them.");
+                    } catch {
+                        this.testsTold(document.execCommand?.("copy") ? "Copied. Paste them wherever you're sending them." : "Copying wasn't allowed: they're selected here to copy yourself.");
+                    }
+                },
+            },
+            "Copy",
+        );
+        const show = element(
+            "button",
+            {
+                type: "button",
+                id: "debugtestshow",
+                onclick: async () => {
+                    if (!shown.hidden) {
+                        shown.hidden = copy.hidden = true;
+                        show.textContent = "Results";
+
+                        return;
+                    }
+
+                    shown.value = (await this.tests?.text()) ?? "";
+                    shown.hidden = copy.hidden = false;
+                    show.textContent = "Hide";
+                    shown.focus();
+                    shown.select();
+                },
+            },
+            "Results",
+        );
+
+        this.testsSaid = element("output", { id: "debugtestsaid" });
+
         quality.value = settings.quality;
         scale.value = settings.renderScale;
         shadows.checked = settings.shadows;
@@ -409,12 +469,22 @@ export class Debug {
             element("label", { class: "check" }, navigation, "Navigation mesh"),
             element("label", { class: "field" }, "Field battle", armies, muster),
             element("label", { class: "field" }, "Crowd of heroes", heroes, gather, ungather),
+            element("label", { class: "field" }, "Device tests", tests, run, pack),
+            element("label", { class: "field" }, "Their results", show, copy, send, this.testsSaid),
+            shown,
             element("label", { class: "field" }, "Invasion", bands, invade),
             element("label", { class: "field" }, "Behemoth of the Rift", rift),
             element("label", { class: "field" }, "Burnt houses", stages, burn),
             element("label", { class: "field" }, "Rare encounter", rare, inside),
             element("label", { class: "field" }, "Card and its thread", cards, card),
         );
+    }
+
+    /** What's said of the device tests in the overlay (app/devicetests.js: their results, what was sent). */
+    testsTold(words) {
+        if (this.testsSaid) {
+            this.testsSaid.textContent = words;
+        }
     }
 }
 

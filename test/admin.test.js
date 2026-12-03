@@ -23,7 +23,9 @@ import { CRASHES_PER_MINUTE, MEASURES_PER_MINUTE } from "../server/api.js";
 import { clockOf, EXPORT_FORMAT, IMPORT_LIMIT } from "../server/manage.js";
 import { PLAY_PROTOCOL } from "../server/play.js";
 import { CRASHES, CRASHES_FILE } from "../server/storage/crashes.js";
+import { DEVICE_TESTS_FILE } from "../server/storage/devicetests.js";
 import { MEASURES, MEASURES_FILE } from "../server/storage/measures.js";
+import { deviceTest, resultOf } from "../client/js/app/devicetests.js";
 import { SERVER_VERSION } from "../server/storage/versions.js";
 import { WorldMetrics } from "../server/world-metrics.js";
 import { LADDER } from "../server/storage/worlds.js";
@@ -649,6 +651,86 @@ describe("a world's crash reports (server/api.js, manage.js, storage/crashes.js)
         assert.deepEqual(cleared.json, { cleared: shown.json.crashes.length });
         assert.deepEqual((await admin.call("GET", `/server${route}`)).json.crashes, []);
         assert.match(await readFile(path.join(server.root, "worlds", world.world, "journal.log"), "utf8"), /Its crash reports \(\d\) were cleared by the admin, on the server's computer\./);
+    });
+});
+
+describe("the device tests' results (server/api.js, storage/devicetests.js; client/js/app/devicetests.js)", () => {
+    let server;
+    let admin;
+    let world;
+
+    before(async () => {
+        server = await serve();
+        admin = await mac(server);
+        world = (await admin.call("POST", "/worlds", { name: "Thornwick", race: "human", seed: 3 })).json;
+    });
+
+    // A result as a game sends it (devicetests.js resultOf), of a run that passed
+    const result = (test, k, given = {}) =>
+        JSON.parse(
+            JSON.stringify(
+                resultOf(
+                    deviceTest(test),
+                    { measure: 1, quality: "low", hz: 60, guard: 0, minutes: 12, seconds: 720, done: true, frames: 43200, over: { 50: 10 }, calls: { mean: 120, most: 150 }, heldMB: 300, heat: 1.1, total: { interval: { p50: 16, p95: 20, p99: 28, worst: 80 } }, held: { mb: [280, 290] }, device: { agent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1", screen: "393x852", ratio: 3 }, ...given },
+                    { id: `adm-${test}-${k}`, at: new Date(Date.UTC(2026, 11, 3, 8, k)) },
+                ),
+            ),
+        );
+
+    it("says on the way in whether this player may send, takes results from whoever the setting lets, and shows and clears them for the admin alone", async () => {
+        const enter = async (key) => (await wifi(server, "POST", "/enter", { body: { world: world.world, key, net: NET_VERSION } })).json;
+        const [player, owner] = [await enter(world.playerKey), await enter(world.ownerKey)];
+        const route = `/worlds/${world.world}/tests`;
+        const as = (entered) => `Bearer ${entered.session}`;
+
+        // (As it ships: its admin, and a world's owners and moderators)
+        assert.equal((await admin.call("GET", "/server")).json.settings.deviceTests, "staff");
+        assert.equal(owner.deviceTests, true);
+        assert.equal(player.deviceTests, undefined);
+
+        // (Nobody's, a world there isn't, a player's who isn't let: refused; and what isn't a list)
+        assert.equal((await wifi(server, "POST", route, { body: { results: [result("solo-low", 1)] } })).status, 401);
+        assert.equal((await wifi(server, "POST", "/worlds/nosuchwrld/tests", { auth: as(owner), body: { results: [result("solo-low", 1)] } })).json.error, "no-world");
+
+        const refused = await wifi(server, "POST", route, { auth: as(player), body: { results: [result("solo-low", 1)] } });
+
+        assert.equal(refused.status, 403);
+        assert.equal(refused.json.error, "forbidden");
+        assert.match(refused.json.message, /owners and moderators/);
+        assert.equal((await wifi(server, "POST", route, { auth: as(owner), body: { results: "all of them" } })).status, 400);
+
+        // (An owner's: kept for the whole server, its verdict worked out here)
+        const sent = await wifi(server, "POST", route, { auth: as(owner), body: { results: [result("solo-low", 1), { ...result("crowd-100", 2), verdict: "fail" }, { nothing: true }] } });
+
+        assert.equal(sent.status, 200);
+        assert.deepEqual(sent.json, { taken: ["adm-solo-low-1", "adm-crowd-100-2"], refused: 1, kept: 2 });
+        assert.equal(JSON.parse(await readFile(path.join(server.root, DEVICE_TESTS_FILE), "utf8")).results.length, 2);
+
+        // (The admin alone reads them: the results and their table by test and device)
+        assert.equal((await wifi(server, "GET", "/server/tests", { auth: as(owner) })).status, 403);
+
+        const read = (await admin.call("GET", "/server/tests")).json;
+
+        assert.equal(read.senders, "staff");
+        assert.deepEqual(read.results.map(({ id, role, world: where, verdict }) => [id, role, where, verdict]), [["adm-crowd-100-2", "owner", world.world, "noted"], ["adm-solo-low-1", "owner", world.world, "pass"]]);
+        assert.deepEqual(read.table.map(({ test, devices }) => [test, devices.map(({ device, runs }) => [device, runs])]), [["solo-low", [["iPhone 393x852 @3", 1]]], ["crowd-100", [["iPhone 393x852 @3", 1]]]]);
+
+        // (Everyone: a player's taken too, and told so on the way in; off: nobody's, the admin's own included)
+        assert.equal((await admin.call("PATCH", "/server", { settings: { deviceTests: "everyone" } })).status, 200);
+        assert.equal((await enter(world.playerKey)).deviceTests, true);
+        assert.deepEqual((await wifi(server, "POST", route, { auth: as(player), body: { results: [result("solo-high", 3)] } })).json, { taken: ["adm-solo-high-3"], refused: 0, kept: 1 });
+        assert.equal((await admin.call("PATCH", "/server", { settings: { deviceTests: "off" } })).status, 200);
+        assert.equal((await enter(world.ownerKey)).deviceTests, undefined);
+
+        const off = await wifi(server, "POST", route, { auth: as(owner), body: { results: [result("solo-medium", 4)] } });
+
+        assert.equal(off.status, 403);
+        assert.match(off.json.message, /takes no device tests' results/);
+        assert.equal((await admin.call("PATCH", "/server", { settings: { deviceTests: "nobody at all" } })).status, 400);
+
+        // (Cleared, by the admin)
+        assert.deepEqual((await admin.call("DELETE", "/server/tests")).json, { cleared: 3 });
+        assert.deepEqual((await admin.call("GET", "/server/tests")).json.results, []);
     });
 });
 

@@ -20583,7 +20583,7 @@ export class Game {
      * out in it: told why not, if not. Of `peoples` alone, if said (a test's, for fewer kinds of
      * figure to make). Resolves to how many came.
      */
-    async gather(count, { peoples: of = null } = {}) {
+    async gather(count, { peoples: of = null, casting = false } = {}) {
         const me = this.battle.actor(this.me);
 
         if (this.remote || this.hosting || this.together) {
@@ -20605,6 +20605,8 @@ export class Game {
             const most = globalThis.matchMedia?.("(pointer: coarse)").matches ? GATHERING.touch : GATHERING.most;
 
             this.gathering ??= new Gathering(this.host, { seed: this.world.seed ?? 1 });
+            // (Casting as they walk about, if asked: the device tests' casting crowd, `&casting=1`)
+            this.gathering.casting ||= Boolean(casting);
 
             // (The plain figures that ship with the game read before anyone comes, as on going
             // into a world with others in it: the plan's 5-12)

@@ -1243,9 +1243,12 @@ function underway(game) {
 // on the device as it goes, and the screen kept awake. Its code is read only then; with no
 // `measure` in the link nothing of it is, and no game's given a meter
 let measured = null;
+// (A run asked for from the debug overlay, not the link: a device test measured where the player
+// is, app/devicetests.js: { name, minutes, test })
+let measureAsked = null;
 
 async function measure(game) {
-    if (!params.has("measure")) {
+    if (!params.has("measure") && !measureAsked) {
         return;
     }
 
@@ -1257,7 +1260,7 @@ async function measure(game) {
     }
 
     if (!measured) {
-        measured = new MeasuredRun(measureOf(params), { element: $("#measure"), storage: localStorage, wakeLock: navigator.wakeLock ?? null, about: { code: telemetry.code, build: telemetry.build, built: telemetry.built } });
+        measured = new MeasuredRun(measureAsked ?? measureOf(params), { element: $("#measure"), storage: localStorage, wakeLock: navigator.wakeLock ?? null, about: { code: telemetry.code, build: telemetry.build, built: telemetry.built } });
         measured.onDone = measureDone;
     }
 
@@ -1282,7 +1285,191 @@ async function measureDone(report) {
     measured.say(sent ? `Measured ${report.name}: sent to ${server}, for its admin to read.` : on ? `Measured ${report.name}: it couldn't be sent to ${server}. Copy it; or it's sent when you're next in this world.` : `Measured ${report.name}: kept on this device. Copy it to send it on.`);
     $("#measurecopy").hidden = false;
     $("#measureclose").hidden = false;
+
+    // (One of the device tests: its result kept, its verdict said, and the pack's next begun)
+    await testDone(report);
 }
+
+// ---- The device tests (app/devicetests.js; docs/GAME.md *Device tests*): each a measured run
+// with a verdict, run from the debug overlay one at a time or all in turn (the performance and
+// testing pack: the page loaded again for each, from the quick start, as its link says), their
+// results kept on the device and sent to a world server the player's on, if it lets them send.
+// Its code is read only when a test's run, ends or is sent
+
+// The test a measured run under way is: the link's (`?test=<id>`), or the one asked for here
+const testUnderWay = () => measureAsked?.test ?? (params.has("measure") ? params.get("test") : null);
+
+// A measured run that's a device test ended: its result worked out and kept, said where the
+// countdown was, sent if the player's on a server that takes it; then the pack's next test begun
+// in a moment, or, the pack done, the page gone back to where the pack was begun
+async function testDone(report) {
+    const id = testUnderWay();
+
+    if (!id) {
+        return;
+    }
+
+    try {
+        const { DEVICE_TESTING, DeviceResults, deviceTest, packOf, resultOf, testLink } = await import("./app/devicetests.js");
+        const test = deviceTest(id);
+
+        if (!test) {
+            return;
+        }
+
+        const results = new DeviceResults(localStorage);
+        const result = resultOf(test, report, { against: results.against() });
+        const failed = result.checks.filter(({ verdict }) => verdict === "fail" || verdict === "amber");
+        const words = { pass: "passed", noted: "passed, with some not judged", amber: "amber", fail: "failed" }[result.verdict];
+
+        results.add(result);
+        measureAsked = null;
+        window.pellagos.tested = result;
+
+        const sent = state.onServer ? await sendTests(state.onServer.client, state.onServer.entered, { asked: true }) : null;
+        const rest = packOf(params);
+        const next = rest.length ? deviceTest(rest[0]) : null;
+        const quick = Number(params.get("quick")) > 0 ? Number(params.get("quick")) : null;
+
+        measured?.say(`${test.label}: ${words}${failed.length ? ` (${failed.map(({ label, value, limit }) => `${label}: ${value}, held to ${limit}`).join("; ")})` : ""}. ${sent ? "Sent to the server." : "Kept on this device, to send from a world server."}${next ? ` Next: ${next.label}.` : ""}`);
+        debug.testsTold(testsSummary(results));
+
+        if (next) {
+            const link = testLink(next, location.href, { pack: rest.slice(1), ...(quick ? { minutes: quick } : {}) });
+
+            setTimeout(() => (location.href = quick ? `${link}&quick=${quick}` : link), DEVICE_TESTING.pause);
+        } else if (params.has("pack") || results.pack()) {
+            const back = results.pack()?.back ?? null;
+
+            results.setPack(null);
+
+            if (back && back !== location.href) {
+                setTimeout(() => (location.href = back), DEVICE_TESTING.pause);
+            }
+        }
+    } catch {
+        // (Its code not to be had, or storage refused: the run's report is still kept, and copied, as any is)
+    }
+}
+
+// What the device's results come to, in a line for the debug overlay
+function testsSummary(results) {
+    const all = results.results();
+    const count = (verdict) => all.filter((each) => each.verdict === verdict).length;
+
+    return all.length ? `${all.length} kept: ${count("pass") + count("noted")} passed, ${count("amber")} amber, ${count("fail")} failed. Last: ${all[0].test}, ${all[0].verdict}.` : "None run on this device yet.";
+}
+
+// Servers that have refused this player's results for good this session (not let to send)
+const testsRefused = new Set();
+
+// The device's results not yet sent to this server sent to it, by the player's session in a world
+// there (the server's `deviceTests` setting says who may: admins, owners and moderators as it
+// ships). Whether any were taken; null with none to send, or none to be sent there. `asked`: said
+// so in the overlay when it's refused
+async function sendTests(client, entered, { asked = false } = {}) {
+    try {
+        const { DEVICE_TESTING, DeviceResults } = await import("./app/devicetests.js");
+        const results = new DeviceResults(localStorage);
+        const key = client.record.key;
+        const unsent = results.unsent(key).slice(0, DEVICE_TESTING.sent);
+
+        if (!unsent.length || testsRefused.has(key)) {
+            return null;
+        }
+
+        try {
+            const { taken } = await client.reportTests({ world: entered.world, session: entered.session, results: unsent.map(({ sent: _, ...result }) => result) });
+
+            results.sent(key, taken ?? []);
+            debug.testsTold(`${(taken ?? []).length} sent to ${client.record.name ?? "the server"}. ${testsSummary(results)}`);
+
+            return (taken ?? []).length > 0;
+        } catch (error) {
+            if (REFUSED_FOR_GOOD.includes(error.error) || error.error === "forbidden") {
+                testsRefused.add(key);
+            }
+
+            if (asked) {
+                debug.testsTold(error.error === "forbidden" ? "This server doesn't take results from you (its settings say who may send)." : "They couldn't be sent just now.");
+            }
+
+            return false;
+        }
+    } catch {
+        return null;
+    }
+}
+
+// The debug overlay's Device tests (app/debug.js): one run, the pack run, the results sent or
+// copied. A test from the quick start loads the page again as its link says (a game under way
+// is left, as any link leaves it); one measured where the player is begins at once
+debug.tests = {
+    async run(id, { pack = [] } = {}) {
+        const { DeviceResults, deviceTest, testLink } = await import("./app/devicetests.js");
+        const test = deviceTest(id);
+
+        if (!test) {
+            return;
+        }
+
+        if (test.here) {
+            if (!state.game || measureAsked || (measured && !measured.done)) {
+                debug.testsTold(state.game ? "A run's being measured already." : "Only in a game: go into a world first.");
+
+                return;
+            }
+
+            measured = null;
+            measureAsked = { name: test.id, minutes: test.minutes, test: test.id };
+            $("#measurecopy").hidden = true;
+            $("#measureclose").hidden = true;
+            debug.testsTold(`${test.label}: measuring for ${test.minutes} minutes.`);
+            await measure(state.game);
+
+            return;
+        }
+
+        if (pack.length) {
+            new DeviceResults(localStorage).setPack({ ids: [id, ...pack], back: location.href, began: new Date().toISOString() });
+        }
+
+        location.href = testLink(test, location.href, { pack });
+    },
+    async pack() {
+        const { DEVICE_PACK } = await import("./app/devicetests.js");
+
+        return this.run(DEVICE_PACK[0], { pack: DEVICE_PACK.slice(1) });
+    },
+    async send() {
+        if (!state.onServer) {
+            debug.testsTold("Only from a world on a world server: go into one, and they're sent.");
+
+            return;
+        }
+
+        testsRefused.delete(state.onServer.client.record.key);
+
+        if ((await sendTests(state.onServer.client, state.onServer.entered, { asked: true })) === null) {
+            debug.testsTold("Nothing to send: every result's been sent to this server.");
+        }
+    },
+    // (This device's results, and its last measured run's whole report, as text: for the overlay's Results, to copy off the device)
+    async text() {
+        const { DeviceResults } = await import("./app/devicetests.js");
+        const { keptMeasure } = await import("./app/measuring.js");
+        const results = new DeviceResults(localStorage);
+
+        debug.testsTold(testsSummary(results));
+
+        return JSON.stringify({ results: results.results().map(({ sent: _, ...result }) => result), lastRun: keptMeasure(localStorage) }, null, 2);
+    },
+    async told() {
+        const { DeviceResults } = await import("./app/devicetests.js");
+
+        debug.testsTold(testsSummary(new DeviceResults(localStorage)));
+    },
+};
 
 // A measured run's report sent to the world it was measured in, by the player's session there:
 // whether it was taken. Taken, or refused for good, it waits on the device no longer
@@ -1532,7 +1719,8 @@ function gatherIfAsked(game) {
         const asked = Math.floor(Number(params.get("crowd")));
 
         if (state.game === game && asked > 0) {
-            game.gather(asked);
+            // (`&casting=1`: each of them casts a spell every few seconds, app/gathering.js: the device tests' casting crowd)
+            game.gather(asked, { casting: params.has("casting") });
         }
     });
 }
@@ -5446,6 +5634,10 @@ async function playServerWorld(client, entered, { save = null, hero = undefined,
         });
         sendCrashes(client, entered);
         sendMeasures(client, entered);
+        // (The device tests' results waiting on this device, to a server that's said it takes this player's)
+        if (entered.deviceTests === true) {
+            sendTests(client, entered);
+        }
         // (A beacon a minute of how the game runs here, to a server that's said it takes them)
         beaconing?.stop();
         beaconing = entered.beacons === true ? startBeacons(joined) : null;

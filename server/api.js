@@ -87,6 +87,8 @@
 //   POST   /server/reports/:id/hold {on}    one held past its twelve months (reported as against the law), or let go of again
 //   GET    /server/retention                when the retention job last ran, and what went (retention.js)
 //   GET    /server/worlds                   every world, as GET /worlds/:id
+//   GET, DELETE /server/tests               the device tests' results kept (storage/devicetests.js), their table by test
+//                                           and device, and who may send them; all let go of
 //   GET    /server/clients                  how the game runs for players, from their games' beacons (server/beacons.js), and
 //                                           every world's crash reports together, counted by build
 //   GET, DELETE /server/worlds/:id/crashes   the crash reports a world keeps (its last CRASHES.kept), and cleared
@@ -123,6 +125,7 @@ import { playerOfProof, PROOF_MINUTES } from "../client/js/core/player.js";
 import { RACE } from "../client/js/core/worldplan/plan.js";
 import { AGECHECK, AgeRefusal } from "./access/agecheck.js";
 import { ModerationRefused, WORLD_FOR } from "./access/moderation.js";
+import { DEVICE_RESULTS, maySendTests } from "./storage/devicetests.js";
 import { plainAddress } from "./access/addresses.js";
 import { Rate } from "./access/limits.js";
 import { REFUSED } from "./access/policy.js";
@@ -193,6 +196,7 @@ export function apiHandler(server, { mac = false } = {}) {
     const reports = new Rate(REPORTS_PER_MINUTE);
     const crashes = new Rate(CRASHES_PER_MINUTE);
     const measures = new Rate(MEASURES_PER_MINUTE);
+    const tests = new Rate(DEVICE_RESULTS.minute);
     const made = new Rate(MADE_PER_HOUR, { per: 3600000 });
 
     // A player's own identity, from the proof they showed coming into a world ({ id, name }:
@@ -378,8 +382,9 @@ export function apiHandler(server, { mac = false } = {}) {
         const heroes = [...keptHeroes, ...inPlay.map(({ slot, name, race }) => ({ slot, name, race, origin: null }))].sort((a, b) => a.slot - b.slot);
         const { life, position } = registry.lifeOf(world);
 
+        // (`deviceTests`: this server takes the device tests' results from this player, storage/devicetests.js: said only where it does)
         // (`beacons`: this server takes a beacon a minute on the play socket, beacons.js; said only where it does, so no game sends one to a server that would close its link for it)
-        return { ...entered, world, card: cardOf(world), heroes, life, position, play: { path: PLAY_PATH, protocol: PLAY_PROTOCOL }, ...(server.settings.get("clientBeacons") === true ? { beacons: true } : {}) };
+        return { ...entered, world, card: cardOf(world), heroes, life, position, play: { path: PLAY_PATH, protocol: PLAY_PROTOCOL }, ...(server.settings.get("clientBeacons") === true ? { beacons: true } : {}), ...(maySendTests(server.settings.get("deviceTests"), { ...principal, player: principal.player ?? { id: entered.player } }) ? { deviceTests: true } : {}) };
     };
 
     // The owner's (or a trusted player's, or the admin's) principal for a world's management
@@ -892,6 +897,33 @@ export function apiHandler(server, { mac = false } = {}) {
 
             return doing(() => manage.addCrash(world, body.report, { player: principal.player.id, name: principal.player.playerName ?? null, from: request.from }));
         }],
+        // (The device tests' results, from a player's game in the world: kept for the whole server,
+        // storage/devicetests.js, from whoever its `deviceTests` setting lets send them)
+        ["POST", new RegExp(`^/worlds/${WORLD}/tests$`), { game: true, body: DEVICE_RESULTS.bytes }, async (request, body, [, world]) => {
+            if (!server.metaOf(world)) {
+                throw refuse("no-world");
+            }
+
+            if (!tests.allow(request.address)) {
+                throw refuse("wait", { message: "Sent too often: wait a moment." });
+            }
+
+            const principal = principalOf(request, { world });
+
+            if (principal.kind !== "admin" && (principal.kind !== "player" || principal.world !== world || !principal.player)) {
+                throw refuse(principal.why ?? "key");
+            }
+
+            if (!maySendTests(server.settings.get("deviceTests"), principal)) {
+                throw refuse("forbidden", { message: server.settings.get("deviceTests") === "off" ? "This server takes no device tests' results." : "Only this server's admin, and a world's owners and moderators, may send it device tests' results." });
+            }
+
+            if (!Array.isArray(body?.results) || !body.results.length) {
+                throw new Refusal(400, "bad-request", "Device tests' results are a list of them.");
+            }
+
+            return server.deviceTests.add(body.results, { world, player: principal.player?.id ?? null, name: principal.player?.playerName ?? null, role: principal.kind === "admin" ? "admin" : (principal.role ?? "player"), from: request.from });
+        }],
         // (A measured run, from a player's game in the world as the run its link asked for ends: up to MEASURES.bytes)
         ["POST", new RegExp(`^/worlds/${WORLD}/measures$`), { game: true, body: MEASURES.bytes }, async (request, body, [, world]) => {
             if (!server.metaOf(world)) {
@@ -1115,6 +1147,17 @@ export function apiHandler(server, { mac = false } = {}) {
             const principal = admin(request);
 
             return doing(() => manage.clearMeasures(world, { by: byOf(principal) }));
+        }],
+        // (The device tests' results the server keeps, and their table by test and device; and all let go of)
+        ["GET", /^\/server\/tests$/, { server: true }, async (request) => {
+            admin(request);
+
+            return { ...(await server.deviceTests.read()), senders: server.settings.get("deviceTests") };
+        }],
+        ["DELETE", /^\/server\/tests$/, { server: true }, async (request) => {
+            admin(request);
+
+            return { cleared: await server.deviceTests.clear() };
         }],
         ["GET", /^\/server\/journal$/, { server: true }, async (request) => {
             admin(request);

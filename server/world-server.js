@@ -17,6 +17,7 @@
 // on): its connections are the internet's, plain (the tunnel's TLS was Tailscale's), and need no
 // certificate of the server's own.
 
+import { DEVICE_TESTS_FILE, DeviceTests } from "./storage/devicetests.js";
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import https from "node:https";
@@ -146,6 +147,8 @@ export class WorldServer {
         // (What whoever runs it does about a player, and the line each leaves: access/moderation.js, storage/audit.js)
         server.audit = await AuditLog.open(root, options.clock ? { clock: options.clock } : {});
         server.moderation = new Moderation(server, options.clock ? { clock: options.clock } : {});
+        // (The device tests' results players' games send, for the whole server: storage/devicetests.js)
+        server.deviceTests = new DeviceTests(path.join(root, DEVICE_TESTS_FILE));
         // (The networks a ban closes to newcomers, and how many newcomers an address brings: access/networks.js)
         server.networks = await Networks.open(root, options.clock ? { clock: options.clock } : {});
         // (How much each player does in an hour of a public world: access/anomalies.js)

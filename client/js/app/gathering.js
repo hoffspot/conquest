@@ -22,7 +22,9 @@ import { defaultHero, heroOfPeople, randomHero, suggestName } from "./heroes.js"
  * game.js #heroRoom). Each one's id starts `prefix`.
  * They're stood within `near` squares of the player and walk to somewhere within `roam` of them,
  * each given somewhere new every `every` ms of the world's time, give or take `spread`, a third of
- * them (`runs`) at a run.
+ * them (`runs`) at a run. Told to cast too (`casting`: the device tests' casting crowd, app/
+ * devicetests.js), each casts `casts.spell` on themselves every `casts.every` ms, give or take
+ * `casts.spread`: a heal, which they're wounded for and taught as they're told.
  */
 export const GATHERING = Object.freeze({
     most: 200,
@@ -33,6 +35,7 @@ export const GATHERING = Object.freeze({
     every: 6000,
     spread: 4000,
     runs: 1 / 3,
+    casts: Object.freeze({ spell: "renewal", every: 7000, spread: 3000 }),
 });
 
 /** The peoples its heroes can be of: every one a hero can be. */
@@ -102,6 +105,9 @@ export class Gathering {
         /** How many have ever been joined: the next one's number. */
         this.made = 0;
         this.random = createRandom((this.seed ^ 0x5bd1e995) >>> 0).next;
+        /** Whether they cast as they walk about (GATHERING.casts), and when each next does (the world's time). */
+        this.casting = false;
+        this.castDue = new Map();
     }
 
     /** How many are in the world. */
@@ -170,7 +176,47 @@ export class Gathering {
             }
         }
 
+        if (this.casting) {
+            this.cast({ map });
+        }
+
         return told;
+    }
+
+    /**
+     * Those due a spell (the world's time now) told to cast it, on themselves: GATHERING.casts'
+     * heal, which each is taught and wounded for first (a harness's liberty: nothing of them is
+     * kept). One the world won't have cast it (still cooling, stunned) tries again when next due.
+     * Returns how many cast.
+     */
+    cast({ map = "town" } = {}) {
+        const { spell, every, spread } = GATHERING.casts;
+        const now = this.host.battle.time;
+        let cast = 0;
+
+        for (const id of this.due.keys()) {
+            if ((this.castDue.get(id) ?? this.castDue.set(id, now + this.random() * every).get(id)) > now) {
+                continue;
+            }
+
+            const actor = this.host.battle.actor(id);
+            const player = this.host.players.get(id);
+
+            this.castDue.set(id, now + every + (this.random() * 2 - 1) * spread);
+
+            if (!actor || !player || actor.dead || actor.map !== map) {
+                continue;
+            }
+
+            player.progress.spells = [...new Set([...(player.progress.spells ?? []), spell])];
+            actor.hp = Math.max(1, Math.min(actor.hp, Math.floor(actor.maxHp / 2)));
+
+            if (this.host.command(id, { type: "cast", spell, target: id }).ok) {
+                cast += 1;
+            }
+        }
+
+        return cast;
     }
 
     /** Everyone sent away: out of the world, nothing of them kept. Returns how many went. */
@@ -182,6 +228,7 @@ export class Gathering {
         }
 
         this.due.clear();
+        this.castDue.clear();
 
         return went;
     }
