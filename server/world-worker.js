@@ -380,6 +380,15 @@ hosting.onJoin = (id, peer) => {
         one.since = clock();
     }
 
+    // (One who came in new, as the world's made them now they're in it, with all a hero's made
+    // with: what their first keeping is undone to, ledgering.js)
+    const [, player, slot] = slotOf(id) ?? [];
+    const joined = kept && player && ledgering.fresh.has(`${player}.${slot}`) ? host.keptNow(id) : null;
+
+    if (joined) {
+        ledgering.cameIn(player, Number(slot), joined);
+    }
+
     came = true;
 };
 hosting.onReady = (peer) => {

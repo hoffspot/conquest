@@ -31,6 +31,7 @@ COPY scripts/view-soak.js ./scripts/view-soak.js
 COPY scripts/stage2.js ./scripts/stage2.js
 COPY scripts/drain-drill.js ./scripts/drain-drill.js
 COPY scripts/restore-drill.js ./scripts/restore-drill.js
+COPY scripts/trade-soak.js ./scripts/trade-soak.js
 
 # (As the image's own user, never root: /data is all it may write)
 RUN mkdir /data && chown node:node /data
