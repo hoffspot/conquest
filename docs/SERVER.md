@@ -801,7 +801,8 @@ device-tests.json        the device tests' results players' games have sent (the
 server-tests.json        the results of the server's own tests, run from the management page (the newest 40: Server tests, below)
 restore-drill.json       how the last restore drill went, and when the backups were last proved to restore (The restore drill, below)
 pellagos.db              the server's database, only with storage set to keep one beside the
-                         files (A world's store, below): heroes, saves, a ledger, and how the two compare
+                         files (A world's store, below): each world's heroes, saves and ledger, the
+                         server's own players, reports and audit log, and how the two compare
 worlds/<id>/             each world: world.json, state/ (its save and autosaves), heroes/,
                          access.json (its keys' hashes, players, bans), journal.log,
                          crashes.json (its last crash reports), measures.json (its last
@@ -845,6 +846,21 @@ server says so and keeps to files), opened once by the server and once by each w
 in write-ahead mode with a busy timeout of 5 seconds. Every statement is in
 `server/storage/sqlite.js`. An update leaves `pellagos.db` out of the server's own backup, and a
 rolled-back update lets go of it: the next start copies every world's files into a new one.
+
+**The server's own records** (`server/storage/records.js`; the scaling plan's 6D-5). The same
+**storage** setting keeps three of the server's own files in the database too: its players
+(`players.json`, each player's record with their Nanny Mode hold and age-check pass), its
+reports (`reports.json`) and its audit log (`audit.jsonl`). Each is written to its file and then
+to the database, only what changed. As the server starts, what the two have is compared record
+by record, and again every six hours as the retention job runs, when what the server holds in
+memory is set against the database. In `both` the file's answer is the one used and the database
+is copied afresh from it at each start; in `sqlite` the database's is, and the file is still
+written. A disagreement is counted and listed with the worlds' (Health's Storage line; it names
+`server` where a world would be, and the record's id, never what's in it), and the same alert
+fires. What can't be written to the database never stops the server: the file has it. Whatever
+leaves a file leaves the database with it: a player forgotten as they ask, reports and audit
+lines past their time. Files alone, as shipped: nothing's made. (The chat log, the anomaly log
+and the networks' counts stay files alone.) Its tests are `test/records.test.js`.
 
 **A trade kept whole, and nothing had twice** (the scaling plan's 6D-3 and 6D-4;
 `server/ledgering.js`, `store.ledger`). A world is saved once a minute, and a hero is kept the
@@ -1058,7 +1074,7 @@ an address or a key.
 | `worlds` | The server's worlds by how they are (`kind`: `stored`, `running`, `empty`...) |
 | `event_loop_utilization` | How busy the server's own thread was, lately (0 to 1) |
 | `rss_bytes`, `start_time_seconds` | The whole server's memory, and when it started |
-| `store_compared_total`, `store_mismatches_total` | With storage set to keep the database beside the files (*A world's store*): reads made of both and compared, and reads that disagreed, by what was read (`kind`: `characters`, `world`). None with files alone |
+| `store_compared_total`, `store_mismatches_total` | With storage set to keep the database beside the files (*A world's store*): reads made of both and compared, and reads that disagreed, by what was read (`kind`: a world's `characters` and `world`; the server's own `players`, `reports` and `audit`). None with files alone |
 | `client_beacons_total`, `client_frame_seconds`, `client_rtt_seconds`, `client_memory_total`, `client_errors_total` | What players' games say of how the game runs for them (*Beacons from players' games*, below): beacons taken (`device`, `build`), histograms of each game's frame-time percentiles (`q`: `p50`, `p95`, `p99`; `device`) and round trip (`device`), beacons by the page's memory (`bucket`, `device`), and errors caught (`build`). Never labelled by a world or a player |
 
 A world set aside keeps its counters and histograms and lets go of what was only so while it ran;

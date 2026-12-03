@@ -15,6 +15,8 @@
 //                save, so that a world opened again from a save has its heroes as that save had
 //                them (ledgerMark, ledgerUndo; 6D-4)
 //   settled      how far down a world's ledger its files have been made sure of (store.js settle)
+//   records      the server's own records, beside their files (records.js; the plan's 6D-5): its
+//                players, its reports and its audit log, each a part, each record by its id
 //   seeded       the worlds whose files have been copied in
 //   compared     how many reads of each part were compared, and how many disagreed
 //   mismatches   the latest MISMATCHES_KEPT that disagreed: when, which world, which part, what
@@ -41,14 +43,14 @@ export const DATABASE_FILES = Object.freeze([DATABASE_FILE, `${DATABASE_FILE}-wa
 export const BUSY_MS = 5000;
 
 /** How the database is laid out (its user_version): bump it, with a step in SCHEMA, when a table changes. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** How many of a world's saves are kept (as its files keep: the latest and five autosaves), and how many mismatches. */
 export const SAVES_KEPT = 6;
 export const MISMATCHES_KEPT = 200;
 
 /** The parts of a store whose reads are compared. */
-export const COMPARED_PARTS = Object.freeze(["characters", "world"]);
+export const COMPARED_PARTS = Object.freeze(["characters", "world", "players", "reports", "audit"]);
 
 // What makes the database, a version at a time: [n] takes it from version n to n + 1
 const SCHEMA = Object.freeze({
@@ -73,6 +75,10 @@ const SCHEMA = Object.freeze({
         ALTER TABLE ledger ADD COLUMN kind TEXT;
         ALTER TABLE ledger ADD COLUMN before TEXT;
         CREATE INDEX ledger_kind ON ledger (world, kind, seq);
+    `,
+    // (The server's own records, beside their files: its players, its reports, its audit log. 6D-5)
+    3: `
+        CREATE TABLE records (part TEXT NOT NULL, id TEXT NOT NULL, record TEXT NOT NULL, PRIMARY KEY (part, id)) WITHOUT ROWID;
     `,
 });
 
@@ -143,6 +149,10 @@ export class Database {
             ledgerLastWith: prepare("SELECT seq FROM ledger WHERE world = ? AND kind = 'save' AND json_extract(entry, '$.hash') = ? ORDER BY seq DESC LIMIT 1"),
             ledgerDropKind: prepare("DELETE FROM ledger WHERE world = ? AND kind = ? AND seq < ?"),
             ledgerForgetBefore: prepare("UPDATE ledger SET before = NULL WHERE world = ? AND seq < ? AND before IS NOT NULL"),
+            recordsOf: prepare("SELECT id, record FROM records WHERE part = ? ORDER BY id"),
+            recordPut: prepare("INSERT INTO records (part, id, record) VALUES (?, ?, ?) ON CONFLICT (part, id) DO UPDATE SET record = excluded.record"),
+            recordDrop: prepare("DELETE FROM records WHERE part = ? AND id = ?"),
+            recordsDrop: prepare("DELETE FROM records WHERE part = ?"),
             ledgerForgetAfter: prepare("UPDATE ledger SET before = NULL WHERE world = ? AND seq > ? AND before IS NOT NULL"),
             ledgerBefores: prepare("SELECT seq, before FROM ledger WHERE world = ? AND seq > ? AND before IS NOT NULL ORDER BY seq DESC"),
             ledgerByKey: prepare("SELECT seq, at FROM ledger WHERE world = ? AND key = ?"),
@@ -372,6 +382,33 @@ export class Database {
 
     settledSet(world, seq) {
         this.statements.settledSet.run(world, seq);
+    }
+
+    // ---- The server's own records (records.js): a part's, each by its id, as JSON text
+
+    /** A part's records, in the order of their ids: [{ id, record (JSON text) }]. */
+    recordsOf(part) {
+        return this.statements.recordsOf.all(part).map(({ id, record }) => ({ id, record }));
+    }
+
+    /**
+     * A part's records changed, all at once: `put` ([[id, record (JSON text)]]) written, `drop`
+     * ([ids]) let go of; or, with `all`, everything it had replaced by `put`.
+     */
+    recordsSync(part, { put = [], drop = [], all = false } = {}) {
+        this.#together(() => {
+            if (all) {
+                this.statements.recordsDrop.run(part);
+            }
+
+            for (const id of drop) {
+                this.statements.recordDrop.run(part, id);
+            }
+
+            for (const [id, record] of put) {
+                this.statements.recordPut.run(part, id, record);
+            }
+        });
     }
 
     // ---- A world's files copied in, and a world let go of

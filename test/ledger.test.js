@@ -114,8 +114,8 @@ describe("a trade in the server's database (sqlite.js ledgerCommit)", { skip: !s
 
         const database = new Database(file);
 
-        assert.equal(SCHEMA_VERSION, 3);
-        assert.equal(database.db.prepare("PRAGMA user_version").get().user_version, 3);
+        assert.equal(SCHEMA_VERSION, 4);
+        assert.equal(database.db.prepare("PRAGMA user_version").get().user_version, 4);
         assert.deepEqual(database.ledgerSince("w1"), [{ seq: 1, at: "2026-12-01T00:00:00.000Z", key: null, entry: { kind: "old" } }]);
         assert.deepEqual([database.ledgerCommit("w1", { key: KEY, entry: {}, heroes: [] }).seq, database.ledgerCommit("w1", { key: KEY, entry: {}, heroes: [] }).again], [2, true]);
         assert.equal(database.settledSeq("w1"), 0);

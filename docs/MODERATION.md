@@ -235,3 +235,7 @@ they apply.
   months.
 - Anything in a line that looks like a key, a token or a whole address is taken out before it's
   written.
+- With the server's **storage** set to keep its database beside its files, the players' records,
+  the reports and the audit log are kept there too, the same records for the same time: whatever
+  is deleted from a file is deleted from the database with it ([SERVER.md](SERVER.md), *The
+  server's own records*).

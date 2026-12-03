@@ -49,18 +49,23 @@ export const keyOf = ({ world, player, identity = null } = {}) => identity ?? `$
 const who = (one) => ({ player: String(one.player), identity: one.identity ?? null, name: String(one.name ?? "") });
 
 export class Reports {
-    constructor(file, { reports = [], muted = {}, next = 1 } = {}, { clock = Date.now } = {}) {
+    constructor(file, { reports = [], muted = {}, next = 1 } = {}, { clock = Date.now, mirror = null } = {}) {
         Object.assign(this, { file, reports, muted, next, clock });
+        /** Where they're kept in the server's database too, beside this file (storage/records.js; the plan's 6D-5), or null for the file alone. */
+        this.mirror = mirror;
         this.writing = Promise.resolve();
         this.error = null;
     }
 
     /** The reports of the server whose data folder is `root` (none yet, with no file). */
-    static async open(root, { clock = Date.now } = {}) {
+    static async open(root, { clock = Date.now, mirror = null } = {}) {
         const file = path.join(root, REPORTS_FILE);
+        // (What's used of them: the file's; or, kept in the database too, whichever the server's
+        // `storage` says, the two compared: storage/records.js)
+        const used = (kept) => (mirror ? Reports.#kept(mirror.open(Reports.#records(kept))) : kept);
 
         if (!(await exists(file))) {
-            return new Reports(file, {}, { clock });
+            return new Reports(file, used({ reports: [], muted: {}, next: 1 }), { clock, mirror });
         }
 
         const { reportsVersion, reports = [], muted = {}, next = 1 } = await readJSON(file);
@@ -69,7 +74,7 @@ export class Reports {
             throw new Error(`The server's reports (${REPORTS_FILE}) are version ${reportsVersion}, and this server reads version ${REPORTS_VERSION}.`);
         }
 
-        const store = new Reports(file, { reports, muted, next }, { clock });
+        const store = new Reports(file, used({ reports, muted, next }), { clock, mirror });
 
         if (store.#age()) {
             await store.#write();
@@ -78,9 +83,29 @@ export class Reports {
         return store;
     }
 
+    // What's kept, as the database beside the file keeps it (a Map): each report by its id, and
+    // what's of them all ("#next", the next one's number; "#muted", those muted by reports)
+    static #records({ reports, muted, next }) {
+        return new Map([["#muted", muted], ["#next", next], ...reports.map((report) => [report.id, report])]);
+    }
+
+    // And back: the reports in the order they were made (their ids' numbers)
+    static #kept(records) {
+        const reports = [...records].filter(([id]) => !id.startsWith("#")).map(([, report]) => report);
+        const number = (report) => Number(String(report?.id).slice(1)) || 0;
+
+        return { reports: reports.sort((a, b) => number(a) - number(b)), muted: records.get("#muted") ?? {}, next: records.get("#next") ?? 1 };
+    }
+
+    /** Everything kept, by id (a Map): as the database beside the file keeps it. */
+    records() {
+        return Reports.#records(this);
+    }
+
     #write() {
         this.writing = this.writing
             .then(() => writeJSON(this.file, { reportsVersion: REPORTS_VERSION, writtenBy: SERVER_VERSION, next: this.next, reports: this.reports, muted: this.muted }))
+            .then(() => this.mirror?.sync(this.records()))
             .then(
                 () => {
                     this.error = null;

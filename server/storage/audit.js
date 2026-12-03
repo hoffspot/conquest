@@ -34,19 +34,27 @@ export const AUDIT = Object.freeze({ months: 12, reason: 200 });
 /** What can be done about a player, by name. */
 export const AUDIT_ACTIONS = Object.freeze(["mute", "unmute", "kick", "ban", "unban", "rename", "dismiss", "flood"]);
 
+/** The version its lines are kept at in the server's database (records.js): bumped with a line's shape. */
+export const AUDIT_VERSION = 1;
+
 export class AuditLog {
-    constructor(file, lines = [], { clock = Date.now } = {}) {
+    constructor(file, lines = [], { clock = Date.now, mirror = null } = {}) {
         Object.assign(this, { file, lines, clock });
+        /** Where they're kept in the server's database too, beside this file (records.js; the plan's 6D-5), or null for the file alone. */
+        this.mirror = mirror;
         this.writing = Promise.resolve();
         this.error = null;
     }
 
     /** The audit log of the server whose data folder is `root`, lines past their year dropped. */
-    static async open(root, { clock = Date.now } = {}) {
+    static async open(root, { clock = Date.now, mirror = null } = {}) {
         const file = path.join(root, AUDIT_FILE);
+        // (What's used of it: the file's; or, kept in the database too, whichever the server's
+        // `storage` says, the two compared: records.js)
+        const used = (lines) => (mirror ? [...mirror.open(AuditLog.#records(lines)).values()] : lines);
 
         if (!(await exists(file))) {
-            return new AuditLog(file, [], { clock });
+            return new AuditLog(file, used([]), { clock, mirror });
         }
 
         const read = (await readFile(file, "utf8")).split("\n").filter(Boolean).flatMap((line) => {
@@ -63,7 +71,23 @@ export class AuditLog {
             await writeAtomic(file, kept.map((line) => `${JSON.stringify(line)}\n`).join(""));
         }
 
-        return new AuditLog(file, kept, { clock });
+        return new AuditLog(file, used(kept), { clock, mirror });
+    }
+
+    // Its lines, as the database beside the file keeps them (a Map): each by its place in the log
+    static #records(lines) {
+        return new Map(lines.map((line, k) => [String(k).padStart(9, "0"), line]));
+    }
+
+    /** Every line, by its place in the log (a Map): as the database beside the file keeps them. */
+    records() {
+        return AuditLog.#records(this.lines);
+    }
+
+    // (Kept in the database too, once the file's written: never a reason the file's write failed)
+    #mirrored() {
+        this.mirror?.sync(this.records());
+        this.error = null;
     }
 
     /**
@@ -92,9 +116,7 @@ export class AuditLog {
                 await appendFile(this.file, `${JSON.stringify(line)}\n`, { mode: FILE_MODE });
             })
             .then(
-                () => {
-                    this.error = null;
-                },
+                () => this.#mirrored(),
                 (error) => {
                     this.error = error.message;
                 },
@@ -112,9 +134,7 @@ export class AuditLog {
         if (gone > 0) {
             this.lines = kept;
             this.writing = this.writing.then(() => writeAtomic(this.file, kept.map((line) => `${JSON.stringify(line)}\n`).join(""))).then(
-                () => {
-                    this.error = null;
-                },
+                () => this.#mirrored(),
                 (error) => {
                     this.error = error.message;
                 },

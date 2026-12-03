@@ -49,8 +49,10 @@ export const BLOCKS_MOST = 200;
 const dayOf = (iso) => iso.slice(0, 10);
 
 export class PlayerStore {
-    constructor(file, players, { clock = Date.now } = {}) {
+    constructor(file, players, { clock = Date.now, mirror = null } = {}) {
         Object.assign(this, { file, players, clock });
+        /** Where they're kept in the server's database too, beside this file (records.js; the plan's 6D-5), or null for the file alone. */
+        this.mirror = mirror;
         /** Its writes, one after another: what the last of them came to. */
         this.writing = Promise.resolve();
         /** Why the last write failed, or null. */
@@ -62,15 +64,18 @@ export class PlayerStore {
      * brought forward a step at a time (PLAYERS_STEPS) and written again; a newer server's
      * refused (storage/versions.js).
      */
-    static async open(root, { clock = Date.now, steps = PLAYERS_STEPS, version = PLAYERS_VERSION } = {}) {
+    static async open(root, { clock = Date.now, steps = PLAYERS_STEPS, version = PLAYERS_VERSION, mirror = null } = {}) {
         const file = path.join(root, PLAYERS_FILE);
+        // (What's used of them: the file's; or, kept in the database too, whichever the server's
+        // `storage` says, the two compared: records.js)
+        const used = (players) => (mirror ? Object.fromEntries(mirror.open(new Map(Object.entries(players)))) : players);
 
         if (!(await exists(file))) {
-            return new PlayerStore(file, {}, { clock });
+            return new PlayerStore(file, used({}), { clock, mirror });
         }
 
         const { playersVersion, writtenBy = null, players = {} } = await readJSON(file);
-        const store = new PlayerStore(file, forward("The server's players", players, { found: playersVersion, current: version, steps, writtenBy }), { clock });
+        const store = new PlayerStore(file, used(forward("The server's players", players, { found: playersVersion, current: version, steps, writtenBy })), { clock, mirror });
 
         if (playersVersion < version) {
             await store.#write(version);
@@ -79,9 +84,15 @@ export class PlayerStore {
         return store;
     }
 
+    /** Every record, by its player's id (a Map): as the database beside the file keeps them. */
+    records() {
+        return new Map(Object.entries(this.players));
+    }
+
     #write(version = PLAYERS_VERSION) {
         this.writing = this.writing
             .then(() => writeJSON(this.file, { playersVersion: version, writtenBy: SERVER_VERSION, players: this.players }))
+            .then(() => this.mirror?.sync(this.records()))
             .then(
                 () => {
                     this.error = null;
