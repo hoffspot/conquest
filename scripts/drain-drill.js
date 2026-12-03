@@ -36,9 +36,10 @@ import { WorldServer } from "../server/world-server.js";
  * The drill: how many players, how many seconds' notice they're given, how long they play first
  * (`play`, ms) and how often each is moved on (`tick`); and its gate, the 95th percentile of how
  * long they were out (`back`, ms: the plan's 30 s). `welcome` is how long one try waits to be
- * welcomed (ms) before it's taken to have failed.
+ * welcomed (ms) before it's taken to have failed, and `present` how long the world's given to
+ * say they're all in it once they're back.
  */
-export const DRAIN_DRILL = Object.freeze({ players: 25, notice: 20, play: 8000, tick: 100, back: 30000, welcome: 20000, peoples: Object.freeze(["human", "elf", "dwarf", "orc"]) });
+export const DRAIN_DRILL = Object.freeze({ players: 25, notice: 20, play: 8000, tick: 100, back: 30000, welcome: 20000, present: 15000, peoples: Object.freeze(["human", "elf", "dwarf", "orc"]) });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -237,8 +238,15 @@ export async function drainDrill({ players: count = DRAIN_DRILL.players, notice 
         const said = bots.map(({ name, out, tries, notices, paused, closed, same, hero }) => ({ name, out: out === null ? null : Math.round(out), tries, notices, paused, closed, same, hero }));
         const judged = judgeDrill(said);
 
-        // (And the world going again with them all in it)
-        const present = server.registry.entries.get(world)?.thread?.state?.present ?? 0;
+        // (And the world going again with them all in it: as its thread next says how it is, which
+        // it does every so often, not the moment the last of them is welcomed)
+        const presentNow = () => server.registry.entries.get(world)?.thread?.state?.present ?? 0;
+
+        for (const until = performance.now() + DRAIN_DRILL.present; judged.back === count && presentNow() < count && performance.now() < until; ) {
+            await sleep(100);
+        }
+
+        const present = presentNow();
 
         if (judged.back === count && present < count) {
             judged.failures.push(`Only ${present} of ${count} were present in the world once they were back.`);
