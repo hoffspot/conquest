@@ -123,6 +123,8 @@ describe("the server's players (storage/players.js)", () => {
             // No days of hold at all (the server's setting at 0): never held past the moment
             store.sighted(wren.id, "GB");
             assert.equal(store.lapse(wren.id, 0), true);
+            // (What those last changed written before its folder's taken away under it)
+            await store.flush();
         } finally {
             await rm(root, { recursive: true, force: true });
         }
