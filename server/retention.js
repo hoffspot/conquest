@@ -15,6 +15,12 @@
 //   networks         a ban's prefix 7 days, a newcomer's address a day (access/networks.js)
 //
 // It only ever lets go of what's past its time: nothing newer is read or touched.
+//
+// And, since it comes round a few times a day: the server's own records set against the
+// database beside them, where there's one (storage/records.js), and backed up once a day
+// (storage/recordbackups.js).
+
+import { backUpRecords } from "./storage/recordbackups.js";
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -30,6 +36,8 @@ export class Retention {
         this.ranAt = null;
         this.last = null;
         this.error = null;
+        /** The latest backup it made of the server's own records (its name), or null. */
+        this.backed = null;
         this.timer = null;
     }
 
@@ -55,11 +63,12 @@ export class Retention {
             // of each set against what's kept there, once everything's written. The comparing's
             // counts say what came of it, and the alert: storage/records.js; the plan's 6D-5)
             for (const kept of [server.access?.players, server.playerReports, server.audit]) {
-                if (kept?.mirror) {
-                    await kept.flush();
-                    kept.mirror.verify(kept.records());
-                }
+                await kept?.flush();
+                kept?.mirror?.verify(kept.records());
             }
+
+            // (And a backup of them, once a day, for the restore drill to restore: storage/recordbackups.js)
+            this.backed = (await backUpRecords(server.root, { when: new Date(now) })) ?? this.backed;
 
             this.error = null;
         } catch (error) {

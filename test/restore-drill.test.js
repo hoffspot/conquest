@@ -17,7 +17,10 @@ import { ALERT_RULES, Alerts, ALERTS } from "../server/alerts.js";
 import { SERVER_JOURNAL } from "../server/manage.js";
 import { RESTORE_DRILLS, RestoreDrills } from "../server/restoredrills.js";
 import { SERVER_TEST_SCRIPTS } from "../server/servertests.js";
+import { newPlayerSecret, playerIdOf, publicKeyOf } from "../client/js/core/player.js";
 import { BACKUPS } from "../server/storage/files.js";
+import { backUpRecords, newestRecords, RECORD_BACKUPS, RECORD_FILES } from "../server/storage/recordbackups.js";
+import { sqliteAvailable } from "../server/storage/sqlite.js";
 import { HEROES, STATE, WORLDS } from "../server/storage/worlds.js";
 import { WorldServer } from "../server/world-server.js";
 
@@ -192,6 +195,102 @@ describe("the restore drill (scripts/restore-drill.js)", () => {
     });
 });
 
+describe("the restore drill and the server's own records (the scaling plan's 6D-5; storage/recordbackups.js)", () => {
+    // A server with a player who's been in (muted since), and a line of its audit log for it
+    const peopled = async () => {
+        const server = await serve();
+        const key = publicKeyOf(newPlayerSecret());
+        const who = { id: playerIdOf(key), key, name: "Wren" };
+
+        await server.access.players.seen(who);
+        server.access.players.sighted(who.id, "GB", Date.now());
+        server.access.players.mute(who.id, { until: null, by: "the owner", why: "spam" });
+        server.audit.add({ by: "the owner", action: "mute", target: { identity: who.id, name: "Wren" }, reason: "spam" });
+        server.audit.add({ by: "the owner", action: "kick", target: { identity: who.id, name: "Wren" }, reason: "spam" });
+
+        return { server, who };
+    };
+
+    it("backs them up once a day as the retention job runs, the newest seven kept: whichever of the three files there are", async () => {
+        const { server } = await peopled();
+        const folder = path.join(server.root, BACKUPS, "server");
+        const backups = async () => (await readdir(folder).catch(() => [])).filter((name) => name.endsWith("-records")).sort();
+        const day = (n) => new Date(Date.UTC(2026, 11, n, 3));
+
+        assert.deepEqual([RECORD_FILES, RECORD_BACKUPS], [["players.json", "reports.json", "audit.jsonl"], { why: "records", every: DAY, keep: 7 }]);
+        assert.equal(await newestRecords(server.root), null);
+        await server.retention.run();
+
+        const [first] = await backups();
+
+        assert.equal(server.retention.backed, first);
+        assert.deepEqual((await readdir(path.join(folder, first))).sort(), ["audit.jsonl", "players.json"], "(no report's been made: there's no file of them to copy)");
+        assert.deepEqual(await readFile(path.join(folder, first, "players.json"), "utf8"), await readFile(path.join(server.root, "players.json"), "utf8"));
+        // (Not again the same day; a day on, again; and of ten days' the newest seven kept)
+        await server.retention.run();
+        assert.equal((await backups()).length, 1);
+
+        for (let n = 5; n <= 14; n++) {
+            assert.equal(await backUpRecords(server.root, { when: day(n) }), `2026-12-${String(n).padStart(2, "0")}T03-00-00Z-records`);
+            assert.equal(await backUpRecords(server.root, { when: new Date(day(n).getTime() + 3600000) }), null);
+        }
+
+        assert.deepEqual((await backups()).map((name) => name.slice(8, 10)), ["08", "09", "10", "11", "12", "13", "14"]);
+        assert.equal((await newestRecords(server.root)).id, "2026-12-14T03-00-00Z-records");
+        // (Nothing to back up: nothing made)
+        assert.equal(await backUpRecords(await scratch(), { when: day(1) }), null);
+    });
+
+    it("restores their newest backup somewhere else and reads every record of it, each loaded into a database and read back the same; nothing of the data folder written", { timeout: 120000 }, async () => {
+        const { server, who } = await peopled();
+
+        await server.retention.run();
+        // (Changed since: the backup's what's read, not the server's own file)
+        server.audit.add({ by: "the owner", action: "unmute", target: { identity: who.id, name: "Wren" } });
+        await server.close();
+
+        const before = (await readdir(server.root, { recursive: true })).sort();
+        const into = await scratch();
+        const report = await restoreDrill({ root: server.root, scratch: into });
+
+        assert.deepEqual(report.failures, []);
+        assert.deepEqual([report.server.backup, report.server.age, report.server.players, report.server.reports, report.server.audit, report.server.failures, report.records], [server.retention.backed, 0, 1, 0, 2, [], 3]);
+        assert.equal(report.server.database, sqliteAvailable());
+        assert.deepEqual((await readdir(server.root, { recursive: true })).sort(), before);
+        assert.deepEqual(await readdir(into), []);
+        assert.match(restoreWords(report), new RegExp(`The server's own records restored from their backup ${server.retention.backed}, 0 h old: 1 players, 0 reports and 2 lines of its audit log read`));
+
+        // The backup's players spoilt: said, by which of the three, and the drill fails
+        await writeFile(path.join(server.root, BACKUPS, "server", server.retention.backed, "players.json"), "{ not json");
+
+        const spoilt = await restoreDrill({ root: server.root });
+
+        assert.equal(spoilt.ok, false);
+        assert.equal(spoilt.failures.length, 1);
+        assert.match(spoilt.failures[0], new RegExp(`^The server's records \\(${server.retention.backed}\\): Its players couldn't be read: `));
+        assert.equal(spoilt.server.audit, 2, "(the others are read all the same)");
+        // (A newer server's, likewise)
+        await writeFile(path.join(server.root, BACKUPS, "server", server.retention.backed, "players.json"), JSON.stringify({ playersVersion: 999, players: {} }));
+        assert.match((await restoreDrill({ root: server.root })).failures[0], /Its players couldn't be read: /);
+    });
+
+    it("says how many it read in what the server keeps of its last drill, and in its journal", async () => {
+        const root = await scratch();
+        const journal = [];
+        const play = async (script, args) => {
+            await writeFile(args[args.indexOf("--out") + 1], JSON.stringify({ ok: true, took: 2100, worlds: [{}], heroes: 2, checked: 2, unbacked: [], server: { backup: "x-records", players: 4, reports: 1, audit: 6, failures: [] }, records: 11, failures: [] }));
+
+            return { code: 0, killed: false, said: "" };
+        };
+        const keeper = new RestoreDrills({ root, days: () => 7, hour: () => 3, playersIn: () => 0, play, journal: async (line) => journal.push(line), clock: () => new Date(2026, 11, 3, 3, 30) });
+
+        keeper.run({ by: "the owner" });
+        await keeper.done;
+        assert.equal((await keeper.state()).last.records, 11);
+        assert.match(journal.at(-1), /2 of 2 kept heroes read and brought in, and the server's own records from their backup \(11 read\), in 2 s\.$/);
+    });
+});
+
 describe("the restore drill kept up by the server (server/restoredrills.js)", () => {
     // Drills played here: each writes `report` where it's asked to, and what was asked for is kept
     const drills = ({ report = () => ({ ok: true, took: 4200, worlds: [{}, {}], heroes: 5, checked: 5, unbacked: [], failures: [] }), code = 0, said = "" } = {}) => {
@@ -246,7 +345,7 @@ describe("the restore drill kept up by the server (server/restoredrills.js)", ()
         const state = await keeper.state();
 
         assert.equal(state.verified, now.toISOString());
-        assert.deepEqual(state.last, { at: now.toISOString(), ok: true, took: 4200, worlds: 2, heroes: 5, checked: 5, unbacked: 0, failures: [], by: "itself" });
+        assert.deepEqual(state.last, { at: now.toISOString(), ok: true, took: 4200, worlds: 2, heroes: 5, checked: 5, unbacked: 0, records: null, failures: [], by: "itself" });
         assert.equal(state.going, null);
         assert.match(journal.at(-1), /^The restore drill passed \(by itself\): 2 worlds' newest backups restored into a scratch folder, opened and stepped, 5 of 5 kept heroes read and brought in, in 4 s\.$/);
         assert.equal(await keeper.due(), false, "done for this week");

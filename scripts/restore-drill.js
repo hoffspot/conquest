@@ -5,9 +5,16 @@
 // every hero it keeps and brings each into the world as its player would, and steps the world
 // 200 times with them in it. Nothing of the data folder is written: it's read, and copied from.
 //
+// Then the server's own records (its players, with their Nanny Mode and age-check fields, its
+// reports and its audit log: the plan's 6D-5): the newest backup of them (storage/
+// recordbackups.js, made daily; or one made before an update, which holds them too) copied to the
+// scratch folder, each opened as the server opens it and every record read; and, where this
+// Node has a database, each loaded into one made in the scratch folder and read back the same.
+//
 // It fails if a world's backup can't be opened (none of its saves reads, a newer server kept it),
 // if a hero it keeps can't be read or isn't a character the world takes, if stepping the restored
-// world throws, or if the whole of it took longer than RESTORE_DRILL.most (ten minutes: the
+// world throws, if the server's records can't be opened or don't come back from the database
+// as they went in, or if the whole of it took longer than RESTORE_DRILL.most (ten minutes: the
 // plan's bound on a full restore). A world that's never been backed up is said, and isn't a
 // failure of the drill: the server's own alert says when a running world's backups have stopped.
 //
@@ -18,17 +25,23 @@
 // The server runs it by itself, weekly (server/restoredrills.js), and its admin page's Server
 // tests says when its backups were last proved.
 
-import { cp, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import { salvageKept } from "../client/js/app/character-file.js";
 import { STEP_MS } from "../client/js/core/battle.js";
 import { characterFrom } from "../client/js/core/netplay.js";
+import { Reports, REPORTS_VERSION } from "../server/access/reports.js";
 import { openWorld } from "../server/reopen.js";
+import { AUDIT_VERSION, AuditLog } from "../server/storage/audit.js";
 import { BACKUPS, exists } from "../server/storage/files.js";
 import { HeroFiles, KeptHeroes } from "../server/storage/heroes.js";
+import { PlayerStore, PLAYERS_VERSION } from "../server/storage/players.js";
+import { newestRecords } from "../server/storage/recordbackups.js";
+import { RecordMirror } from "../server/storage/records.js";
+import { Database, DATABASE_FILE, sqliteAvailable } from "../server/storage/sqlite.js";
 import { BACKUP_NAME, backupWhen, HEROES, StoredWorld, WORLD_FILE, WORLDS } from "../server/storage/worlds.js";
 
 /**
@@ -135,12 +148,67 @@ async function drillWorld(backup, into, { steps, now }) {
     return { name, backup: backup.id, age: Math.max(0, Math.round((now - backup.when.getTime()) / 3600000)), heroes, checked, steps: stepped, failures };
 }
 
+// The server's own records, from their newest backup (`backup`: recordbackups.js newestRecords)
+// restored into `into`: each opened as the server opens it, every record read; and each loaded
+// into a database made there and read back the same, where there can be one
+async function drillRecords(backup, into, { now }) {
+    const failures = [];
+    const counts = { players: 0, reports: 0, audit: 0 };
+    let database = null;
+
+    try {
+        await mkdir(into, { recursive: true });
+
+        for (const name of backup.files) {
+            await cp(path.join(backup.folder, name), path.join(into, name));
+        }
+
+        const parts = [];
+
+        for (const [part, version, open] of [["players", PLAYERS_VERSION, PlayerStore], ["reports", REPORTS_VERSION, Reports], ["audit", AUDIT_VERSION, AuditLog]]) {
+            try {
+                const kept = (await open.open(into)).records();
+
+                // (What's of the part itself, "#next" and the like, isn't one of its records)
+                counts[part] = [...kept.keys()].filter((id) => !id.startsWith("#")).length;
+                parts.push([part, version, kept]);
+            } catch (error) {
+                failures.push(`Its ${part === "audit" ? "audit log" : part} couldn't be read: ${error.message}`);
+            }
+        }
+
+        if (sqliteAvailable()) {
+            database = new Database(path.join(into, DATABASE_FILE));
+
+            for (const [part, version, kept] of parts) {
+                // (Copied in, as a server set to keep both does as it starts; then read back as one set to use it would)
+                new RecordMirror({ database, part, mode: "both", version }).open(kept);
+
+                const back = new RecordMirror({ database, part, mode: "sqlite", version }).open(kept);
+
+                if (!isDeepStrictEqual(Object.fromEntries(back), JSON.parse(JSON.stringify(Object.fromEntries(kept)))) || database.comparing().parts[part].mismatched) {
+                    failures.push(`Its ${part === "audit" ? "audit log" : part} didn't come back from the database as they went in.`);
+                }
+            }
+        }
+    } catch (error) {
+        failures.push(`They couldn't be restored: ${error.message}`);
+    } finally {
+        database?.close();
+    }
+
+    return { backup: backup.id, age: Math.max(0, Math.round((now - backup.when.getTime()) / 3600000)), ...counts, database: sqliteAvailable(), failures };
+}
+
 /**
  * The drill, on the data folder at `root`: every world's newest backup restored into `scratch`
  * (a folder of its own in the system's, unless given; deleted after), opened, its heroes checked
  * and the world stepped `steps` times. Resolves to the report: { at, root, took (ms), worlds:
  * [{ id, name, backup, age (hours), heroes, checked, steps, ms, failures }], unbacked (the ids
- * of worlds with no backup), heroes, checked, ok, failures }.
+ * of worlds with no backup), heroes, checked, server (its own records, from their newest
+ * backup: { backup, age (hours), players, reports, audit, database (whether they were loaded
+ * into one too), failures }, or null with no backup of them), records (how many of them were
+ * read), ok, failures }.
  */
 export async function restoreDrill({ root, scratch = null, steps = RESTORE_DRILL.steps, now = Date.now, log = () => {} } = {}) {
     const began = performance.now();
@@ -149,6 +217,7 @@ export async function restoreDrill({ root, scratch = null, steps = RESTORE_DRILL
     const worlds = [];
     const unbacked = [];
     const failures = [];
+    let server = null;
 
     try {
         // (Every world there is, and every world there was: one whose folder's gone is restored
@@ -178,6 +247,16 @@ export async function restoreDrill({ root, scratch = null, steps = RESTORE_DRILL
             log(`${world.name ?? id} (${id}): its backup ${world.backup} restored, ${world.checked} of ${world.heroes} heroes in it, ${world.steps} steps, ${(world.ms / 1000).toFixed(1)} s${world.failures.length ? `; ${world.failures.length} wrong` : ""}`);
             await rm(path.join(into, id), { recursive: true, force: true });
         }
+
+        // (And the server's own records, from their newest backup)
+        const kept = await newestRecords(root);
+
+        if (kept) {
+            server = await drillRecords(kept, path.join(into, "server-records"), { now: now() });
+            failures.push(...server.failures.map((line) => `The server's records (${server.backup}): ${line}`));
+            log(`The server's records: its backup ${server.backup} restored, ${server.players} players, ${server.reports} reports and ${server.audit} lines of its audit log read${server.database ? ", and loaded into a database and read back" : ""}${server.failures.length ? `; ${server.failures.length} wrong` : ""}`);
+            await rm(path.join(into, "server-records"), { recursive: true, force: true });
+        }
     } finally {
         if (!scratch) {
             await rm(into, { recursive: true, force: true });
@@ -192,7 +271,7 @@ export async function restoreDrill({ root, scratch = null, steps = RESTORE_DRILL
 
     const sum = (key) => worlds.reduce((all, world) => all + world[key], 0);
 
-    return { at, root, took, worlds, unbacked, heroes: sum("heroes"), checked: sum("checked"), ok: failures.length === 0, failures };
+    return { at, root, took, worlds, unbacked, heroes: sum("heroes"), checked: sum("checked"), server, records: server ? server.players + server.reports + server.audit : 0, ok: failures.length === 0, failures };
 }
 
 /** A drill's report in a few lines, as it's said at the end. */
@@ -203,6 +282,7 @@ export function restoreWords(report) {
     return [
         worlds.length ? `${count(worlds.length, "world")} restored from ${worlds.length === 1 ? "its" : "their"} newest backup into a scratch folder, opened, and stepped ${RESTORE_DRILL.steps} times: ${report.checked} of ${count(report.heroes, "kept hero", "kept heroes")} read and brought in. It took ${(report.took / 1000).toFixed(1)} s (it may take ${RESTORE_DRILL.most / 60000} minutes).` : "No world here has a backup to restore.",
         ...worlds.map((world) => `  ${world.name ?? world.id} (${world.id}): backup ${world.backup}, ${world.age} h old; ${world.checked} of ${world.heroes} heroes; ${(world.ms / 1000).toFixed(1)} s`),
+        ...(report.server ? [`The server's own records restored from their backup ${report.server.backup}, ${report.server.age} h old: ${report.server.players} players, ${report.server.reports} reports and ${report.server.audit} lines of its audit log read${report.server.database ? ", loaded into a database and read back the same" : ""}.`] : []),
         ...(unbacked.length ? [`Never backed up (nothing to restore): ${unbacked.join(", ")}.`] : []),
         failures.length ? `FAILED:\n${failures.map((line) => `  ${line}`).join("\n")}` : worlds.length ? "Passed: every backup restores, opens and plays, with every hero in it." : "Nothing to prove yet.",
     ].join("\n");

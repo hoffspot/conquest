@@ -807,7 +807,9 @@ worlds/<id>/             each world: world.json, state/ (its save and autosaves)
                          access.json (its keys' hashes, players, bans), journal.log,
                          crashes.json (its last crash reports), measures.json (its last
                          measured runs)
-backups/<id>/            each world's backups; backups/server/ the server's own
+backups/<id>/            each world's backups; backups/server/ the server's own (its players,
+                         reports and audit log daily, <when>-records, the newest seven; and
+                         what's made before an update, a restore or a step of the folder's layout)
 versions/                versions installed by updates (current.json, last.json)
 ```
 
@@ -1939,10 +1941,20 @@ and:
    world as its player would, eight at a time;
 4. steps the world 200 times with them in it.
 
+Then it does the same for **the server's own records** (the plan's 6D-5): its players
+(`players.json`, with each one's Nanny Mode hold and age-check pass), its reports
+(`reports.json`) and its audit log (`audit.jsonl`). These are backed up once a day into
+`backups/server/<when>-records/`, the newest seven kept (`server/storage/recordbackups.js`; the
+retention job makes them as it runs). The drill takes the newest backup that holds them (one of
+these, or one made before an update), restores it into the scratch folder, opens each as the
+server opens it and reads every record; and loads each into a database made there and reads it
+back, which must be the same.
+
 It reads the data folder and writes nothing in it but `restore-drill.json`: how the last drill
 went, and when the backups were last **proved** (a drill that passed with a backup to prove). A
 world that's never been backed up is said, and isn't the drill's failure. It fails if anything
-above does, by world and by hero, or if the whole of it takes more than 10 minutes. With players
+above does, by world and by hero, or by which of the server's records, or if the whole of it
+takes more than 10 minutes. With players
 in it waits for a night with none, till it's a day overdue. Three worlds take about 7 seconds on
 a small machine.
 
@@ -1954,9 +1966,9 @@ a small machine.
 - **By hand**, on any data folder, a copy of one from another machine included: `npm run
   drill:restore -- --root <the data folder>` (`--json`, `--out FILE`). It exits 1 if anything's
   wrong.
-- What it doesn't prove: the server's own files (settings, keys, players' records), which a
-  world's backup doesn't hold, and anything off this disk. Those are the archive's (*Archives*)
-  and the off-site set's (the plan's 6C-6).
+- What it doesn't prove: the server's settings and keys, which no backup above holds, and
+  anything off this disk. Those are the archive's (*Archives*) and the off-site set's (the
+  plan's 6C-6).
 
 `GET /api/v1/server/restore-drill` and `POST` (run one now), the admin's alone.
 
