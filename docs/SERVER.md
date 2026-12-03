@@ -1953,7 +1953,8 @@ back, which must be the same.
 It reads the data folder and writes nothing in it but `restore-drill.json`: how the last drill
 went, and when the backups were last **proved** (a drill that passed with a backup to prove). A
 world that's never been backed up is said, and isn't the drill's failure. It fails if anything
-above does, by world and by hero, or if the whole of it takes more than 10 minutes. With players
+above does, by world and by hero, or by which of the server's records, or if the whole of it
+takes more than 10 minutes. With players
 in it waits for a night with none, till it's a day overdue. Three worlds take about 7 seconds on
 a small machine.
 
