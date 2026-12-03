@@ -26,9 +26,18 @@ test("a pack of device tests runs itself from a link: each measured, judged and 
     // The first of the pack, as the overlay's Run the pack would begin it, but measured for half
     // of a minute each
     await page.goto("/?play&seed=1&quality=low&measure=solo-low&minutes=0.5&test=solo-low&pack=solo-medium&quick=0.5");
-    await expect.poll(() => page.evaluate(() => window.pellagos?.tested?.test ?? null), { timeout: 180000, intervals: [1000] }).toBe("solo-low");
+    // (Its result and what the page says of it taken together, the moment it's said: the next
+    // test begins by itself a few seconds on, and a slow machine can spend those between looks)
+    const ended = await page.waitForFunction(
+        () => {
+            const said = document.querySelector("#measure")?.textContent ?? "";
 
-    const first = await page.evaluate(() => window.pellagos.tested);
+            return window.pellagos?.tested?.test === "solo-low" && said.includes("Solo, Low:") ? { tested: window.pellagos.tested, said } : null;
+        },
+        null,
+        { timeout: 180000, polling: 100 },
+    );
+    const { tested: first, said } = await ended.jsonValue();
 
     expect(first.format).toBe(1);
     expect(first.quality).toBe("low");
@@ -38,9 +47,9 @@ test("a pack of device tests runs itself from a link: each measured, judged and 
     expect(["pass", "noted", "amber", "fail"]).toContain(first.verdict);
     expect(first.checks.map(({ key }) => key)).toEqual(["ran", "hz", "p95", "over50", "heat", "memory"]);
     expect(first.checks[0].verdict).toBe("pass");
-    await expect(page.locator("#measure")).toContainText("Solo, Low:");
-    await expect(page.locator("#measure")).toContainText("Kept on this device");
-    await expect(page.locator("#measure")).toContainText("Next: Solo, Medium.");
+    expect(said).toContain("Solo, Low:");
+    expect(said).toContain("Kept on this device");
+    expect(said).toContain("Next: Solo, Medium.");
 
     // The second begins by itself, at its own quality; and with it the pack's done: nothing more
     await page.waitForURL(/measure=solo-medium/, { timeout: 60000 });
