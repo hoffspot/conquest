@@ -49,14 +49,14 @@ describe("the server's database (server/storage/sqlite.js)", { skip: !sqliteAvai
         const work = await folder();
         const file = path.join(work, DATABASE_FILE);
 
-        assert.deepEqual([DATABASE_FILE, DATABASE_FILES, BUSY_MS, SCHEMA_VERSION, SAVES_KEPT, MISMATCHES_KEPT, COMPARED_PARTS], ["pellagos.db", ["pellagos.db", "pellagos.db-wal", "pellagos.db-shm"], 5000, 3, 6, 200, ["characters", "world"]]);
+        assert.deepEqual([DATABASE_FILE, DATABASE_FILES, BUSY_MS, SCHEMA_VERSION, SAVES_KEPT, MISMATCHES_KEPT, COMPARED_PARTS], ["pellagos.db", ["pellagos.db", "pellagos.db-wal", "pellagos.db-shm"], 5000, 4, 6, 200, ["characters", "world", "players", "reports", "audit"]]);
 
         const database = new Database(file);
 
         assert.equal(database.db.prepare("PRAGMA journal_mode").get().journal_mode, "wal");
         assert.equal(database.db.prepare("PRAGMA busy_timeout").get().timeout, BUSY_MS);
         assert.equal(database.db.prepare("PRAGMA user_version").get().user_version, SCHEMA_VERSION);
-        assert.deepEqual(database.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(({ name }) => name), ["compared", "heroes", "ledger", "mismatches", "saves", "seeded", "settled"]);
+        assert.deepEqual(database.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(({ name }) => name), ["compared", "heroes", "ledger", "mismatches", "records", "saves", "seeded", "settled"]);
         database.close();
 
         // Opened again: as it was, not laid out twice; one a newer server laid out is refused
@@ -109,14 +109,14 @@ describe("the server's database (server/storage/sqlite.js)", { skip: !sqliteAvai
         assert.deepEqual([database.seededAt("worldaaaaa"), database.heroPlayers("worldaaaaa"), database.saveList("worldaaaaa"), database.ledgerSince("worldaaaaa"), database.heroSlots("worldbbbbb", PLAYER)], [null, [], [], [], [1]]);
 
         // What was compared: counted by part; what disagreed kept, the latest MISMATCHES_KEPT
-        assert.deepEqual(database.comparing(), { parts: { characters: { reads: 0, mismatched: 0 }, world: { reads: 0, mismatched: 0 } }, reads: 0, mismatched: 0, lately: 0, latest: [] });
+        assert.deepEqual(database.comparing(), { parts: { characters: { reads: 0, mismatched: 0 }, world: { reads: 0, mismatched: 0 }, players: { reads: 0, mismatched: 0 }, reports: { reads: 0, mismatched: 0 }, audit: { reads: 0, mismatched: 0 } }, reads: 0, mismatched: 0, lately: 0, latest: [] });
         database.compared("characters", { world: "worldbbbbb" });
         database.compared("characters", { world: "worldbbbbb", what: "x".repeat(400) });
         database.compared("world", { world: "worldbbbbb" });
 
         const stands = database.comparing({ since: new Date("2026-12-01T00:00:00Z") });
 
-        assert.deepEqual([stands.parts, stands.reads, stands.mismatched, stands.lately, stands.latest.map((one) => [one.world, one.part, one.what.length])], [{ characters: { reads: 2, mismatched: 1 }, world: { reads: 1, mismatched: 0 } }, 3, 1, 1, [["worldbbbbb", "characters", 300]]]);
+        assert.deepEqual([stands.parts, stands.reads, stands.mismatched, stands.lately, stands.latest.map((one) => [one.world, one.part, one.what.length])], [{ characters: { reads: 2, mismatched: 1 }, world: { reads: 1, mismatched: 0 }, players: { reads: 0, mismatched: 0 }, reports: { reads: 0, mismatched: 0 }, audit: { reads: 0, mismatched: 0 } }, 3, 1, 1, [["worldbbbbb", "characters", 300]]]);
         assert.equal(database.comparing({ since: new Date("2026-12-02T00:00:00Z") }).lately, 0);
 
         for (let n = 0; n < MISMATCHES_KEPT + 20; n++) {

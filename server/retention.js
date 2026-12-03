@@ -50,6 +50,17 @@ export class Retention {
             gone.audit = server.audit?.prune() ?? 0;
             gone.networks = server.networks?.age() ?? 0;
             gone.anomalies = (await server.anomalies?.prune(now)) ?? 0;
+
+            // (And the server's own records, where they're kept in its database too: what it holds
+            // of each set against what's kept there, once everything's written. The comparing's
+            // counts say what came of it, and the alert: storage/records.js; the plan's 6D-5)
+            for (const kept of [server.access?.players, server.playerReports, server.audit]) {
+                if (kept?.mirror) {
+                    await kept.flush();
+                    kept.mirror.verify(kept.records());
+                }
+            }
+
             this.error = null;
         } catch (error) {
             this.error = error.message;

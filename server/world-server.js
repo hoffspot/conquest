@@ -40,7 +40,7 @@ import { Moderation } from "./access/moderation.js";
 import { AnomalyLog } from "./access/anomalies.js";
 import { Networks } from "./access/networks.js";
 import { Retention } from "./retention.js";
-import { Reports } from "./access/reports.js";
+import { Reports, REPORTS_VERSION } from "./access/reports.js";
 import { BLOCKED_WORDS_FILE, WordFilter, wordsOf } from "./access/wordfilter.js";
 import { ServerIdentity } from "./access/identity.js";
 import { Access } from "./access/index.js";
@@ -64,11 +64,12 @@ import { Registry } from "./registry.js";
 import { Router } from "./router.js";
 import { createStaticHandler } from "./static.js";
 import { CertificateStore } from "./storage/certificates.js";
-import { AuditLog } from "./storage/audit.js";
+import { AUDIT_VERSION, AuditLog } from "./storage/audit.js";
 import { ChatLog } from "./storage/chatlog.js";
 import { DataFolder } from "./storage/folder.js";
 import { closeDatabase, DATABASE_FILE, databaseAt } from "./storage/sqlite.js";
-import { PlayerStore } from "./storage/players.js";
+import { PlayerStore, PLAYERS_VERSION } from "./storage/players.js";
+import { mirrorFor } from "./storage/records.js";
 import { CHARACTER_RULES, isOffline, RULE_MODES, ruleOf, WORLD_SETTINGS } from "./storage/worlds.js";
 import { SERVER_VERSION } from "./storage/versions.js";
 import { ServerMetrics } from "./server-metrics.js";
@@ -139,7 +140,11 @@ export class WorldServer {
         server.history = await History.open(path.join(root, HISTORY_FILE));
         await server.countries.load();
         // (The server's players, across its worlds: written as each comes in by their own identity)
-        access.players = await PlayerStore.open(root, options.clock ? { clock: options.clock } : {});
+        // (Each of the server's own records kept in its database too, beside its file, where its
+        // `storage` says: storage/records.js; the scaling plan's 6D-5)
+        const mirrored = (part, version) => ({ mirror: mirrorFor(server.storage === "files" ? null : { mode: server.storage, file: path.join(root, DATABASE_FILE) }, part, version, { open: databaseAt }) });
+
+        access.players = await PlayerStore.open(root, { ...(options.clock ? { clock: options.clock } : {}), ...mirrored("players", PLAYERS_VERSION) });
         // (Age checks, the way out of a country's Nanny Mode: access/agecheck.js. No provider
         // ships, so none's offered unless one's given, as the tests give theirs)
         server.ages = new AgeChecks({ players: access.players, provider: options.ageProvider ?? null, ...(options.clock ? { clock: options.clock } : {}), onPassed: () => server.play?.renanny() });
@@ -149,9 +154,9 @@ export class WorldServer {
         server.words = new WordFilter(server.blockedWords);
         // (Reports of players, and what's said in public worlds, for them: access/reports.js)
         server.chat = await ChatLog.open(root, options.clock ? { clock: options.clock } : {});
-        server.playerReports = await Reports.open(root, options.clock ? { clock: options.clock } : {});
+        server.playerReports = await Reports.open(root, { ...(options.clock ? { clock: options.clock } : {}), ...mirrored("reports", REPORTS_VERSION) });
         // (What whoever runs it does about a player, and the line each leaves: access/moderation.js, storage/audit.js)
-        server.audit = await AuditLog.open(root, options.clock ? { clock: options.clock } : {});
+        server.audit = await AuditLog.open(root, { ...(options.clock ? { clock: options.clock } : {}), ...mirrored("audit", AUDIT_VERSION) });
         server.moderation = new Moderation(server, options.clock ? { clock: options.clock } : {});
         // (The device tests' results players' games send, for the whole server: storage/devicetests.js)
         server.deviceTests = new DeviceTests(path.join(root, DEVICE_TESTS_FILE));
