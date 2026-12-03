@@ -36,7 +36,7 @@ import { formatBytes, Loader } from "./app/loader.js";
 import { MANIFEST } from "./app/manifest.js";
 import { linkReach, REACH_WORDS } from "./app/multiplayer.js";
 import { Pointer } from "./app/pointer.js";
-import { forgetInWorld, inWorldOf, keepInWorld, lastInWorld, REJOIN, REJOIN_STAGES, rejoinWords } from "./app/rejoin.js";
+import { forgetInWorld, inWorldOf, keepInWorld, lastInWorld, REJOIN, REJOIN_STAGES, rejoinWords, restartTrying, restartWait } from "./app/rejoin.js";
 import { telemetry } from "./app/telemetry.js";
 import { BEACON, BeaconMeter, deviceClass } from "./app/beacon.js";
 import { crashedIn, crashesFor, forgetCrashes, keepCrash, letGoCrash, REFUSED_FOR_GOOD } from "./app/crash-reports.js";
@@ -1790,6 +1790,27 @@ function worldStopping(seconds) {
     const left = Math.max(1, Math.round(seconds));
 
     state.game?.hud.message(`This world will be stopped in ${left} second${left === 1 ? "" : "s"} by its server's keeper. It's saved: you can come back when it's started again.`, Math.min(left, 20));
+}
+
+// A world server about to restart (core/netplay.js "notice": server/manage.js drain), said to the
+// player with how long they have, as it's told and told again; or (`seconds` null) not after all
+function serverNotice(seconds, why) {
+    const hud = state.game?.hud;
+
+    if (!hud) {
+        return;
+    }
+
+    if (seconds === null) {
+        hud.message("The server won't restart after all: carry on.", 8);
+
+        return;
+    }
+
+    const minutes = Math.round(seconds / 60);
+    const left = seconds >= 90 ? `${minutes} minutes` : seconds >= 60 ? "1 minute" : `${Math.max(1, Math.round(seconds))} second${Math.round(seconds) <= 1 ? "" : "s"}`;
+
+    hud.message(`The server restarts in ${left}${why === "update" ? ", for a new version" : ""}. Everything's saved first, and you'll be taken back in as soon as it's up.`, Math.min(12, Math.max(5, seconds)));
 }
 
 function pause() {
@@ -3631,8 +3652,14 @@ async function playingJoined(save, welcome, joining, { server = false, kept = fa
 
 // Out of a world joined (its host gone, or the link lost): back to the title, saying why; the link
 // lost (`again`), straight back in, as after a crash (goBackIn)
-function leftWorld(why, { again = false } = {}) {
-    const record = state.inWorld;
+function leftWorld(why, { again = false, restart = null } = {}) {
+    // (Sent out for the server's restart: when, kept with where they were, so the way back in is
+    // tried again by itself till it's up, should the page be loaded again meanwhile too)
+    const record = state.inWorld && restart ? { ...state.inWorld, restart } : state.inWorld;
+
+    if (record && restart) {
+        keepInWorld(localStorage, record);
+    }
 
     inWorld(null, { keep: again });
     setTogether(null);
@@ -3688,8 +3715,10 @@ function inWorld(record, { keep = false } = {}) {
 // Back into the world the player was in (app/rejoin.js: `record`) when the game last stopped
 // without leaving it, or whose link's just been lost (`why`): at once, each stage of the way shown
 // as it's come to (REJOIN_STAGES), what's wrong if it can't get there and a way to try again.
-// Cancel stops it, and lets the world go
-async function goBackIn(record, { why = "" } = {}) {
+// Cancel stops it, and lets the world go. After a server's restart (`record.restart`: app/rejoin.js
+// RESTART), what's wrong isn't said while it's still expected back: it's tried again by itself
+// (`tries`: how often it has been), each wait a little different for each player
+async function goBackIn(record, { why = "", tries = 0 } = {}) {
     const attempt = { record, at: null };
     const words = rejoinWords(record);
     const stages = REJOIN_STAGES[record.kind];
@@ -3738,6 +3767,16 @@ async function goBackIn(record, { why = "" } = {}) {
         waiting: (text) => !gone() && ($("#rejoinnote").textContent = text),
         problem: (text) => {
             if (gone()) {
+                return;
+            }
+
+            if (restartTrying(record)) {
+                const wait = restartWait(tries);
+
+                mark(attempt.at ?? stages[0][0], "now");
+                $("#rejoinnote").textContent = `The server isn't back yet: trying again in ${Math.max(1, Math.round(wait / 1000))} s…`;
+                setTimeout(() => !gone() && goBackIn(record, { why, tries: tries + 1 }), wait);
+
                 return;
             }
 
@@ -3872,6 +3911,16 @@ async function serverBackIn(record, tell) {
         tell.stage("enter");
         entered = await client.enter({ world: record.world });
     } catch (error) {
+        // (Back after its restart as a newer version than this game: the page loaded again, once,
+        // into the game that plays it, and the way back in carries on from there)
+        if (error.error === "version" && restartTrying(record) && !record.reloaded && !tell.gone()) {
+            keepInWorld(localStorage, { ...record, reloaded: true });
+            tell.waiting(UPDATING_WORDS);
+            location.reload();
+
+            return;
+        }
+
         tell.problem(error.message);
 
         return;
@@ -5569,6 +5618,13 @@ async function playServerWorld(client, entered, { save = null, hero = undefined,
                     }
                 }
 
+                // (The server's restarting, after its notice: straight back in, tried till it's up)
+                if (reason === "server-restarting") {
+                    leftWorld("The server's restarting: you'll be taken back in as soon as it's up.", { again: true, restart: Date.now() });
+
+                    return;
+                }
+
                 leftWorld(SERVER_REFUSALS[reason] ?? "You were sent out of the world.");
             },
             onLink: (link) => {
@@ -5605,6 +5661,7 @@ async function playServerWorld(client, entered, { save = null, hero = undefined,
     setTogether(joined);
     state.onServer = { client, entered, kept };
     joined.joining.onStopping = worldStopping;
+    joined.joining.onNotice = serverNotice;
     joined.joining.onRefused = (reason, said) => {
         joined.close();
         setTogether(null);

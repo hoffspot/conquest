@@ -14,7 +14,8 @@
 //   server -> game   "data\n..."                 from the world (welcome, ops, state, paused...)
 //                    "closed REASON"             out, and why: kicked, afk, flood (saying too much for too long), elsewhere (their character
 //                                                taken over on another device), banned, key-revoked,
-//                                                world-deleted, server-stopping, or a refusal
+//                                                world-deleted, server-stopping, server-restarting (it's
+//                                                to start again: their game comes back by itself), or a refusal
 //
 // A socket that hasn't entered a world within PLAY_LIMITS.enterWithin is closed. One whose link
 // drops (without saying it's leaving, or found dead: silent for PLAY_LIMITS.timeout) keeps its place
@@ -319,6 +320,13 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
     const enter = async (socket, address, world, session) => {
         const { principal } = policy.identify({ world, session, address, from: socket.from });
         const allowed = policy.allows(principal, "world.enter", { world, meta: server.metaOf(world) });
+
+        // (About to restart, every link just closed: nobody in till it's started again. 6C-3)
+        if (server.restarting) {
+            shut(socket, "server-restarting");
+
+            return;
+        }
 
         // (Public worlds turned off: nobody into one by a session they had from before, either. 6B-13)
         if (isPublic(world) && server.settings?.get("publicWorlds") !== true) {

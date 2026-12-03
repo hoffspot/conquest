@@ -44,7 +44,8 @@ Open the management page (`http://localhost:8481` on the server's computer, or o
 ## Each week
 
 - Look at **Health**'s charts with **Week** chosen: memory that climbs all week and never falls
-  back is a leak. Restart the server at a quiet hour and report it with the chart.
+  back is a leak. Restart the server at a quiet hour (Settings › Restart gives whoever's in notice and brings them
+  back by themselves; `restartEvery` does it every so many days till the leak's fixed) and report it with the chart.
 - Check how much of the disk is free (Finder, or `df -h`). Under a fifth free, delete old backups
   made by hand (each world's Backups tab) or move archives off the computer.
 - Check that an alert still reaches you: **Send a test alert**.

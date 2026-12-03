@@ -93,7 +93,7 @@ if (values.restore) {
 }
 const update = { ...(values.releases ? { releases: values.releases } : {}), ...(values["release-key"] ? { key: readFileSync(values["release-key"], "utf8") } : {}) };
 // (Its structured log, a line of JSON for each thing that happens, goes out with what it says here: log.js)
-const server = await WorldServer.open(root, { onStop: () => stop(), onRestart: () => stop(RESTART), bonjour: bonjour(), update, log: (line) => process.stdout.write(line) });
+const server = await WorldServer.open(root, { onStop: () => stop(), onRestart: () => stop(RESTART), restarts: Boolean(process.send), bonjour: bonjour(), update, log: (line) => process.stdout.write(line) });
 
 // (A new version being tried: every world brought forward before anyone's let in. If one can't
 // be, it ends with why, and its launcher goes back to the version before)
@@ -141,7 +141,7 @@ const stop = async (code = 0) => {
     stopping = true;
     restarting = code === RESTART;
     tell();
-    console.log(restarting ? "Saving every world and stopping, to start again as the new version..." : "Saving every world and stopping...");
+    console.log(restarting ? "Saving every world and stopping, to start again..." : "Saving every world and stopping...");
     await server.close();
     tell(restarting ? "updating" : "stopped");
     process.exit(code);

@@ -107,6 +107,9 @@
 //                                                    and by whom; or going again)
 //                    { kind: "stopping", seconds }             (a world server's keeper is stopping the
 //                                                    world, so long from now: Session `stopping`)
+//                    { kind: "notice", seconds, why }          (a world server's to restart, so long from
+//                                                    now (why: NOTICES): Session `notice`. A game
+//                                                    that doesn't know the kind reads past it)
 //                    { kind: "refused", reason }
 //                    { kind: "queued", place }                 (their hello heard, others coming in
 //                                                    before them: how many are ahead of them and
@@ -335,9 +338,18 @@ export const QUIET = Object.freeze({ ms: 4000 });
  * nothing says it; the name stays so it's never given another meaning.) The host's page is hidden, so its world, on that
  * device, can't move on ("away"). A world server's one player has left it a while ("alone": their
  * page hidden, or their menu open). Or no one's game in a world server's world is ready yet
- * ("waiting"). Nothing else stops a world anyone else is in.
+ * ("waiting"). Or its server's about to restart, every world stopped to be saved as it stands
+ * ("restarting": server/manage.js drain; a game that doesn't know the word takes it for stopped,
+ * no reason given). Nothing else stops a world anyone else is in.
  */
-export const PAUSES = Object.freeze(["host", "away", "alone", "waiting"]);
+export const PAUSES = Object.freeze(["host", "away", "alone", "waiting", "restarting"]);
+
+/**
+ * Why a world server gives notice that it's to restart (a "notice"; server/manage.js drain): its
+ * keeper's asked for it, or it's time for the one it's set to take ("restart"); or a new version's
+ * to be installed ("update").
+ */
+export const NOTICES = Object.freeze(["restart", "update"]);
 
 // Why the host's world is stopped, as it said (`said`: { why, by }), or null if it isn't
 const pausedOf = (said) => (said ? { why: PAUSES.includes(said.why) ? said.why : null, by: typeof said.by === "string" ? said.by : null } : null);
@@ -1868,6 +1880,15 @@ export class Session {
         this.hosting.postTo([...this.reached(), ...this.viewing], "stopping", encode({ kind: "stopping", seconds }));
     }
 
+    /**
+     * Everyone in the world told its server's to restart `seconds` from now, and why (NOTICES: a
+     * world server's drain, server/manage.js), whichever way they play it; `seconds` null, that it
+     * won't after all.
+     */
+    notice(seconds, why = "restart") {
+        this.hosting.postTo([...this.reached(), ...this.viewing], "notice", encode({ kind: "notice", seconds, why: NOTICES.includes(why) ? why : "restart" }));
+    }
+
     /** Who's still here (the relay's word, the host's link back): anyone else who'd joined, gone. */
     still(peers) {
         const here = new Set(peers);
@@ -2638,6 +2659,8 @@ export class Joining {
         this.onRefused = () => {};
         /** The world's to be stopped by its server's keeper, in so many seconds (a "stopping"). */
         this.onStopping = () => {};
+        /** The world's server is to restart in so many seconds, and why (a "notice": NOTICES); null seconds, it won't after all. */
+        this.onNotice = () => {};
         this.onKicked = () => {};
 
         /**
@@ -2789,6 +2812,9 @@ export class Joining {
                 break;
             case "stopping":
                 this.onStopping(Number.isFinite(message.seconds) ? message.seconds : 0);
+                break;
+            case "notice":
+                this.onNotice(Number.isFinite(message.seconds) && message.seconds >= 0 ? message.seconds : null, NOTICES.includes(message.why) ? message.why : "restart");
                 break;
             case "refused":
                 this.onRefused(message.reason, message);

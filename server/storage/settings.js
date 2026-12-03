@@ -85,7 +85,7 @@ export const SETTINGS = Object.freeze({
     madeEach: { kind: "integer", min: 1, max: 20, default: 1, about: "How many worlds each player may make here that way" },
     madeMost: { kind: "integer", min: 1, max: 500, default: 20, about: "How many worlds players may make here that way in all" },
     checkUpdates: { kind: "boolean", default: true, about: "Check once a day whether there's a new version" },
-    autoUpdate: { kind: "boolean", default: true, about: "Install new versions by itself, at night when nobody's in (from the hour below, for two hours)" },
+    autoUpdate: { kind: "boolean", default: true, about: "Install new versions by itself, at night when nobody's in (from the hour below, for two hours), or with notice to whoever is (the notice below)" },
     replication: {
         kind: "choice",
         of: ["off", "dark", "on"],
@@ -110,7 +110,10 @@ export const SETTINGS = Object.freeze({
     nannyCountries: { kind: "list", reason: countriesReason, default: NANNY_COUNTRIES, about: "Nanny Mode's countries: each with the age its rules protect up to, why, the source and when it was last reviewed. Changed in the settings file; to be reviewed every 90 days" },
     nannyUnknown: { kind: "boolean", default: true, about: "Nanny Mode for a connection whose country can't be told (a missing answer isn't a way out of it)" },
     nannyHoldDays: { kind: "integer", min: 0, max: 365, default: 30, about: "How many days a player seen from a listed country stays in Nanny Mode after (so a VPN doesn't lift it at once)" },
-    updateHour: { kind: "integer", min: 0, max: 23, default: 3, about: "The hour it installs new versions by itself from, this computer's time (3 is 3 in the morning)" },
+    updateHour: { kind: "integer", min: 0, max: 23, default: 3, about: "The hour it installs new versions by itself from, and takes the restart below, this computer's time (3 is 3 in the morning)" },
+    updateNotice: { kind: "integer", min: 0, max: 60, default: 0, about: "With players in at that hour, install a new version anyway after this many minutes' notice to them: they're told, sent out as it restarts, and their games bring them back by themselves. 0: it waits for a night when nobody's in" },
+    restartEvery: { kind: "integer", min: 0, max: 90, default: 0, about: "Restart by itself once it's been running this many days, at that hour (an update's restart starts the count again). 0: never. A server that's well needs none: turn it on if Health shows its memory climbing week on week" },
+    restartNotice: { kind: "integer", min: 1, max: 60, default: 15, about: "How many minutes' notice players in are given before that restart (with nobody in, none's needed)" },
 });
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);

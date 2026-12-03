@@ -17,7 +17,7 @@ import { newGuid } from "../client/js/core/guid.js";
 import { HOST_PLAYER, Host, OWN, REFUSALS } from "../client/js/core/host.js";
 import { Navigation } from "../client/js/core/navigation.js";
 import { MOTION } from "../client/js/core/motion.js";
-import { AGAIN, AREA_CHAT, CHAT, CHAT_REFUSED, REPORT_REFUSED, REPORT_WHYS, chatLine, DMS_TAKEN, NANNIED_MOST, NANNY_WHYS, nannyWhy, SHOUT, characterFrom, CHECK_EVERY, HEARD, HEARD_KINDS, FLOOD, Hosting, Joining, LATELY, MOST_PLAYERS, NET_KICKS, NET_VERSION, PACE, PLAYOUT, QUIET, SELF, spawnFor, versionShort, versionWords } from "../client/js/core/netplay.js";
+import { AGAIN, AREA_CHAT, CHAT, CHAT_REFUSED, REPORT_REFUSED, REPORT_WHYS, chatLine, DMS_TAKEN, NANNIED_MOST, NANNY_WHYS, nannyWhy, SHOUT, characterFrom, CHECK_EVERY, HEARD, HEARD_KINDS, FLOOD, Hosting, Joining, LATELY, MOST_PLAYERS, NET_KICKS, NET_VERSION, NOTICES, PACE, PAUSES, PLAYOUT, QUIET, SELF, spawnFor, versionShort, versionWords } from "../client/js/core/netplay.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { selfOf } from "../client/js/core/selfstate.js";
 import { QUICK_CHAT, QUICK_MOST, QUICK_SHOWN, quickShown, quickText } from "../client/js/core/quickchat.js";
@@ -1047,6 +1047,53 @@ describe("playing together (netplay.js)", () => {
         told.length = 0;
         bryn.joining.hear(encode({ kind: "stopping", seconds: "soon" }));
         assert.deepEqual(told, [["bryn", 0]]);
+    });
+
+    it("tells everyone in the world that its server's to restart, how soon and why (a \"notice\"), and that it won't after all; stops the world for it (\"restarting\"); a game that doesn't know the kind reads past it", () => {
+        const { hosting, join, deliver } = opened();
+        const bryn = join(guest("Bryn"));
+        const cy = join(guest("Cy"));
+        const told = [];
+
+        bryn.joining.onNotice = (seconds, why) => told.push(["bryn", seconds, why]);
+        cy.joining.onNotice = (seconds, why) => told.push(["cy", seconds, why]);
+        hosting.session.notice(900, "restart");
+        hosting.session.notice(60, "update");
+        hosting.session.notice(null, "update");
+        deliver();
+        assert.deepEqual(told.filter(([who]) => who === "bryn"), [
+            ["bryn", 900, "restart"],
+            ["bryn", 60, "update"],
+            ["bryn", null, "update"],
+        ]);
+        assert.equal(told.filter(([who]) => who === "cy").length, 3);
+        assert.deepEqual(NOTICES, ["restart", "update"]);
+
+        // (Said amiss: no seconds to it, or a reason there isn't)
+        told.length = 0;
+        bryn.joining.hear(encode({ kind: "notice", seconds: "soon", why: "whim" }));
+        bryn.joining.hear(encode({ kind: "notice", seconds: -5 }));
+        hosting.session.notice(30, "whim");
+        deliver();
+        assert.deepEqual(told.filter(([who]) => who === "bryn"), [
+            ["bryn", null, "restart"],
+            ["bryn", null, "restart"],
+            ["bryn", 30, "restart"],
+        ]);
+
+        // (The world stopped for the restart: said why; a reason a game doesn't know reads as stopped, none given)
+        hosting.session.pause("restarting");
+        deliver();
+        assert.deepEqual(bryn.joining.paused, { why: "restarting", by: null });
+        assert.ok(PAUSES.includes("restarting"));
+        bryn.joining.hear(encode({ kind: "paused", paused: true, why: "a reason from a later version" }));
+        assert.deepEqual(bryn.joining.paused, { why: null, by: null });
+
+        // (And a kind it doesn't know at all is read past: nothing thrown, nothing changed)
+        const before = bryn.joining.paused;
+
+        bryn.joining.hear(encode({ kind: "a kind from a later version", seconds: 5 }));
+        assert.equal(bryn.joining.paused, before);
     });
 
     it("keeps what a joined player's own game keeps of their hero (OWN: wheels and Action Bar, pin, markers, messages, what they've been told once, settings) with them as they say it's changed, as it's shaped; tells it them again with the world, and no one else", () => {

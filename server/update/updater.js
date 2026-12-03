@@ -1,9 +1,13 @@
 // Updating the server, as its owner asks on the management page (generated/world_server_plan.md
-// §11, "Updating"; §5.1). Once a day (its checkUpdates setting) it asks the project's releases
+// §11, "Updating"; §5.1), and the restart it can be set to take (the scaling plan's 6C-4). Once a day (its checkUpdates setting) it asks the project's releases
 // whether there's a newer version (releases.js), and the page says so, with its notes. The owner
 // clicks Update; or, with its autoUpdate setting on, it updates itself overnight (overnight: from
 // its updateHour setting, for OVERNIGHT_HOURS, this computer's time), when nobody's in. Either
-// way, never while players are in: the release's
+// way, never over players' heads: with any in, only after notice to them (manage.js drain: asked
+// for with the click, or its updateNotice setting's minutes overnight; without, it waits till
+// nobody's in), and they're sent out to come back by themselves once it's started again. And once
+// it's been running as many days as its restartEvery setting (0, as it ships: never), it restarts
+// at night the same way, for a server that's found to need it. The release's
 // archive is downloaded and checked (releases.js): against its signature, with the project's
 // Ed25519 key, if the server has the key's public half; otherwise against the SHA-256 GitHub keeps
 // for it, as the Mac installer checks its zip. Every world and the server's own files are backed
@@ -18,7 +22,7 @@
 import { cp, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { Refused } from "../manage.js";
+import { DRAIN, Refused } from "../manage.js";
 import { BACKUPS, ensureFolder, stampOf } from "../storage/files.js";
 import { DATABASE_FILES } from "../storage/sqlite.js";
 import { SERVER_VERSION } from "../storage/versions.js";
@@ -72,6 +76,9 @@ export class Updater {
         this.failed = null;
         this.timer = null;
         this.nightly = null;
+
+        /** When it started (the clock's): what the restart it's set to take counts its days from. */
+        this.started = this.clock();
     }
 
     /** It asks once a day (after a minute), while its setting's on; and looks every OVERNIGHT_EVERY to update by itself (overnight). */
@@ -99,20 +106,28 @@ export class Updater {
     }
 
     /**
-     * The update to the newer version begun by itself, if its autoUpdate setting's on and it's
-     * night (atNight, from its updateHour setting): the releases asked again if it last heard more
-     * than an hour ago; then only if this server updates itself, the newer version can be checked,
-     * nobody's in, and it isn't one that's failed (rolled back, or stopped in the last 12 hours).
-     * Returns update()'s answer if it began one, or null.
+     * What it does by itself at night (atNight, from its updateHour setting), looked at every
+     * OVERNIGHT_EVERY: the update to a newer version (#overnightUpdate), else the restart it's
+     * set to take (#overnightRestart). Returns what it began, or null.
      */
     async overnight() {
         const now = this.clock();
 
-        if (!this.server.settings.get("autoUpdate") || this.busy || !atNight(now, this.server.settings.get("updateHour"))) {
+        if (this.busy || this.server.manage.draining || !atNight(now, this.server.settings.get("updateHour"))) {
             return null;
         }
 
-        if (!updatesItself((await installOf(this.code)).kind)) {
+        return (await this.#overnightUpdate(now)) ?? (await this.#overnightRestart(now));
+    }
+
+    // The update to the newer version begun by itself, if its autoUpdate setting's on: the
+    // releases asked again if it last heard more than an hour ago; then only if this server
+    // updates itself, the newer version can be checked, and it isn't one that's failed (rolled
+    // back, or stopped in the last 12 hours). With players in, only if its updateNotice setting
+    // gives them notice (so many minutes: manage.js drain); else it waits till nobody's in.
+    // Returns update()'s answer if it began one, or null
+    async #overnightUpdate(now) {
+        if (!this.server.settings.get("autoUpdate") || !updatesItself((await installOf(this.code)).kind)) {
             return null;
         }
 
@@ -122,13 +137,29 @@ export class Updater {
 
         const newer = this.newer;
         const last = await readLast(this.root);
-        const failed = (this.failed?.version === newer?.version && now - Date.parse(this.failed.at) < FAILED_STANDS) || (last?.outcome === "rolled-back" && last.to === newer?.version);
+        // (With no newer version there's nothing to have failed: asked of one alone)
+        const failed = Boolean(newer) && ((this.failed?.version === newer.version && now - Date.parse(this.failed.at) < FAILED_STANDS) || (last?.outcome === "rolled-back" && last.to === newer.version));
+        const notice = this.server.settings.get("updateNotice");
 
-        if (!newer || !this.#checkedBy(newer) || this.#playersIn() || failed) {
+        if (!newer || !this.#checkedBy(newer) || (this.#playersIn() && !notice) || failed) {
             return null;
         }
 
-        return this.update({ version: newer.version, overnight: true });
+        return this.update({ version: newer.version, overnight: true, notice: notice || null });
+    }
+
+    // The restart it's set to take, begun by itself: once it's been running as many days as its
+    // restartEvery setting (0: never), if it can start itself again; with its restartNotice
+    // setting's minutes of notice to whoever's in, or none with nobody in. Returns the drain's
+    // state if it began one, or null
+    async #overnightRestart(now) {
+        const days = this.server.settings.get("restartEvery");
+
+        if (!days || now - this.started < days * 86400000 || !(this.server.restarts && this.server.onRestart)) {
+            return null;
+        }
+
+        return this.server.manage.drain({ minutes: this.#playersIn() ? this.server.settings.get("restartNotice") : 0, why: "restart", by: `itself, after ${days} day${days === 1 ? "" : "s"} running` });
     }
 
     /** Asks whether there's a new version now. Returns state(). */
@@ -168,7 +199,8 @@ export class Updater {
     /**
      * How updating stands, for the page: { version (running), install: { kind, commands },
      * checks (its setting), overnight ({ on, from, hours }: whether it updates itself, from which
-     * hour, for how long), checked, newer, key (whether it has the project's key), checkedBy (how
+     * hour, for how long, and the minutes' notice it gives players in: 0, it waits till none
+     * are), restart ({ every (days; 0, never), notice (minutes), since }), checked, newer, key (whether it has the project's key), checkedBy (how
      * the newer version would be checked: #checkedBy, null if it can't be), busy, failed, last
      * (installed.js last.json: how the last update went), current }.
      */
@@ -179,7 +211,8 @@ export class Updater {
             version: SERVER_VERSION,
             install,
             checks: Boolean(this.server.settings.get("checkUpdates")),
-            overnight: { on: Boolean(this.server.settings.get("autoUpdate")), from: this.server.settings.get("updateHour"), hours: OVERNIGHT_HOURS },
+            overnight: { on: Boolean(this.server.settings.get("autoUpdate")), from: this.server.settings.get("updateHour"), hours: OVERNIGHT_HOURS, notice: this.server.settings.get("updateNotice") },
+            restart: { every: this.server.settings.get("restartEvery"), notice: this.server.settings.get("restartNotice"), since: this.started.toISOString() },
             checked: this.checked,
             newer: this.newer,
             key: Boolean(this.key),
@@ -195,12 +228,15 @@ export class Updater {
     /**
      * The update to `version` (the newer one found) begun, if it can be: refused if this server
      * isn't updated this way (with the commands that do), if it isn't the newer version found, if
-     * it can't be checked (#checkedBy), if players are in, or if one's already under way. It
-     * carries on after this returns: { updating: version }. `onRestart` is called once it's ready
-     * (the server then saves every world and stops, for its launcher to start the new version).
-     * `by` is who asked; `overnight`, that it's updating by itself (overnight()).
+     * it can't be checked (#checkedBy), if one's already under way, or if players are in and
+     * they're to be given no notice. `notice` (minutes; null, none) is the notice they're given
+     * if any are in once it's downloaded and checked (manage.js drain, "update": told, then sent
+     * out to come back by themselves once it's started again). It carries on after this returns:
+     * { updating: version }. `onRestart` is called once it's ready (the server then saves every
+     * world and stops, for its launcher to start the new version). `by` is who asked;
+     * `overnight`, that it's updating by itself (overnight()).
      */
-    async update({ version, by = null, overnight = false }) {
+    async update({ version, by = null, overnight = false, notice = null }) {
         const install = await installOf(this.code);
 
         if (!updatesItself(install.kind)) {
@@ -217,28 +253,38 @@ export class Updater {
             throw new Refused(409, "unchecked", uncheckable(newer, this.key));
         }
 
+        if (notice !== null && !(Number.isFinite(notice) && notice >= 0 && notice <= DRAIN.most)) {
+            throw new Refused(400, "bad-request", `The notice is from 0 to ${DRAIN.most} minutes.`);
+        }
+
         const playing = this.#playersIn();
 
-        if (playing) {
-            throw new Refused(409, "players-in", `${playing === 1 ? "A player is" : `${playing} players are`} in: update when nobody's in, or set their worlds aside (they're sent out).`);
+        if (playing && notice === null) {
+            throw new Refused(409, "players-in", `${playing === 1 ? "A player is" : `${playing} players are`} in: update with notice to them, or when nobody's in, or set their worlds aside (they're sent out).`);
         }
 
         if (this.busy) {
             throw new Refused(409, "busy", `It's already updating to ${this.busy.version}.`);
         }
 
+        if (this.server.manage.draining) {
+            throw new Refused(409, "draining", "The server's already giving notice that it's to restart: take that back first, or let it.");
+        }
+
         this.busy = { version, stage: "downloading", by };
         this.failed = null;
-        this.#install(newer, by, overnight).catch((error) => {
+        this.#install(newer, by, overnight, notice).catch((error) => {
             this.failed = { version, why: error.message, at: this.clock().toISOString() };
             this.busy = null;
+            // (Drained for it, and not restarting after all: the worlds go on, and players are let in)
+            this.server.manage.undrain();
             this.server.manage.journal(`The update to ${version} stopped: ${error.message}`).catch(() => {});
         });
 
         return { updating: version };
     }
 
-    async #install(release, by, overnight) {
+    async #install(release, by, overnight, notice) {
         const { version } = release;
         const work = await mkdtemp(path.join(os.tmpdir(), "pellagos-update-"));
 
@@ -261,9 +307,23 @@ export class Updater {
                 }
             }
 
-            // (Nobody's come in while it downloaded: if they have, it waits for another click)
+            // (Players in: with no notice to give them, it waits for another click, as ever; with
+            // notice, they're told, and once it's run out, sent out to come back by themselves)
+            let drained = false;
+
             if (this.#playersIn()) {
-                throw new Error("Players came in while it downloaded: update when nobody's in.");
+                if (notice === null) {
+                    throw new Error("Players came in while it downloaded: update when nobody's in.");
+                }
+
+                this.busy.stage = "notice";
+                await this.server.manage.drain({ minutes: notice, why: "update", by: overnight ? "itself, overnight" : by, restart: false });
+
+                if (!(await this.server.manage.draining?.done)) {
+                    throw new Error("The notice was taken back: it wasn't installed.");
+                }
+
+                drained = true;
             }
 
             this.busy.stage = "backing-up";
@@ -286,9 +346,11 @@ export class Updater {
             await writeFile(file, archive);
             await unpackRelease(this.root, file, version);
             await writeCurrent(this.root, { version, previous: SERVER_VERSION, state: "trying", since: when.toISOString(), by: overnight ? "itself, overnight" : by, backups });
-            await this.server.manage.journal(`Updating from ${SERVER_VERSION} to ${version}${overnight ? " by itself, overnight, with nobody in" : by ? `, as ${by} asked` : ""}: every world and the server's settings backed up first. The server starts again as the new version.`);
+            await this.server.manage.journal(`Updating from ${SERVER_VERSION} to ${version}${overnight ? ` by itself, overnight, ${drained ? "after its notice to those in" : "with nobody in"}` : by ? `, as ${by} asked${drained ? ", after its notice to those in" : ""}` : ""}: every world and the server's settings backed up first. The server starts again as the new version.`);
 
             this.busy.stage = "restarting";
+            // (Nobody in from here: a link opened now is told the server's restarting, and comes back)
+            this.server.restarting = true;
             setTimeout(() => this.server.onRestart?.(), 100);
         } finally {
             await rm(work, { recursive: true, force: true });

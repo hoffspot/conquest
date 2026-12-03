@@ -5,3 +5,8 @@
 !server
 !client
 !scripts/load.js
+!scripts/step-budget.js
+!scripts/server-soak.js
+!scripts/view-soak.js
+!scripts/stage2.js
+!scripts/drain-drill.js

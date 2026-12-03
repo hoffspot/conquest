@@ -209,6 +209,16 @@ export class WorldThread {
         this.#post({ type: "stopping", seconds });
     }
 
+    /** Everyone in the world told the server's to restart `seconds` from now, and why (manage.js drain); null seconds, that it won't after all. */
+    notice(seconds, why) {
+        this.#post({ type: "notice", seconds, why });
+    }
+
+    /** The world stopped as it stands for the server's restart (its pause "restarting": manage.js drain), or (`on` false) let go on again. */
+    restarting(on = true) {
+        this.#post({ type: "restarting", on });
+    }
+
     /** How many bytes wait unwritten on a player's socket (play.js: as it changes between none and some), for its view feed to hold back by. */
     waiting(peer, bytes) {
         this.#post({ type: "waiting", peer, bytes });

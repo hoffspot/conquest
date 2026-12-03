@@ -23,8 +23,13 @@ WORKDIR /app
 COPY package.json LICENSE ./
 COPY server ./server
 COPY client ./client
-# (The load the server's own load test plays: server/loadtest.js)
+# (What the server's own tests play, from its admin page: server/servertests.js)
 COPY scripts/load.js ./scripts/load.js
+COPY scripts/step-budget.js ./scripts/step-budget.js
+COPY scripts/server-soak.js ./scripts/server-soak.js
+COPY scripts/view-soak.js ./scripts/view-soak.js
+COPY scripts/stage2.js ./scripts/stage2.js
+COPY scripts/drain-drill.js ./scripts/drain-drill.js
 
 # (As the image's own user, never root: /data is all it may write)
 RUN mkdir /data && chown node:node /data

@@ -97,7 +97,7 @@ answered from the internet. Its tabs:
   (its name typed).
 - **New world.** Its name, seed and home people, what it does with its players' characters
   (below), its rules, and **Or bring a world in** (below).
-- **Settings.** The server's settings, **Updates** (below), and creator keys: whoever holds one
+- **Settings.** The server's settings, **Updates** and **Restart** (both below), and creator keys: whoever holds one
   makes worlds of their own here, and owns them. Among the settings, **Let any player make worlds**
   (below, *Players making worlds*). First among the settings is **the server's
   name** as players see it: "Pellagos Home Server", say, rather than "Tom's Mac mini". Left
@@ -108,6 +108,9 @@ answered from the internet. Its tabs:
   server's archives. A game already open picks it up the next time it asks the server.
 - **Activity** (what's happened, the server's and each world's) and **Health** (each world's
   steps and memory, and the server's, now and charted over the last day or week).
+- **Device tests** (what players' devices made of the tests run from the game: *Device tests*,
+  below) and **Server tests** (the server's own suites, run on its computer: *Server tests*,
+  below).
 
 ## Worlds and who comes in
 
@@ -615,14 +618,21 @@ notes. **Check now** asks at once.
 off): from 3 in the morning for two hours (this computer's time; the hour's its own setting), the
 server asks the releases again and installs a newer one once nobody's in, as **Update** does
 below, every world backed up first. It looks every 10 minutes then, so a player still in at 3
-only puts it off. It never tries again a version that failed (rolled back, or stopped in the last
+only puts it off. That's as it ships. With the `updateNotice` setting above 0 it doesn't wait for
+them: it gives whoever's in that many minutes' notice and updates when it runs out
+(*Restarting, with notice*, below). It never tries again a version that failed (rolled back, or stopped in the last
 12 hours): the next one, or **Update**, does. The computer has to be awake then: on a Mac kept as
 a server, turn on **Prevent automatic sleeping when the display is off** (System Settings ›
 Energy). The journal (Activity) says when it did.
 
 **Update** (on the Mac app's server, or one unpacked from a release):
 
-1. Waits for nobody to be in: it's refused while players are in. Set their worlds aside first.
+1. With nobody in, begins at once. With players in, the page offers **Update with 5 minutes'
+   notice** and **With 15 minutes' notice**: the new version is downloaded and checked first
+   (step 2), then everyone in is told the server restarts for a new version, and when the notice
+   runs out they're sent out to come back by themselves (*Restarting, with notice*, below). The
+   notice taken back, nothing's installed. With no notice asked for it's refused while players
+   are in, as it always was.
 2. Downloads the new version and checks it's the project's: that its archive is the one GitHub
    has for the release (the SHA-256 GitHub keeps for it, as the Mac installer checks its zip); or,
    on a server with the project's release key (below), that the project signed it. One that isn't
@@ -676,6 +686,48 @@ secret `PELLAGOS_RELEASE_KEY`, and the workflow signs each release's archive
 (`pellagos-server-<version>.tar.gz.sig`). A server with the public half updates only to a release
 the key signed; one made before the key was goes on checking GitHub's SHA-256.
 
+## Restarting, with notice
+
+A server restarts for one of three reasons: a new version (above), its keeper asking, or, if
+it's set to, having run a given number of days. Whichever it is, players are never dropped
+without a word (`server/manage.js` `drain`; generated/multiplayer_scaling_plan.md 6C-3, 6C-4):
+
+1. **Notice.** Everyone in every world is told now ("The server restarts in 15 minutes..."),
+   and again at 5 minutes, 1 minute and 10 seconds. The usual notice is 15 minutes, an urgent
+   one 5; with nobody in there's none to give.
+2. **Its last minute:** nobody new is let in (`server-restarting`: "The server's restarting: try
+   again in a minute."), so no one comes in only to be sent out.
+3. **Run out:** every world stops as it stands (its pause "restarting"), every player's link is
+   closed saying `server-restarting`, every world is saved, and the server stops with the exit
+   code its launcher starts it again on (75).
+4. **Back:** each player's game goes back in by itself, as who they were, trying again for
+   three minutes with waits that differ from player to player (docs/GAME.md *Back into a
+   world*, *A server's restart*). The drill (*Server tests*, below) measures it: 25 players are
+   back within 30 seconds at the 95th percentile, no character lost.
+
+**Settings › Restart** on the management page: **Restart now** with nobody in; with players in,
+**Restart with 5 minutes' notice** or **with 15**. While it's counting down the panel says when
+it restarts and who's in, and **Take the notice back** calls it off (everyone's told it won't
+restart after all) until it runs out. A server that wasn't started by its launcher (run by hand
+with `node server/serve.js`) can't start itself again, and the panel says so.
+
+**By itself.** Three settings, all in Settings:
+
+| Setting | As it ships | What it does |
+|---|---|---|
+| `updateNotice` | 0 | With players in at the update hour, install a new version anyway after this many minutes' notice (1 to 60). 0: wait for a night when nobody's in |
+| `restartEvery` | 0 | Restart once it's been running this many days (1 to 90), at the update hour; an update's restart starts the count again. 0: never |
+| `restartNotice` | 15 | The minutes' notice that restart gives whoever's in (1 to 60); with nobody in it restarts at once |
+
+It ships never restarting by itself. A server that's well doesn't need to: nothing in it wears
+out with time. The reason to turn `restartEvery` on is a leak, and Health shows one: the
+server's or a world's memory climbing week on week in the last week's chart. Turn it on then
+(7 is a week), and report the chart.
+
+The routes are the admin's alone: `GET /api/v1/server/drain` (whether it can restart, who's in,
+a notice counting down), `POST {minutes}` (0 to 60) and `DELETE` (taken back).
+`POST /api/v1/server/update` takes `notice` beside `version`.
+
 ## Where things are
 
 The data folder is `~/Library/Application Support/io.github.hoffspot.pellagos-server` on a Mac,
@@ -698,6 +750,7 @@ blocked-words.txt        your own words for the public worlds' filter, one a lin
 chat/<world>/            what's said in its public worlds, a file a day (kept 30 days)
 history.json.gz          how it's been running, for Health's charts (the last day and week)
 device-tests.json        the device tests' results players' games have sent (the newest 500: Device tests, below)
+server-tests.json        the results of the server's own tests, run from the management page (the newest 40: Server tests, below)
 pellagos.db              the server's database, only with storage set to keep one beside the
                          files (A world's store, below): heroes, saves, a ledger, and how the two compare
 worlds/<id>/             each world: world.json, state/ (its save and autosaves), heroes/,
@@ -769,20 +822,8 @@ each (every pass, and what each counter went up by in it) is in what `GET /api/v
 gives the page. `/metrics` counts them by the pass that took most of each, below. The panel isn't
 shown while no world has had one.
 
-**Load test** (Health's panel; `server/loadtest.js`; generated/multiplayer_scaling_plan.md 0-11
-and 1-14) plays the world authority's load (`scripts/load.js`, which the Mac app carries) on the
-server's own computer, each run in a process of its own, one after another: *A quick look* (8
-players for 20 s, to see that it works), *The baseline table* (8, 25, 50 and 100 players spread
-and walking, 120 s each: about 10 minutes), *Stage 1's gate* (its six runs and its verdict: about
-15 minutes) or both. One test at a time; *Stop* ends the run going and keeps what was measured.
-*Download the report* gives one text file: what the computer is (its processor, cores, memory,
-Node, its load before and after, how many worlds and players were going here meanwhile) and
-everything each run said (a step's mean, 99th percentile and worst by the clock and in processor
-time, each pass by name, the late steps with their parts, what each player's sent, a snapshot's
-size and time, memory; the gate's table and whether it's met). It takes the processors while it
-runs: worlds going are slower for it, and its numbers are truest with no one playing. The last
-report is kept till the server stops. `GET`, `POST {kind}` and `DELETE /api/v1/server/loadtest`,
-and `GET /api/v1/server/loadtest/report`, the admin's alone.
+**The load test** that was Health's panel is now one of the **Server tests** (below): the
+management page's own tab, with the step budget, the soaks and the restart drill beside it.
 
 Taking the whole world for a player (one coming in, or one whose copy went astray or fell too far
 behind and asks for it again) is the dearest thing a world's thread does for one player: 4 ms
@@ -1626,8 +1667,10 @@ on a player's device with a verdict against the scaling plan's targets. Their re
   answer), and sends none otherwise.
 - **What's kept** (server/storage/devicetests.js): for the whole server, not a world, in
   `device-tests.json` in the server's folder: the newest 500 results. Each is the test, when it
-  ended, the device's kind and screen ("iPhone 393x852 @3", "Mac, Safari": never anything that
-  tells one person's device from another's of its kind), the quality, the game's code and build,
+  ended, the device's kind ("iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)": the models its
+  screen could be, a guess among those that share it, its system's version and its screen;
+  "Mac, Safari": never anything that tells one person's device from another's of its kind), the
+  quality, the game's code and build,
   some two dozen numbers (frame times, draw calls, memory, heat) and each check with its verdict.
   Of whoever sent it: their id and name in the world, their part in it, the world, and whether
   they came from home or the internet, as a measured run keeps.
@@ -1688,6 +1731,54 @@ count at the end against Console's footprint is the calibration the memory guard
 note: how many performance cores it has (`sysctl -n hw.perflevel0.physicalcpu`), and the quality
 of service the menu-bar app runs the server at (`sudo powermetrics --samplers tasks
 --show-process-qos -n 1`, the `node` row).
+
+## Server tests
+
+The management page's **Server tests** tab runs the server's own suites on the computer it runs
+on (`server/servertests.js`): the server's side of what the game's debug overlay runs on a
+device. Each is played in a process of its own, never in the server's, one at a time. A soak or
+the drill starts a second, throwaway server in a folder of its own on a port of its own;
+nothing of this server's worlds is touched.
+
+| Group | Test | About | What it does |
+|---|---|---|---|
+| Load | A quick look | 1 min | 8 players walking for 20 s: that the load plays here. Noted, not judged |
+| Load | The baseline table | 10 min | 8, 25, 50 and 100 players spread and walking: what a step costs and where, what each player's sent, memory (the plan's 0-11). Noted, not judged |
+| Load | Stage 1's gate | 15 min | Its six runs and its verdict (1-14) |
+| Step | The step budget | 2 min | A world stepped for a minute: no step over its budget |
+| Soak | Server soak, 10 minutes | 11 min | 4 players with a copy of the world each: steps on time, the world keeping its pace, everyone still in |
+| Soak | Server soak with a crowd | 11 min | The same with 25 thin players besides |
+| Soak | Server soak, 30 minutes; 2 hours | 31 min; 2 h | 8 players. The 2 hours is the one that judges memory (flat after the first hour) |
+| Soak | Replicated-world soak | 11 min | 8 players playing from views alone: what the views cost, the bytes each is sent |
+| Restart | Drain and restart drill | 2 min | 25 players given 20 seconds' notice, drained, the server started again: back within 30 s at the 95th percentile, as who they were, no character lost (6C-3's gate) |
+
+- **Run** plays one. **Run all in series** plays the pack one after another (the step budget,
+  the table, the gate, the two 10-minute soaks, the replicated soak and the drill: about an
+  hour); the two long soaks are run by themselves. One thing runs at a time; **Stop** ends the
+  one going and drops those still to come, and what it had measured is still kept.
+- **With players in, it asks first.** A test takes processors and memory their worlds are
+  stepped with: they're slower meanwhile, and the test's own numbers are worse for sharing. The
+  page says how many are in and what it costs them, and runs it only if you go on. They're
+  truest, and kindest, with nobody in.
+- **What's gathered.** From the test: its own numbers (a step's mean, 99th percentile and
+  worst; pace; memory; bytes sent; the time out of the world) and a verdict: *Passed* or
+  *Failed* for a judged test, *Noted* for one that only measures, *Stopped*, or *Couldn't be
+  played*. From this server meanwhile, looked at every 15 seconds: how many players were in
+  before, at the most and after, its worlds' slowest step, its memory and the machine's load.
+  And what the computer is (processor, cores, memory, Node) and the game's version.
+- **Results** are kept in `server-tests.json` in the server's folder, the newest 40, across
+  restarts. **Copy the result** copies one run's whole text (all of the above and everything
+  the run said) to paste to whoever reads it; **Copy the table** copies a line for each result.
+  Where the page isn't let copy, the text is shown selected to copy by hand. **Clear** lets
+  them all go.
+
+A release carries the scripts they play (`scripts/load.js`, `step-budget.js`, `server-soak.js`,
+`view-soak.js`, `stage2.js`, `drain-drill.js`: the Mac app, the Linux archive and the Docker
+image). The routes are the admin's alone: `GET /api/v1/server/servertests` (the tests, what's
+going, who's in, the results without their text), `POST {test}`, `{tests}` or `{pack: true}`
+(with players in, only with `confirmed: true`; else 409 `players-in`), `DELETE
+/api/v1/server/servertests/going` (stop), `GET /api/v1/server/servertests/:id` (a result
+whole) and `DELETE /api/v1/server/servertests` (clear).
 
 ## When something's wrong
 
