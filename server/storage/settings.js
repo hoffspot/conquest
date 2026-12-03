@@ -47,6 +47,13 @@ export const SETTINGS = Object.freeze({
     mostPlayersCeiling: { kind: "integer", min: 1, max: CAPS.mostPlayers, default: CAPS.mostPlayers, about: "The most players any one world here may take at once: no world's own setting goes above it" },
     setAsideMinutes: { kind: "number", min: 0, max: 1440, default: 2, about: "How long a world with nobody in it waits before it's saved and set aside (minutes)" },
     keepAwake: { kind: "boolean", default: true, about: "Keep the computer awake while players are in" },
+    keepAwakeWhen: {
+        kind: "choice",
+        of: ["players", "public", "always"],
+        default: "players",
+        words: { players: "Only while players are in", public: "All the time, while a public world here is open", always: "All the time the server runs" },
+        about: "When the computer's kept awake (with the setting above on). A computer asleep answers nobody: a public world, which strangers come to at any hour, wants it awake all the time; so does a world friends come back to when its owner isn't about. It costs what the computer draws awake",
+    },
     bonjour: { kind: "boolean", default: true, about: "Show this server to others on the Wi-Fi, and list the servers near it (Bonjour)" },
     internet: { kind: "boolean", default: false, about: "Answer the internet (over TLS alone, once the server has a certificate)" },
     router: { kind: "boolean", default: true, about: "Ask the router to let the internet in (PCP, NAT-PMP or UPnP), while the internet's answered" },

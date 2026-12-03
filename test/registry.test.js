@@ -14,6 +14,7 @@ import { Joining, NET_VERSION } from "../client/js/core/netplay.js";
 import { keepAwake } from "../server/platform/index.js";
 import { recommendation, recommendedWorlds, Registry, WORLD_MEMORY } from "../server/registry.js";
 import { WorldStore } from "../server/storage/worlds.js";
+import { WorldServer } from "../server/world-server.js";
 import { WorldThread } from "../server/world-thread.js";
 import { encode } from "../client/js/core/wire.js";
 
@@ -348,6 +349,80 @@ describe("the worlds the server runs (server/registry.js)", () => {
         assert.equal(recommendedWorlds({ memory: 2 * 2 ** 30, cores: 8 }), 1);
         assert.equal(recommendedWorlds({ memory: 32 * 2 ** 30, cores: 1 }), 1);
         assert.ok(recommendedWorlds() >= 1);
+    });
+});
+
+describe("when the machine's kept awake (registry.js awakeFor; the scaling plan's 6C-5)", () => {
+    it("keeps it awake only while players are in, as it ships; all the time while a public world here is open, or always, where it's set so; never with keeping awake off, nor once the server's stopped", async () => {
+        const values = { worldsAtOnce: 2, setAsideMinutes: 10, keepAwake: true, keepAwakeWhen: "players" };
+        const awake = { held: 0, let: 0 };
+        let open = false;
+        const registry = new Registry({ store: new WorldStore(await scratch()), settings: { get: (key) => values[key] }, awake: () => (awake.held++, { stop: () => awake.let++ }), standing: () => open });
+        const held = () => [registry.awakeFor, Boolean(registry.holding), awake.held, awake.let];
+
+        // (As it ships: nobody in, not held; a public world open changes nothing)
+        registry.refreshAwake();
+        assert.deepEqual(held(), [null, false, 0, 0]);
+        open = true;
+        registry.refreshAwake();
+        assert.deepEqual(held(), [null, false, 0, 0]);
+
+        // (For a public world: held while one's open, whoever's in; let sleep when none is)
+        values.keepAwakeWhen = "public";
+        registry.refreshAwake();
+        assert.deepEqual(held(), ["public", true, 1, 0]);
+        registry.refreshAwake();
+        assert.deepEqual(held(), ["public", true, 1, 0], "held once, not again each look");
+        open = false;
+        registry.refreshAwake();
+        assert.deepEqual(held(), [null, false, 1, 1]);
+
+        // (Always: held, public world or none; with keeping awake off, never)
+        values.keepAwakeWhen = "always";
+        registry.refreshAwake();
+        assert.deepEqual(held(), ["always", true, 2, 1]);
+        values.keepAwake = false;
+        registry.refreshAwake();
+        assert.deepEqual(held(), [null, false, 2, 2]);
+
+        // (The server stopped: let sleep, whatever it was held for)
+        values.keepAwake = true;
+        registry.refreshAwake();
+        assert.deepEqual(held(), ["always", true, 3, 2]);
+        await registry.shutdown();
+        assert.deepEqual(held(), [null, false, 3, 3]);
+        registry.refreshAwake();
+        assert.equal(registry.holding, null);
+    });
+});
+
+describe("a server's keeping awake, as its settings have it (world-server.js; manage.js overview)", () => {
+    it("ships holding the machine only for players; set to always, holds it at once and says why; and lets it sleep as it stops", async () => {
+        const awake = { held: 0, let: 0 };
+        const server = await WorldServer.open(await scratch(), { awake: () => (awake.held++, { stop: () => awake.let++ }), router: false, funnel: false });
+
+        try {
+            await server.listen(0, "127.0.0.1");
+            assert.deepEqual([server.settings.get("keepAwake"), server.settings.get("keepAwakeWhen")], [true, "players"]);
+            assert.deepEqual((await server.manage.overview()).power, { keepAwake: true, when: "players", holding: false, for: null, publicOpen: false, platform: process.platform });
+
+            // (A public world on a computer that sleeps: said, for the page to warn of; set for it, held)
+            server.registry.standing = () => true;
+            assert.equal((await server.manage.overview()).power.publicOpen, true);
+            await server.manage.changeSettings({ keepAwakeWhen: "public" });
+            assert.deepEqual([(await server.manage.overview()).power.for, awake.held, awake.let], ["public", 1, 0]);
+            server.registry.standing = () => false;
+            server.registry.refreshAwake();
+            assert.deepEqual([awake.held, awake.let], [1, 1]);
+
+            await server.manage.changeSettings({ keepAwakeWhen: "always" });
+            assert.deepEqual([(await server.manage.overview()).power.for, (await server.manage.overview()).power.holding, awake.held], ["always", true, 2]);
+            await assert.rejects(server.manage.changeSettings({ keepAwakeWhen: "sometimes" }), { status: 400 });
+        } finally {
+            await server.close();
+        }
+
+        assert.deepEqual([awake.held, awake.let], [2, 2], "let sleep as it stopped");
     });
 });
 

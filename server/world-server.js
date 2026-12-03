@@ -69,14 +69,17 @@ import { ChatLog } from "./storage/chatlog.js";
 import { DataFolder } from "./storage/folder.js";
 import { closeDatabase, DATABASE_FILE, databaseAt } from "./storage/sqlite.js";
 import { PlayerStore } from "./storage/players.js";
-import { CHARACTER_RULES, RULE_MODES, ruleOf, WORLD_SETTINGS } from "./storage/worlds.js";
+import { CHARACTER_RULES, isOffline, RULE_MODES, ruleOf, WORLD_SETTINGS } from "./storage/worlds.js";
 import { SERVER_VERSION } from "./storage/versions.js";
 import { ServerMetrics } from "./server-metrics.js";
 
 const CLIENT_DIRECTORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../client");
 
 /** How often the certificate's looked at again (ms): one put in its folder by hand taken up, one run out let go. */
-export const CERTIFICATE_LOOK = 10 * 60 * 1000;
+export /** How often it looks whether the machine's to be kept awake as its settings and worlds now stand (ms). */
+const AWAKE_LOOK = 60000;
+
+const CERTIFICATE_LOOK = 10 * 60 * 1000;
 
 // A TLS handshake's first byte (a TLS record of type handshake: RFC 8446 §5.1)
 const HANDSHAKE = 0x16;
@@ -232,6 +235,8 @@ export class WorldServer {
             store: { open: async (id) => this.worlds.get(id) ?? Promise.reject(new Error(`There's no world ${id}.`)) },
             settings: this.settings,
             ...(awake ? { awake } : {}),
+            // (A public world here open, whoever's in: what the keepAwakeWhen setting's "public" keeps the machine awake for)
+            standing: () => this.settings.get("publicWorlds") === true && [...this.worlds.values()].some((stored) => stored.meta?.settings?.public === true && !isOffline(stored.meta)),
             // (Its worlds' threads told the most players they take: no more than the server's ceiling
             // as it stands when they're started; or, opened with one in place of their own setting's, that)
             spawn: (stored, hooks) => new WorldThread(stored, hooks, { words: this.blockedWords, mostPlayers: this.limits.mostPlayers ?? null, ceiling: this.ceilingFor(stored.meta.settings), replication: this.settings.get("replication") }),
@@ -696,6 +701,11 @@ export class WorldServer {
         this.broker = attachBroker([this.http, this.https], this, this.ice ? { ice: this.ice } : {});
         this.looking = setInterval(() => this.loadCertificate(), CERTIFICATE_LOOK);
         this.looking.unref?.();
+        // (Kept awake, or let sleep, as its settings and its worlds now stand: looked at each
+        // minute, besides whenever a world says how it is. registry.js awakeFor; the plan's 6C-5)
+        this.registry.refreshAwake();
+        this.waking = setInterval(() => this.registry.refreshAwake(), AWAKE_LOOK);
+        this.waking.unref?.();
         this.metrics.start();
         this.keeping = setInterval(() => this.history.save(), HISTORY_SAVE);
         this.keeping.unref?.();
@@ -1036,6 +1046,7 @@ export class WorldServer {
         this.restoreDrills.close();
         this.manage.serverTests.close();
         clearInterval(this.looking);
+        clearInterval(this.waking);
         clearInterval(this.keeping);
         this.metrics.stop();
         await this.history.save();

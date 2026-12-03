@@ -30,6 +30,54 @@ server from another device on the Wi-Fi, and makes worlds from the game. On the 
 computer the management page needs no key. If the key's lost, **Make a new admin key** on the
 page's Overview (on the computer itself) makes another, and the old one stops working.
 
+### The Mac as a server
+
+A Mac that keeps a world for people who come when its owner isn't there, a public world above
+all, has to be awake, back after a power cut, and not restarting itself at a time of its own
+choosing. The server never changes these for you: they're the Mac's own settings, and yours.
+
+**Kept awake.** The server holds the Mac awake itself (`caffeinate`, which ends if the server
+does), by two settings:
+
+| Setting | As it ships | What it does |
+|---|---|---|
+| `keepAwake` | on | Keep the computer awake at all |
+| `keepAwakeWhen` | `players` | `players`: only while players are in, as it's always been. `public`: all the time, while a public world here is open. `always`: all the time the server runs |
+
+A Mac asleep answers nobody, so a public world wants `public` (or `always`, for a world friends
+come back to by its key at any hour). The management page's Overview, **Power**, says what's
+holding it awake now, and warns when a public world is open on a computer that may sleep. This
+only holds off idle sleep. Two things it can't stop:
+
+- **A laptop's lid closed, or its battery low:** it sleeps regardless. Keep it open and plugged
+  in, or use a Mac mini.
+- **The Mac's own sleep timer, if you'd rather not rely on the server:** System Settings ›
+  Energy, **Prevent automatic sleeping when the display is off**; or in Terminal
+  `sudo pmset -a sleep 0 disksleep 0` (the display may still sleep: `sudo pmset -a displaysleep
+  10`). `pmset -g` shows how it stands, and `pmset -g assertions` lists `caffeinate` while the
+  server's holding it.
+
+**Back after a power cut.** System Settings › Energy, **Start up automatically after a power
+failure**; or `sudo pmset -a autorestart 1`. The Mac starts, but the app starts when you log in
+(**Run at login**, [MAC_APP.md](MAC_APP.md)), so the Mac must log in by itself too: System
+Settings › Users & Groups, **Automatically log in as**. FileVault turns that off: a Mac with its
+disk encrypted waits at its login window after a power cut, the server down, until someone
+types the password. That's the choice between the two, and it's yours. An alert's heartbeat
+(*Alerts*) tells you when the server's gone quiet either way.
+
+**No restarts of its own.** macOS installing an update restarts the Mac whenever it's ready,
+players in or not. System Settings › General › Software Update › Automatic Updates: turn off
+**Install macOS updates** (leave **Install Security Responses and system files** on). Then
+update by hand at a quiet hour: give notice from **Settings › Restart** if anyone's in (*Restarting,
+with notice*), **Quit** the app once they're out, and update. The server's own updates are
+separate, and drain first (*Updating*).
+
+**Enough open files.** A process started from the Finder or at login may open 256 files at
+once unless it raises that, and every player's link is one. Node raises it as it starts, and
+the soak proves it: **Server tests › Server soak with 300 links open** holds 300 links open
+beside two players for three minutes, and fails if any is refused (`npm run soak:server --
+--minutes 3 --players 2 --sockets 300`).
+
 ### On Linux
 
 A Linux computer with systemd (Debian, Ubuntu, Fedora and most others; x86-64 or arm64) runs the
@@ -1750,6 +1798,7 @@ nothing of this server's worlds is touched.
 | Step | The step budget | 2 min | A world stepped for a minute: no step over its budget |
 | Soak | Server soak, 10 minutes | 11 min | 4 players with a copy of the world each: steps on time, the world keeping its pace, everyone still in |
 | Soak | Server soak with a crowd | 11 min | The same with 25 thin players besides |
+| Soak | Server soak with 300 links open | 4 min | 2 players, and 300 more links to the play socket held open at once: none refused (6C-5: what a Mac must take with its limit on open files) |
 | Soak | Server soak, 30 minutes; 2 hours | 31 min; 2 h | 8 players. The 2 hours is the one that judges memory (flat after the first hour) |
 | Soak | Replicated-world soak | 11 min | 8 players playing from views alone: what the views cost, the bytes each is sent |
 | Restart | Drain and restart drill | 2 min | 25 players given 20 seconds' notice, drained, the server started again: back within 30 s at the 95th percentile, as who they were, no character lost (6C-3's gate) |
