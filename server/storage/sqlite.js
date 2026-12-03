@@ -9,8 +9,11 @@
 //
 //   heroes       a kept hero: (world, player, slot) -> its record as a world's heroes/ file has it
 //   saves        a world's saves, the newest SAVES_KEPT: its snapshot's text, gzipped
-//   ledger       a row a trade, written with both traders' heroes in one transaction (ledgerCommit;
-//                the plan's 6D-3), under a key of its own: the same key twice changes nothing
+//   ledger       a row a trade, or a hero kept as their player left, written with the heroes in
+//                one transaction (ledgerCommit; the plan's 6D-3), under a key of its own: the same
+//                key twice changes nothing. With what each hero was before, and marks of each
+//                save, so that a world opened again from a save has its heroes as that save had
+//                them (ledgerMark, ledgerUndo; 6D-4)
 //   settled      how far down a world's ledger its files have been made sure of (store.js settle)
 //   seeded       the worlds whose files have been copied in
 //   compared     how many reads of each part were compared, and how many disagreed
@@ -38,7 +41,7 @@ export const DATABASE_FILES = Object.freeze([DATABASE_FILE, `${DATABASE_FILE}-wa
 export const BUSY_MS = 5000;
 
 /** How the database is laid out (its user_version): bump it, with a step in SCHEMA, when a table changes. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** How many of a world's saves are kept (as its files keep: the latest and five autosaves), and how many mismatches. */
 export const SAVES_KEPT = 6;
@@ -63,6 +66,13 @@ const SCHEMA = Object.freeze({
         ALTER TABLE ledger ADD COLUMN key TEXT;
         CREATE UNIQUE INDEX ledger_key ON ledger (world, key) WHERE key IS NOT NULL;
         CREATE TABLE settled (world TEXT PRIMARY KEY, seq INTEGER NOT NULL) WITHOUT ROWID;
+    `,
+    // (Each row's kind, and what each hero it wrote was before it, so that a world opened again
+    // from a save can be put back to that save with its heroes: 6D-4)
+    2: `
+        ALTER TABLE ledger ADD COLUMN kind TEXT;
+        ALTER TABLE ledger ADD COLUMN before TEXT;
+        CREATE INDEX ledger_kind ON ledger (world, kind, seq);
     `,
 });
 
@@ -126,8 +136,15 @@ export class Database {
             saveList: prepare("SELECT seq, saved_at, why FROM saves WHERE world = ? ORDER BY seq DESC"),
             saveRead: prepare("SELECT about, zipped FROM saves WHERE world = ? AND seq = ?"),
             ledgerAdd: prepare("INSERT INTO ledger (world, at, entry) VALUES (?, ?, ?)"),
-            ledgerSince: prepare("SELECT seq, at, key, entry FROM ledger WHERE world = ? AND seq > ? ORDER BY seq"),
-            ledgerKeyed: prepare("INSERT INTO ledger (world, at, key, entry) VALUES (?, ?, ?, ?)"),
+            ledgerSince: prepare("SELECT seq, at, key, kind, entry FROM ledger WHERE world = ? AND seq > ? ORDER BY seq"),
+            ledgerKeyed: prepare("INSERT INTO ledger (world, at, key, kind, entry, before) VALUES (?, ?, ?, ?, ?, ?)"),
+            ledgerMarked: prepare("INSERT INTO ledger (world, at, kind, entry) VALUES (?, ?, ?, ?)"),
+            ledgerNthOf: prepare("SELECT seq FROM ledger WHERE world = ? AND kind = ? ORDER BY seq DESC LIMIT 1 OFFSET ?"),
+            ledgerLastWith: prepare("SELECT seq FROM ledger WHERE world = ? AND kind = 'save' AND json_extract(entry, '$.hash') = ? ORDER BY seq DESC LIMIT 1"),
+            ledgerDropKind: prepare("DELETE FROM ledger WHERE world = ? AND kind = ? AND seq < ?"),
+            ledgerForgetBefore: prepare("UPDATE ledger SET before = NULL WHERE world = ? AND seq < ? AND before IS NOT NULL"),
+            ledgerForgetAfter: prepare("UPDATE ledger SET before = NULL WHERE world = ? AND seq > ? AND before IS NOT NULL"),
+            ledgerBefores: prepare("SELECT seq, before FROM ledger WHERE world = ? AND seq > ? AND before IS NOT NULL ORDER BY seq DESC"),
             ledgerByKey: prepare("SELECT seq, at FROM ledger WHERE world = ? AND key = ?"),
             settledGet: prepare("SELECT seq FROM settled WHERE world = ?"),
             settledSet: prepare("INSERT INTO settled (world, seq) VALUES (?, ?) ON CONFLICT (world) DO UPDATE SET seq = excluded.seq"),
@@ -235,12 +252,91 @@ export class Database {
     }
 
     /**
+     * A mark in a world's ledger that isn't of anything changing hands (`entry.kind`: "save",
+     * the world's state taken to be written, its `hash` the save's; "restored", a backup put
+     * back). Of a kind kept no more than `keep` of (the oldest let go of, and with them what the
+     * heroes were before every row older than the oldest kept: nothing that old is ever undone).
+     * Returns { seq, at }.
+     */
+    ledgerMark(world, entry, { keep = null } = {}) {
+        return this.#together(() => {
+            const at = this.clock().toISOString();
+            const { lastInsertRowid } = this.statements.ledgerMarked.run(world, at, entry.kind, JSON.stringify(entry));
+
+            if (keep !== null) {
+                const oldest = this.statements.ledgerNthOf.get(world, entry.kind, keep - 1)?.seq;
+
+                if (oldest) {
+                    this.statements.ledgerDropKind.run(world, entry.kind, oldest);
+                    this.statements.ledgerForgetBefore.run(world, oldest);
+                }
+            }
+
+            return { seq: Number(lastInsertRowid), at };
+        });
+    }
+
+    /** The newest "save" mark of a world's ledger whose save's hash is `hash`: its seq, or null. */
+    ledgerSaved(world, hash) {
+        return this.statements.ledgerLastWith.get(world, hash)?.seq ?? null;
+    }
+
+    /**
+     * Every row of a world's ledger after `seq` undone, newest first, all at once (the plan's
+     * 6D-4): each hero a row wrote put back to what it was before that row (`before`; none
+     * before it: the hero's forgotten), so that the heroes are as they were at `seq`; and a row
+     * of its own (`entry`, its kind "undone") naming whose (`heroes`: [{ player, slot }], for
+     * the files: store.js). A row with nothing kept of before it is passed over. What's undone
+     * keeps its rows, with nothing of before them: it can't be undone twice. Returns { seq, at,
+     * rows (how many were undone), heroes: [{ player, slot, record (JSON text, or null: gone) }] },
+     * or null if there was nothing to undo (and nothing's written).
+     */
+    ledgerUndo(world, seq, entry = {}) {
+        return this.#together(() => {
+            const rows = this.statements.ledgerBefores.all(world, seq);
+
+            if (!rows.length) {
+                return null;
+            }
+
+            const heroes = new Map();
+
+            for (const row of rows) {
+                for (const { player, slot, record } of JSON.parse(row.before)) {
+                    if (record === null) {
+                        this.statements.heroRemove.run(world, player, slot);
+                    } else {
+                        this.statements.heroWrite.run(world, player, slot, Date.parse(JSON.parse(record).savedAt) || 0, record);
+                    }
+
+                    heroes.set(`${player}.${slot}`, { player, slot, record });
+                }
+            }
+
+            this.statements.ledgerForgetAfter.run(world, seq);
+
+            const at = this.clock().toISOString();
+            const restored = [...heroes.values()];
+            const { lastInsertRowid } = this.statements.ledgerMarked.run(world, at, "undone", JSON.stringify({ ...entry, kind: "undone", after: seq, rows: rows.length, heroes: restored.map(({ player, slot }) => ({ player, slot })) }));
+
+            return { seq: Number(lastInsertRowid), at, rows: rows.length, heroes: restored };
+        });
+    }
+
+    /** What every hero was before each of a world's rows forgotten: nothing of it can be undone from here (a backup put back: manage.js). */
+    ledgerClose(world) {
+        this.statements.ledgerForgetBefore.run(world, Number.MAX_SAFE_INTEGER);
+    }
+
+    /**
      * What changed hands, kept all at once or not at all (the plan's 6D-3): a row in a world's
      * ledger under `key` (`entry`: what changed hands), and with it each hero whose record the
-     * change made (`heroes`: [{ player, slot, record (JSON text), writtenAt }]). One transaction:
-     * a power cut keeps the row and every hero, or none of them. The same key twice changes
-     * nothing: the row there already is given back, `again` true, and no hero's written. Returns
-     * { seq, at, again }.
+     * change made (`heroes`: [{ player, slot, record (JSON text), writtenAt, fresh }]). One
+     * transaction: a power cut keeps the row and every hero, or none of them. The same key twice
+     * changes nothing: the row there already is given back, `again` true, and no hero's written.
+     * With each hero, what it was before is kept in the row (its record till now; for one never
+     * kept, `fresh`: as they first came in, a JSON text, or nothing), for the row to be undone
+     * by (ledgerUndo). Returns { seq, at, again }.
      */
     ledgerCommit(world, { key, entry, heroes = [] }) {
         if (typeof key !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(key)) {
@@ -256,11 +352,14 @@ export class Database {
 
             const at = this.clock().toISOString();
 
-            for (const { player, slot, record, writtenAt } of heroes) {
+            const before = [];
+
+            for (const { player, slot, record, writtenAt, fresh = null } of heroes) {
+                before.push({ player, slot, record: this.statements.heroRead.get(world, player, slot)?.record ?? fresh });
                 this.statements.heroWrite.run(world, player, slot, writtenAt, record);
             }
 
-            const { lastInsertRowid } = this.statements.ledgerKeyed.run(world, at, key, JSON.stringify(entry));
+            const { lastInsertRowid } = this.statements.ledgerKeyed.run(world, at, key, typeof entry?.kind === "string" ? entry.kind : null, JSON.stringify(entry), before.length ? JSON.stringify(before) : null);
 
             return { seq: Number(lastInsertRowid), at, again: false };
         });

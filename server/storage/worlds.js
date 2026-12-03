@@ -22,13 +22,13 @@
 
 import { randomBytes } from "node:crypto";
 import { appendFileSync, mkdirSync } from "node:fs";
-import { appendFile, cp, readdir, rename, rm, stat } from "node:fs/promises";
+import { appendFile, cp, readdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { elapsedOf } from "../../client/js/core/daytime.js";
 import { decode, encode } from "../../client/js/core/wire.js";
 import { RACE } from "../../client/js/core/worldplan/plan.js";
 import { CRASHES_FILE, CrashReports } from "./crashes.js";
-import { BACKUPS, ensureFolder, exists, FILE_MODE, readGzip, readJSON, stampOf, writeGzip, writeJSON } from "./files.js";
+import { BACKUPS, ensureFolder, exists, FILE_MODE, readGzip, readJSON, saveHash, stampOf, writeGzip, writeJSON } from "./files.js";
 import { DATABASE_FILE } from "./sqlite.js";
 import { storeFor } from "./store.js";
 import { MEASURES_FILE, MeasuredRuns } from "./measures.js";
@@ -164,13 +164,19 @@ const isObject = (value) => value !== null && typeof value === "object" && !Arra
 // A snapshot as it's kept, read back: gunzipped and decoded, and something like a world's (else
 // it's taken to be spoilt)
 async function readSnapshot(file) {
-    const snapshot = decode(await readGzip(file));
+    return (await readSave(file)).snapshot;
+}
+
+// The same, with its text's own mark (files.js saveHash): { snapshot, hash }
+async function readSave(file) {
+    const text = await readGzip(file);
+    const snapshot = decode(text);
 
     if (!isObject(snapshot) || !Number.isInteger(snapshot.version) || !isObject(snapshot.battle)) {
         throw new Error("it isn't a snapshot of a world");
     }
 
-    return snapshot;
+    return { snapshot, hash: saveHash(text) };
 }
 
 /** One world the server keeps. */
@@ -416,8 +422,8 @@ export class StoredWorld {
 
     /**
      * The latest snapshot of it that reads: { snapshot, from (its file's name), passed (those
-     * newer that didn't read: [{ name, reason }]), savedAt (when it was saved, ISO: its file's
-     * time) }, the journal told if it wasn't the latest;
+     * newer that didn't read: [{ name, reason }]), hash (its text's own mark: files.js saveHash) },
+     * the journal told if it wasn't the latest;
      * or { snapshot: null } if it's never been saved (a new world, made from its seed). Throws if
      * it's been saved but none reads (generated/world_server_plan.md §5.1: its owner's offered a
      * fresh start from the seed).
@@ -433,14 +439,14 @@ export class StoredWorld {
             }
 
             try {
-                const snapshot = await readSnapshot(file);
+                const { snapshot, hash } = await readSave(file);
 
                 if (passed.length) {
                     await this.journal(`${passed.map(({ name: each, reason }) => `${each} couldn't be read (${reason})`).join("; ")}: carried on from ${name}.`, when());
                 }
 
-                // (And when it was saved, by its file's own time: what a kept hero's record is set against, reopen.js)
-                return { snapshot, from: name, passed, savedAt: await stat(file).then(({ mtime }) => mtime.toISOString(), () => null) };
+                // (And which save it is, by its text's own mark: what its ledger knows it by, ledgering.js)
+                return { snapshot, from: name, passed, hash };
             } catch (error) {
                 passed.push({ name, reason: error.message });
             }

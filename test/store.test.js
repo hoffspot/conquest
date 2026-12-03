@@ -36,13 +36,13 @@ const HERO = { hero: { name: "Ada", race: "human", weapon: "sword" }, talks: {},
 describe("a world's store (server/storage/store.js)", () => {
     it("is one interface: characters, the world and a ledger, each with its methods; and nothing that isn't whole passes for one", () => {
         assert.deepEqual([STORE_KINDS, STORE_OWN], [["files", "both", "sqlite"], ["resync", "drop", "settle"]]);
-        assert.deepEqual(STORE, { characters: ["slotsOf", "list", "origins", "lastPlaces", "get", "keep", "forget"], world: ["load", "save", "saveText", "newest"], ledger: ["append", "since", "commit"] });
+        assert.deepEqual(STORE, { characters: ["slotsOf", "list", "origins", "lastPlaces", "get", "keep", "forget"], world: ["load", "save", "saveText", "newest"], ledger: ["append", "since", "commit", "mark", "saved", "undo", "close"] });
 
         const whole = () => ({
             kind: "files",
             characters: Object.fromEntries(STORE.characters.map((method) => [method, async () => null])),
             world: Object.fromEntries(STORE.world.map((method) => [method, async () => null])),
-            ledger: { kept: false, append: async () => null, since: async () => [], commit: () => null },
+            ledger: { kept: false, append: async () => null, since: async () => [], commit: () => null, mark: () => null, saved: () => null, undo: () => null, close: () => {} },
             resync: async () => {},
             drop: async () => {},
             settle: async () => [],
@@ -61,7 +61,7 @@ describe("a world's store (server/storage/store.js)", () => {
             [/A store's ledger can since: this one's can't/, { ...whole(), ledger: { kept: true, append: async () => null } }],
             [/A store's ledger can commit: this one's can't/, { ...whole(), ledger: { kept: true, append: async () => null, since: async () => [] } }],
             [/A store can settle: this one can't/, { ...whole(), settle: undefined }],
-            [/A store's ledger says whether it's kept/, { ...whole(), ledger: { append: async () => null, since: async () => [], commit: () => null } }],
+            [/A store's ledger says whether it's kept/, { ...whole(), ledger: { append: async () => null, since: async () => [], commit: () => null, mark: () => null, saved: () => null, undo: () => null, close: () => {} } }],
         ]) {
             assert.throws(() => checkStore(broken), said);
         }

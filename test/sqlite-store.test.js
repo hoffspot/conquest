@@ -49,7 +49,7 @@ describe("the server's database (server/storage/sqlite.js)", { skip: !sqliteAvai
         const work = await folder();
         const file = path.join(work, DATABASE_FILE);
 
-        assert.deepEqual([DATABASE_FILE, DATABASE_FILES, BUSY_MS, SCHEMA_VERSION, SAVES_KEPT, MISMATCHES_KEPT, COMPARED_PARTS], ["pellagos.db", ["pellagos.db", "pellagos.db-wal", "pellagos.db-shm"], 5000, 2, 6, 200, ["characters", "world"]]);
+        assert.deepEqual([DATABASE_FILE, DATABASE_FILES, BUSY_MS, SCHEMA_VERSION, SAVES_KEPT, MISMATCHES_KEPT, COMPARED_PARTS], ["pellagos.db", ["pellagos.db", "pellagos.db-wal", "pellagos.db-shm"], 5000, 3, 6, 200, ["characters", "world"]]);
 
         const database = new Database(file);
 
