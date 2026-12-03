@@ -29,8 +29,8 @@ import { NET_VERSION } from "../client/js/core/netplay.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** The scripts the tests play, in scripts/: what a release of the server carries of them (scripts/build-mac-app.js copyServer). */
-export const SERVER_TEST_SCRIPTS = Object.freeze(["load.js", "step-budget.js", "server-soak.js", "view-soak.js", "stage2.js", "drain-drill.js"]);
+/** The scripts the tests play, in scripts/ (and the restore drill's, restoredrills.js): what a release of the server carries of them (scripts/build-mac-app.js copyServer). */
+export const SERVER_TEST_SCRIPTS = Object.freeze(["load.js", "step-budget.js", "server-soak.js", "view-soak.js", "stage2.js", "drain-drill.js", "restore-drill.js"]);
 
 const walk = (players, seconds = 120) => ({ title: `${players} players spread, walking, ${seconds} s, seed 2`, script: "load.js", kind: "load", args: ["--players", players, "--layout", "spread", "--activity", "walk", "--seconds", seconds, "--seed", 2] });
 const soak = (minutes, players, thin = 0) => ({ title: `${players} players${thin ? ` and ${thin} thin ones` : ""} for ${minutes} minutes`, script: "server-soak.js", kind: "soak", args: ["--minutes", minutes, "--players", players, ...(thin ? ["--thin", thin] : [])] });

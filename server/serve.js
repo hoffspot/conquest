@@ -243,6 +243,8 @@ if (process.send) {
 }
 
 server.updater.start();
+// (Its backups proved to restore, every so many days: restoredrills.js)
+await server.restoreDrills.start();
 // (The country file, for Nanny Mode: fetched once a month while it's on, net/geoip.js)
 server.countries.start();
 // (And the alerts and the heartbeat: nothing's sent till the owner's set a URL. alerts.js)

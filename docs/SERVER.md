@@ -751,6 +751,7 @@ chat/<world>/            what's said in its public worlds, a file a day (kept 30
 history.json.gz          how it's been running, for Health's charts (the last day and week)
 device-tests.json        the device tests' results players' games have sent (the newest 500: Device tests, below)
 server-tests.json        the results of the server's own tests, run from the management page (the newest 40: Server tests, below)
+restore-drill.json       how the last restore drill went, and when the backups were last proved to restore (The restore drill, below)
 pellagos.db              the server's database, only with storage set to keep one beside the
                          files (A world's store, below): heroes, saves, a ledger, and how the two compare
 worlds/<id>/             each world: world.json, state/ (its save and autosaves), heroes/,
@@ -1109,6 +1110,7 @@ server hanging or stopping. The server can't tell you any of those itself.
 | Nanny Mode's country file is out of date | Nanny Mode on with no fresh country source |
 | Nanny Mode's country list is due a review | 90 days after its oldest entry's review |
 | The database and the files disagree | a read of the two disagreed in the last 24 hours (only with **storage** set to keep both: *A world's store*) |
+| The backups haven't been proved to restore | the last restore drill failed; or, with a backup there to prove, none has passed in 8 days (counted from when the server first looked; not with `restoreDrillDays` at 0: *The restore drill*) |
 
 The rules are worked out once a minute. What's firing is shown on the page and in
 `GET /api/v1/server/alerts`, whether or not an address is set. It's kept in memory: a server
@@ -1779,6 +1781,42 @@ going, who's in, the results without their text), `POST {test}`, `{tests}` or `{
 (with players in, only with `confirmed: true`; else 409 `players-in`), `DELETE
 /api/v1/server/servertests/going` (stop), `GET /api/v1/server/servertests/:id` (a result
 whole) and `DELETE /api/v1/server/servertests` (clear).
+
+### The restore drill
+
+A backup that's never been restored is a hope. So the server proves its own
+(`server/restoredrills.js`, `scripts/restore-drill.js`; generated/multiplayer_scaling_plan.md
+6C-7): every 7 days (the `restoreDrillDays` setting; 0, never), at night from the update hour,
+in a process of its own, it takes **each world's newest backup**, never the world as it stands,
+and:
+
+1. restores it into a scratch folder in the system's temporary files (deleted after);
+2. opens it as the server opens a world (a save that doesn't read, or one a newer server kept,
+   fails here);
+3. reads every hero it keeps, brings each to this version of the game, and brings each into the
+   world as its player would, eight at a time;
+4. steps the world 200 times with them in it.
+
+It reads the data folder and writes nothing in it but `restore-drill.json`: how the last drill
+went, and when the backups were last **proved** (a drill that passed with a backup to prove). A
+world that's never been backed up is said, and isn't the drill's failure. It fails if anything
+above does, by world and by hero, or if the whole of it takes more than 10 minutes. With players
+in it waits for a night with none, till it's a day overdue. Three worlds take about 7 seconds on
+a small machine.
+
+- **Server tests › Restore drill** on the management page says when the backups were last
+  proved, how the last drill went (worlds, heroes, how long, or what failed), when the next is
+  due, and has **Run a restore drill now**.
+- **The alert** *The backups haven't been proved to restore* fires when a drill fails, at once,
+  and when none has passed in 8 days.
+- **By hand**, on any data folder, a copy of one from another machine included: `npm run
+  drill:restore -- --root <the data folder>` (`--json`, `--out FILE`). It exits 1 if anything's
+  wrong.
+- What it doesn't prove: the server's own files (settings, keys, players' records), which a
+  world's backup doesn't hold, and anything off this disk. Those are the archive's (*Archives*)
+  and the off-site set's (the plan's 6C-6).
+
+`GET /api/v1/server/restore-drill` and `POST` (run one now), the admin's alone.
 
 ## When something's wrong
 

@@ -17,7 +17,7 @@
 //
 // The rules (ALERT_RULES) are worked out each minute from what the server already knows: each
 // world's thread's reports (`heard`), the worlds' backups and crash reports, the disk, the
-// certificate, and Nanny Mode's country source (access/nanny.js). Two of the plan's rules have
+// certificate, Nanny Mode's country source (access/nanny.js), and the restore drill (restoredrills.js). Two of the plan's rules have
 // nothing to read yet and aren't here: a store mismatch (6D-2's second store) and supply jumping
 // (6D-4's supply metrics): ALERT_WAITING.
 //
@@ -32,10 +32,10 @@ const DAY = 86400000;
  * How often the rules are worked out and the heartbeat sent (ms); a step's p99 (ms) and how long
  * over it (ms) is slow; how old a running world's newest backup may be (hours); how little of the
  * disk may be free; how many days before a certificate runs out; how long a crash report counts
- * (hours); how long a request may take (ms); how many alerts wait for a webhook that can't be
- * reached.
+ * (hours); how many days may pass with no restore drill passed (restoreDays); how long a
+ * request may take (ms); how many alerts wait for a webhook that can't be reached.
  */
-export const ALERTS = Object.freeze({ every: 60000, slowMs: 50, slowFor: 300000, backupHours: 26, diskFree: 0.1, certificateDays: 7, crashHours: 24, mismatchHours: 24, request: 10000, queued: 50 });
+export const ALERTS = Object.freeze({ every: 60000, slowMs: 50, slowFor: 300000, backupHours: 26, diskFree: 0.1, certificateDays: 7, crashHours: 24, mismatchHours: 24, restoreDays: 8, request: 10000, queued: 50 });
 
 /** The names the two URLs are kept under in the token store. */
 export const ALERT_TOKENS = Object.freeze({ webhook: "alerts:webhook", heartbeat: "alerts:heartbeat" });
@@ -52,6 +52,7 @@ export const ALERT_RULES = Object.freeze({
     "country-file-stale": "Nanny Mode's country file is out of date",
     "country-list-review": "Nanny Mode's country list is due a review",
     "store-mismatch": "The database and the files disagree",
+    "restore-unproved": "The backups haven't been proved to restore",
 });
 
 /** The plan's rules that wait on what they'd read, and the slice that builds it. */
@@ -89,7 +90,7 @@ const plain = (text) => String(text).replace(/[^\x20-\x7e]/g, "?");
 
 /**
  * What the rules read of a server (world-server.js), beyond what its worlds' threads say:
- * { worlds: [{ id, name, going, backupAt, crashes }], disk, certificate, nanny: { fileStale,
+ * { worlds: [{ id, name, going, backupAt, backed (whether it has any backup), crashes }], disk, certificate, nanny: { fileStale,
  * reviewDue, last } }. `disk` is the share of the data folder's disk that's free (null, unknown);
  * `certificate`, when it runs out (ms; null, none); a world's `backupAt`, its newest backup's
  * time (ms; null, none) and `crashes`, when its kept crash reports came in (ms).
@@ -99,10 +100,11 @@ export async function signalsOf(server, { now = Date.now(), disk = statfs } = {}
     const worlds = [];
 
     for (const [id, stored] of server.worlds) {
-        const backups = going.has(id) ? await stored.backups().catch(() => []) : [];
+        const every = await stored.backups().catch(() => []);
+        const backups = going.has(id) ? every : [];
         const crashes = await stored.crashes.list().catch(() => []);
 
-        worlds.push({ id, name: stored.meta?.name ?? id, going: going.has(id), backupAt: backups[0]?.when?.getTime() ?? null, crashes: crashes.map((report) => Date.parse(report.received)).filter(Number.isFinite) });
+        worlds.push({ id, name: stored.meta?.name ?? id, going: going.has(id), backupAt: backups[0]?.when?.getTime() ?? null, backed: every.length > 0, crashes: crashes.map((report) => Date.parse(report.received)).filter(Number.isFinite) });
     }
 
     let free = null;
@@ -124,6 +126,8 @@ export async function signalsOf(server, { now = Date.now(), disk = statfs } = {}
         nanny: nanny ? { fileStale: nanny.stale, reviewDue: nanny.review.due, last: nanny.review.last } : null,
         // (How many reads of the two stores disagreed lately, where both are kept: store.js, sqlite.js)
         store: server.storing?.({ since: new Date(now - ALERTS.mismatchHours * 3600000) }) ?? null,
+        // (The restore drill: when the backups were last proved, and how the last went. restoredrills.js)
+        restore: (await server.restoreDrills?.state().catch(() => null)) ?? null,
     };
 }
 
@@ -231,6 +235,21 @@ export class Alerts {
 
         if (signals.store?.lately > 0) {
             add("store-mismatch", null, `${signals.store.lately === 1 ? "A read" : `${signals.store.lately} reads`} of the server's database disagreed with its files in the last ${ALERTS.mismatchHours} hours. The files are what players get; Health says which. See docs/OPERATIONS.md.`);
+        }
+
+        // (The restore drill, where it's kept up: its last one failed; or, with a backup there to
+        // prove, none has passed in eight days, counted from when this server first looked)
+        const restore = signals.restore;
+
+        if (restore?.days > 0) {
+            const proved = Date.parse(restore.verified ?? restore.since);
+            const backed = signals.worlds.some((world) => world.backed) || restore.last?.worlds > 0;
+
+            if (restore.last && !restore.last.ok) {
+                add("restore-unproved", null, `The last restore drill failed: ${restore.last.failures?.[0] ?? "it says no more"}${restore.last.failures?.length > 1 ? ` (and ${restore.last.failures.length - 1} more)` : ""}. The backups may not restore. See docs/OPERATIONS.md.`);
+            } else if (backed && now - proved > ALERTS.restoreDays * DAY) {
+                add("restore-unproved", null, `No restore drill has passed in more than ${ALERTS.restoreDays} days${restore.verified ? "" : " (none ever has)"}: the backups aren't proved to restore. Run one from the management page's Server tests.`);
+            }
         }
 
         if (signals.disk !== null && signals.disk < ALERTS.diskFree) {

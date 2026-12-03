@@ -95,6 +95,8 @@
 //   GET, DELETE /server/worlds/:id/measures  the measured runs a world keeps (its last MEASURES.kept), and cleared
 //   GET    /server/journal, /server/health  what's happened; how it's keeping up
 //   GET    /server/history/day, /week       how it's been keeping up: what Health charts
+//   GET, POST /server/restore-drill         the restore drill (restoredrills.js): when the backups were last proved
+//                                           to restore and how the last drill went; POST runs one now
 //   GET    /server/servertests              the server's own tests (servertests.js): the tests there are, what's
 //                                           going, who's in, and the results kept (each without its text)
 //   POST   /server/servertests {test | tests | pack, confirmed?}   one begun, several in series, or the pack; with
@@ -1189,6 +1191,20 @@ export function apiHandler(server, { mac = false } = {}) {
             admin(request);
 
             return manage.health();
+        }],
+        ["GET", /^\/server\/restore-drill$/, { server: true }, async (request) => {
+            admin(request);
+
+            return server.restoreDrills.state();
+        }],
+        ["POST", /^\/server\/restore-drill$/, { server: true }, async (request) => {
+            const principal = admin(request);
+
+            try {
+                return await server.restoreDrills.run({ by: byOf(principal) });
+            } catch (error) {
+                throw new Refusal(409, "restore-drill", error.message);
+            }
         }],
         ["GET", /^\/server\/servertests$/, { server: true }, async (request) => {
             admin(request);
