@@ -175,7 +175,7 @@ export class RestoreDrills {
         const failures = isObject(report) && Array.isArray(report.failures) ? report.failures.map(String).slice(0, 50) : [`The drill couldn't be played${ended?.killed ? " (it was stopped)" : ended?.said?.trim() ? `: ${ended.said.trim().slice(-RESTORE_DRILLS.said)}` : "."}`];
         const worlds = isObject(report) && Array.isArray(report.worlds) ? report.worlds.length : 0;
         const ok = isObject(report) && report.ok === true && ended.code === 0;
-        const last = { at, ok, took: Number.isFinite(report?.took) ? report.took : null, worlds, heroes: report?.heroes ?? 0, checked: report?.checked ?? 0, unbacked: Array.isArray(report?.unbacked) ? report.unbacked.length : 0, failures: ok ? [] : failures, by: going.by };
+        const last = { at, ok, took: Number.isFinite(report?.took) ? report.took : null, worlds, heroes: report?.heroes ?? 0, checked: report?.checked ?? 0, unbacked: Array.isArray(report?.unbacked) ? report.unbacked.length : 0, records: isObject(report?.server) ? (report.records ?? 0) : null, failures: ok ? [] : failures, by: going.by };
 
         // (Proved only by a drill that passed with something to prove: an empty server proves nothing)
         this.kept = { since: kept.since, verified: ok && worlds > 0 ? at : kept.verified, last };
@@ -183,7 +183,7 @@ export class RestoreDrills {
         await this.journal(
             ok
                 ? worlds
-                    ? `The restore drill passed${going.by ? ` (${going.by === "itself" ? "by itself" : `asked by ${going.by}`})` : ""}: ${worlds} world${worlds === 1 ? "'s" : "s'"} newest backup${worlds === 1 ? "" : "s"} restored into a scratch folder, opened and stepped, ${last.checked} of ${last.heroes} kept heroes read and brought in, in ${Math.round((last.took ?? 0) / 1000)} s.`
+                    ? `The restore drill passed${going.by ? ` (${going.by === "itself" ? "by itself" : `asked by ${going.by}`})` : ""}: ${worlds} world${worlds === 1 ? "'s" : "s'"} newest backup${worlds === 1 ? "" : "s"} restored into a scratch folder, opened and stepped, ${last.checked} of ${last.heroes} kept heroes read and brought in${last.records === null ? "" : `, and the server's own records from their backup (${last.records} read)`}, in ${Math.round((last.took ?? 0) / 1000)} s.`
                     : "The restore drill found no backup to restore: nothing proved yet."
                 : `The restore drill FAILED: ${failures.slice(0, 3).join("; ")}${failures.length > 3 ? `; and ${failures.length - 3} more` : ""}`,
         ).catch(() => {});
