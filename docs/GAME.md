@@ -6233,7 +6233,16 @@ same button holds the war's key.
   square edges. Nothing of the land shows through it; it lifts off a chunk the moment the player
   walks into it, or another of their party does (docs/WAR.md *Parties*), and, as a Knight reads
   their people's war table, off what its scouts see and where their side's towns, works and forts
-  stand (docs/WAR.md *The war table*). Nothing else lifts it.
+  stand (docs/WAR.md *The war table*). Nothing else lifts it. It's drawn from the game's own
+  record of where the player's been, taken again each time the map's opened and each time the
+  game's sent the world again (`setExplored`; main.js `joining.onState`): in another's world,
+  a world server's among them, the game's copy of the world is set right now and then (its link
+  dropped and found, or its copy astray or behind), and every player in it is made again, their
+  record with them. The map once kept the record it was first made with, so after that the fog
+  stood still till the page was loaded again (a player's report, December 2026). What's painted
+  of the fog, and the icons over the land (app/game.js `icons`), are painted again when the
+  record's another, not only when its count of changes is: a new record's count starts again
+  and can come level with the old one's (`e2e/map-reveal.spec.js`).
 - **Over it**: the names of the settlements the player has been in (20 metres to a pixel or
   closer), the fords in the chunks they've been in, three pale stones straight across each (from
   20 metres to a pixel to where the chunks are shown square by square, which have them as the
