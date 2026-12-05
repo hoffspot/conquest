@@ -20,6 +20,9 @@ import { gradeOf, itemLabel } from "../core/progress.js";
 import { listed, t, tr } from "../core/words.js";
 import { usedFor } from "./gearinfo.js";
 
+// Things told one after another with commas between, "a, b, c": the commas the language's own
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
+
 // Each land a creature's met in, in words
 const LANDS = Object.freeze({
     farmland: t`the farmland`,
@@ -130,12 +133,12 @@ export function whereOf(kind) {
         return lands ? t`in ${lands} of ${WILDS[spec.people]}` : t`anywhere in ${WILDS[spec.people]}`;
     }
 
-    return lands ? t`in ${lands}` : camps.length ? t`in ${listed(camps)}` : t`anywhere`;
+    return lands ? t`in ${lands}##where a creature's found` : camps.length ? t`in ${listed(camps)}##where a creature's found` : t`anywhere`;
 }
 
 // More than one of a kind, in words: "two wyverns", "three dire wolves"
 const NUMBERS = [t`no`, t`a`, t`two`, t`three`, t`four`, t`five`, t`six`, t`seven`, t`eight`];
-const many = (count, name) => t`${NUMBERS[count] ?? count} ${count === 1 ? name : name.replace(/wolf$/, "wolve").replace(/([^s])$/, "$1s")}`;
+const many = (count, name) => t`${NUMBERS[count] ?? count} ${count === 1 ? name : name.replace(/wolf$/, "wolve").replace(/([^s])$/, "$1s")}##how many in words, creatures`;
 
 /** Those who guard a kind's lair with it, in words ("two wyverns"), if it's a lair's master; or null. */
 export function guardsOf(kind) {
@@ -215,14 +218,14 @@ function attackOf(attack) {
     const name = capital(String(attack.id ?? attack.kind).replace(/([A-Z])/g, " $1").toLowerCase());
     const more = [
         attack.kind === "ranged" && attack.reach ? t`from up to ${attack.reach} m` : null,
-        attack.afflict ? t`${often(attack.afflict.chance ?? 1)} ${LEAVES[attack.afflict.kind] ?? AFFLICTIONS[attack.afflict.kind]?.label.toLowerCase() ?? attack.afflict.kind}` : null,
+        attack.afflict ? t`${often(attack.afflict.chance ?? 1)} ${LEAVES[attack.afflict.kind] ?? AFFLICTIONS[attack.afflict.kind]?.label.toLowerCase() ?? attack.afflict.kind}##how often, what a blow leaves` : null,
         attack.knockdown ? t`knocks down` : null,
         attack.drain ? t`heals it` : null,
         attack.bomb ? t`bursts as a bomb` : null,
     ].filter(Boolean);
     const harm = least === most ? least : t`${least} to ${most}`;
 
-    return more.length ? t`${name}: ${harm} (${more.join(", ")})` : t`${name}: ${harm}`;
+    return more.length ? t`${name}: ${harm} (${commas(more)})` : t`${name}: ${harm}##an attack, its harm`;
 }
 
 // How strong it is, what keeps harm off it, and how it fights

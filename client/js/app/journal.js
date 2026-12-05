@@ -43,7 +43,7 @@ const element = (tag, className, text = "") => Object.assign(document.createElem
 const COMPASS = [t`east`, t`south-east`, t`south`, t`south-west`, t`west`, t`north-west`, t`north`, t`north-east`];
 
 // Things told one after another with commas between, "a, b, c": the commas the language's own
-const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}`) : "");
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
 
 /** What bearing() says of somewhere nearer than `near`: "here", in the player's language. */
 export const HERE = t`here`;
@@ -63,7 +63,7 @@ export function bearing(from, to, near = 60) {
 
     const way = COMPASS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
 
-    return t`${distance < 1000 ? `${Math.round(distance / 10) * 10} m` : `${(distance / 1000).toFixed(1)} km`} ${way}`;
+    return t`${distance < 1000 ? `${Math.round(distance / 10) * 10} m` : `${(distance / 1000).toFixed(1)} km`} ${way}##distance, way`;
 }
 
 /** Which way alone somewhere is from a point ("north-east"), or null for none or "here". */
@@ -77,29 +77,41 @@ export function wayTo(from, to, near = 60) {
 
 const STATES = Object.freeze({ done: t`Done`, failed: t`Failed`, abandoned: t`Given up`, void: t`Came to nothing` });
 
-/**
- * How a people regards the player's, in words, from what it thinks of them (the war's standing:
- * grudges below 0, favours above): { words, tone ("grudge", "favour" or "none") }.
- */
-export function regardOf(standing) {
+// How a people regards the player's, from what it thinks of them (the war's standing: grudges
+// below 0, favours above): its words (English, always: what's shown is `said`), its tone, and a
+// whole sentence of it by the people's name
+function regardFor(standing) {
     if (standing <= -30) {
-        return { words: t`bear you a deep grudge`, tone: "grudge" };
+        return { words: "bear you a deep grudge", tone: "grudge", said: (name) => t`${name} bear you a deep grudge.` };
     }
 
     if (standing < -5) {
-        return { words: t`bear you a grudge`, tone: "grudge" };
+        return { words: "bear you a grudge", tone: "grudge", said: (name) => t`${name} bear you a grudge.` };
     }
 
     if (standing >= 30) {
-        return { words: t`are much in your debt`, tone: "favour" };
+        return { words: "are much in your debt", tone: "favour", said: (name) => t`${name} are much in your debt.` };
     }
 
     if (standing > 5) {
-        return { words: t`owe you a favour`, tone: "favour" };
+        return { words: "owe you a favour", tone: "favour", said: (name) => t`${name} owe you a favour.` };
     }
 
-    return { words: t`think little of you either way`, tone: "none" };
+    return { words: "think little of you either way", tone: "none", said: (name) => t`${name} think little of you either way.` };
 }
+
+/**
+ * How a people regards the player's, in words (English: regardSaid says it to the player), from
+ * what it thinks of them: { words, tone ("grudge", "favour" or "none") }.
+ */
+export function regardOf(standing) {
+    const { words, tone } = regardFor(standing);
+
+    return { words, tone };
+}
+
+/** How a people regards the player's, told of it by name: "The Orcs bear you a grudge." */
+export const regardSaid = (standing, name) => regardFor(standing).said(name);
 
 /** How many of the messages told the player across the screen the journal keeps (the newest). */
 export const MESSAGES_KEPT = 10;
@@ -237,7 +249,7 @@ export class JournalPanel {
      * next }, or null till they register), requests: [{ id, title, from, text, progress, where, left,
      * shared (who of their party shared it with them, or null) }], party (whether they're in one, with
      * others: each request to share with them), people: { name,
-     * ruler, war: [names], allies: [names], towns, regard: [{ name, words, tone }], fate (a line, or
+     * ruler, war: [names], allies: [names], towns, regard: [{ name, standing, tone }], fate (a line, or
      * null: serving another, fallen, ruling the continent) }, done: [{
      * title, from, state }], heard: [{ words, from, where, found }] (what they've heard tell of:
      * those still to find first), writings: [{ id, title, found }] (what they've read: core/
@@ -259,7 +271,7 @@ export class JournalPanel {
         const { standing, guild = null, requests, missions = [], missionsDone = [], party = false, people, done, company = [], mending = [], roll = [], most = 1, heard = [], writings = [], treasures = [], trails = [], moonRoads = null, legends = null, bestiary = { met: [], of: 0, levels: 4, pageOf: () => null }, messages = [] } = shown;
 
         this.shown = shown;
-        this.rank.textContent = people ? t`${standing.title} of ${people.name}` : tr(standing.title);
+        this.rank.textContent = people ? t`${standing.title} of ${people.name}##a rank, the people it's held among` : tr(standing.title);
         this.panel.hidden = false;
 
         for (const [view, tab] of Object.entries(this.tabs)) {
@@ -290,7 +302,7 @@ export class JournalPanel {
         fill.style.width = `${standing.to === null ? 100 : Math.round(((standing.points - standing.from) / (standing.to - standing.from)) * 100)}%`;
         bar.append(fill);
         rank.append(
-            element("p", "journal-line", t`${standing.title}: ${standing.opens}`),
+            element("p", "journal-line", t`${standing.title}: ${standing.opens}##a name, what's said of it`),
             bar,
             element("p", "journal-note", standing.next ? t`${standing.to - standing.points} more standing to ${standing.next.title}: ${standing.next.opens}` : t`There's no higher to rise.`),
         );
@@ -341,7 +353,7 @@ export class JournalPanel {
                 row.append(head, element("p", "journal-request-text", tr(text)));
 
                 if (briefing?.length) {
-                    row.append(element("p", "journal-mission-briefing", briefing.map((line) => tr(line)).reduce((all, line) => t`${all} ${line}`)));
+                    row.append(element("p", "journal-mission-briefing", briefing.map((line) => tr(line)).reduce((all, line) => t`${all} ${line}##sentence, sentence`)));
                 }
 
                 if (state === "won") {
@@ -583,7 +595,7 @@ export class JournalPanel {
             if (people.regard?.length) {
                 const regard = element("ul", "journal-list regard");
 
-                regard.append(...people.regard.map(({ name, words, tone }) => element("li", `journal-regard ${tone}`, t`${`${name[0].toUpperCase()}${name.slice(1)}`} ${words}.`)));
+                regard.append(...people.regard.map(({ name, standing, tone }) => element("li", `journal-regard ${tone}`, regardSaid(standing, `${name[0].toUpperCase()}${name.slice(1)}`))));
                 about.append(regard);
             }
             sections.push(this.#section(t`Your people`, about));
@@ -632,7 +644,7 @@ export class JournalPanel {
                     const on = (day ?? 0) + 1;
 
                     return follower(
-                        byname ? t`${name}, ${byname}` : name,
+                        byname ? t`${name}, ${byname}##name, byname` : name,
                         how === "fallen"
                             ? kills === 1
                                 ? t`Level ${level} ${calling}, ${kills} foe; fell on day ${on}`
@@ -655,7 +667,7 @@ export class JournalPanel {
                 ...done.map(({ title, from, state }) => {
                     const row = element("li", `journal-done ${state}`);
 
-                    row.append(element("span", "journal-done-title", tr(title)), element("span", "journal-done-state", from ? t`${STATES[state] ?? state} (${from})` : (STATES[state] ?? state)));
+                    row.append(element("span", "journal-done-title", tr(title)), element("span", "journal-done-state", from ? t`${STATES[state] ?? state} (${from})##how it ended, who it was from` : (STATES[state] ?? state)));
 
                     return row;
                 }),

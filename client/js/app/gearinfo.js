@@ -69,7 +69,7 @@ const LOOK_WORDS = Object.freeze({
 const MAKER_WORDS = Object.freeze({ human: t`the humans'`, elf: t`the elves'`, darkElf: t`the dark elves'`, cat: t`the cat-folk's`, lizard: t`the lizard-folk's`, orc: t`the orcs'`, bell: t`the Order of the Bell's`, sellswords: t`the sellswords'` });
 
 // Things told one after another with commas between, "a, b, c": the commas the language's own
-const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}`) : "");
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
 
 /**
  * How rare a thing's shown as, its colour's name (styles.css `.rarity-…`): a unique's own

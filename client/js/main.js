@@ -63,6 +63,14 @@ const params = new URLSearchParams(location.search);
 const canvas = document.querySelector("#view");
 const $ = (selector) => document.querySelector(selector);
 
+// Things told one after another with commas between, "a, b, c": the commas the language's own
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
+// The same with "and" between, "a and b and c"; with "; " between; and whole sentences, one after
+// another
+const ands = (items) => (items.length ? items.reduce((all, each) => t`${all} and ${each}`) : "");
+const semicolons = (items) => (items.length ? items.reduce((all, each) => t`${all}; ${each}`) : "");
+const sentences = (items) => (items.length ? items.reduce((all, each) => t`${all} ${each}##sentence, sentence`) : "");
+
 const settings = loadSettings();
 
 // (For the tests, `?blinkers` or `?blinkers=120`: the game knows no one further off its hero
@@ -480,7 +488,7 @@ function describe(save) {
     return {
         name: save.hero.name,
         about: Number.isFinite(progress.gold) ? t`${who} · ${weapon} · ${progress.gold} gold` : t`${who} · ${weapon}`,
-        where: world ? t`in ${world.name}` : t`in no world yet`,
+        where: world ? t`in ${world.name}##a world` : t`in no world yet`,
         when: t`Last played ${new Date(save.played ?? save.created).toLocaleDateString()}`,
     };
 }
@@ -1090,7 +1098,7 @@ function showNanny() {
     const summary = settings.nannyMode ? (locked ? t`On, and locked: quick phrases only, in every world. Its code's needed to switch it off.` : t`On: quick phrases only, in every world.`) : t`Quick phrases only: nothing typed is sent to you or by you, in any world.`;
 
     $("#nannystate").textContent = worlds ? t`${stands}: on in this world by its rules` : stands;
-    $("#nannysummary").textContent = worlds ? t`${summary} ${t`This world has it on for you by its own rules, whatever this says: the Chat tab says why.`}` : summary;
+    $("#nannysummary").textContent = worlds ? t`${summary} ${t`This world has it on for you by its own rules, whatever this says: the Chat tab says why.`}##sentence, sentence` : summary;
     $("#nannylock").hidden = !settings.nannyMode || (locked && !state.nannyAsk);
     $("#nannylocklabel").textContent = state.nannyAsk ? t`Enter the lock code to switch Nanny Mode off` : t`Lock it with a code, so it can't be switched off without it (optional)`;
     $("#nannylockbutton").textContent = state.nannyAsk ? t`Unlock` : t`Set lock`;
@@ -1990,7 +1998,7 @@ async function showSnag(on) {
     }
 
     const lists = await snagLists();
-    const named = (list, ticked, all) => (ticked.length === list.length ? all : list.filter(({ value }) => ticked.includes(value)).map(({ label }) => label).join(", ") || t`none`);
+    const named = (list, ticked, all) => (ticked.length === list.length ? all : commas(list.filter(({ value }) => ticked.includes(value)).map(({ label }) => label)) || t`none`);
 
     $("#snagsummary").textContent = t`${named(lists.grades, choice.grades, t`Any rarity`)}; ${named(lists.kinds, choice.kinds, t`any kind`)}`;
 }
@@ -2217,7 +2225,7 @@ async function openWorldMap({ pick = null, travel = null, build = null, war = nu
     // tapped told of; nothing held or tapped twice)
     if (war) {
         const { actionsAt } = await import("./app/battlemap.js");
-        const said = (view) => t`${view.said} ${view.may.orders ? t`Tap our army, the enemy's, or the ground, for orders.` : view.may.counsel ? t`Tap anything for more; an enemy town to counsel marching on it.` : t`Tap anything on the map for more.`}`;
+        const said = (view) => t`${view.said} ${view.may.orders ? t`Tap our army, the enemy's, or the ground, for orders.` : view.may.counsel ? t`Tap anything for more; an enemy town to counsel marching on it.` : t`Tap anything on the map for more.`}##sentence, sentence`;
 
         warKey(war.view.colour);
         $("#worldmappicktext").textContent = said(war.view);
@@ -2292,7 +2300,7 @@ async function openWorldMap({ pick = null, travel = null, build = null, war = nu
         const step = t`Tap a branch of the guild to step through to it.`;
 
         // (Or the moon roads under a full moon: `moon`, the rings they've stood in)
-        $("#worldmappicktext").textContent = travel.moon ? (others ? t`Tap a ring you've stood in, and the moon carries you there.` : t`You've stood in no other ring yet: stand in one, and the moon can carry you to it.`) : others ? (off ? t`${step} ${off}` : step) : t`No other branch is open to you yet: go into one, and its portal opens to you.`;
+        $("#worldmappicktext").textContent = travel.moon ? (others ? t`Tap a ring you've stood in, and the moon carries you there.` : t`You've stood in no other ring yet: stand in one, and the moon can carry you to it.`) : others ? (off ? t`${step} ${off}##sentence, sentence` : step) : t`No other branch is open to you yet: go into one, and its portal opens to you.`;
         map.onPick = (point) => {
             const branch = map.branchAt(point);
 
@@ -3322,7 +3330,7 @@ function showInvite(problem = "") {
     $("#inviteplayers").replaceChildren(...others.map(({ name, people, hostile }) => {
         const row = document.createElement("li");
 
-        row.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("span"), { className: `people${hostile ? " hostile" : ""}`, textContent: hostile ? t`the ${people}, at war with yours` : t`the ${people}` }));
+        row.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("span"), { className: `people${hostile ? " hostile" : ""}`, textContent: hostile ? t`the ${people}, at war with yours` : t`the ${people}##a people` }));
 
         return row;
     }));
@@ -4198,11 +4206,11 @@ async function testServer(record) {
         }
 
         const said = results.map(({ address, ok, ms, socket }) => (ok ? (socket ? t`reached at ${address} (${ms} ms, and it proved it's the server)` : t`reached at ${address} (${ms} ms)`) : t`not reached at ${address}`));
-        const tested = t`Tested: ${said.join("; ")}.`;
+        const tested = t`Tested: ${semicolons(said)}.`;
         const seen = t`Its owner sees this on its management page.`;
         const where = t`This device seems to be on the server's own network: test from a phone on its cellular data to be sure.`;
 
-        status.textContent = reported ? (home ? t`${tested} ${seen} ${where}` : t`${tested} ${seen}`) : home ? t`${tested} ${where}` : tested;
+        status.textContent = reported ? (home ? t`${tested} ${seen} ${where}` : t`${tested} ${seen}##sentence, sentence`) : home ? t`${tested} ${where}##sentence, sentence` : tested;
     } catch (error) {
         status.textContent = t`Couldn't test it: ${error.message}`;
     }
@@ -4738,7 +4746,7 @@ function fillRelays(select, choices, chosen) {
 
     select.replaceChildren(
         ...choices.map((choice) => {
-            const option = new Option(choice.why ? t`${choice.name}: ${choice.why}` : choice.name, choice.key);
+            const option = new Option(choice.why ? t`${choice.name}: ${choice.why}##a name, what's said of it` : choice.name, choice.key);
 
             option.disabled = !choice.usable;
 
@@ -5201,11 +5209,11 @@ async function showHosted(record, made, { settings = null } = {}) {
     const came = made.turn === null ? t`${made.name} came with its land, its war begun afresh, and ${made.hero} is kept there for you.` : t`${made.name} came with its land and its war, at turn ${made.turn}, and ${made.hero} is kept there for you.`;
     const send = t`Send its invite link to whoever you'd like to come: it opens the game from the server and takes them in.`;
     // (What a world brought was changed in, each a sentence of the server's)
-    const left = made.left?.length ? t`This version of the game plays them a little differently: ${made.left.map((line) => tr(line)).join(" ")}` : "";
+    const left = made.left?.length ? t`This version of the game plays them a little differently: ${sentences(made.left.map((line) => tr(line)))}` : "";
 
     state.hosted = { record, client, entered, made, invite };
     status.textContent = "";
-    $("#hostserverdonenote").textContent = !made.hero ? t`${owned} ${send}` : left ? t`${owned} ${came} ${left} ${send}` : t`${owned} ${came} ${send}`;
+    $("#hostserverdonenote").textContent = !made.hero ? t`${owned} ${send}##sentence, sentence` : left ? t`${owned} ${came} ${left} ${send}` : t`${owned} ${came} ${send}`;
     $("#hostserverlink").href = invite.link;
     $("#hostserverlink").textContent = invite.link;
     $("#hostserverreach").textContent = invite.everywhere ? t`It works from anywhere, a phone on its mobile data too.` : t`It works only on the server's own Wi-Fi, as the server isn't open to the internet. Its owner can open it from the server's management page (The internet).`;
@@ -5338,7 +5346,7 @@ async function askCarry() {
             }
 
             const count = taken.added.length + taken.merged.length;
-            const others = taken.conflicts.join(", ");
+            const others = commas(taken.conflicts);
 
             $("#serversstatus").textContent = taken.conflicts.length
                 ? count === 1
@@ -5632,7 +5640,7 @@ function bringFromFile(client, entered) {
         const bring = ({ name, exported, left }) =>
             askWorld({
                 title: t`Copy ${name} into ${world}?`,
-                note: left.length ? t`A copy of ${name} comes into ${world} and stays there, ${world}'s own: it can't be taken out again. Changed to suit this version of the game: ${left.join(" ")}` : t`A copy of ${name} comes into ${world} and stays there, ${world}'s own: it can't be taken out again.`,
+                note: left.length ? t`A copy of ${name} comes into ${world} and stays there, ${world}'s own: it can't be taken out again. Changed to suit this version of the game: ${sentences(left)}` : t`A copy of ${name} comes into ${world} and stays there, ${world}'s own: it can't be taken out again.`,
                 go: t`Copy ${name} in`,
                 onGo: async () => (playServerWorld(client, entered, { character: keptOfExport(exported), hero: "copy" }), true),
             });
@@ -5931,7 +5939,7 @@ async function openWorldPanel() {
         ...[{ name: state.game.hero.name, people: "you" }, ...state.game.others()].map(({ name, people, hostile }) => {
             const row = document.createElement("li");
 
-            row.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("span"), { className: `people${hostile ? " hostile" : ""}`, textContent: people === "you" ? t`(you)` : hostile ? t`the ${people}, at war with yours` : t`the ${people}` }));
+            row.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("span"), { className: `people${hostile ? " hostile" : ""}`, textContent: people === "you" ? t`(you)` : hostile ? t`the ${people}, at war with yours` : t`the ${people}##a people` }));
 
             return row;
         }),
@@ -6263,7 +6271,7 @@ async function showModeration(said = "") {
         );
         $("#worldmodhere").replaceChildren(
             ...(shown.here.length
-                ? shown.here.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: one.player === entered.player ? t`You` : (MOD_PARTS[one.role] ?? one.role) })), ...actions(one.player, one.name || t`They`, one.role)))
+                ? shown.here.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: one.player === entered.player ? t`You##this one of the players is you` : (MOD_PARTS[one.role] ?? one.role) })), ...actions(one.player, one.name || t`They`, one.role)))
                 : [none(t`Nobody's here.`)]),
         );
         $("#worldmodmuted").replaceChildren(
@@ -6586,7 +6594,7 @@ function forgottenWords(done, unreached, held) {
             ? t`1 server deleted what it kept of you; ${unreached} servers couldn't be reached, and still keep it.`
             : t`${done} servers deleted what they kept of you; ${unreached} servers couldn't be reached, and still keep it.`;
 
-    return t`${deleted} ${still}`;
+    return t`${deleted} ${still}##sentence, sentence`;
 }
 
 let forgetAsked = 0;
@@ -6972,7 +6980,7 @@ function showBindings() {
         const head = Object.assign(document.createElement("div"), { className: "bind bind-head" });
 
         head.setAttribute("aria-hidden", "true");
-        head.append(...[t`Action`, t`Key`, t`Spare`, t`Controller`].map((text) => Object.assign(document.createElement("span"), { textContent: text })));
+        head.append(...[t`Action`, t`Key##of the keyboard`, t`Spare`, t`Controller`].map((text) => Object.assign(document.createElement("span"), { textContent: text })));
         $("#bindings").append(head);
     }
 
@@ -7136,7 +7144,7 @@ function bindClear() {
 function tellTaken(ids) {
     const names = [...new Set(ids)].map((id) => BIND_ROWS.find((row) => row.id === id)?.name).filter(Boolean);
 
-    $("#bindtold").textContent = names.length ? t`Taken from ${names.join(" and ")}: choose it to give it another.` : "";
+    $("#bindtold").textContent = names.length ? t`Taken from ${ands(names)}: choose it to give it another.` : "";
 }
 
 // Keys and mouse buttons, while one's listened for: set, not done (Escape too: it's set, not
@@ -7332,10 +7340,7 @@ function showKeyHints() {
     const keys = keysOf(settings.keyBindings);
 
     for (const element of document.querySelectorAll("[data-keys]")) {
-        element.textContent = element.dataset.keys
-            .split(",")
-            .map((id) => keyName(keys[id]?.[0] ?? keys[id]?.[1]) || t`none`)
-            .join(", ");
+        element.textContent = commas(element.dataset.keys.split(",").map((id) => keyName(keys[id]?.[0] ?? keys[id]?.[1]) || t`none##no key`));
     }
 
     // (A button's title: what it is, and its key, if it has one)
@@ -7344,7 +7349,7 @@ function showKeyHints() {
 
         const label = element.getAttribute("aria-label");
 
-        element.title = key ? t`${label} (${key})` : `${label}`;
+        element.title = key ? t`${label} (${key})##an action, its key` : `${label}`;
     }
 }
 

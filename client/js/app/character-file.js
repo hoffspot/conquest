@@ -154,7 +154,7 @@ export function salvage(given) {
         exported.followers.followers = exported.followers.followers.filter(kept);
 
         if (gone.length) {
-            const who = listed(gone.map((one) => t`${typeof one?.name === "string" ? one.name : t`A follower`} (${one?.calling === undefined || one?.calling === null ? t`nobody` : wordsOf(one.calling)})`));
+            const who = listed(gone.map((one) => t`${typeof one?.name === "string" ? one.name : t`A follower`} (${one?.calling === undefined || one?.calling === null ? t`nobody` : wordsOf(one.calling)})##a follower, their calling`));
 
             left.push(gone.length > 1 ? t`${who}, who follow no more: the game has no such callings now.` : t`${who}, who follows no more: the game has no such callings now.`);
         }
@@ -201,7 +201,7 @@ function heroOf(given, left) {
     }
 
     if (!STARTING_WEAPONS.includes(weapon)) {
-        left.push(t`The weapon they started with (${weapon === undefined || weapon === null ? t`none` : wordsOf(weapon)}), which the game no longer has: a sword.`);
+        left.push(t`The weapon they started with (${weapon === undefined || weapon === null ? t`none##no weapon` : wordsOf(weapon)}), which the game no longer has: a sword.`);
         weapon = "sword";
     }
 

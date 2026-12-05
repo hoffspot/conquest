@@ -46,7 +46,7 @@ const element = (tag, className, text = "") => Object.assign(document.createElem
 export const DISMISS_SURE_MS = 3000;
 
 // Things told one after another with commas between, "a, b, c": the commas the language's own
-const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}`) : "");
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
 
 /** Whom the Chat's line goes to when it's shouted (core/netplay.js SHOUT): everyone near, not a player's id. */
 export const SHOUT_TO = "*shout";
@@ -88,14 +88,14 @@ export function playersPage(everyone, { search = "", page = 0 } = {}) {
     const shown = Math.min(Math.max(0, Math.floor(page) || 0), pages - 1);
     const onPage = found.slice(shown * PLAYERS_PAGE.size, (shown + 1) * PLAYERS_PAGE.size);
     const partied = everyone.some((player) => !player.me && player.party?.yours);
-    const titles = { party: partied ? t`Your party` : t`You`, squad: t`Your squad`, near: t`Nearby`, world: t`Everyone else` };
+    const titles = { party: partied ? t`Your party` : t`You##this one of the players is you`, squad: t`Your squad`, near: t`Nearby`, world: t`Everyone else` };
 
     return {
         found: found.length,
         page: shown,
         pages,
         sections: keys
-            .map((key) => ({ key, title: t`${titles[key]} (${found.filter((entry) => entry.key === key).length})`, players: onPage.filter((entry) => entry.key === key).map(({ player }) => player) }))
+            .map((key) => ({ key, title: t`${titles[key]} (${found.filter((entry) => entry.key === key).length})##a heading, how many under it`, players: onPage.filter((entry) => entry.key === key).map(({ player }) => player) }))
             .filter(({ players }) => players.length),
     };
 }
@@ -750,7 +750,7 @@ export class PartyPanel {
 
                     if (theirs) {
                         option.title = NANNY_LABEL;
-                        option.setAttribute("aria-label", t`${name}, ${NANNY_LABEL}`);
+                        option.setAttribute("aria-label", t`${name}, ${NANNY_LABEL}##name, what's said of them`);
                     }
 
                     return option;
@@ -971,7 +971,7 @@ export class PartyPanel {
 
             for (const { id, name, size, entry, asked, full } of others) {
                 const row = element("li", "party-player party-squad-other");
-                const join = act(asked ? t`Asked` : entry === "open" ? t`Join` : entry === "ask" ? t`Ask to join` : t`Closed`, "join", { squad: id }, "party-squad-join");
+                const join = act(asked ? t`Asked##you've asked to join this squad` : entry === "open" ? t`Join` : entry === "ask" ? t`Ask to join` : t`Closed##a squad that can't be joined`, "join", { squad: id }, "party-squad-join");
 
                 row.dataset.squad = id;
                 join.disabled = !captain || asked || full || entry === "closed";
@@ -1165,7 +1165,7 @@ export class PartyPanel {
         const wait = element("button", "journal-button party-wait", t`Wait`);
         const dismiss = element("button", "journal-button party-dismiss", t`Dismiss`);
         // (A hired adventurer's: what they've grown into, shown beneath them on More)
-        const moreButton = element("button", "journal-button party-more-button", t`More`);
+        const moreButton = element("button", "journal-button party-more-button", t`More##show more`);
         const more = element("div", "party-more");
         const row = { root, canvas, initial, name, kind, fill, state, follow, wait, dismiss, face, moreButton, more, painted: false, shown: null };
 
@@ -1185,7 +1185,7 @@ export class PartyPanel {
         moreButton.addEventListener("click", () => {
             this.more = this.more === id ? null : id;
             more.hidden = this.more !== id;
-            moreButton.textContent = more.hidden ? t`More` : t`Less`;
+            moreButton.textContent = more.hidden ? t`More##show more` : t`Less`;
         });
 
         follow.addEventListener("click", () => this.onOrder(id, "follow"));
@@ -1236,7 +1236,7 @@ export class PartyPanel {
             const wounded = merc.wounds === 1 ? t`${merc.wounds} wound: a healing draught given them mends one.` : t`${merc.wounds} wounds: a healing draught given them mends one.`;
             const falls = 3 - merc.wounds === 1 ? t`Another fall and they'll go home to mend.` : t`Another ${3 - merc.wounds} falls and they'll go home to mend.`;
 
-            parts.push(line(t`${wounded} ${falls}`));
+            parts.push(line(t`${wounded} ${falls}##sentence, sentence`));
         }
 
         parts.push(line(merc.trust ? t`They trust you (${merc.trust} of 3: ${merc.together} foes brought down together).` : t`Bring down foes together for them to trust you (${merc.together} so far).`));
@@ -1251,7 +1251,7 @@ export class PartyPanel {
         for (const { slot, label, piece } of merc.gear) {
             const worn = element("div", "party-more-gear");
 
-            worn.append(element("span", "party-more-line", t`${label}: ${piece ?? t`nothing of yours (give them gear from your pack)`}`));
+            worn.append(element("span", "party-more-line", t`${label}: ${piece ?? t`nothing of yours (give them gear from your pack)`}##a place for something, what's in it`));
 
             if (piece) {
                 worn.append(button(t`Take back`, () => this.onTakeBack(id, slot)));
@@ -1296,7 +1296,7 @@ export class PartyPanel {
         row.state.textContent = [
             merc?.down ? t`Down` : `${hp} / ${maxHp}`,
             merc?.wounds ? (merc.wounds === 1 ? t`${merc.wounds} wound` : t`${merc.wounds} wounds`) : "",
-            waiting ? t`Waiting` : guarding ? t`Guarding you` : t`Following`,
+            waiting ? t`Waiting` : guarding ? t`Guarding you` : t`Following##a follower, following you`,
             holdFire ? t`Holding fire` : "",
             away ? (waiting ? t`Not here: Follow calls them to you` : t`Not here`) : "",
             ally ? t`Chosen to help` : "",
@@ -1311,7 +1311,7 @@ export class PartyPanel {
         }
 
         row.more.hidden = !merc || this.more !== id;
-        row.moreButton.textContent = row.more.hidden ? t`More` : t`Less`;
+        row.moreButton.textContent = row.more.hidden ? t`More##show more` : t`Less`;
         row.follow.hidden = !waiting;
         row.wait.hidden = waiting;
         row.face.setAttribute("aria-label", t`Help ${name}`);

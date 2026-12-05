@@ -32,7 +32,7 @@ const MESSAGE_LOW = 150;
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
 
 // Things told one after another with commas between, "a, b, c": the commas the language's own
-const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}`) : "");
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
 
 // The lock's sights round the icon of an attacker the player's locked on (attackers): a bracket at
 // three corners, and a padlock at the fourth, its top left

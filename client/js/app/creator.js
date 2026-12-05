@@ -1118,7 +1118,7 @@ export class Creator {
         return [
             this.#choices(t`People`, peoples, { get: () => this.hero.race ?? "human", set: (race) => this.#choosePeople(race) }),
             element("div", { class: "group" }, element("h3", {}, t`Build`),
-                this.#macro("gender", t`Body`, { format: gender }),
+                this.#macro("gender", t`Body##a slider, from a man's build to a woman's`, { format: gender }),
                 this.#macro("muscle", t`Muscle`),
                 this.#macro("weight", t`Weight`),
                 this.#macro("height", t`Height`, { format: () => `${Math.round((this.avatar?.character.height ?? 1.7) * 100)} cm` }),

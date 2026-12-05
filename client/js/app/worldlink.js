@@ -63,11 +63,11 @@ export function worldLinkOf({ joined = null, hosting = null, lost = false, about
     if (hosting && !joined) {
         const many = hosting.guests === 1 ? t`Your world, open to friends: 1 friend in it.` : t`Your world, open to friends: ${hosting.guests} friends in it.`;
 
-        return { away: true, quality, words: ms ? t`${many} ${t`The slowest link: a word there and back in ${ms}.`} ${said}` : t`${many} ${said}` };
+        return { away: true, quality, words: ms ? t`${many} ${t`The slowest link: a word there and back in ${ms}.`} ${said}` : t`${many} ${said}##sentence, sentence` };
     }
 
     const world = about.world ?? t`a world`;
     const where = about.kind === "server" ? (about.server ? t`In ${world} on ${about.server}.` : t`In ${world}.`) : friendsWorld(joined.host, about.how);
 
-    return { away: true, quality, words: ms ? t`${where} ${t`A word there and back: ${ms}.`} ${said}` : t`${where} ${said}` };
+    return { away: true, quality, words: ms ? t`${where} ${t`A word there and back: ${ms}.`} ${said}` : t`${where} ${said}##sentence, sentence` };
 }

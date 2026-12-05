@@ -46,7 +46,7 @@ function nameOf(war, id) {
     const works = war.workAt(id);
 
     if (works) {
-        return t`the ${works.name} ${works.kind}`;
+        return t`the ${works.name} ${works.kind}##a works' name, its kind`;
     }
 
     const camp = war.camp(id);
@@ -64,12 +64,12 @@ function nameOf(war, id) {
     const fort = war.fort(id);
 
     if (fort) {
-        return t`the ${Adjective(fort.realm)} ${FORT_NAMES[fort.kind]}`;
+        return t`the ${Adjective(fort.realm)} ${FORT_NAMES[fort.kind]}##a people's adjective, what's theirs`;
     }
 
     const force = war.force(id);
 
-    return force ? t`the ${Adjective(force.realm)} ${force.kind}` : null;
+    return force ? t`the ${Adjective(force.realm)} ${force.kind}##a people's adjective, what's theirs` : null;
 }
 
 // What an army or a reserve is about, in words: "attacking Grimhold", "at Calbury"
@@ -117,7 +117,7 @@ function forceText(war, force, own, full) {
             const missed = own ? (force.supply?.missed ?? 0) : 0;
             const army = own ? t`Our army, ${force.size} strong of ${full}: ${doing(war, force)}.` : t`The ${theirs} army, ${force.size} strong: ${doing(war, force)}.`;
 
-            return missed ? t`${army} ${missed === 1 ? t`Its supplies haven't got through once.` : t`Its supplies haven't got through ${missed} times running.`}` : army;
+            return missed ? t`${army} ${missed === 1 ? t`Its supplies haven't got through once.` : t`Its supplies haven't got through ${missed} times running.`}##sentence, sentence` : army;
         }
 
         case "reserve":
@@ -131,7 +131,7 @@ function forceText(war, force, own, full) {
         case "supply":
             return wagonText(force, own);
         case "convoy": {
-            const carrying = Object.entries(force.cargo ?? {}).map(([resource, amount]) => t`${Math.floor(amount)} ${resource}`);
+            const carrying = Object.entries(force.cargo ?? {}).map(([resource, amount]) => t`${Math.floor(amount)} ${resource}##amount, resource`);
 
             if (force.back || !carrying.length) {
                 return own ? t`Our convoy, ${force.size} guarding it, going back for more.` : t`The ${theirs} convoy, ${force.size} guarding it, going back for more.`;
@@ -206,7 +206,7 @@ export function battleMapView(war, realmId, { explored = null, rank = 0 } = {}) 
             const shown = base("town", town.id, town.owner, town.at);
             const seat = war.realm(town.owner)?.seat === town.id;
             const theirs = Adjective(town.owner);
-            const what = shown.own ? (seat ? t`our seat` : t`our ${KINDS[town.kind]}`) : seat ? t`the ${theirs} seat` : t`the ${theirs} ${KINDS[town.kind]}`;
+            const what = shown.own ? (seat ? t`our seat` : t`our ${KINDS[town.kind]}`) : seat ? t`the ${theirs} seat` : t`the ${theirs} ${KINDS[town.kind]}##a people's adjective, what's theirs`;
             const told = shown.seen ? t`${town.name}, ${what}: ${town.garrison} of ${HOLDINGS[town.kind].garrison} on guard.` : t`${town.name}, ${what}. How strongly it's held, we can't see from here.`;
 
             return { ...shown, name: town.name, kind: town.kind, seat, garrison: shown.seen ? town.garrison : null, told, ...against(town.id, town.owner) };
@@ -280,7 +280,7 @@ export function battleMapView(war, realmId, { explored = null, rank = 0 } = {}) 
         forts,
         army: armyText,
         reserve: reserveText,
-        said: reserveText ? t`${armySaid} ${reserveText}` : armySaid,
+        said: reserveText ? t`${armySaid} ${reserveText}##sentence, sentence` : armySaid,
         may,
         commands,
     };
@@ -365,7 +365,7 @@ export function heededText({ orders = null, counsel = null }, war) {
         home: t`So be it: the army's coming home.`,
         supply: typeof about === "string" ? t`So be it: a supply wagon's on its way to the army from the depot.` : t`So be it: a supply wagon's on its way to the army.`,
         camp: t`So be it: the army marches to make camp there.`,
-        attack: t`So be it: the army marches on ${target ?? t`them`}.`,
+        attack: t`So be it: the army marches on ${target ?? t`them##the enemy`}.`,
         depot: t`So be it: a supply depot's going up there.`,
     }[kind] ?? t`So be it.`;
 }

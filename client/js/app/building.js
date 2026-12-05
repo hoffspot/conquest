@@ -53,7 +53,7 @@ export function buildingView(war, realmId) {
         .map((plan, k) => {
             const site = works(plan.about);
             const toward = war.town(plan.toward);
-            const about = site ? t`the ${site.name} ${site.kind}` : nameOf(plan.about);
+            const about = site ? t`the ${site.name} ${site.kind}##a works' name, its kind` : nameOf(plan.about);
             const people = toward ? peopleOf(toward.owner) : null;
             const fort = FORT_NAMES[plan.kind];
 

@@ -134,7 +134,7 @@ export function backsSaid(id, words) {
     }
 
     const actions = one.mouse ? ["selfWheel", "theirWheel"] : BACK_ACTIONS.slice(0, one.backs.length);
-    const said = one.backs.map((back, at) => t`${back} to ${words(actions[at]) || t`nothing yet`}`);
+    const said = one.backs.map((back, at) => t`${back} to ${words(actions[at]) || t`nothing yet`}##a button, to what it does`);
 
     return listed(said);
 }

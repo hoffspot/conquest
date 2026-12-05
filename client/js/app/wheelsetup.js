@@ -138,7 +138,7 @@ export class WheelSetup {
 
             slice.setAttribute("role", "button");
             slice.setAttribute("tabindex", "0");
-            slice.setAttribute("aria-label", flips ? t`S: turns to ${SIDE_NAMES[(this.side + 1) % SIDES].toLowerCase()}` : t`${COMPASS[direction]}: ${actionOf(slots[direction])?.label ?? t`empty`}`);
+            slice.setAttribute("aria-label", flips ? t`S: turns to ${SIDE_NAMES[(this.side + 1) % SIDES].toLowerCase()}` : t`${COMPASS[direction]}: ${actionOf(slots[direction])?.label ?? t`empty`}##a place for something, what's in it`);
             slice.classList.toggle("picked", !flips && direction === this.place);
             slice.addEventListener("click", choose);
             slice.addEventListener("keydown", (event) => {
@@ -150,7 +150,7 @@ export class WheelSetup {
         }
 
         // What can go in the chosen slice
-        this.heading.textContent = t`${WHOSE[this.wheel]}, ${SIDE_NAMES[this.side].toLowerCase()}, ${COMPASS[this.place]}`;
+        this.heading.textContent = t`${WHOSE[this.wheel]}, ${SIDE_NAMES[this.side].toLowerCase()}, ${COMPASS[this.place]}##whose wheel, its side, the slice`;
         this.list.show({ keys: this.choices[this.wheel], now: slots[this.place] ?? null, unready: this.unready, label: (key) => actionOf(key).listed ?? actionOf(key).label, onPick: (key) => this.#put(key) });
     }
 }

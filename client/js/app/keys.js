@@ -46,7 +46,7 @@ const action = (id, name, group, keys, { scope = "world", held = false } = {}) =
  */
 export const KEY_ACTIONS = Object.freeze([
     action("forward", t`Forward`, "moving", ["KeyW", "ArrowUp"], { held: true }),
-    action("back", t`Back`, "moving", ["KeyS", "ArrowDown"], { held: true }),
+    action("back", t`Back##moving backward`, "moving", ["KeyS", "ArrowDown"], { held: true }),
     action("left", t`Left`, "moving", ["KeyA", "ArrowLeft"], { held: true }),
     action("right", t`Right`, "moving", ["KeyD", "ArrowRight"], { held: true }),
     action("walk", t`Walk, not run (a key held; a controller's button switches)`, "moving", ["Shift"], { held: true }),
@@ -331,7 +331,7 @@ export function keyWords(key, layout = null) {
 export function actionKeyWords(keys, id, layout = null) {
     const shown = (keys[id] ?? []).filter(Boolean).map((key) => keyWords(key, layout));
 
-    return shown.length > 1 ? t`${shown[0]} or ${shown[1]}` : shown.length ? shown[0] : t`none`;
+    return shown.length > 1 ? t`${shown[0]} or ${shown[1]}` : shown.length ? shown[0] : t`none##no key`;
 }
 
 /** An action by its id. */

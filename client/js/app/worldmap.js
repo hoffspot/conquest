@@ -979,9 +979,9 @@ export class WorldMap {
             }
 
             drawMarker(context, x, y, marker.icon, { size: MARKER_SIZE });
-            spots.push({ x, y: y - MARKER_SIZE * 0.95, r: MARKER_REACH, about: [marker.words ? t`${MARKER_NAMES[marker.icon] ?? t`Marker`}: ${marker.words}` : t`Your marker: ${MARKER_NAMES[marker.icon] ?? t`a marker`}`, marker.from ? t`from ${marker.from}` : ""].filter(Boolean).join(" · ") });
+            spots.push({ x, y: y - MARKER_SIZE * 0.95, r: MARKER_REACH, about: [marker.words ? t`${MARKER_NAMES[marker.icon] ?? t`Marker`}: ${marker.words}##a name, what's said of it` : t`Your marker: ${MARKER_NAMES[marker.icon] ?? t`a marker`}`, marker.from ? t`from ${marker.from}` : ""].filter(Boolean).join(" · ") });
 
-            const words = view.scale <= MARKER_WORDS_FROM ? (marker.words || (marker.from ? t`${marker.from}'s` : "")) : "";
+            const words = view.scale <= MARKER_WORDS_FROM ? (marker.words || (marker.from ? t`${marker.from}'s##a marker, whose it is` : "")) : "";
 
             if (words) {
                 context.font = `600 12px Georgia, "Times New Roman", serif`;

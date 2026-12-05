@@ -114,7 +114,7 @@ const thousands = (gold) => String(gold).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const thingsSaid = (count) => (count === 1 ? t`one thing` : t`${count} things`);
 
 // Things told one after another with commas between, "a, b, c": the commas the language's own
-const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}`) : "");
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
 
 // How fine a crafter works (core/recipes.js CRAFTERS `best`), in words: "up to masterwork"
 const UP_TO = Object.freeze({ common: t`the common`, fine: t`fine`, masterwork: t`masterwork`, rare: t`the rare`, veryRare: t`the very rare`, legendary: t`the legendary` });
@@ -663,7 +663,7 @@ export class PackPanel {
                     row.dataset.tree = tree;
                     fill.style.width = `${to === null ? 100 : Math.round(((xp - from) / (to - from)) * 100)}%`;
                     bar.append(fill);
-                    row.append(element("span", "pack-skill-name", tr(name)), element("span", "pack-skill-rank", t`${title} (${rank})`), bar, element("span", "pack-skill-grows", ability ? t`Grows by ${grows}. ${ability}` : t`Grows by ${grows}`));
+                    row.append(element("span", "pack-skill-name", tr(name)), element("span", "pack-skill-rank", t`${title} (${rank})##a skill's title, its rank`), bar, element("span", "pack-skill-grows", ability ? t`Grows by ${grows}. ${ability}` : t`Grows by ${grows}`));
 
                     return row;
                 }),
@@ -1158,7 +1158,7 @@ export class PackPanel {
         const { craft, name } = this.view.shop;
         const best = UP_TO[craft.best] ?? craft.best;
         const makes = craft.capital ? t`${name} makes all of this, up to ${best}, as every crafter in a capital does.` : t`${name} makes all of this, up to ${best}.`;
-        const intro = element("p", "pack-hint craft-intro", t`${makes} ${t`Choose what to have made, and of what: what you haven't all it takes for is greyed. Hold a material, or right-click it, to see what it is.`}`);
+        const intro = element("p", "pack-hint craft-intro", t`${makes} ${t`Choose what to have made, and of what: what you haven't all it takes for is greyed. Hold a material, or right-click it, to see what it is.`}##sentence, sentence`);
 
         return [
             intro,
@@ -1481,7 +1481,7 @@ export class PackPanel {
         cell.type = "button";
         cell.dataset.slot = slot;
         cell.setAttribute("aria-selected", String(this.selected?.slot === slot));
-        cell.setAttribute("aria-label", item ? t`${label}: ${item.label}` : locked ? t`${label}: taken by the two-handed weapon` : only ? t`${label}: nothing (${only.toLowerCase()} only)` : t`${label}: nothing`);
+        cell.setAttribute("aria-label", item ? t`${label}: ${item.label}##a place for something, what's in it` : locked ? t`${label}: taken by the two-handed weapon` : only ? t`${label}: nothing (${only.toLowerCase()} only)` : t`${label}: nothing`);
         cell.title = item ? tr(item.label) : locked ? t`The weapon in hand takes both hands` : tr(label);
 
         // (The off hand behind a two-handed weapon: its ghost, greyed out, as the old games had it)
@@ -1609,7 +1609,7 @@ export class PackPanel {
                         ? t`${stack.label}, ${stack.count}, marked as junk`
                         : t`${stack.label}, marked as junk`
                     : stack.count > 1
-                      ? t`${stack.label}, ${stack.count}`
+                      ? t`${stack.label}, ${stack.count}##a thing, how many of it`
                       : tr(stack.label)
                 : t`Empty`,
         );
@@ -1890,7 +1890,7 @@ export class PackPanel {
                 actions.append(button(t`Put in the stash`, then(() => this.#across({ index })), { label: t`Put in the stash: ${stack.label}` }));
             }
 
-            actions.append(...this.#actionsFor(stack).map(({ key, label }) => button(label, then(() => this.#do(key, index)), { label: t`${label}: ${stack.label}` })));
+            actions.append(...this.#actionsFor(stack).map(({ key, label }) => button(label, then(() => this.#do(key, index)), { label: t`${label}: ${stack.label}##an action, the thing it's done to` })));
         }
 
         // (Its buttons beneath what it is, always in view: what it is scrolls, if it must)

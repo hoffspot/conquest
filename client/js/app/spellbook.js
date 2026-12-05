@@ -168,7 +168,7 @@ export class SpellbookPanel {
             puts.append(put, bar);
             row.append(puts);
         } else {
-            row.append(element("span", "spellbook-at", from ? t`From ${from}` : t`At ${at}`));
+            row.append(element("span", "spellbook-at", from ? t`From ${from}` : t`At ${at}##a spell, opened at so much of a skill`));
         }
 
         return row;

@@ -53,11 +53,11 @@ export const CRAFT_GROUPS = Object.freeze([
     Object.freeze({ heading: t`Weapons`, slots: Object.freeze(["mainHand"]) }),
     Object.freeze({ heading: t`The other hand`, slots: Object.freeze(["offHand"]) }),
     Object.freeze({ heading: t`Head`, slots: Object.freeze(["head"]) }),
-    Object.freeze({ heading: t`Body`, slots: Object.freeze(["chest"]) }),
+    Object.freeze({ heading: t`Body##what's worn on the chest`, slots: Object.freeze(["chest"]) }),
     Object.freeze({ heading: t`Forearms and hands`, slots: Object.freeze(["bracers", "gloves"]) }),
     Object.freeze({ heading: t`Waist`, slots: Object.freeze(["belt"]) }),
     Object.freeze({ heading: t`Legs and feet`, slots: Object.freeze(["legs", "boots"]) }),
-    Object.freeze({ heading: t`Back`, slots: Object.freeze(["cloak"]) }),
+    Object.freeze({ heading: t`Back##what's worn on the back`, slots: Object.freeze(["cloak"]) }),
     Object.freeze({ heading: t`Jewellery`, slots: Object.freeze(["amulet", "ring"]) }),
 ]);
 
@@ -98,14 +98,14 @@ export function thingsSaid({ id, count = 1 }) {
     const [head, of] = name.split(/(?= of )/);
 
     if (of) {
-        return t`${count} ${`${more(head)}${of}`}`;
+        return t`${count} ${`${more(head)}${of}`}##how many, things`;
     }
 
-    return UNCOUNTED.test(name) ? t`${count} pieces of ${name}` : t`${count} ${more(name)}`;
+    return UNCOUNTED.test(name) ? t`${count} pieces of ${name}` : t`${count} ${more(name)}##how many, things`;
 }
 
 // So many of a kind of ingredient, in words: "a metal", "2 of a metal"
-const someOf = (kind, count) => (count === 1 ? KIND_WORDS[kind].one : t`${count} of ${KIND_WORDS[kind].one}`);
+const someOf = (kind, count) => (count === 1 ? KIND_WORDS[kind].one : t`${count} of ${KIND_WORDS[kind].one}##how many, of a kind of ingredient`);
 
 /** What a piece (a RECIPES id) takes, in words: "A metal, a leather, and an essence if you like". */
 export function takesWords(base) {
@@ -251,7 +251,7 @@ export function previewInfo(shown, base) {
     }
 
     for (const { stat, range, from } of powers) {
-        lines.push({ text: t`${rangeWorded(stat, range, { full: true })} (${listed(from.map((id) => itemLabel({ id })))})`, tone: "bonus" });
+        lines.push({ text: t`${rangeWorded(stat, range, { full: true })} (${listed(from.map((id) => itemLabel({ id })))})##what it gives, what it's from`, tone: "bonus" });
     }
 
     return { label: tr(name), rarity: make, kind: kindOf(base), lines, rolls: null, compare: [], price: null };
@@ -325,7 +325,7 @@ export function ingredientInfo(id, { known = () => false, level = 1, haggle = 0 
     for (const [base, place] of READ_AS) {
         const { stat, range } = powerOf(id, base, at);
 
-        lines.push({ text: t`${place}: ${rangeWorded(stat, range)}`, tone: "bonus" });
+        lines.push({ text: t`${place}: ${rangeWorded(stat, range)}##where it's worn, what it gives there`, tone: "bonus" });
     }
 
     lines.push({ text: t`Each at level ${at}, as you'd make it: rolled within that as it's made, the finer the ingredient, the stronger.`, tone: "note" });

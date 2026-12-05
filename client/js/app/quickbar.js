@@ -111,7 +111,7 @@ export function fillSlot(slot, key, count = 0) {
     }
 
     const whom = whomFor(key).replace(/^./, (first) => first.toLowerCase());
-    const said = action ? (action.item ? t`${label}, ${whom}, ${count} left` : t`${label}, ${whom}`) : t`Empty`;
+    const said = action ? (action.item ? t`${label}, ${whom}, ${count} left` : t`${label}, ${whom}##an action, whom it's for`) : t`Empty`;
 
     if (slot.getAttribute("aria-label") !== said) {
         slot.setAttribute("aria-label", said);
