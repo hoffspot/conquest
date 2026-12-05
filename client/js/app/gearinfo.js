@@ -610,7 +610,7 @@ export function totals(progress, { hp = 50, stamina = 50, might = mightOf(progre
         ...(blows.length ? [{ label: t`On each blow`, value: commas(blows.map((stat) => t`+${pct(bonus[stat])} ${BLOW_SHORT[stat]()}`)) }] : []),
         { label: t`Haggling`, value: pct(bonus.haggle) },
         { label: t`Persuasion`, value: pct(bonus.persuade) },
-        { label: t`Might`, value: t`${might} of 100`, about: t`How mighty you are: your gear, skills, spells and charms (not your followers, nor anything that passes). What you find is made for it.` },
+        { label: t`Might##how mighty you are`, value: t`${might} of 100`, about: t`How mighty you are: your gear, skills, spells and charms (not your followers, nor anything that passes). What you find is made for it.` },
     ];
     const sets = Object.entries(setCounts(progress.gear)).map(([people, count]) => {
         const next = Object.keys(SETS[people].bonus).map(Number).find((at) => at > count) ?? null;

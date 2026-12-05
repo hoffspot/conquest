@@ -43,7 +43,33 @@ export const EMBLEMS = Object.freeze({
     harp: { word: w`Harp`, many: w`Harps` },
 });
 
-const ADJECTIVES = [w`Golden`, w`Silver`, w`Drunken`, w`Laughing`, w`Prancing`, w`Sleeping`, w`Crooked`, w`Rusty`, w`Jolly`, w`Red`, w`Black`, w`White`, w`Green`, w`Merry`, w`Wandering`, w`Hungry`, w`Lucky`, w`Old`, w`Blue`, w`Gilded`, w`Leaping`, w`Grinning`];
+// What a tavern's like, each with the name it makes of what's on its sign. Each name's a sentence
+// of its own: the same word's said otherwise of other things (silver the metal, a follower who's
+// "Lucky", a "Black" cavern), and words with no slot can't be told apart (core/words.js)
+const ADJECTIVES = [
+    ["Golden", (thing) => w`The Golden ${thing}##a tavern's name`],
+    ["Silver", (thing) => w`The Silver ${thing}##a tavern's name`],
+    ["Drunken", (thing) => w`The Drunken ${thing}##a tavern's name`],
+    ["Laughing", (thing) => w`The Laughing ${thing}##a tavern's name`],
+    ["Prancing", (thing) => w`The Prancing ${thing}##a tavern's name`],
+    ["Sleeping", (thing) => w`The Sleeping ${thing}##a tavern's name`],
+    ["Crooked", (thing) => w`The Crooked ${thing}##a tavern's name`],
+    ["Rusty", (thing) => w`The Rusty ${thing}##a tavern's name`],
+    ["Jolly", (thing) => w`The Jolly ${thing}##a tavern's name`],
+    ["Red", (thing) => w`The Red ${thing}##a tavern's name`],
+    ["Black", (thing) => w`The Black ${thing}##a tavern's name`],
+    ["White", (thing) => w`The White ${thing}##a tavern's name`],
+    ["Green", (thing) => w`The Green ${thing}##a tavern's name`],
+    ["Merry", (thing) => w`The Merry ${thing}##a tavern's name`],
+    ["Wandering", (thing) => w`The Wandering ${thing}##a tavern's name`],
+    ["Hungry", (thing) => w`The Hungry ${thing}##a tavern's name`],
+    ["Lucky", (thing) => w`The Lucky ${thing}##a tavern's name`],
+    ["Old", (thing) => w`The Old ${thing}##a tavern's name`],
+    ["Blue", (thing) => w`The Blue ${thing}##a tavern's name`],
+    ["Gilded", (thing) => w`The Gilded ${thing}##a tavern's name`],
+    ["Leaping", (thing) => w`The Leaping ${thing}##a tavern's name`],
+    ["Grinning", (thing) => w`The Grinning ${thing}##a tavern's name`],
+];
 
 // Which adjectives suit which pictures (a creature can prance, a crown can't)
 const MOVING = new Set(["Drunken", "Laughing", "Prancing", "Sleeping", "Wandering", "Hungry", "Leaping", "Grinning", "Jolly", "Merry"]);
@@ -117,7 +143,8 @@ function ordinary(random) {
     }
 
     const emblem = random.pick(emblems);
-    const adjectives = ADJECTIVES.filter((word) => EMBLEMS[emblem].creature || !MOVING.has(word));
+    const adjectives = ADJECTIVES.filter(([word]) => EMBLEMS[emblem].creature || !MOVING.has(word));
+    const [, named] = random.pick(adjectives);
 
-    return { name: w`The ${random.pick(adjectives)} ${EMBLEMS[emblem].word}##a tavern: what it's like, what it is`, emblem, count: 1 };
+    return { name: named(EMBLEMS[emblem].word), emblem, count: 1 };
 }

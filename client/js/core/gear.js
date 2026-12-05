@@ -234,24 +234,26 @@ const JEWELS = ["amulet", "ring"];
 /**
  * The bonuses that can be rolled on a piece: each a word before its name (`prefix`: "Keen") or
  * after it ("of the Bear"), what it adds to (STATS), how much ([least, most] on a fine piece: more
- * on better ones), and what it can be on (slots, or weapons by id).
+ * on better ones), and what it can be on (slots, or weapons by id). A word that's said otherwise
+ * of something else (a follower's "Tireless", followers.js) has the piece's name with it as one
+ * sentence (`named`): words with no slot can't be told apart (core/words.js).
  */
 export const AFFIXES = Object.freeze({
     sturdy: { prefix: w`Sturdy`, stat: "armor", range: [0.01, 0.025], on: [...ARMOUR_SLOTS, "amulet"] },
     keen: { prefix: w`Keen`, stat: "melee", range: [0.04, 0.1], on: [...MELEE_WEAPONS, "gloves", "bracers", ...JEWELS] },
     trueShot: { prefix: w`True`, stat: "ranged", range: [0.04, 0.1], on: ["bow", "quiver", "gloves", "bracers", ...JEWELS] },
     arcane: { prefix: w`Arcane`, stat: "spell", range: [0.04, 0.1], on: [...MAGIC_WEAPONS, "spellward", "head", "cloak", ...JEWELS] },
-    tireless: { prefix: w`Tireless`, stat: "stamina", range: [5, 15], on: ["mainHand", "quiver", "chest", "bracers", "boots", "legs", "belt", "cloak", ...JEWELS] },
+    tireless: { prefix: "Tireless", named: (piece) => w`Tireless ${piece}##gear: a word before it, what it is`, stat: "stamina", range: [5, 15], on: ["mainHand", "quiver", "chest", "bracers", "boots", "legs", "belt", "cloak", ...JEWELS] },
     bear: { suffix: w`of the Bear`, stat: "hp", range: [5, 15], on: ["mainHand", "chest", "head", "bracers", "gloves", "belt", "legs", "boots", "cloak", "offHand", ...JEWELS] },
     mending: { suffix: w`of Mending`, stat: "heal", range: [0.05, 0.15], on: ["staff", "wand", "grimoire", "spellward", "head", "chest", "belt", "cloak", ...JEWELS] },
     binding: { suffix: w`of Binding`, stat: "stun", range: [0.08, 0.2], on: [...MAGIC_WEAPONS, "spellward", "gloves", "head", ...JEWELS] },
-    stalwart: { prefix: w`Stalwart`, stat: "block", range: [0.02, 0.05], on: SHIELDS },
+    stalwart: { prefix: "Stalwart", named: (piece) => w`Stalwart ${piece}##gear: a word before it, what it is`, stat: "block", range: [0.02, 0.05], on: SHIELDS },
     ram: { suffix: w`of the Ram`, stat: "bash", range: [0.15, 0.35], on: SHIELDS.filter((id) => !GEAR[id].spells) },
     fox: { suffix: w`of the Fox`, stat: "haggle", range: [0.02, 0.06], on: ["gloves", "belt", ...JEWELS] },
     eloquence: { suffix: w`of Eloquence`, stat: "persuade", range: [0.05, 0.12], on: ["head", "cloak", ...JEWELS] },
     // (Slipping blows; blows coming sooner; health from the harm they do; and blows that leave
     // their foe bleeding (core/afflictions.js bleed), as often as its share)
-    nimble: { prefix: w`Nimble`, stat: "dodge", range: [0.01, 0.025], on: ["chest", "legs", "boots", "belt", "cloak", ...JEWELS] },
+    nimble: { prefix: "Nimble", named: (piece) => w`Nimble ${piece}##gear: a word before it, what it is`, stat: "dodge", range: [0.01, 0.025], on: ["chest", "legs", "boots", "belt", "cloak", ...JEWELS] },
     swift: { prefix: w`Swift`, stat: "haste", range: [0.02, 0.05], on: ["mainHand", "gloves"] },
     leeching: { suffix: w`of Leeching`, stat: "leech", range: [0.02, 0.05], on: ["mainHand", ...JEWELS] },
     vicious: { prefix: w`Vicious`, stat: "bleed", range: [0.05, 0.12], on: [...MELEE_WEAPONS, "bow", "gloves", "bracers"] },
@@ -522,13 +524,16 @@ export function gearName({ id, people = null, affixes = [], name = null }, { fol
         return follows ? begun(name) : name;
     }
 
-    const prefix = affixes.map((key) => AFFIXES[key]?.prefix).find(Boolean);
+    const before = affixes.map((key) => AFFIXES[key]).find((affix) => affix?.prefix);
+    const prefix = before?.prefix;
     const suffix = affixes.map((key) => AFFIXES[key]?.suffix).find(Boolean);
     const adjective = ADJECTIVES[people] ?? people;
     // (Each part set as it'll stand before it's worded, the whole one name: what's worded can't
     // be set in small letters or begun with a capital after)
     const own = people && def.uniform ? w`${prefix ? adjective.toLowerCase() : begun(adjective)} ${def.label.toLowerCase()}##a people's, a piece of gear` : prefix ? def.label.toLowerCase() : def.label;
-    const words = prefix && suffix ? w`${prefix} ${own} ${suffix}##gear: a word before it, what it is, a word after` : prefix ? w`${prefix} ${own}##gear: a word before it, what it is` : suffix ? w`${own} ${suffix}##gear: what it is, a word after` : own;
+    // (A word before it that's said with it, whole: AFFIXES `named`)
+    const told = before?.named?.(own);
+    const words = told ? (suffix ? w`${told} ${suffix}##gear: what it is, a word after` : told) : prefix && suffix ? w`${prefix} ${own} ${suffix}##gear: a word before it, what it is, a word after` : prefix ? w`${prefix} ${own}##gear: a word before it, what it is` : suffix ? w`${own} ${suffix}##gear: what it is, a word after` : own;
 
     return begun(words);
 }

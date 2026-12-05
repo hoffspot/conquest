@@ -52,7 +52,12 @@ signs; and the server's own page and the labs, which stay English.
     language: "Key" is the map's key and a keyboard's. What follows `##` at a template's end
     tells them apart: ``t`Key##of the keyboard` `` is "Key" in English, and a key of its own,
     `Key##of the keyboard`, for a language. So too the joiners: `{0} {1}##distance, way` is
-    "120 m north", and Japanese says it `{1}に{0}`.
+    "120 m north", and Japanese says it `{1}に{0}`. In the page, `data-meant="of the keyboard"`
+    on an element does the same for its own run of words (`Keys##of the keyboard`). In the core,
+    words with no slot can't be told apart (``w`Silver` `` is "Silver", whatever it's said of):
+    where one's meant two ways, the less common is worded whole with what it's said of
+    (``w`The Silver ${thing}##a tavern's name` ``; `core/lore/taverns.js`, `core/gear.js`
+    `named`, `core/dungeons/themes.js` `whole`).
   - **A slot's words are found whatever their capitals.** Where the code sets a name in small
     letters to put it in a sentence ("the giant rat", from "Giant rat"), or begins one with a
     capital, the language's words for it as it was are found and set the same way.

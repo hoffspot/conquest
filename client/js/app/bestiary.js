@@ -137,7 +137,7 @@ export function whereOf(kind) {
 }
 
 // More than one of a kind, in words: "two wyverns", "three dire wolves"
-const NUMBERS = [t`no`, t`a`, t`two`, t`three`, t`four`, t`five`, t`six`, t`seven`, t`eight`];
+const NUMBERS = [t`no`, t`a`, t`two##how many creatures`, t`three##how many creatures`, t`four##how many creatures`, t`five##how many creatures`, t`six##how many creatures`, t`seven##how many creatures`, t`eight##how many creatures`];
 const many = (count, name) => t`${NUMBERS[count] ?? count} ${count === 1 ? name : name.replace(/wolf$/, "wolve").replace(/([^s])$/, "$1s")}##how many in words, creatures`;
 
 /** Those who guard a kind's lair with it, in words ("two wyverns"), if it's a lair's master; or null. */

@@ -233,7 +233,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "the {adj} Warren": "{adj}穴ぐら",
     "{place}'s Hole": "{place}の穴",
     "the Smugglers' {adj} Cellars": "密輸人の{adj}地下蔵",
-    "Cutthroat": "人斬りの",
+    "Cutthroat": "人斬り",
     "Rat's": "鼠の",
     "Black Dog": "黒犬の",
     "Crooked": "ねじくれた",

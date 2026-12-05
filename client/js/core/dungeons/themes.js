@@ -130,6 +130,12 @@ export const THEMES = {
         names: {
             forms: [w`the {adj} Den`, w`the {place} Hideout`, w`the {adj} Warren`, w`{place}'s Hole`, w`the Smugglers' {adj} Cellars`],
             adj: [w`Cutthroat`, w`Rat's`, w`Black Dog`, w`Crooked`, w`Gallows`, w`Red Hand`, w`Broken Key`, w`Hangman's`],
+            // (A "Cutthroat" is one of an outlaw chief's men too: fights.js)
+            whole: {
+                "the {adj} Den": { Cutthroat: w`the Cutthroat Den` },
+                "the {adj} Warren": { Cutthroat: w`the Cutthroat Warren` },
+                "the Smugglers' {adj} Cellars": { Cutthroat: w`the Smugglers' Cutthroat Cellars` },
+            },
             place: ["Mad Jory", "Blind Tam", "Red Wenna", "Old Crake", "Long Hob", "Shiv Morrow", "Black Annis"],
         },
         packs: [
@@ -333,6 +339,11 @@ export const THEMES = {
         names: {
             forms: [w`the {adj} Pit`, w`the Gates of {place}`, w`the {adj} Abyss`, w`the Descent into {place}`, w`the Hells of {place}`],
             adj: [w`Burning`, w`Screaming`, w`Blackened`, w`Bleeding`, w`Howling`, w`Smouldering`, w`Endless`, w`Nameless`],
+            // ("Burning" and "Bleeding" are what ails someone too: afflictions.js)
+            whole: {
+                "the {adj} Pit": { Burning: w`the Burning Pit`, Bleeding: w`the Bleeding Pit` },
+                "the {adj} Abyss": { Burning: w`the Burning Abyss`, Bleeding: w`the Bleeding Abyss` },
+            },
             place: ["Gehenna", "Malebolge", "Dis", "Tophet", "Acheron", "Abaddon", "Erebus", "Avernus"],
         },
         realms: [
@@ -721,13 +732,18 @@ export function realmOf(theme, index) {
 
 /**
  * A dungeon's name, from its theme's names (forms with {adj} and {place} filled in), by seed,
- * stable as names are added.
+ * stable as names are added. A name whose adjective is said otherwise of something else is a
+ * sentence of its own (`whole`, by form and adjective): a word with no slot can't be told apart
+ * (core/words.js).
  */
 export function dungeonName(theme, seed) {
     const strings = (list) => list.map((id) => ({ id }));
     const form = pickStable(seed, "name", strings(theme.names.forms)).id;
 
-    return filled(form, { adj: pickStable(seed, "adj", strings(theme.names.adj)).id, place: pickStable(seed, "place", strings(theme.names.place)).id });
+    const adj = pickStable(seed, "adj", strings(theme.names.adj)).id;
+    const told = theme.names.whole?.[form];
+
+    return told && Object.hasOwn(told, adj) ? told[adj] : filled(form, { adj, place: pickStable(seed, "place", strings(theme.names.place)).id });
 }
 
 /** Add a theme (as THEMES' own), or replace one with the same id. */

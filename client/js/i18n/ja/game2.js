@@ -139,7 +139,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "{0} is yours, from the armoury.": "武器庫から{0}を受け取った。",
     "{0}: your pick from the armoury": "{0}：武器庫から選ぶ褒美",
     "Choose it later, from your journal.": "あとで日誌から選べる。",
-    "Later": "あとで",
+    "Later": "後日",
     "{0} min left": "残り{0}分",
     "You're there": "到着済み",
     "On the way": "移動中",

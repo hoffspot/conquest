@@ -331,7 +331,7 @@ export class Hud {
         // (A message's little X, at its top right: tapped, it's put away; no words of its own)
         this.bannerClose = element("button", "banner-close");
         this.bannerClose.type = "button";
-        this.bannerClose.setAttribute("aria-label", t`Dismiss`);
+        this.bannerClose.setAttribute("aria-label", t`Dismiss##a message`);
         this.bannerClose.addEventListener("click", () => this.message(""));
         this.quick = root.querySelector(".quickbar");
 

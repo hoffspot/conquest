@@ -1983,7 +1983,7 @@ async function snagLists() {
 
     return {
         grades: SNAG_GRADES.map((value) => ({ value, label: tr(QUALITIES[value].label) || t`Common` })),
-        kinds: SNAG_KINDS.map((value) => ({ value, label: value === "gold" ? t`Gold` : tr(WARE_KINDS[value]) })),
+        kinds: SNAG_KINDS.map((value) => ({ value, label: value === "gold" ? t`Gold##money` : tr(WARE_KINDS[value]) })),
     };
 }
 
@@ -4685,7 +4685,7 @@ function askCode(record) {
         title: t`Enter a short code`,
         note: t`A short code from ${record.name ?? record.key}'s world owner works once, for a little while.`,
         fields: [worldField(t`Code`, code)],
-        go: t`Enter`,
+        go: t`Enter##go in`,
         onGo: async () => {
             const given = code.value.toUpperCase().replace(/[^0-9A-Z]/g, "");
 
@@ -4710,8 +4710,8 @@ function askKey(record, world, name) {
     askWorld({
         title: t`Into ${name}`,
         note: t`Its owner gives out keys to it (an invite link carries one).`,
-        fields: [worldField(t`Key`, key)],
-        go: t`Enter`,
+        fields: [worldField(t`Key##to a world`, key)],
+        go: t`Enter##go in`,
         onGo: async () => {
             $("#worldask").close();
             await enterServerWorld(record, world, { key: key.value.trim().toUpperCase() });
@@ -6266,7 +6266,7 @@ async function showModeration(said = "") {
                               ...(report.lines.length ? [el("span", { className: "said", textContent: report.lines.map((line) => `${line.name || line.from || ""}: ${line.text ?? ""}`).join("\n") })] : []),
                           ),
                           ...actions(report.about.player, report.about.name || t`They`, partOf(report.about.player), report.id),
-                          doing(t`Dismiss`, t`Report dismissed.`, () => act("dismiss", { report: report.id })),
+                          doing(t`Dismiss##a report`, t`Report dismissed.`, () => act("dismiss", { report: report.id })),
                       ),
                   )
                 : [none(t`No reports waiting.`)]),
