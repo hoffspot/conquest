@@ -38,11 +38,15 @@
 
 import { QUICK_CHAT, quickShown, quickText } from "../core/quickchat.js";
 import { CHAT, REPORT_WHYS } from "../core/netplay.js";
+import { languageOf, t, tr } from "../core/words.js";
 
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
 
 /** How long a button asked twice (Leave party, Remove) waits to be pressed again, to be sure (ms). */
 export const DISMISS_SURE_MS = 3000;
+
+// Things told one after another with commas between, "a, b, c": the commas the language's own
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}`) : "");
 
 /** Whom the Chat's line goes to when it's shouted (core/netplay.js SHOUT): everyone near, not a player's id. */
 export const SHOUT_TO = "*shout";
@@ -54,11 +58,11 @@ export const AREA_TO = "*area";
 export const SQUAD_TO = "*squad";
 
 /** How a squad takes parties in (core/host.js SQUAD `entries`), as its leader chooses and others read it. */
-export const SQUAD_ENTRIES = Object.freeze({ open: "Open to any party", ask: "By asking", closed: "Closed" });
+export const SQUAD_ENTRIES = Object.freeze({ open: t`Open to any party`, ask: t`By asking`, closed: t`Closed` });
 
 /** Where a muster gathers (core/host.js GATHERING: { kind, name }), as it's said: "for the defence of Stonewick", "at the hell rift". */
 export function musterWords({ kind, name = null }) {
-    return kind === "invasion" ? `for the defence of ${name ?? "the town"}` : "at the hell rift";
+    return kind === "invasion" ? (name === null || name === undefined ? t`for the defence of the town` : t`for the defence of ${name}`) : t`at the hell rift`;
 }
 
 /** The Players tab: how many players a page of it shows, and how near (m, on the player's map) counts as nearby. */
@@ -84,14 +88,14 @@ export function playersPage(everyone, { search = "", page = 0 } = {}) {
     const shown = Math.min(Math.max(0, Math.floor(page) || 0), pages - 1);
     const onPage = found.slice(shown * PLAYERS_PAGE.size, (shown + 1) * PLAYERS_PAGE.size);
     const partied = everyone.some((player) => !player.me && player.party?.yours);
-    const titles = { party: partied ? "Your party" : "You", squad: "Your squad", near: "Nearby", world: "Everyone else" };
+    const titles = { party: partied ? t`Your party` : t`You`, squad: t`Your squad`, near: t`Nearby`, world: t`Everyone else` };
 
     return {
         found: found.length,
         page: shown,
         pages,
         sections: keys
-            .map((key) => ({ key, title: `${titles[key]} (${found.filter((entry) => entry.key === key).length})`, players: onPage.filter((entry) => entry.key === key).map(({ player }) => player) }))
+            .map((key) => ({ key, title: t`${titles[key]} (${found.filter((entry) => entry.key === key).length})`, players: onPage.filter((entry) => entry.key === key).map(({ player }) => player) }))
             .filter(({ players }) => players.length),
     };
 }
@@ -109,15 +113,16 @@ export const QUICK_PHRASES = Object.freeze(quickShown("panel").map(({ text }) =>
  * scaling plan's 6B-6), in the Players tab's words. "May be under age" is Nanny Mode's, by those
  * words in docs/MODERATION.md.
  */
-export const REPORT_WORDS = Object.freeze({ abuse: "Abuse or harassment", spam: "Spam or adverts", cheating: "Cheating", underage: "May be under age", other: "Something else" });
+export const REPORT_WORDS = Object.freeze({ abuse: t`Abuse or harassment`, spam: t`Spam or adverts`, cheating: t`Cheating`, underage: t`May be under age`, other: t`Something else` });
 
-export const NANNY_LABEL = "Nanny Mode: quick phrases only";
-export const NANNY_WHAT = "Some players see and send quick phrases only. It's set by the rules of where they connect from, or by their own choice. It says nothing else about them.";
+export const NANNY_LABEL = t`Nanny Mode: quick phrases only`;
+export const NANNY_WHAT = t`Some players see and send quick phrases only. It's set by the rules of where they connect from, or by their own choice. It says nothing else about them.`;
 
-// A country by its name in English ("GB": "United Kingdom"); its code, where there's no knowing
+// A country by its name in the game's language ("GB": "United Kingdom"; the marked one's, in
+// English); its code, where there's no knowing
 const countryName = (code) => {
     try {
-        return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+        return new Intl.DisplayNames([languageOf() === "xx" ? "en" : languageOf()], { type: "region" }).of(code) ?? code;
     } catch {
         return code;
     }
@@ -131,16 +136,18 @@ const countryName = (code) => {
  */
 export function nannyWords({ why = null, code = null } = {}) {
     return {
-        notice: "You can send and see quick phrases only. Typed messages from other players don't reach you, and you can't type to them. Everything else in the game is as it was.",
+        notice: t`You can send and see quick phrases only. Typed messages from other players don't reach you, and you can't type to them. Everything else in the game is as it was.`,
         why:
             why === "country" || why === "held"
-                ? `The rules where you seem to be connecting from${code ? ` (${countryName(code)})` : ""} limit typed chat with players you don't know until your age has been checked.`
+                ? code
+                    ? t`The rules where you seem to be connecting from (${countryName(code)}) limit typed chat with players you don't know until your age has been checked.`
+                    : t`The rules where you seem to be connecting from limit typed chat with players you don't know until your age has been checked.`
                 : why === "unknown"
-                  ? "We couldn't tell where you're connecting from."
+                  ? t`We couldn't tell where you're connecting from.`
                   : why === "chosen"
-                    ? "You switched it on."
+                    ? t`You switched it on.`
                     : "",
-        off: why === "chosen" ? "You switched Nanny Mode on in Game options, under Chat and players. Switch it off there, with the lock code if one was set." : "Age checks aren't set up on this server yet, so Nanny Mode can't be turned off here for now.",
+        off: why === "chosen" ? t`You switched Nanny Mode on in Game options, under Chat and players. Switch it off there, with the lock code if one was set.` : t`Age checks aren't set up on this server yet, so Nanny Mode can't be turned off here for now.`,
     };
 }
 
@@ -154,9 +161,15 @@ export function nannyNote({ kept = 0, of = 0, all = false } = {}) {
         return "";
     }
 
+    const among = Math.max(of, kept);
+
     return all
-        ? `${kept} in this world ${kept === 1 ? "is" : "are"} in Nanny Mode: they'll see quick phrases, not typed lines`
-        : `${kept} of ${Math.max(of, kept)} here ${kept === 1 ? "is" : "are"} in Nanny Mode: they'll see quick phrases, not typed lines`;
+        ? kept === 1
+            ? t`${kept} in this world is in Nanny Mode: they'll see quick phrases, not typed lines`
+            : t`${kept} in this world are in Nanny Mode: they'll see quick phrases, not typed lines`
+        : kept === 1
+          ? t`${kept} of ${among} here is in Nanny Mode: they'll see quick phrases, not typed lines`
+          : t`${kept} of ${among} here are in Nanny Mode: they'll see quick phrases, not typed lines`;
 }
 
 // Nanny Mode's icon: a speech bubble under an umbrella, with its label for those who can't see it
@@ -195,31 +208,31 @@ export function playerStatus({ me = false, party = null, asked = null, away = fa
     const chips = [];
 
     if (blocked && !me) {
-        chips.push({ text: "Blocked", kind: "blocked" });
+        chips.push({ text: t`Blocked`, kind: "blocked" });
     }
 
     if (party?.yours) {
-        chips.push({ text: party.leads ? (me ? "You lead your party" : "Leads your party") : "In your party", kind: "party" });
+        chips.push({ text: party.leads ? (me ? t`You lead your party` : t`Leads your party`) : t`In your party`, kind: "party" });
     } else if (party) {
-        chips.push({ text: party.leads ? "Leads a party" : `In ${party.leader}'s party`, kind: "partied" });
+        chips.push({ text: party.leads ? t`Leads a party` : t`In ${party.leader}'s party`, kind: "partied" });
     } else if (asked) {
-        chips.push({ text: asked === "you" ? "Asked to your party" : `Asked to ${asked}'s party`, kind: "asked" });
+        chips.push({ text: asked === "you" ? t`Asked to your party` : t`Asked to ${asked}'s party`, kind: "asked" });
     } else {
-        chips.push({ text: "In no party", kind: "free" });
+        chips.push({ text: t`In no party`, kind: "free" });
     }
 
     if (away) {
-        chips.push({ text: "Away (AFK)", kind: "afk" });
+        chips.push({ text: t`Away (AFK)`, kind: "afk" });
     }
 
     if (dead) {
-        chips.push({ text: "Fallen", kind: "fallen" });
+        chips.push({ text: t`Fallen`, kind: "fallen" });
     } else if (resting) {
-        chips.push({ text: "Resting", kind: "resting" });
+        chips.push({ text: t`Resting`, kind: "resting" });
     }
 
     if (hostile && !me) {
-        chips.push({ text: "At war with your people", kind: "war" });
+        chips.push({ text: t`At war with your people`, kind: "war" });
     }
 
     if (nanny) {
@@ -241,21 +254,27 @@ export function timeLeft(ms) {
  * creature called or raised by its name and how long it has left ("Called wolf · 4:05 left").
  */
 export function memberKind({ kind, calling = null, creature = null, left = null, level = null, renowned = null }) {
-    const time = left === null ? "" : ` · ${timeLeft(left)} left`;
-
     if (kind === "adventurer") {
-        return `${renowned ? `${renowned} hired` : "Hired"} ${calling ?? "adventurer"}${level ? ` · level ${level}` : ""}`;
+        const what = calling ?? t`adventurer`;
+
+        return renowned
+            ? level
+                ? t`${renowned} hired ${what} · level ${level}`
+                : t`${renowned} hired ${what}`
+            : level
+              ? t`Hired ${what} · level ${level}`
+              : t`Hired ${what}`;
     }
 
     if (kind === "summon") {
-        return `Called ${creature ?? "creature"}${time}`;
+        return left === null ? t`Called ${creature ?? t`creature`}` : t`Called ${creature ?? t`creature`} · ${timeLeft(left)} left`;
     }
 
     if (kind === "risen") {
-        return `Risen ${creature ?? "dead"}${time}`;
+        return left === null ? t`Risen ${creature ?? t`dead`}` : t`Risen ${creature ?? t`dead`} · ${timeLeft(left)} left`;
     }
 
-    return "With you";
+    return t`With you`;
 }
 
 export class PartyPanel {
@@ -268,18 +287,18 @@ export class PartyPanel {
 
         const header = element("header", "journal-header");
 
-        this.title = element("h2", "journal-title", "Party");
+        this.title = element("h2", "journal-title", t`Party`);
         this.title.id = "partytitle";
         this.count = element("p", "journal-rank");
         this.close = element("button", "journal-close");
         this.close.type = "button";
-        this.close.setAttribute("aria-label", "Close");
-        this.close.title = "Close (Esc)";
+        this.close.setAttribute("aria-label", t`Close`);
+        this.close.title = t`Close (Esc)`;
         this.close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         this.close.addEventListener("click", () => this.onClose());
-        this.worldButton = element("button", "journal-button party-world", "World");
+        this.worldButton = element("button", "journal-button party-world", t`World`);
         this.worldButton.type = "button";
-        this.worldButton.title = "Who's here; for its owner, invites and keys (as Paused › World)";
+        this.worldButton.title = t`Who's here; for its owner, invites and keys (as Paused › World)`;
         this.worldButton.hidden = true;
         this.worldButton.addEventListener("click", () => this.onWorld());
         header.append(this.title, this.count, this.worldButton, this.close);
@@ -288,32 +307,32 @@ export class PartyPanel {
         this.tabs = element("div", "party-tabs");
         this.tabs.setAttribute("role", "tablist");
         this.tabs.hidden = true;
-        this.partyTab = this.#tab("Party", "party");
-        this.chatTab = this.#tab("Chat", "chat");
+        this.partyTab = this.#tab(t`Party`, "party");
+        this.chatTab = this.#tab(t`Chat`, "chat");
         this.chatBadge = element("span", "party-tab-badge");
         this.chatBadge.hidden = true;
         this.chatTab.append(this.chatBadge);
-        this.playersTab = this.#tab("Players", "players");
+        this.playersTab = this.#tab(t`Players`, "players");
         this.tabs.append(this.partyTab, this.chatTab, this.playersTab);
         this.tab = "party";
 
         this.body = element("div", "journal-body");
 
         // (Playing together: the party's players, and the others to ask; each shown only then)
-        this.playersHeading = element("h3", "journal-heading", "Your party");
+        this.playersHeading = element("h3", "journal-heading", t`Your party`);
         this.players = element("ul", "journal-list party-players");
-        this.othersHeading = element("h3", "journal-heading", "Ask to your party");
+        this.othersHeading = element("h3", "journal-heading", t`Ask to your party`);
         this.others = element("ul", "journal-list party-others");
         // (The squad, core/host.js SQUAD: the parties allied with the player's, or those there
         // are to join)
-        this.squadHeading = element("h3", "journal-heading", "Squad");
+        this.squadHeading = element("h3", "journal-heading", t`Squad`);
         this.squadBox = element("ul", "journal-list party-squad");
         this.squadShown = null;
-        this.unitsHeading = element("h3", "journal-heading", "With you");
+        this.unitsHeading = element("h3", "journal-heading", t`With you`);
         this.list = element("ul", "journal-list party-list");
         this.empty = element("p", "journal-note party-empty");
         // (Those mending at the guild: core/host.js mendingOf)
-        this.mendingHeading = element("h3", "journal-heading", "Mending at the guild");
+        this.mendingHeading = element("h3", "journal-heading", t`Mending at the guild`);
         this.mendingList = element("ul", "journal-list party-mending");
         this.body.append(this.playersHeading, this.players, this.othersHeading, this.others, this.squadHeading, this.squadBox, this.unitsHeading, this.list, this.empty, this.mendingHeading, this.mendingList);
         this.together = null;
@@ -323,13 +342,13 @@ export class PartyPanel {
         this.chatBody.hidden = true;
         this.chatLog = element("ol", "chat-log");
         this.chatLog.setAttribute("aria-live", "polite");
-        this.chatLog.setAttribute("aria-label", "What's been said in your party");
+        this.chatLog.setAttribute("aria-label", t`What's been said in your party`);
         this.chatNote = element("p", "journal-note chat-note");
         this.quick = element("div", "chat-quick");
 
         // (Each a phrase of the quick chat's table, said by its id: core/quickchat.js)
         for (const { id, text: phrase } of quickShown("panel")) {
-            const button = element("button", "chat-phrase", phrase);
+            const button = element("button", "chat-phrase", tr(phrase));
 
             button.type = "button";
             button.dataset.quick = String(id);
@@ -341,14 +360,14 @@ export class PartyPanel {
 
         // (Whom a line goes to: the party, or one player, a direct message)
         this.toPicker = element("select", "chat-to");
-        this.toPicker.setAttribute("aria-label", "Who to say it to");
+        this.toPicker.setAttribute("aria-label", t`Who to say it to`);
         this.toPicker.addEventListener("change", () => this.onChatTo(this.toPicker.value || null));
         this.targetsShown = null;
         this.input = element("input", "chat-input");
-        Object.assign(this.input, { type: "text", maxLength: CHAT.most, autocomplete: "off", placeholder: "Say something to your party" });
+        Object.assign(this.input, { type: "text", maxLength: CHAT.most, autocomplete: "off", placeholder: t`Say something to your party` });
         this.input.setAttribute("enterkeyhint", "send");
-        this.input.setAttribute("aria-label", "Something to say to your party");
-        this.sendButton = element("button", "journal-button chat-send", "Send");
+        this.input.setAttribute("aria-label", t`Something to say to your party`);
+        this.sendButton = element("button", "journal-button chat-send", t`Send`);
         this.sendButton.type = "submit";
         this.form.append(this.toPicker, this.input, this.sendButton);
         this.form.addEventListener("submit", (event) => {
@@ -370,7 +389,7 @@ export class PartyPanel {
         this.shoutsSwitch = element("label", "chat-shouts");
         this.shoutsBox = Object.assign(document.createElement("input"), { type: "checkbox", checked: true });
         this.shoutsBox.addEventListener("change", () => this.onShouts(this.shoutsBox.checked));
-        this.shoutsSwitch.append(this.shoutsBox, element("span", "chat-shouts-text", "Hear shouts from players nearby"));
+        this.shoutsSwitch.append(this.shoutsBox, element("span", "chat-shouts-text", t`Hear shouts from players nearby`));
         // (Nanny Mode, the plan's 6B-17: the notice of a player in it, with why and how it's
         // lifted; every phrase to choose from where nothing can be typed; the sender's note; and
         // what the icon means. None of it drawn while nobody in the world's in it)
@@ -387,7 +406,7 @@ export class PartyPanel {
                 continue;
             }
 
-            const button = element("button", "chat-phrase", phrase);
+            const button = element("button", "chat-phrase", tr(phrase));
 
             button.type = "button";
             button.dataset.quick = String(id);
@@ -402,7 +421,7 @@ export class PartyPanel {
 
         const what = element("summary", "");
 
-        what.append(nannyIcon(), element("span", "", "What's this?"));
+        what.append(nannyIcon(), element("span", "", t`What's this?`));
         // (Where a server tells a connection's country from: the credit DB-IP's licence asks for)
         const credit = element("p", "journal-note chat-nanny-credit");
 
@@ -414,7 +433,7 @@ export class PartyPanel {
         // Everyone playing in the world, and what can be done about them here
         this.everyoneBody = element("div", "journal-body party-everyone");
         this.everyoneBody.hidden = true;
-        this.everyoneHeading = element("h3", "journal-heading", "In this world");
+        this.everyoneHeading = element("h3", "journal-heading", t`In this world`);
         this.everyoneList = element("ul", "journal-list party-everyone-list");
         this.everyoneNote = element("p", "journal-note party-everyone-note");
         // (A player being reported, where the world takes reports: why, chosen here)
@@ -423,16 +442,16 @@ export class PartyPanel {
         this.reportForm.hidden = true;
         // (Found by name, and a page of them at a time: PLAYERS_PAGE)
         this.everyoneSearch = element("input", "party-search");
-        Object.assign(this.everyoneSearch, { type: "search", maxLength: 40, autocomplete: "off", placeholder: "Find a player by name" });
-        this.everyoneSearch.setAttribute("aria-label", "Find a player by name");
+        Object.assign(this.everyoneSearch, { type: "search", maxLength: 40, autocomplete: "off", placeholder: t`Find a player by name` });
+        this.everyoneSearch.setAttribute("aria-label", t`Find a player by name`);
         this.everyoneSearch.setAttribute("enterkeyhint", "search");
         this.everyoneSearch.addEventListener("input", () => {
             this.everyonePage = 0;
             this.#everyone(this.everyoneGiven);
         });
         this.everyonePager = element("div", "party-pager");
-        this.everyonePrevious = element("button", "journal-button party-previous", "Previous");
-        this.everyoneNext = element("button", "journal-button party-next", "Next");
+        this.everyonePrevious = element("button", "journal-button party-previous", t`Previous`);
+        this.everyoneNext = element("button", "journal-button party-next", t`Next`);
         this.everyonePageOf = element("span", "party-page");
         this.everyonePageOf.setAttribute("aria-live", "polite");
 
@@ -525,14 +544,14 @@ export class PartyPanel {
             this.reportForm.replaceChildren();
             delete this.reportForm.dataset.id;
         };
-        const cancel = element("button", "journal-button party-report-cancel", "Cancel");
+        const cancel = element("button", "journal-button party-report-cancel", t`Cancel`);
 
         cancel.type = "button";
         cancel.addEventListener("click", done);
         this.reportForm.dataset.id = whom.id;
         this.reportForm.hidden = false;
         this.reportForm.replaceChildren(
-            element("p", "journal-note party-report-ask", `Report ${whom.name} to whoever runs this world. Why?`),
+            element("p", "journal-note party-report-ask", t`Report ${whom.name} to whoever runs this world. Why?`),
             ...REPORT_WHYS.map((why) => {
                 const button = element("button", "journal-button party-report-why", REPORT_WORDS[why]);
 
@@ -546,7 +565,7 @@ export class PartyPanel {
                 return button;
             }),
             cancel,
-            element("p", "journal-note party-report-what", "They'll see what was said between you lately, and where you both were. The other player isn't told who reported them."),
+            element("p", "journal-note party-report-what", t`They'll see what was said between you lately, and where you both were. The other player isn't told who reported them.`),
         );
     }
 
@@ -613,18 +632,20 @@ export class PartyPanel {
             ...mending.map(({ name, calling, level, price }) => {
                 const row = element("li", "party-mending-row");
 
-                row.append(element("span", "party-name", name), element("span", "party-kind", `${memberKind({ kind: "adventurer", calling, level })} · Send for them at any guild's desk (${price} gold)`));
+                row.append(element("span", "party-name", name), element("span", "party-kind", t`${memberKind({ kind: "adventurer", calling, level })} · Send for them at any guild's desk (${price} gold)`));
 
                 return row;
             }),
         );
 
-        this.count.textContent = members.length + Math.max(0, players.length - 1) ? `${members.length + Math.max(0, players.length - 1)} with you` : "";
+        this.count.textContent = members.length + Math.max(0, players.length - 1) ? t`${members.length + Math.max(0, players.length - 1)} with you` : "";
         this.empty.textContent = members.length
-            ? `You can lead ${most} adventurer${most === 1 ? "" : "s"} (${hired} now). Tap one's icon to help them; hold it for more.`
+            ? most === 1
+                ? t`You can lead ${most} adventurer (${hired} now). Tap one's icon to help them; hold it for more.`
+                : t`You can lead ${most} adventurers (${hired} now). Tap one's icon to help them; hold it for more.`
             : mending.length
-              ? `No one's with you now. Those mending at the guild still count among the ${most} you can lead: send for them, or let them go, at any guild's desk.`
-              : `No one's with you. Adventurers at the guilds will follow you for gold (you can lead ${most}); Summon calls a creature to your side, and Zombify raises the fallen.`;
+              ? t`No one's with you now. Those mending at the guild still count among the ${most} you can lead: send for them, or let them go, at any guild's desk.`
+              : t`No one's with you. Adventurers at the guilds will follow you for gold (you can lead ${most}); Summon calls a creature to your side, and Zombify raises the fallen.`;
         this.panel.hidden = false;
     }
 
@@ -680,7 +701,7 @@ export class PartyPanel {
             this.nannyNotice.hidden = !nanny;
 
             if (words) {
-                first.append(nannyIcon(), element("strong", "", "Nanny Mode is on."), ` ${words.notice}`);
+                first.append(nannyIcon(), element("strong", "", t`Nanny Mode is on.`), ` ${words.notice}`);
                 this.nannyNotice.replaceChildren(first, ...(words.why ? [element("p", "journal-note chat-nanny-why", words.why)] : []), element("p", "journal-note chat-nanny-off", words.off));
             } else {
                 this.nannyNotice.replaceChildren();
@@ -704,13 +725,13 @@ export class PartyPanel {
 
         this.chatBadge.textContent = unseen;
         this.chatBadge.hidden = !unseen;
-        this.chatTab.setAttribute("aria-label", unseen ? `Chat, ${unread} unread` : "Chat");
-        this.chatNote.textContent = canSay ? "" : shouts ? "Ask another player to your party to talk with them here, choose one in To to message them, or choose Shout to be heard by everyone near you." : "Ask another player to your party to talk with them here, or choose one in To to message them.";
+        this.chatTab.setAttribute("aria-label", unseen ? t`Chat, ${unread} unread` : t`Chat`);
+        this.chatNote.textContent = canSay ? "" : shouts ? t`Ask another player to your party to talk with them here, choose one in To to message them, or choose Shout to be heard by everyone near you.` : t`Ask another player to your party to talk with them here, or choose one in To to message them.`;
         this.chatNote.hidden = canSay;
         this.input.disabled = !canSay;
         this.sendButton.disabled = !canSay;
-        this.input.placeholder = shouting ? "Shout to everyone nearby" : toSquad ? "Say something to your squad" : toArea ? "Say something to everyone in this area" : toName ? `Say something to ${toName}` : "Say something to your party";
-        this.input.setAttribute("aria-label", shouting ? "Something to shout to everyone nearby" : toSquad ? "Something to say to your squad" : toArea ? "Something to say to everyone in this town, or on this stretch of land" : toName ? `Something to say to ${toName}` : "Something to say to your party");
+        this.input.placeholder = shouting ? t`Shout to everyone nearby` : toSquad ? t`Say something to your squad` : toArea ? t`Say something to everyone in this area` : toName ? t`Say something to ${toName}` : t`Say something to your party`;
+        this.input.setAttribute("aria-label", shouting ? t`Something to shout to everyone nearby` : toSquad ? t`Something to say to your squad` : toArea ? t`Something to say to everyone in this town, or on this stretch of land` : toName ? t`Something to say to ${toName}` : t`Something to say to your party`);
         this.shoutsSwitch.hidden = shouts === null;
         this.shoutsBox.checked = shouts !== false;
 
@@ -720,16 +741,16 @@ export class PartyPanel {
         if (shown !== this.targetsShown) {
             this.targetsShown = shown;
             this.toPicker.replaceChildren(
-                Object.assign(document.createElement("option"), { value: "", textContent: "Party" }),
-                ...(squad ? [Object.assign(document.createElement("option"), { value: SQUAD_TO, textContent: "Squad" })] : []),
-                ...(shouts ? [Object.assign(document.createElement("option"), { value: SHOUT_TO, textContent: "Shout (nearby)" }), Object.assign(document.createElement("option"), { value: AREA_TO, textContent: "Area (this town, or this stretch of land)" })] : []),
+                Object.assign(document.createElement("option"), { value: "", textContent: t`Party` }),
+                ...(squad ? [Object.assign(document.createElement("option"), { value: SQUAD_TO, textContent: t`Squad` })] : []),
+                ...(shouts ? [Object.assign(document.createElement("option"), { value: SHOUT_TO, textContent: t`Shout (nearby)` }), Object.assign(document.createElement("option"), { value: AREA_TO, textContent: t`Area (this town, or this stretch of land)` })] : []),
                 ...targets.map(({ id, name, party, nanny: theirs = false }) => {
                     // (One in Nanny Mode: an umbrella by their name, and its label read out)
-                    const option = Object.assign(document.createElement("option"), { value: id, textContent: `${party ? `${name} (party)` : name}${theirs ? " ☂" : ""}` });
+                    const option = Object.assign(document.createElement("option"), { value: id, textContent: `${party ? t`${name} (party)` : name}${theirs ? " ☂" : ""}` });
 
                     if (theirs) {
                         option.title = NANNY_LABEL;
-                        option.setAttribute("aria-label", `${name}, ${NANNY_LABEL}`);
+                        option.setAttribute("aria-label", t`${name}, ${NANNY_LABEL}`);
                     }
 
                     return option;
@@ -760,14 +781,15 @@ export class PartyPanel {
                       const line = element("li", `chat-line${mine ? " mine" : ""}${system ? " system" : ""}${dm ? " dm" : ""}${shout ? " shout" : ""}${area ? " area" : ""}${toTheSquad ? " squad" : ""}`);
 
                       if (!system) {
-                          line.append(element("span", "chat-name", dm ? `${mine ? "To" : "From"} ${name}` : shout ? (mine ? "You shout" : `${name} shouts`) : area ? (mine ? "You, to the area" : `${name}, to the area`) : toTheSquad ? (mine ? "You, to the squad" : `${name}, to the squad`) : name), ...(theirs ? [nannyIcon()] : []), ": ");
+                          line.append(element("span", "chat-name", dm ? (mine ? t`To ${name}` : t`From ${name}`) : shout ? (mine ? t`You shout` : t`${name} shouts`) : area ? (mine ? t`You, to the area` : t`${name}, to the area`) : toTheSquad ? (mine ? t`You, to the squad` : t`${name}, to the squad`) : name), ...(theirs ? [nannyIcon()] : []), ": ");
                       }
 
-                      line.append(element("span", "chat-text", text));
+                      // (What the game says, in the player's language; what a player typed, as it was)
+                      line.append(element("span", "chat-text", system ? tr(text) : text));
 
                       return line;
                   })
-                : [element("li", "chat-line system", "Nothing's been said yet.")]),
+                : [element("li", "chat-line system", t`Nothing's been said yet.`)]),
         );
 
         if (atFoot || this.tab !== "chat") {
@@ -802,7 +824,7 @@ export class PartyPanel {
                       swatch.setAttribute("aria-hidden", "true");
                       row.dataset.id = id;
                       row.append(swatch);
-                      text.append(element("span", "party-name", `${leader ? "♛ " : ""}${me ? `${name} (you)` : name}`), element("span", "party-kind", [leader ? "Leads the party" : "In the party", away ? "Not here" : "", theirs.length ? `With them: ${theirs.join(", ")}` : ""].filter(Boolean).join(" · ")));
+                      text.append(element("span", "party-name", `${leader ? "♛ " : ""}${me ? t`${name} (you)` : name}`), element("span", "party-kind", [leader ? t`Leads the party` : t`In the party`, away ? t`Not here` : "", theirs.length ? t`With them: ${commas(theirs)}` : ""].filter(Boolean).join(" · ")));
 
                       if (!me) {
                           actions.append(this.#messageButton(id));
@@ -811,33 +833,33 @@ export class PartyPanel {
                       if (me) {
                           // (Its leader's ready check: whether the rest are ready, app/game.js readyCheck)
                           if (leads && players.length > 1) {
-                              const ready = element("button", "journal-button party-ready", "Ready check");
+                              const ready = element("button", "journal-button party-ready", t`Ready check`);
 
                               ready.type = "button";
                               ready.addEventListener("click", () => this.onParty("readyCheck", id));
                               actions.append(ready);
                           }
 
-                          actions.append(this.#sure("Leave party", "Leave?", () => this.onParty("leave", id)));
+                          actions.append(this.#sure(t`Leave party`, t`Leave?`, () => this.onParty("leave", id)));
                       } else if (leads) {
-                          const promote = element("button", "journal-button party-promote", "Make leader");
+                          const promote = element("button", "journal-button party-promote", t`Make leader`);
 
                           promote.type = "button";
                           promote.addEventListener("click", () => this.onParty("promote", id));
-                          actions.append(promote, this.#sure("Remove", "Remove?", () => this.onParty("remove", id)));
+                          actions.append(promote, this.#sure(t`Remove`, t`Remove?`, () => this.onParty("remove", id)));
                       }
 
                       row.append(text, actions);
 
                       return row;
                   })
-                : [element("li", "journal-empty", "You're in no party. Ask another player to yours below; up to four play together in one.")]),
+                : [element("li", "journal-empty", t`You're in no party. Ask another player to yours below; up to four play together in one.`)]),
         );
         this.others.replaceChildren(
             ...(others.length
                 ? others.map(({ id, name, asked }) => {
                       const row = element("li", "party-player");
-                      const invite = element("button", "journal-button party-invite", asked ? "Asked" : "Invite");
+                      const invite = element("button", "journal-button party-invite", asked ? t`Asked` : t`Invite`);
 
                       row.dataset.id = id;
                       invite.type = "button";
@@ -847,7 +869,7 @@ export class PartyPanel {
 
                       return row;
                   })
-                : [element("li", "journal-empty", full ? "Your party's full." : players.length ? "Everyone else playing here is in your party." : "No one else is playing in this world.")]),
+                : [element("li", "journal-empty", full ? t`Your party's full.` : players.length ? t`Everyone else playing here is in your party.` : t`No one else is playing in this world.`)]),
         );
     }
 
@@ -893,12 +915,12 @@ export class PartyPanel {
                 const actions = element("div", "party-actions");
 
                 row.dataset.party = id;
-                text.append(element("span", "party-name", `${leader ? "♛ " : ""}${name}'s party${own ? " (yours)" : ""}`), element("span", "party-kind", [`${size} in it`, leader ? "Leads the squad" : "Allied"].join(" · ")));
+                text.append(element("span", "party-name", `${leader ? "♛ " : ""}${own ? t`${name}'s party (yours)` : t`${name}'s party`}`), element("span", "party-kind", [t`${size} in it`, leader ? t`Leads the squad` : t`Allied`].join(" · ")));
 
                 if (own && captain) {
-                    actions.append(this.#sure("Leave squad", "Leave?", () => this.onSquad("leave")));
+                    actions.append(this.#sure(t`Leave squad`, t`Leave?`, () => this.onSquad("leave")));
                 } else if (!own && mine.leads && !mine.muster) {
-                    actions.append(this.#sure("Remove", "Remove?", () => this.onSquad("remove", { party: id })));
+                    actions.append(this.#sure(t`Remove`, t`Remove?`, () => this.onSquad("remove", { party: id })));
                 }
 
                 row.append(text, actions);
@@ -910,27 +932,27 @@ export class PartyPanel {
                 const actions = element("div", "party-actions");
 
                 row.dataset.party = party;
-                actions.append(act("Let in", "admit", { party }), act("Refuse", "refuse", { party }));
-                row.append(element("span", "party-name", `${name}'s party asks to join`), actions);
+                actions.append(act(t`Let in`, "admit", { party }), act(t`Refuse`, "refuse", { party }));
+                row.append(element("span", "party-name", t`${name}'s party asks to join`), actions);
                 rows.push(row);
             }
 
             if (mine.muster) {
-                rows.push(element("li", "journal-empty party-squad-mustered", "A muster: open to every party there, and over when the fight is. Allies see each other on the maps and share pings and the squad's chat; what each party finds and its loot stay its own."));
+                rows.push(element("li", "journal-empty party-squad-mustered", t`A muster: open to every party there, and over when the fight is. Allies see each other on the maps and share pings and the squad's chat; what each party finds and its loot stay its own.`));
             } else if (mine.leads) {
                 const row = element("li", "party-player party-squad-lead");
                 const picker = Object.assign(document.createElement("select"), { className: "party-squad-entry" });
                 const actions = element("div", "party-actions");
 
-                picker.setAttribute("aria-label", "How parties join the squad");
+                picker.setAttribute("aria-label", t`How parties join the squad`);
                 picker.append(...Object.entries(SQUAD_ENTRIES).map(([value, textContent]) => Object.assign(document.createElement("option"), { value, textContent })));
                 picker.value = mine.entry;
                 picker.addEventListener("change", () => this.onSquad("entry", { entry: picker.value }));
-                actions.append(this.#sure("Disband squad", "Disband?", () => this.onSquad("disband")));
+                actions.append(this.#sure(t`Disband squad`, t`Disband?`, () => this.onSquad("disband")));
                 row.append(picker, actions);
                 rows.push(row);
             } else {
-                rows.push(element("li", "journal-empty", `${SQUAD_ENTRIES[mine.entry] ?? ""}. Allies see each other on the maps and share pings and the squad's chat; what each party finds, its dungeon runs and its loot stay its own.`));
+                rows.push(element("li", "journal-empty", t`${SQUAD_ENTRIES[mine.entry] ?? ""}. Allies see each other on the maps and share pings and the squad's chat; what each party finds, its dungeon runs and its loot stay its own.`));
             }
         } else {
             // (A muster where they stand: its leader joins it; anyone's told of it)
@@ -938,10 +960,10 @@ export class PartyPanel {
                 const row = element("li", "party-player party-squad-muster");
 
                 row.dataset.muster = muster.at;
-                row.append(element("span", "party-name", `A muster gathers ${muster.words}`), element("span", "party-kind", "Open to every party there till the fight's over."));
+                row.append(element("span", "party-name", t`A muster gathers ${muster.words}`), element("span", "party-kind", t`Open to every party there till the fight's over.`));
 
                 if (captain) {
-                    row.append(act("Join the muster", "gather", {}, "party-squad-gather"));
+                    row.append(act(t`Join the muster`, "gather", {}, "party-squad-gather"));
                 }
 
                 rows.push(row);
@@ -949,21 +971,21 @@ export class PartyPanel {
 
             for (const { id, name, size, entry, asked, full } of others) {
                 const row = element("li", "party-player party-squad-other");
-                const join = act(asked ? "Asked" : entry === "open" ? "Join" : entry === "ask" ? "Ask to join" : "Closed", "join", { squad: id }, "party-squad-join");
+                const join = act(asked ? t`Asked` : entry === "open" ? t`Join` : entry === "ask" ? t`Ask to join` : t`Closed`, "join", { squad: id }, "party-squad-join");
 
                 row.dataset.squad = id;
                 join.disabled = !captain || asked || full || entry === "closed";
-                row.append(element("span", "party-name", `${name}'s squad`), element("span", "party-kind", [`${size} of 5 parties`, SQUAD_ENTRIES[entry] ?? ""].join(" · ")), join);
+                row.append(element("span", "party-name", t`${name}'s squad`), element("span", "party-kind", [t`${size} of 5 parties`, SQUAD_ENTRIES[entry] ?? ""].join(" · ")), join);
                 rows.push(row);
             }
 
             if (captain) {
                 const row = element("li", "party-player party-squad-form");
 
-                row.append(element("span", "party-kind", "Ally your party with others: up to five parties in a squad."), act("Form a squad", "form", {}, "party-squad-new"));
+                row.append(element("span", "party-kind", t`Ally your party with others: up to five parties in a squad.`), act(t`Form a squad`, "form", {}, "party-squad-new"));
                 rows.push(row);
             } else {
-                rows.push(element("li", "journal-empty", others.length ? "Only a party's leader can join a squad." : "A party's leader can form a squad: up to five parties allied."));
+                rows.push(element("li", "journal-empty", others.length ? t`Only a party's leader can join a squad.` : t`A party's leader can form a squad: up to five parties allied.`));
             }
         }
 
@@ -987,13 +1009,13 @@ export class PartyPanel {
 
         this.everyoneShown = shown;
         this.everyonePage = page;
-        this.everyoneHeading.textContent = `In this world (${everyone.length})`;
+        this.everyoneHeading.textContent = t`In this world (${everyone.length})`;
         this.everyonePager.hidden = pages < 2;
         this.everyonePrevious.disabled = page === 0;
         this.everyoneNext.disabled = page >= pages - 1;
-        this.everyonePageOf.textContent = `Page ${page + 1} of ${pages}`;
+        this.everyonePageOf.textContent = t`Page ${page + 1} of ${pages}`;
         this.everyoneList.replaceChildren(
-            ...(found ? [] : [element("li", "party-section party-none", `No one here is called "${search.trim()}".`)]),
+            ...(found ? [] : [element("li", "party-section party-none", t`No one here is called "${search.trim()}".`)]),
             ...sections.flatMap(({ key, title, players }) => [element("li", `party-section ${key}`, title), ...players.map((player) => {
                 const { id, name, me, title = "", where = "", can = null } = player;
                 const leads = Boolean(player.party?.leads);
@@ -1008,25 +1030,25 @@ export class PartyPanel {
                     chips.append(element("span", `player-chip ${chip.kind}`, chip.text));
                 }
 
-                const called = element("span", "party-name", `${leads ? "♛ " : ""}${me ? `${name} (you)` : name}`);
+                const called = element("span", "party-name", `${leads ? "♛ " : ""}${me ? t`${name} (you)` : name}`);
 
                 // (In Nanny Mode: its icon beside their name)
                 if (player.nanny) {
                     called.append(nannyIcon());
                 }
 
-                text.append(called, element("span", "party-kind", title), chips, element("span", "party-where", where));
+                text.append(called, element("span", "party-kind", tr(title)), chips, element("span", "party-where", tr(where)));
 
                 if (can === "invite" || can === "asked" || can === "full") {
-                    const invite = element("button", "journal-button party-invite", can === "asked" ? "Asked" : "Invite");
+                    const invite = element("button", "journal-button party-invite", can === "asked" ? t`Asked` : t`Invite`);
 
                     invite.type = "button";
                     invite.disabled = can !== "invite";
-                    invite.title = can === "full" ? "Your party's full" : "";
+                    invite.title = can === "full" ? t`Your party's full` : "";
                     invite.addEventListener("click", () => this.onParty("invite", id));
                     actions.append(invite);
                 } else if (can === "dismiss") {
-                    const dismiss = this.#sure("Dismiss", "Dismiss?", () => this.onParty("remove", id));
+                    const dismiss = this.#sure(t`Dismiss`, t`Dismiss?`, () => this.onParty("remove", id));
 
                     dismiss.classList.add("party-remove");
                     actions.append(dismiss);
@@ -1034,7 +1056,7 @@ export class PartyPanel {
 
                 // (A duel asked of them, or yielded to them: core/host.js DUEL)
                 if (player.duel) {
-                    const duel = element("button", "journal-button party-duel", { ask: "Duel", asked: "Challenged", yield: "Yield" }[player.duel]);
+                    const duel = element("button", "journal-button party-duel", { ask: t`Duel`, asked: t`Challenged`, yield: t`Yield` }[player.duel]);
 
                     duel.type = "button";
                     duel.disabled = player.duel === "asked";
@@ -1048,13 +1070,13 @@ export class PartyPanel {
                 }
 
                 if (!me && player.blocked) {
-                    const unblock = element("button", "journal-button party-unblock", "Unblock");
+                    const unblock = element("button", "journal-button party-unblock", t`Unblock`);
 
                     unblock.type = "button";
                     unblock.addEventListener("click", () => this.onBlock(id, false));
                     actions.append(unblock);
                 } else if (!me) {
-                    const block = this.#sure("Block", "Block?", () => this.onBlock(id, true));
+                    const block = this.#sure(t`Block`, t`Block?`, () => this.onBlock(id, true));
 
                     block.classList.add("party-block");
                     actions.append(block);
@@ -1062,7 +1084,7 @@ export class PartyPanel {
 
                 // (Reported to whoever runs the world, where it takes reports: why, asked below)
                 if (!me && player.report) {
-                    const report = element("button", "journal-button party-report", "Report");
+                    const report = element("button", "journal-button party-report", t`Report`);
 
                     report.type = "button";
                     report.addEventListener("click", () => {
@@ -1080,17 +1102,17 @@ export class PartyPanel {
         );
         this.#reportAsked(everyone);
         this.everyoneNote.textContent = full
-            ? "Your party's full: four play together in one at most."
+            ? t`Your party's full: four play together in one at most.`
             : leads
-              ? "Invite anyone in no party to yours; Dismiss puts someone out of it."
+              ? t`Invite anyone in no party to yours; Dismiss puts someone out of it.`
               : partied
-                ? "Only your party's leader can dismiss anyone from it."
-                : "Invite anyone in no party: you'll lead the party you make together, up to four in it.";
+                ? t`Only your party's leader can dismiss anyone from it.`
+                : t`Invite anyone in no party: you'll lead the party you make together, up to four in it.`;
     }
 
     // A player's Message button: a direct message to them, from the Chat
     #messageButton(id) {
-        const button = element("button", "journal-button party-message", "Message");
+        const button = element("button", "journal-button party-message", t`Message`);
 
         button.type = "button";
         button.addEventListener("click", () => this.onMessage(id));
@@ -1139,17 +1161,17 @@ export class PartyPanel {
         const fill = element("div", "party-fill");
         const state = element("span", "party-state");
         const actions = element("div", "party-actions");
-        const follow = element("button", "journal-button party-follow", "Follow");
-        const wait = element("button", "journal-button party-wait", "Wait");
-        const dismiss = element("button", "journal-button party-dismiss", "Dismiss");
+        const follow = element("button", "journal-button party-follow", t`Follow`);
+        const wait = element("button", "journal-button party-wait", t`Wait`);
+        const dismiss = element("button", "journal-button party-dismiss", t`Dismiss`);
         // (A hired adventurer's: what they've grown into, shown beneath them on More)
-        const moreButton = element("button", "journal-button party-more-button", "More");
+        const moreButton = element("button", "journal-button party-more-button", t`More`);
         const more = element("div", "party-more");
         const row = { root, canvas, initial, name, kind, fill, state, follow, wait, dismiss, face, moreButton, more, painted: false, shown: null };
 
         root.dataset.id = id;
         face.type = "button";
-        face.title = "Help them (your heals and wards go to them)";
+        face.title = t`Help them (your heals and wards go to them)`;
         face.append(initial, canvas);
         face.addEventListener("click", () => this.onChoose(id));
         bar.append(fill);
@@ -1163,7 +1185,7 @@ export class PartyPanel {
         moreButton.addEventListener("click", () => {
             this.more = this.more === id ? null : id;
             more.hidden = this.more !== id;
-            moreButton.textContent = more.hidden ? "More" : "Less";
+            moreButton.textContent = more.hidden ? t`More` : t`Less`;
         });
 
         follow.addEventListener("click", () => this.onOrder(id, "follow"));
@@ -1208,37 +1230,40 @@ export class PartyPanel {
         };
         const parts = [];
 
-        parts.push(line(merc.next === null ? `Level ${merc.level}: as far as they go.` : merc.held ? `Level ${merc.level}: as far as you can lead them now. They'll grow as you do (${merc.xp} experience).` : `Level ${merc.level}: ${merc.xp} of ${merc.next} experience to the next.`));
+        parts.push(line(merc.next === null ? t`Level ${merc.level}: as far as they go.` : merc.held ? t`Level ${merc.level}: as far as you can lead them now. They'll grow as you do (${merc.xp} experience).` : t`Level ${merc.level}: ${merc.xp} of ${merc.next} experience to the next.`));
 
         if (merc.wounds) {
-            parts.push(line(`${merc.wounds} wound${merc.wounds === 1 ? "" : "s"}: a healing draught given them mends one. Another ${3 - merc.wounds === 1 ? "fall" : `${3 - merc.wounds} falls`} and they'll go home to mend.`));
+            const wounded = merc.wounds === 1 ? t`${merc.wounds} wound: a healing draught given them mends one.` : t`${merc.wounds} wounds: a healing draught given them mends one.`;
+            const falls = 3 - merc.wounds === 1 ? t`Another fall and they'll go home to mend.` : t`Another ${3 - merc.wounds} falls and they'll go home to mend.`;
+
+            parts.push(line(t`${wounded} ${falls}`));
         }
 
-        parts.push(line(merc.trust ? `They trust you (${merc.trust} of 3: ${merc.together} foes brought down together).` : `Bring down foes together for them to trust you (${merc.together} so far).`));
+        parts.push(line(merc.trust ? t`They trust you (${merc.trust} of 3: ${merc.together} foes brought down together).` : t`Bring down foes together for them to trust you (${merc.together} so far).`));
 
         for (const { rank, picks } of merc.picks) {
             const pair = element("div", "party-more-picks");
 
-            pair.append(...picks.map(({ id: pick, label, about, chosen }) => button(label, () => this.onPick(id, pick), { pressed: chosen, title: about })));
-            parts.push(line(`Trust, rank ${rank + 1}: ${picks.find(({ chosen }) => chosen)?.about ?? "choose how they grow."}`), pair);
+            pair.append(...picks.map(({ id: pick, label, about, chosen }) => button(tr(label), () => this.onPick(id, pick), { pressed: chosen, title: tr(about) })));
+            parts.push(line(t`Trust, rank ${rank + 1}: ${picks.find(({ chosen }) => chosen)?.about ?? t`choose how they grow.`}`), pair);
         }
 
         for (const { slot, label, piece } of merc.gear) {
             const worn = element("div", "party-more-gear");
 
-            worn.append(element("span", "party-more-line", `${label}: ${piece ?? "nothing of yours (give them gear from your pack)"}`));
+            worn.append(element("span", "party-more-line", t`${label}: ${piece ?? t`nothing of yours (give them gear from your pack)`}`));
 
             if (piece) {
-                worn.append(button("Take back", () => this.onTakeBack(id, slot)));
+                worn.append(button(t`Take back`, () => this.onTakeBack(id, slot)));
             }
 
             parts.push(worn);
         }
 
-        parts.push(line(merc.record));
+        parts.push(line(tr(merc.record)));
 
         for (const each of [merc.gift, merc.knack, merc.mastery, merc.renowned].filter(Boolean)) {
-            parts.push(line(each));
+            parts.push(line(tr(each)));
         }
 
         // (A name of the player's for them)
@@ -1248,8 +1273,8 @@ export class PartyPanel {
         input.value = merc.called ?? "";
         input.placeholder = merc.name;
         input.maxLength = 20;
-        input.setAttribute("aria-label", "Their name");
-        form.append(input, button("Rename", () => {}));
+        input.setAttribute("aria-label", t`Their name`);
+        form.append(input, button(t`Rename`, () => {}));
         form.lastChild.type = "submit";
         form.addEventListener("submit", (event) => {
             event.preventDefault();
@@ -1268,7 +1293,17 @@ export class PartyPanel {
         row.name.textContent = name;
         row.kind.textContent = memberKind({ kind, calling, creature, left, level: merc?.level ?? null, renowned: merc?.renownedName ?? null });
         row.fill.style.width = `${Math.round(health * 100)}%`;
-        row.state.textContent = `${merc?.down ? "Down" : `${hp} / ${maxHp}`}${merc?.wounds ? ` · ${merc.wounds} wound${merc.wounds === 1 ? "" : "s"}` : ""}${waiting ? " · Waiting" : guarding ? " · Guarding you" : " · Following"}${holdFire ? " · Holding fire" : ""}${away ? (waiting ? " · Not here: Follow calls them to you" : " · Not here") : ""}${ally ? " · Chosen to help" : ""}${merc?.choose ? " · Trusts you more: choose how they grow (More)" : ""}`;
+        row.state.textContent = [
+            merc?.down ? t`Down` : `${hp} / ${maxHp}`,
+            merc?.wounds ? (merc.wounds === 1 ? t`${merc.wounds} wound` : t`${merc.wounds} wounds`) : "",
+            waiting ? t`Waiting` : guarding ? t`Guarding you` : t`Following`,
+            holdFire ? t`Holding fire` : "",
+            away ? (waiting ? t`Not here: Follow calls them to you` : t`Not here`) : "",
+            ally ? t`Chosen to help` : "",
+            merc?.choose ? t`Trusts you more: choose how they grow (More)` : "",
+        ]
+            .filter(Boolean)
+            .join(" · ");
         row.moreButton.hidden = !merc;
 
         if (merc) {
@@ -1276,10 +1311,10 @@ export class PartyPanel {
         }
 
         row.more.hidden = !merc || this.more !== id;
-        row.moreButton.textContent = row.more.hidden ? "More" : "Less";
+        row.moreButton.textContent = row.more.hidden ? t`More` : t`Less`;
         row.follow.hidden = !waiting;
         row.wait.hidden = waiting;
-        row.face.setAttribute("aria-label", `Help ${name}`);
+        row.face.setAttribute("aria-label", t`Help ${name}`);
         row.face.setAttribute("aria-pressed", String(ally));
 
         if (picture && !row.painted) {
