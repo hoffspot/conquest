@@ -13,7 +13,7 @@ codes, addresses and file names are never translated.
 Registers: help, explanations and system notices are です・ます; event banners in the game (what
 happens to you, what the war does) are short plain style (〜した／〜だ); what folk say keeps
 their own voice. Counts are written {0}/{1} with a half-width slash (痕跡{0}/{1}, {0}/{1}人が参加中);
-plain "{0} of {1}" (bytes, steps) is {0} / {1}; a full-width ／ only joins alternatives
+plain "{0} of {1}" (bytes downloaded) is {0} / {1}; a full-width ／ only joins alternatives
 (歩く／走る). Seconds and hours are 秒 and 時間, never s or h; m, km, ms and MB stay. Towns',
 gods' and other proper names of the world (Bellhaven, Sar Mordal, Harrowstone, Lunara) stay in
 Latin letters until the core's names are translated; a place's title is translated round the
