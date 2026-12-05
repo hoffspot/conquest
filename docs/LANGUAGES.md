@@ -76,7 +76,14 @@ signs; and the server's own page and the labs, which stay English.
   (`test/words.test.js` checks). The core words things with `w`, and the page says them with
   `tr` where it shows them. Players in one world can each read it in their own language.
 - **Japanese** uses the device's own Japanese faces (`client/styles.css`, `html:lang(ja)`): the
-  game's lettering faces have no Japanese letters.
+  game's lettering faces have no Japanese letters. What's painted on a canvas has no style sheet:
+  the world's signs and the map's names take the same faces from `client/js/world/faces.js`. A
+  sign's name is lettered whole in one face: blackletter if it has every letter of the name
+  (Spanish's are all there), else a serif that has.
+- **A sign's words** are English where the sign's built and kept (`world/art/kits/signwords.js`
+  `SIGNS`), and said only as they're painted (`signSaid`), each a key of its own,
+  `Blacksmith##on a sign`. A player's name is never said otherwise: only a creature's or one of
+  the world's people's goes through `tr` on its plate (`client/js/app/hud.js` `track`).
 
 ## The privacy and rules pages
 

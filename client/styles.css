@@ -798,6 +798,15 @@ select:focus-visible,
 html:lang(ja) {
     --font-display: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", "Palatino Linotype", Palatino, Georgia, serif;
     --font-ui: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Osaka-Mono", "MS Gothic", "Noto Sans Mono CJK JP", "Noto Sans CJK JP", monospace;
+}
+
+/* (What's set in a face of its own, not the page's: a book's page, and the title's lettering,
+   whose face has no Japanese: Japanese's are the page's display faces whole, so a line isn't
+   half one face and half another) */
+html:lang(ja) .reader-page,
+html:lang(ja) .lettering {
+    font-family: var(--font-display);
 }
 
 /* About, at the foot of the title: a plain word, not another of its buttons */
@@ -3280,7 +3289,8 @@ body[data-minimap="off"] #party {
 }
 
 .floater .power::before {
-    content: "Pw ";
+    /* ("Pw ", as the player's language has it: app/hud.js sizeUp) */
+    content: attr(data-before);
     font-size: 9px;
     letter-spacing: 0.04em;
 }
@@ -3301,7 +3311,8 @@ body[data-minimap="off"] #party {
 }
 
 .floater .level::before {
-    content: "Lv ";
+    /* ("Lv ", as the player's language has it: app/hud.js track) */
+    content: attr(data-before);
     font-size: 9px;
     letter-spacing: 0.04em;
 }

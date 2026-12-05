@@ -13,6 +13,7 @@ import { PEOPLE_PLACES } from "../../../core/setpieces/pieces.js";
 import { material } from "../engine/materials.js";
 import { inset, Solid } from "../engine/solid.js";
 import { emblemSignTexture, loadSignFont, nameBoardTexture, signMaterial } from "../kits/signs.js";
+import { SIGNS } from "../kits/signwords.js";
 import { fireLight } from "../kits/torches.js";
 import { band, CELL, circle, ENTRY, m, pinnacle, pole, post, randomFor, southSide, spike, stake, steps, wallPoint, weathering, web } from "./kit.js";
 import { budLamp, needleSpire, spider, whiplash } from "./sylvan.js";
@@ -459,7 +460,7 @@ export async function blacksmith(piece) {
     fireLight(solid, [fx, m(0.91), fz], "brazier");
     columns(solid, fx, fz - m(1.1), 6, m(0.9), [m(5), m(8)], random, { name: "basalt" });
     solid.box(fx - m(0.35), 0, fz + m(1.6), fx + m(0.35), m(0.8), fz + m(1.9), material("iron-black"));
-    board(solid, wallPoint(faces[2]), faces[2].out, [m(3.8), m(4.7), m(1.3), m(2.2)], emblemSignTexture({ name: "Smithy", emblem: "anvil", tint: random.int(0, 5) }), "sign smithy", m(0.1));
+    board(solid, wallPoint(faces[2]), faces[2].out, [m(3.8), m(4.7), m(1.3), m(2.2)], emblemSignTexture({ name: SIGNS.smithy, emblem: "anvil", tint: random.int(0, 5) }), "sign smithy", m(0.1));
 
     return solid.toObject();
 }
@@ -520,7 +521,7 @@ export async function guild(piece) {
 
     sweptHip(solid, [x0, z0, x1, front - m(0.3)], m(0.3) + height, width * 0.85, random, { sweep: 0, over: m(0.3), fins: false });
     pole(solid, [x0 + width / 2, m(0.3) + height + width * 0.8, front], [x0 + width / 2, m(0.3) + height + width * 0.8, front + m(1.6)], m(0.12), "timber-char", { sides: 4 });
-    board(solid, wallPoint(faces[2]), faces[2].out, [width / 2 - m(1.5), width / 2 + m(1.5), m(2.8), m(2.8) + m(3) * (9 / 56)], nameBoardTexture({ name: "Adventurers' Guild", ground: "#241a30", dark: "#100a16" }), "board guild", m(0.15));
+    board(solid, wallPoint(faces[2]), faces[2].out, [width / 2 - m(1.5), width / 2 + m(1.5), m(2.8), m(2.8) + m(3) * (9 / 56)], nameBoardTexture({ name: SIGNS.guild, ground: "#241a30", dark: "#100a16" }), "board guild", m(0.15));
 
     return solid.toObject();
 }
@@ -542,7 +543,7 @@ export async function hall(piece) {
     octTower(solid, W - m(2), front - m(2.2), m(1.9), 0, m(12), random, { spire: 3.4 });
     columns(solid, m(1.4), front + m(0.5), 5, m(1), [m(1), m(2.4)], random, { name: "basalt" });
     columns(solid, W - m(4.4), front + m(0.5), 4, m(0.8), [m(0.8), m(2)], random, { name: "basalt" });
-    board(solid, (u, v, w = 0) => [W / 2 - m(1.4) - m(1.4) + u, v, front + w], [0, 0, 1], [0, m(3.6), m(2.8), m(2.8) + m(3.6) * (9 / 56)], nameBoardTexture({ name: "Town Hall", ground: "#241a30", dark: "#100a16" }), "board hall", m(0.15));
+    board(solid, (u, v, w = 0) => [W / 2 - m(1.4) - m(1.4) + u, v, front + w], [0, 0, 1], [0, m(3.6), m(2.8), m(2.8) + m(3.6) * (9 / 56)], nameBoardTexture({ name: SIGNS.hall, ground: "#241a30", dark: "#100a16" }), "board hall", m(0.15));
 
     return solid.toObject();
 }
@@ -557,7 +558,7 @@ export async function barracks(piece) {
     const random = randomFor(piece, 88);
     const [W, D] = [piece.w * CELL, piece.h * CELL];
     const solid = new Solid();
-    const name = piece.grade === "guardhouse" ? "Guardhouse" : "Barracks";
+    const name = piece.grade === "guardhouse" ? SIGNS.guardhouse : SIGNS.barracks;
     const front = D - m(ENTRY) + m(0.4);
     const storeys = (piece.storeys ?? 1) > 1 ? 2 : 1;
     // (An odd number of bays along its front, so its door's in the middle one, in the middle)

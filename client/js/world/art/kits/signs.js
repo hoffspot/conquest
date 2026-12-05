@@ -6,11 +6,12 @@
 
 import * as THREE from "three";
 import { WENCHES } from "../../../core/lore/taverns.js";
+import { roadFont, SIGN_FONT, signFont } from "../../faces.js";
 import { released } from "../../release.js";
 import { paintEmblem } from "./emblems.js";
+import { signDistance, signSaid } from "./signwords.js";
 
-/** The font the tavern's name is lettered in, and where it's served from. */
-export const SIGN_FONT = Object.freeze({ family: "UnifrakturMaguntia", url: "fonts/UnifrakturMaguntia.woff2" });
+export { SIGN_FONT };
 
 /** What the start town's tavern is called. */
 export const TAVERN_NAME = WENCHES.name;
@@ -34,7 +35,9 @@ export function loadSignFont() {
     return fontLoading;
 }
 
-const lettering = (size) => `${size}px "${SIGN_FONT.family}", "Palatino Linotype", Georgia, serif`;
+// A name's lettering, `size` pixels: gilded blackletter, or a serif if the blackletter hasn't
+// all its letters (Japanese's: world/faces.js)
+const lettering = (size, text) => signFont(size, text);
 
 // How finely the signs are painted, of their full size each way (view.js QUALITY `signs`: half on
 // Low); what the next are painted at instead, if anything (signsAhead: those of a chunk far off);
@@ -259,7 +262,10 @@ export function nameBoardTexture({ name = TAVERN_NAME, ground = "#5c1a16", dark 
     return once(`board|${name}|${ground}`, () => paintNameBoard(name, ground, dark));
 }
 
-function paintNameBoard(name, ground, dark) {
+// (`named`: what the board's kept and told apart by, English; painted as the player's language
+// says it, signwords.js)
+function paintNameBoard(named, ground, dark) {
+    const name = signSaid(named);
     const [width, height] = [2048, 330];
     const { canvas, context } = canvasOf(width, height);
 
@@ -300,7 +306,7 @@ function paintNameBoard(name, ground, dark) {
     // The name: a dark shadow, then gold
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.font = lettering(230);
+    context.font = lettering(230, name);
 
     const measured = context.measureText(name).width;
     const squeeze = Math.min(1, (width - 360) / measured);
@@ -328,8 +334,10 @@ const FIELDS = [["#2d4a2a", "#142612", "#e2b54c"], ["#5c1a16", "#2e0a08", "#e2b5
  * emblem (emblems.js: `count` of them) painted on a field within a gilt border, the name on a
  * scroll beneath. `tint` picks the field (a number: the same for the same sign).
  */
-export function emblemSignTexture({ name, emblem, count = 1, tint = 0 }) {
-    return once(`sign|${name}|${emblem}|${count}|${tint}`, () => {
+export function emblemSignTexture({ name: named, emblem, count = 1, tint = 0 }) {
+    return once(`sign|${named}|${emblem}|${count}|${tint}`, () => {
+        // (As the player's language says it: signwords.js)
+        const name = signSaid(named);
         const [width, height] = [512, 614];
         const { canvas, context } = canvasOf(width, height);
         const [field, dark, colour] = FIELDS[Math.abs(tint) % FIELDS.length];
@@ -369,7 +377,7 @@ export function emblemSignTexture({ name, emblem, count = 1, tint = 0 }) {
         context.fillStyle = "#5c1a16";
         context.textAlign = "center";
         context.textBaseline = "middle";
-        context.font = lettering(48);
+        context.font = lettering(48, name);
 
         const measured = context.measureText(name).width;
 
@@ -627,14 +635,18 @@ function paintWenches() {
     context.fillStyle = "#5c1a16";
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.font = lettering(64);
 
-    const measured = context.measureText(TAVERN_NAME).width;
+    // (As the player's language says it: signwords.js)
+    const name = signSaid(TAVERN_NAME);
+
+    context.font = lettering(64, name);
+
+    const measured = context.measureText(name).width;
 
     context.save();
     context.translate(cx, scrollTop + 50);
     context.scale(Math.min(1, (width - 190) / measured), 1);
-    context.fillText(TAVERN_NAME, 0, 0);
+    context.fillText(name, 0, 0);
     context.restore();
 
     return textureOf(canvas);
@@ -647,7 +659,7 @@ function paintWenches() {
 export const FINGER_TIP = 0.13;
 
 // The letters on a fingerpost's boards: plain, bold and black, to be read from the road
-const roadLetters = (size) => `bold ${size}px Georgia, "Palatino Linotype", "Times New Roman", serif`;
+const roadLetters = (size) => roadFont(size);
 
 /**
  * A fingerpost's board's picture (a texture, 5 wide to 1 high: the board's length to its height),
@@ -659,14 +671,15 @@ export function fingerboardTexture({ name, km, toward = "right" }) {
     return once(`finger|${name}|${km}|${toward}`, () => paintFingerboard(name, km, toward === "left"));
 }
 
-function paintFingerboard(name, km, left) {
+function paintFingerboard(named, km, left) {
+    const name = signSaid(named);
     const [width, height] = [960, 192];
     const { canvas, context } = canvasOf(width, height);
     const tip = width * FINGER_TIP;
     // (Where along it, from its square end: turned round for a board pointing left)
     const x = (along) => (left ? width - along : along);
 
-    grain(context, width, height, "#c9a97a", "#7a5634", name.length);
+    grain(context, width, height, "#c9a97a", "#7a5634", named.length);
 
     // A dark line round its shape, a little in from its edge
     context.strokeStyle = "#2a1a0e";
@@ -698,7 +711,7 @@ function paintFingerboard(name, km, left) {
     context.fill();
 
     // How far, before the arrow; the name, the rest of the way (squeezed if it's long)
-    const distance = `${km.toFixed(1)} km`;
+    const distance = signDistance(km);
 
     context.textBaseline = "middle";
     context.font = roadLetters(58);

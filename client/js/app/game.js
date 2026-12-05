@@ -9158,7 +9158,7 @@ export class Game {
             const [x, z] = far && far.map !== "town" ? (far.out ?? [far.x, far.y]) : this.#outside(actor);
             const name = far?.inside ?? this.world.maps?.[actor.map]?.name ?? this.world.interiors?.of(actor.map)?.name ?? null;
 
-            return [{ id, name: this.worldview.players.get(id)?.hero.name ?? actor.name ?? "", colour: party.members.includes(id) ? partyColour(party.members, id) : SQUAD_COLOUR, ...(party.members.includes(id) ? {} : { ally: true }), x, z, map: actor.map, inside: actor.map === "town" ? null : name ? t`in ${name.replace(/^The /, "the ")}##a place indoors` : t`indoors`, dead: Boolean(actor.dead) }];
+            return [{ id, name: this.worldview.players.get(id)?.hero.name ?? actor.name ?? "", colour: party.members.includes(id) ? partyColour(party.members, id) : SQUAD_COLOUR, ...(party.members.includes(id) ? {} : { ally: true }), x, z, map: actor.map, inside: actor.map === "town" ? null : name ? t`in ${tr(name).replace(/^The /, "the ")}##a place indoors` : t`indoors`, dead: Boolean(actor.dead) }];
         });
     }
 

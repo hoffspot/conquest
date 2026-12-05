@@ -505,7 +505,7 @@ export class Hud {
         const share = foe.maxHp ? Math.max(0, foe.hp / foe.maxHp) : 0;
 
         this.bossShown = shown;
-        this.bossBar.querySelector(".name").textContent = foe.name;
+        this.bossBar.querySelector(".name").textContent = tr(foe.name);
         this.bossBar.querySelector(".fill").style.transform = `scaleX(${share.toFixed(3)})`;
         this.bossBar.setAttribute("aria-label", t`${foe.name}: ${Math.round(share * 100)}% of its strength left`);
         this.bossBar.hidden = false;
@@ -546,12 +546,18 @@ export class Hud {
         bar.append(element("div", "fill"), element("span", "value"));
         breath.append(element("div", "fill"), element("span", "value"));
         breath.hidden = true;
-        plate.append(element("span", "name", name), bar, breath);
+        // (A creature's name, or one of the world's people's, in the player's language; a player's
+        // own is never said otherwise, whatever it is: one called "Wolf" is Wolf)
+        plate.append(element("span", "name", kind === "player" ? name : tr(name)), bar, breath);
         plate.dataset.id = id;
 
-        // (A creature of the wild's: its level, by its name)
+        // (A creature of the wild's: its level, by its name: "Lv 3", the "Lv" the style sheet's,
+        // from here)
         if (level) {
-            plate.querySelector(".name").append(element("span", "level", String(level)));
+            const chip = element("span", "level", String(level));
+
+            chip.dataset.before = t`Lv ##before a creature's level, on its plate`;
+            plate.querySelector(".name").append(chip);
         }
 
         if (this.away.has(id)) {
@@ -630,6 +636,8 @@ export class Hud {
 
         if (!chip) {
             chip = element("span", "power");
+            // ("Pw 31": the "Pw" the style sheet's, from here)
+            chip.dataset.before = t`Pw ##before a creature's power, on its plate`;
             plate.querySelector(".name").append(chip);
         }
 

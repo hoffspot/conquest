@@ -9,6 +9,7 @@
 // set on them) stay pieces of the page, with all a plate can show (app/hud.js place).
 
 import * as THREE from "three";
+import { t } from "../core/words.js";
 
 /**
  * A plate in the batch: as big as one of the page's (`width`, `height`, CSS pixels: app/hud.js
@@ -338,7 +339,7 @@ export class Plates3D {
         context.textBaseline = "middle";
 
         // (As wide as its name wants, the page's least at least, the cell at most)
-        const mark = away ? " AFK" : "";
+        const mark = away ? ` ${t`AFK`}` : "";
         const wanted = context.measureText(name + mark).width + pad * 2 + 2;
         const panel = Math.min(wide - 1, Math.max(width, wanted));
         const left = (wide - panel) / 2;

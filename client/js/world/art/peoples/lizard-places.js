@@ -22,6 +22,7 @@ import { flagpole } from "../../cloth.js";
 import { material } from "../engine/materials.js";
 import { inset, Solid } from "../engine/solid.js";
 import { emblemSignTexture, loadSignFont, nameBoardTexture, signMaterial } from "../kits/signs.js";
+import { SIGNS } from "../kits/signwords.js";
 import { fireLight } from "../kits/torches.js";
 import { band, CELL, circle, ENTRY, lamp, m, pole, post, randomFor, stake, steps, wallPoint } from "./kit.js";
 import { apsidal, deckHouse, egg, hipThatch, marshHut, rail, reedHouse, serpent, stilts, toned } from "./lizard.js";
@@ -231,7 +232,7 @@ export async function blacksmith(piece) {
     solid.box(sx0 + m(0.3), 0, sz1 - m(1), sx0 + m(1.7), m(0.5), sz1 - m(0.4), material("stone-lime"));
     solid.box(sx0 + m(0.4), m(0.5), sz1 - m(0.9), sx0 + m(1.6), m(0.45), sz1 - m(0.5), material("water-green"));
 
-    board(solid, wallPoint(faces[2]), faces[2].out, [m(3.5), m(4.4), m(1.2), m(2.1)], emblemSignTexture({ name: "Smithy", emblem: "anvil", tint: random.int(0, 5) }), "sign smithy", m(0.1));
+    board(solid, wallPoint(faces[2]), faces[2].out, [m(3.5), m(4.4), m(1.2), m(2.1)], emblemSignTexture({ name: SIGNS.smithy, emblem: "anvil", tint: random.int(0, 5) }), "sign smithy", m(0.1));
 
     return solid.toObject();
 }
@@ -300,7 +301,7 @@ export async function guild(piece) {
 
     // The name on the gable, low and to one side of the post (the door's wall is deep in the
     // gable's shade, behind it)
-    board(solid, (u, v, w = 0) => [gx - m(2.9) + u, v, gz + w], [0, 0, 1], [0, m(2.4), gable[0][1] + m(0.45), gable[0][1] + m(0.45) + m(2.4) * (9 / 56)], nameBoardTexture({ name: "Adventurers' Guild", ground: "#264a3a", dark: "#10241a" }), "board guild", m(0.15));
+    board(solid, (u, v, w = 0) => [gx - m(2.9) + u, v, gz + w], [0, 0, 1], [0, m(2.4), gable[0][1] + m(0.45), gable[0][1] + m(0.45) + m(2.4) * (9 / 56)], nameBoardTexture({ name: SIGNS.guild, ground: "#264a3a", dark: "#10241a" }), "board guild", m(0.15));
 
     return solid.toObject();
 }
@@ -348,7 +349,7 @@ export async function hall(piece) {
     solid.extrude(inset(tower, -m(0.3)), top + m(6), top + m(6.4), material("plaster-red"));
     shrine(solid, [tx0 + m(0.4), tz0 + m(0.4), tx0 + m(3.1), tz0 + m(3.1)], top + m(6.4), { height: m(1.4), comb: m(1.6) });
 
-    board(solid, at, faces[2].out, [width / 2 - m(1.8), width / 2 + m(1.8), m(2.75), m(2.75) + m(3.6) * (9 / 56)], nameBoardTexture({ name: "Town Hall", ground: "#264a3a", dark: "#10241a" }), "board hall", m(0.12));
+    board(solid, at, faces[2].out, [width / 2 - m(1.8), width / 2 + m(1.8), m(2.75), m(2.75) + m(3.6) * (9 / 56)], nameBoardTexture({ name: SIGNS.hall, ground: "#264a3a", dark: "#10241a" }), "board hall", m(0.12));
 
     return solid.toObject();
 }
@@ -364,7 +365,7 @@ export async function barracks(piece) {
     const random = randomFor(piece, 47);
     const [W, D] = [piece.w * CELL, piece.h * CELL];
     const solid = new Solid();
-    const name = piece.grade === "guardhouse" ? "Guardhouse" : "Barracks";
+    const name = piece.grade === "guardhouse" ? SIGNS.guardhouse : SIGNS.barracks;
     const front = D - m(ENTRY) + m(0.4);
     const floor = m(0.3);
     const [x0, x1, z0] = [m(0.6), W - m(0.6), m(0.6)];
