@@ -35,10 +35,18 @@
 //
 // It only shows and asks: what's done is the host's (core/host.js commands), through the game.
 
+import { t, tr } from "../core/words.js";
+
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
 
 // "north-east", from a step [dx, dy] (y south)
-const COMPASS = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
+const COMPASS = [t`east`, t`south-east`, t`south`, t`south-west`, t`west`, t`north-west`, t`north`, t`north-east`];
+
+// Things told one after another with commas between, "a, b, c": the commas the language's own
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
+
+/** What bearing() says of somewhere nearer than `near`: "here", in the player's language. */
+export const HERE = t`here`;
 
 /** Which way, and how far, somewhere is from a point: "1.2 km north-east"; "here", nearer than `near` metres. */
 export function bearing(from, to, near = 60) {
@@ -50,39 +58,60 @@ export function bearing(from, to, near = 60) {
     const distance = Math.hypot(dx, dy);
 
     if (distance < near) {
-        return "here";
+        return HERE;
     }
 
     const way = COMPASS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
 
-    return `${distance < 1000 ? `${Math.round(distance / 10) * 10} m` : `${(distance / 1000).toFixed(1)} km`} ${way}`;
+    return t`${distance < 1000 ? `${Math.round(distance / 10) * 10} m` : `${(distance / 1000).toFixed(1)} km`} ${way}##distance, way`;
 }
 
-const STATES = Object.freeze({ done: "Done", failed: "Failed", abandoned: "Given up", void: "Came to nothing" });
+/** Which way alone somewhere is from a point ("north-east"), or null for none or "here". */
+export function wayTo(from, to, near = 60) {
+    if (!from || !to || Math.hypot(to[0] - from[0], to[1] - from[1]) < near) {
+        return null;
+    }
 
-/**
- * How a people regards the player's, in words, from what it thinks of them (the war's standing:
- * grudges below 0, favours above): { words, tone ("grudge", "favour" or "none") }.
- */
-export function regardOf(standing) {
+    return COMPASS[(Math.round(Math.atan2(to[1] - from[1], to[0] - from[0]) / (Math.PI / 4)) + 8) % 8];
+}
+
+const STATES = Object.freeze({ done: t`Done`, failed: t`Failed`, abandoned: t`Given up`, void: t`Came to nothing` });
+
+// How a people regards the player's, from what it thinks of them (the war's standing: grudges
+// below 0, favours above): its words (English, always: what's shown is `said`), its tone, and a
+// whole sentence of it by the people's name
+function regardFor(standing) {
     if (standing <= -30) {
-        return { words: "bear you a deep grudge", tone: "grudge" };
+        return { words: "bear you a deep grudge", tone: "grudge", said: (name) => t`${name} bear you a deep grudge.` };
     }
 
     if (standing < -5) {
-        return { words: "bear you a grudge", tone: "grudge" };
+        return { words: "bear you a grudge", tone: "grudge", said: (name) => t`${name} bear you a grudge.` };
     }
 
     if (standing >= 30) {
-        return { words: "are much in your debt", tone: "favour" };
+        return { words: "are much in your debt", tone: "favour", said: (name) => t`${name} are much in your debt.` };
     }
 
     if (standing > 5) {
-        return { words: "owe you a favour", tone: "favour" };
+        return { words: "owe you a favour", tone: "favour", said: (name) => t`${name} owe you a favour.` };
     }
 
-    return { words: "think little of you either way", tone: "none" };
+    return { words: "think little of you either way", tone: "none", said: (name) => t`${name} think little of you either way.` };
 }
+
+/**
+ * How a people regards the player's, in words (English: regardSaid says it to the player), from
+ * what it thinks of them: { words, tone ("grudge", "favour" or "none") }.
+ */
+export function regardOf(standing) {
+    const { words, tone } = regardFor(standing);
+
+    return { words, tone };
+}
+
+/** How a people regards the player's, told of it by name: "The Orcs bear you a grudge." */
+export const regardSaid = (standing, name) => regardFor(standing).said(name);
 
 /** How many of the messages told the player across the screen the journal keeps (the newest). */
 export const MESSAGES_KEPT = 10;
@@ -118,22 +147,22 @@ export function ago(at, now) {
     const minutes = Math.floor((now - at) / 60000);
 
     if (minutes < 1) {
-        return "just now";
+        return t`just now`;
     }
 
     if (minutes < 60) {
-        return `${minutes} min ago`;
+        return t`${minutes} min ago`;
     }
 
     const hours = Math.floor(minutes / 60);
 
     if (hours < 24) {
-        return `${hours} h ago`;
+        return t`${hours} h ago`;
     }
 
     const days = Math.floor(hours / 24);
 
-    return `${days} ${days === 1 ? "day" : "days"} ago`;
+    return days === 1 ? t`${days} day ago` : t`${days} days ago`;
 }
 
 export class JournalPanel {
@@ -146,13 +175,13 @@ export class JournalPanel {
 
         const header = element("header", "journal-header");
 
-        this.title = element("h2", "journal-title", "Journal");
+        this.title = element("h2", "journal-title", t`Journal`);
         this.title.id = "journaltitle";
         this.rank = element("p", "journal-rank");
         this.close = element("button", "journal-close");
         this.close.type = "button";
-        this.close.setAttribute("aria-label", "Close");
-        this.close.title = "Close (Esc)";
+        this.close.setAttribute("aria-label", t`Close`);
+        this.close.title = t`Close (Esc)`;
         this.close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         this.close.addEventListener("click", () => this.onClose());
 
@@ -161,12 +190,12 @@ export class JournalPanel {
         // (Its views, a tab for each: the journal, the bestiary, the last messages told)
         const tabs = element("nav", "journal-tabs");
 
-        tabs.setAttribute("aria-label", "The journal's pages");
+        tabs.setAttribute("aria-label", t`The journal's pages`);
         this.tabs = Object.fromEntries(
             [
-                ["journal", "Journal"],
-                ["bestiary", "Bestiary"],
-                ["messages", "Messages"],
+                ["journal", t`Journal`],
+                ["bestiary", t`Bestiary`],
+                ["messages", t`Messages`],
             ].map(([view, label]) => {
                 const tab = element("button", "journal-button journal-tab", label);
 
@@ -220,7 +249,7 @@ export class JournalPanel {
      * next }, or null till they register), requests: [{ id, title, from, text, progress, where, left,
      * shared (who of their party shared it with them, or null) }], party (whether they're in one, with
      * others: each request to share with them), people: { name,
-     * ruler, war: [names], allies: [names], towns, regard: [{ name, words, tone }], fate (a line, or
+     * ruler, war: [names], allies: [names], towns, regard: [{ name, standing, tone }], fate (a line, or
      * null: serving another, fallen, ruling the continent) }, done: [{
      * title, from, state }], heard: [{ words, from, where, found }] (what they've heard tell of:
      * those still to find first), writings: [{ id, title, found }] (what they've read: core/
@@ -242,7 +271,7 @@ export class JournalPanel {
         const { standing, guild = null, requests, missions = [], missionsDone = [], party = false, people, done, company = [], mending = [], roll = [], most = 1, heard = [], writings = [], treasures = [], trails = [], moonRoads = null, legends = null, bestiary = { met: [], of: 0, levels: 4, pageOf: () => null }, messages = [] } = shown;
 
         this.shown = shown;
-        this.rank.textContent = `${standing.title}${people ? ` of ${people.name}` : ""}`;
+        this.rank.textContent = people ? t`${standing.title} of ${people.name}##a rank, the people it's held among` : tr(standing.title);
         this.panel.hidden = false;
 
         for (const [view, tab] of Object.entries(this.tabs)) {
@@ -273,11 +302,11 @@ export class JournalPanel {
         fill.style.width = `${standing.to === null ? 100 : Math.round(((standing.points - standing.from) / (standing.to - standing.from)) * 100)}%`;
         bar.append(fill);
         rank.append(
-            element("p", "journal-line", `${standing.title}: ${standing.opens}`),
+            element("p", "journal-line", t`${standing.title}: ${standing.opens}##a name, what's said of it`),
             bar,
-            element("p", "journal-note", standing.next ? `${standing.to - standing.points} more standing to ${standing.next.title}: ${standing.next.opens}` : "There's no higher to rise."),
+            element("p", "journal-note", standing.next ? t`${standing.to - standing.points} more standing to ${standing.next.title}: ${standing.next.opens}` : t`There's no higher to rise.`),
         );
-        sections.push(this.#section("Standing", rank));
+        sections.push(this.#section(t`Standing`, rank));
 
         // Their rank in the adventurers' guilds, and the next (or how to sign up)
         const card = element("div", "journal-standing journal-guild");
@@ -289,16 +318,16 @@ export class JournalPanel {
             guildFill.style.width = `${guild.to === null ? 100 : Math.round(((guild.merit - guild.from) / (guild.to - guild.from)) * 100)}%`;
             guildBar.append(guildFill);
             card.append(
-                element("p", "journal-line", `${guild.title} rank: ${guild.opens}`),
+                element("p", "journal-line", t`${guild.title} rank: ${guild.opens}`),
                 guildBar,
-                element("p", "journal-note", guild.next ? `${guild.to - guild.merit} more merit to ${guild.next.title}: ${guild.next.opens}` : "Mithril: there's no higher rank."),
+                element("p", "journal-note", guild.next ? t`${guild.to - guild.merit} more merit to ${guild.next.title}: ${guild.next.opens}` : t`Mithril: there's no higher rank.`),
             );
             card.dataset.rank = guild.title.toLowerCase();
         } else {
-            card.append(element("p", "journal-note", "Not registered. Any guild's receptionist will sign you up: one card, good at every branch."));
+            card.append(element("p", "journal-note", t`Not registered. Any guild's receptionist will sign you up: one card, good at every branch.`));
         }
 
-        sections.push(this.#section("Adventurers' Guild", card));
+        sections.push(this.#section(t`Adventurers' Guild`, card));
 
         // The war missions messengers brought them (core/missions.js): each, who sent it, what's
         // asked, the way there and the time left; a commander's briefing, once heard; done, their
@@ -320,32 +349,34 @@ export class JournalPanel {
                     return each;
                 };
 
-                head.append(element("span", "journal-request-title", title), element("span", "journal-request-from", from));
-                row.append(head, element("p", "journal-request-text", text));
+                head.append(element("span", "journal-request-title", tr(title)), element("span", "journal-request-from", tr(from)));
+                row.append(head, element("p", "journal-request-text", tr(text)));
 
                 if (briefing?.length) {
-                    row.append(element("p", "journal-mission-briefing", briefing.join(" ")));
+                    row.append(element("p", "journal-mission-briefing", briefing.map((line) => tr(line)).reduce((all, line) => t`${all} ${line}##sentence, sentence`)));
                 }
 
                 if (state === "won") {
-                    actions.append(button("Choose your reward", `Choose your reward for ${title}`, () => this.onPickMission(id)));
+                    actions.append(button(t`Choose your reward`, t`Choose your reward for ${title}`, () => this.onPickMission(id)));
                 } else {
-                    row.append(element("p", "journal-request-progress", [progress, where, left].filter(Boolean).join(" · ")));
-                    actions.append(button("Give up", `Give up ${title}`, () => this.onGiveUpMission(id)));
+                    row.append(element("p", "journal-request-progress", [progress, where, left].filter(Boolean).map((each) => tr(each)).join(" · ")));
+                    actions.append(button(t`Give up`, t`Give up ${title}`, () => this.onGiveUpMission(id)));
                 }
 
                 row.append(actions);
 
                 return row;
             }),
-            ...missionsDone.map(({ title, from, state }) => element("li", `journal-done ${state}`, `${title}, for ${from}: ${{ done: "done", failed: "failed", void: "came to nothing" }[state] ?? state}`)),
+            ...missionsDone.map(({ title, from, state }) =>
+                element("li", `journal-done ${state}`, state === "done" ? t`${title}, for ${from}: done` : state === "failed" ? t`${title}, for ${from}: failed` : state === "void" ? t`${title}, for ${from}: came to nothing` : t`${title}, for ${from}: ${state}`),
+            ),
         );
 
         if (!missions.length && !missionsDone.length) {
-            war.append(element("li", "journal-empty", "None yet. When the war comes near you, a messenger will find you with work: the higher your rank, the more it pays."));
+            war.append(element("li", "journal-empty", t`None yet. When the war comes near you, a messenger will find you with work: the higher your rank, the more it pays.`));
         }
 
-        sections.push(this.#section("War missions", war));
+        sections.push(this.#section(t`War missions`, war));
 
         // What they've been asked
         const list = element("ul", "journal-list requests");
@@ -365,25 +396,34 @@ export class JournalPanel {
                     return each;
                 };
 
-                head.append(element("span", "journal-request-title", title), element("span", "journal-request-from", from));
+                head.append(element("span", "journal-request-title", tr(title)), element("span", "journal-request-from", tr(from)));
 
                 // (In a party: shared with the others of it, each who could take it)
                 if (party) {
-                    actions.append(button("Share", `Share ${title} with your party`, () => this.onShare(id)));
+                    actions.append(button(t`Share`, t`Share ${title} with your party`, () => this.onShare(id)));
                 }
 
-                actions.append(button("Give up", `Give up ${title}`, () => this.onAbandon(id)));
-                row.append(head, element("p", "journal-request-text", text), element("p", "journal-request-progress", [progress, where, left, shared ? `shared by ${shared}` : ""].filter(Boolean).join(" · ")), actions);
+                actions.append(button(t`Give up`, t`Give up ${title}`, () => this.onAbandon(id)));
+                row.append(
+                    head,
+                    element("p", "journal-request-text", tr(text)),
+                    element(
+                        "p",
+                        "journal-request-progress",
+                        [tr(progress), tr(where), tr(left), shared ? t`shared by ${shared}` : ""].filter(Boolean).join(" · "),
+                    ),
+                    actions,
+                );
 
                 return row;
             }),
         );
 
         if (!requests.length) {
-            list.append(element("li", "journal-empty", "Nothing asked of you. The reeves at the town halls have work for those who want it, and the guilds' boards for adventurers."));
+            list.append(element("li", "journal-empty", t`Nothing asked of you. The reeves at the town halls have work for those who want it, and the guilds' boards for adventurers.`));
         }
 
-        sections.push(this.#section("Requests", list));
+        sections.push(this.#section(t`Requests`, list));
 
         // What they've heard tell of, and where
         const told = element("ul", "journal-list heard");
@@ -392,17 +432,17 @@ export class JournalPanel {
             ...heard.map(({ words, from, where, found }) => {
                 const row = element("li", `journal-heard${found ? " found" : ""}`);
 
-                row.append(element("p", "journal-heard-words", `\u201c${words}\u201d`), element("p", "journal-heard-from", [from, found ? "Found" : where].filter(Boolean).join(" · ")));
+                row.append(element("p", "journal-heard-words", t`“${words}”`), element("p", "journal-heard-from", [tr(from), found ? t`Found` : tr(where)].filter(Boolean).join(" · ")));
 
                 return row;
             }),
         );
 
         if (!heard.length) {
-            told.append(element("li", "journal-empty", "Nothing heard yet. Ask the criers in the towns' squares what's said of the country round about."));
+            told.append(element("li", "journal-empty", t`Nothing heard yet. Ask the criers in the towns' squares what's said of the country round about.`));
         }
 
-        sections.push(this.#section("Heard tell", told));
+        sections.push(this.#section(t`Heard tell`, told));
 
         // The treasures they're hunting, their own each to be given up
         if (treasures.length) {
@@ -413,14 +453,14 @@ export class JournalPanel {
                     const row = element("li", "journal-treasure");
                     const head = element("div", "journal-request-head");
 
-                    head.append(element("span", `journal-request-title rarity-${grade}`, title), element("span", "journal-request-from", from));
-                    row.append(head, element("p", "journal-request-progress", [where, "the circle's on your world map"].filter(Boolean).join(" · ")));
+                    head.append(element("span", `journal-request-title rarity-${grade}`, tr(title)), element("span", "journal-request-from", tr(from)));
+                    row.append(head, element("p", "journal-request-progress", [tr(where), t`the circle's on your world map`].filter(Boolean).join(" · ")));
 
                     if (own) {
-                        const give = element("button", "journal-button", "Give up");
+                        const give = element("button", "journal-button", t`Give up`);
 
                         give.type = "button";
-                        give.setAttribute("aria-label", `Give up the hunt for ${title}`);
+                        give.setAttribute("aria-label", t`Give up the hunt for ${title}`);
                         give.addEventListener("click", () => this.onGiveUpTreasure(id));
                         row.append(give);
                     }
@@ -429,7 +469,7 @@ export class JournalPanel {
                 }),
             );
 
-            sections.push(this.#section("Treasure hunts", hunts));
+            sections.push(this.#section(t`Treasure hunts`, hunts));
         }
 
         // The trails they've read signs on, and where they lead
@@ -441,14 +481,14 @@ export class JournalPanel {
                     const row = element("li", `journal-trail${tracked ? " tracked" : ""}`);
                     const head = element("div", "journal-request-head");
 
-                    head.append(element("span", "journal-request-title", title), element("span", "journal-request-from", tracked ? "Tracked" : "Following"));
-                    row.append(head, element("p", "journal-request-text", words), element("p", "journal-request-progress", where));
+                    head.append(element("span", "journal-request-title", tr(title)), element("span", "journal-request-from", tracked ? t`Tracked` : t`Following`));
+                    row.append(head, element("p", "journal-request-text", tr(words)), element("p", "journal-request-progress", tr(where)));
 
                     return row;
                 }),
             );
 
-            sections.push(this.#section("Trails", followed));
+            sections.push(this.#section(t`Trails`, followed));
         }
 
         // The moon roads: tonight's moon, and the rings they've stood in
@@ -456,20 +496,20 @@ export class JournalPanel {
             const roads = element("ul", "journal-list moon-roads");
 
             roads.append(
-                element("li", "journal-empty", `Tonight's moon: the ${moonRoads.tonight}. By night, step into a ring's middle and the stones carry you to the ring it wakes. Under a full moon, choose any ring you've stood in; under a new moon, they sleep.`),
-                ...(moonRoads.trial ? [element("li", "journal-empty", moonRoads.trial)] : []),
+                element("li", "journal-empty", t`Tonight's moon: the ${moonRoads.tonight}. By night, step into a ring's middle and the stones carry you to the ring it wakes. Under a full moon, choose any ring you've stood in; under a new moon, they sleep.`),
+                ...(moonRoads.trial ? [element("li", "journal-empty", tr(moonRoads.trial))] : []),
                 ...moonRoads.rings.map(({ name, phase, where, tonight }) => {
                     const row = element("li", `journal-trail${tonight ? " tracked" : ""}`);
                     const head = element("div", "journal-request-head");
 
-                    head.append(element("span", "journal-request-title", name), element("span", "journal-request-from", tonight ? "Awake tonight" : `The ${phase}`));
-                    row.append(head, element("p", "journal-request-progress", [`Wakes under the ${phase}`, where].filter(Boolean).join(" · ")));
+                    head.append(element("span", "journal-request-title", tr(name)), element("span", "journal-request-from", tonight ? t`Awake tonight` : t`The ${phase}`));
+                    row.append(head, element("p", "journal-request-progress", [t`Wakes under the ${phase}`, tr(where)].filter(Boolean).join(" · ")));
 
                     return row;
                 }),
             );
 
-            sections.push(this.#section("Moon roads", roads));
+            sections.push(this.#section(t`Moon roads`, roads));
         }
 
         // The world's legends: the rare encounters out, those overcome, and the uniques they keep
@@ -477,20 +517,20 @@ export class JournalPanel {
             const told = element("ul", "journal-list legends");
 
             told.append(
-                ...legends.notes.map(({ title, state, words, where, thread = null }) => {
-                    const row = element("li", `journal-trail${state === "Overcome" ? " tracked" : ""}`);
+                ...legends.notes.map(({ title, state, overcome = false, words, where, thread = null }) => {
+                    const row = element("li", `journal-trail${overcome ? " tracked" : ""}`);
                     const head = element("div", "journal-request-head");
 
-                    head.append(element("span", "journal-request-title", title), element("span", "journal-request-from", state));
-                    row.append(head, ...(words ? [element("p", "journal-request-text", words)] : []), ...(where ? [element("p", "journal-request-progress", where)] : []));
+                    head.append(element("span", "journal-request-title", tr(title)), element("span", "journal-request-from", tr(state)));
+                    row.append(head, ...(words ? [element("p", "journal-request-text", tr(words))] : []), ...(where ? [element("p", "journal-request-progress", tr(where))] : []));
 
                     // (A thread of the world's they follow, to give up: whoever told it takes them
                     // back on it)
                     if (thread) {
-                        const give = element("button", "journal-button", "Give up");
+                        const give = element("button", "journal-button", t`Give up`);
 
                         give.type = "button";
-                        give.setAttribute("aria-label", `Give up ${title}`);
+                        give.setAttribute("aria-label", t`Give up ${title}`);
                         give.addEventListener("click", () => this.onGiveUpThread(thread));
                         row.append(give);
                     }
@@ -501,14 +541,14 @@ export class JournalPanel {
                     const row = element("li", "journal-trail journal-unique");
                     const head = element("div", "journal-request-head");
 
-                    head.append(element("span", "journal-request-title rarity-unique", name), element("span", "journal-request-from", "Kept with you"));
-                    row.append(head, element("p", "journal-request-text", about));
+                    head.append(element("span", "journal-request-title rarity-unique", tr(name)), element("span", "journal-request-from", t`Kept with you`));
+                    row.append(head, element("p", "journal-request-text", tr(about)));
 
                     return row;
                 }),
             );
 
-            sections.push(this.#section("Legends", told));
+            sections.push(this.#section(t`Legends`, told));
         }
 
         // What they've read, each to be read again
@@ -519,18 +559,18 @@ export class JournalPanel {
                 ...writings.map(({ id, title, found }) => {
                     const row = element("li", "journal-writing");
                     const about = element("div", "journal-writing-about");
-                    const again = element("button", "journal-button", "Read");
+                    const again = element("button", "journal-button", t`Read`);
 
-                    about.append(element("span", "journal-writing-title", title), element("span", "journal-writing-found", found));
+                    about.append(element("span", "journal-writing-title", tr(title)), element("span", "journal-writing-found", tr(found)));
                     again.type = "button";
-                    again.setAttribute("aria-label", `Read ${title}`);
+                    again.setAttribute("aria-label", t`Read ${title}`);
                     again.addEventListener("click", () => this.onRead(id));
                     row.append(about, again);
 
                     return row;
                 }),
             );
-            sections.push(this.#section("Writings", read));
+            sections.push(this.#section(t`Writings`, read));
         }
 
         // Their people
@@ -539,26 +579,26 @@ export class JournalPanel {
 
             // (Serving another, fallen, or ruling the continent: docs/WAR.md M10)
             if (people.fate) {
-                about.append(element("p", "journal-line journal-fate", people.fate));
+                about.append(element("p", "journal-line journal-fate", tr(people.fate)));
             }
 
             about.append(
-                element("p", "journal-line", `Ruled by ${people.ruler}, from ${people.seat}.`),
-                element("p", "journal-line", people.war.length ? `At war with ${people.war.join(", ")}.` : "At peace."),
-                element("p", "journal-line", people.allies.length ? `Allied with ${people.allies.join(", ")}.` : "Allied with no one."),
-                element("p", "journal-note", `${people.towns} ${people.towns === 1 ? "town" : "towns"} and ${people.works} works held.`),
-                element("p", "journal-note", `In their stores: ${people.stores}.`),
-                ...(people.lost ?? []).map((line) => element("p", "journal-note journal-lost", line)),
+                element("p", "journal-line", t`Ruled by ${people.ruler}, from ${people.seat}.`),
+                element("p", "journal-line", people.war.length ? t`At war with ${commas(people.war)}.` : t`At peace.`),
+                element("p", "journal-line", people.allies.length ? t`Allied with ${commas(people.allies)}.` : t`Allied with no one.`),
+                element("p", "journal-note", people.towns === 1 ? t`${people.towns} town and ${people.works} works held.` : t`${people.towns} towns and ${people.works} works held.`),
+                element("p", "journal-note", t`In their stores: ${people.stores}.`),
+                ...(people.lost ?? []).map((line) => element("p", "journal-note journal-lost", tr(line))),
             );
 
             // (How the peoples they've met regard them)
             if (people.regard?.length) {
                 const regard = element("ul", "journal-list regard");
 
-                regard.append(...people.regard.map(({ name, words, tone }) => element("li", `journal-regard ${tone}`, `${name[0].toUpperCase()}${name.slice(1)} ${words}.`)));
+                regard.append(...people.regard.map(({ name, standing, tone }) => element("li", `journal-regard ${tone}`, regardSaid(standing, `${name[0].toUpperCase()}${name.slice(1)}`))));
                 about.append(regard);
             }
-            sections.push(this.#section("Your people", about));
+            sections.push(this.#section(t`Your people`, about));
         }
 
         // Their company: each follower, their level and how they are, and those mending at the
@@ -573,19 +613,50 @@ export class JournalPanel {
         };
 
         band.append(
-            ...company.map(({ name, calling, level, hp, maxHp, waiting, down }) => follower(name, `Level ${level} ${calling}, ${down ? "down" : `${Math.max(0, Math.round((hp / maxHp) * 100))}%`}${waiting ? ", waiting" : ""}`)),
-            ...mending.map(({ name, calling, level, price }) => follower(name, `Level ${level} ${calling}, mending at the guild${Number.isInteger(price) ? `: send for them at any guild's desk (${price} gold)` : ""}`, "mending")),
-            element("li", "journal-empty", company.length + mending.length ? `You can lead ${most} in all.` : `No one follows you. Adventurers at the guilds will, for gold: you can lead ${most}.`),
+            ...company.map(({ name, calling, level, hp, maxHp, waiting, down }) => {
+                const health = Math.max(0, Math.round((hp / maxHp) * 100));
+
+                return follower(
+                    name,
+                    down
+                        ? waiting
+                            ? t`Level ${level} ${calling}, down, waiting`
+                            : t`Level ${level} ${calling}, down`
+                        : waiting
+                          ? t`Level ${level} ${calling}, ${health}%, waiting`
+                          : t`Level ${level} ${calling}, ${health}%`,
+                );
+            }),
+            ...mending.map(({ name, calling, level, price }) =>
+                follower(name, Number.isInteger(price) ? t`Level ${level} ${calling}, mending at the guild: send for them at any guild's desk (${price} gold)` : t`Level ${level} ${calling}, mending at the guild`, "mending"),
+            ),
+            element("li", "journal-empty", company.length + mending.length ? t`You can lead ${most} in all.` : t`No one follows you. Adventurers at the guilds will, for gold: you can lead ${most}.`),
         );
-        sections.push(this.#section("Your company", band));
+        sections.push(this.#section(t`Your company`, band));
 
         // Their roll: those who followed them and have left, fallen or gone their own way, the
         // latest first (core/host.js #rollCall)
         if (roll.length) {
             const gone = element("ul", "journal-list roll");
 
-            gone.append(...roll.map(({ name, byname, calling, level, gone: how, kills, day }) => follower(`${name}${byname ? `, ${byname}` : ""}`, `Level ${level} ${calling}, ${kills} foe${kills === 1 ? "" : "s"}; ${how === "fallen" ? "fell" : "parted"} on day ${(day ?? 0) + 1}`, how)));
-            sections.push(this.#section("Your roll", gone));
+            gone.append(
+                ...roll.map(({ name, byname, calling, level, gone: how, kills, day }) => {
+                    const on = (day ?? 0) + 1;
+
+                    return follower(
+                        byname ? t`${name}, ${byname}##name, byname` : name,
+                        how === "fallen"
+                            ? kills === 1
+                                ? t`Level ${level} ${calling}, ${kills} foe; fell on day ${on}`
+                                : t`Level ${level} ${calling}, ${kills} foes; fell on day ${on}`
+                            : kills === 1
+                              ? t`Level ${level} ${calling}, ${kills} foe; parted on day ${on}`
+                              : t`Level ${level} ${calling}, ${kills} foes; parted on day ${on}`,
+                        how,
+                    );
+                }),
+            );
+            sections.push(this.#section(t`Your roll`, gone));
         }
 
         // What's been done
@@ -596,12 +667,12 @@ export class JournalPanel {
                 ...done.map(({ title, from, state }) => {
                     const row = element("li", `journal-done ${state}`);
 
-                    row.append(element("span", "journal-done-title", title), element("span", "journal-done-state", `${STATES[state] ?? state}${from ? ` (${from})` : ""}`));
+                    row.append(element("span", "journal-done-title", tr(title)), element("span", "journal-done-state", from ? t`${STATES[state] ?? state} (${from})##how it ended, who it was from` : (STATES[state] ?? state)));
 
                     return row;
                 }),
             );
-            sections.push(this.#section("Lately", past));
+            sections.push(this.#section(t`Lately`, past));
         }
 
         this.body.replaceChildren(...sections);
@@ -616,7 +687,7 @@ export class JournalPanel {
     // The bestiary's contents: each kind met, by where it's met (app/bestiary.js contentsOf), its
     // level beside it, each opening its page
     #bestiary({ met, of, levels }) {
-        const sections = [element("p", "journal-note bestiary-about", `${met.length} of ${of} kinds of creature met. Watch for them, read the signs they leave on their trails, and slay them to learn more: mastered, you strike them harder, and the adventurers' guilds pay for your notes.`)];
+        const sections = [element("p", "journal-note bestiary-about", t`${met.length} of ${of} kinds of creature met. Watch for them, read the signs they leave on their trails, and slay them to learn more: mastered, you strike them harder, and the adventurers' guilds pay for your notes.`)];
 
         for (const group of [...new Set(met.map(({ group: each }) => each))]) {
             const list = element("ul", "journal-list bestiary");
@@ -629,8 +700,8 @@ export class JournalPanel {
                         const open = element("button", `bestiary-row${level >= levels ? " mastered" : ""}`);
 
                         open.type = "button";
-                        open.setAttribute("aria-label", `${name}: ${title}, ${level} of ${levels}`);
-                        open.append(element("span", "bestiary-name", name), element("span", "bestiary-title", title), this.#pips(level, levels));
+                        open.setAttribute("aria-label", t`${name}: ${title}, ${level} of ${levels}`);
+                        open.append(element("span", "bestiary-name", tr(name)), element("span", "bestiary-title", tr(title)), this.#pips(level, levels));
                         open.addEventListener("click", () => {
                             this.page = kind;
                             this.partShown = null;
@@ -642,11 +713,11 @@ export class JournalPanel {
                         return row;
                     }),
             );
-            sections.push(this.#section(group, list));
+            sections.push(this.#section(tr(group), list));
         }
 
         if (!met.length) {
-            sections.push(element("p", "journal-empty", "Nothing met yet. Whatever you see out in the wilds, in the dungeons and in the hells is written in here."));
+            sections.push(element("p", "journal-empty", t`Nothing met yet. Whatever you see out in the wilds, in the dungeons and in the hells is written in here.`));
         }
 
         return sections;
@@ -656,13 +727,13 @@ export class JournalPanel {
     // portrait beside its name once it's drawn (`portraitOf`), and the way back; what it leaves each
     // in its make's colour, its card a tap away (`cardOf`: an ingredient's, app/craftinfo.js)
     #creature(page, portraitOf = null, cardOf = null) {
-        const back = element("button", "journal-button bestiary-back", "All creatures");
+        const back = element("button", "journal-button bestiary-back", t`All creatures`);
         const head = element("div", "journal-standing bestiary-head");
         const about = element("div", "bestiary-head-about");
         const frame = element("div", "bestiary-portrait");
         const picture = element("img", "bestiary-portrait-picture");
 
-        picture.alt = `${page.name}, as it looks`;
+        picture.alt = t`${page.name}, as it looks`;
         picture.hidden = true;
         frame.append(picture);
         portraitOf?.(page.kind)?.then((url) => {
@@ -675,7 +746,7 @@ export class JournalPanel {
         const fill = element("div", "journal-fill");
 
         back.type = "button";
-        back.setAttribute("aria-label", "Back to the bestiary");
+        back.setAttribute("aria-label", t`Back to the bestiary`);
         back.addEventListener("click", () => {
             this.page = null;
             this.show(this.shown);
@@ -683,20 +754,20 @@ export class JournalPanel {
         fill.style.width = `${page.to === null ? 100 : Math.round(((page.points - page.from) / (page.to - page.from)) * 100)}%`;
         bar.append(fill);
         about.append(
-            element("h3", "bestiary-page-name", page.name),
-            element("p", "journal-line", `${page.title}, ${page.level} of ${page.levels}`),
+            element("h3", "bestiary-page-name", tr(page.name)),
+            element("p", "journal-line", t`${page.title}, ${page.level} of ${page.levels}`),
             this.#pips(page.level, page.levels),
             bar,
-            element("p", "journal-note", [page.next ? `${page.next} next.` : "Mastered: there's no more to learn of it.", page.counts].filter(Boolean).join(" · ")),
+            element("p", "journal-note", [page.next ? t`${page.next} next.` : t`Mastered: there's no more to learn of it.`, tr(page.counts)].filter(Boolean).join(" · ")),
         );
         head.append(frame, about);
 
         const sections = page.sections.map(({ heading, open, lines, parts = [] }) => {
             const body = element("div", `bestiary-section${open ? "" : " shut"}`);
 
-            body.append(...lines.map((line, k) => (parts[k] ? this.#part(parts[k], cardOf) : element("p", "bestiary-line", line))));
+            body.append(...lines.map((line, k) => (parts[k] ? this.#part(parts[k], cardOf) : element("p", "bestiary-line", tr(line)))));
 
-            return this.#section(heading, body);
+            return this.#section(tr(heading), body);
         });
 
         return [back, head, ...sections];
@@ -709,7 +780,7 @@ export class JournalPanel {
         const box = element("div", "bestiary-part");
         const line = element("p", "bestiary-line");
         const info = cardOf?.(id) ?? null;
-        const name = element(info ? "button" : "span", `bestiary-part-name rarity-${rarity}`, label);
+        const name = element(info ? "button" : "span", `bestiary-part-name rarity-${rarity}`, tr(label));
         const shown = () => {
             box.querySelector(".bestiary-card")?.remove();
 
@@ -721,12 +792,12 @@ export class JournalPanel {
         };
 
         box.dataset.part = id;
-        line.append(before, name, after, ...(use ? [" ", element("span", "bestiary-part-use", `${use}.`)] : []));
+        line.append(tr(before), name, tr(after), ...(use ? [" ", element("span", "bestiary-part-use", t`${use}.`)] : []));
         box.append(line);
 
         if (info) {
             name.type = "button";
-            name.setAttribute("aria-label", `${label}: what it is`);
+            name.setAttribute("aria-label", t`${label}: what it is`);
             name.addEventListener("click", () => {
                 this.partShown = this.partShown === id ? null : id;
                 shown();
@@ -743,10 +814,10 @@ export class JournalPanel {
         const card = element("div", `pack-card bestiary-card rarity-${rarity}`);
         const list = element("ul", "pack-lines");
 
-        list.append(...lines.map(({ text, tone }) => element("li", `tone-${tone}`, text)));
+        list.append(...lines.map(({ text, tone }) => element("li", `tone-${tone}`, tr(text))));
         card.setAttribute("role", "group");
-        card.setAttribute("aria-label", `${label}: what it is`);
-        card.append(element("p", "pack-kind", `${kind}${made ? ` · ${made}` : ""}`), list);
+        card.setAttribute("aria-label", t`${label}: what it is`);
+        card.append(element("p", "pack-kind", made ? t`${kind} · ${made}` : tr(kind)), list);
 
         return card;
     }
@@ -773,17 +844,17 @@ export class JournalPanel {
             ...[...messages].reverse().map(({ text, at, times }) => {
                 const row = element("li", "journal-message");
 
-                row.append(element("span", "journal-message-text", text), element("span", "journal-message-when", `${times > 1 ? `${times} times, last ` : ""}${ago(at, now)}`));
+                row.append(element("span", "journal-message-text", tr(text)), element("span", "journal-message-when", times > 1 ? t`${times} times, last ${ago(at, now)}` : ago(at, now)));
 
                 return row;
             }),
         );
 
         if (!messages.length) {
-            list.append(element("li", "journal-empty", "No messages yet. What you're told across the screen is kept here, the last ten."));
+            list.append(element("li", "journal-empty", t`No messages yet. What you're told across the screen is kept here, the last ten.`));
         }
 
-        return this.#section(`The last ${MESSAGES_KEPT} messages`, list);
+        return this.#section(t`The last ${MESSAGES_KEPT} messages`, list);
     }
 
     #section(heading, content) {

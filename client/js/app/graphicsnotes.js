@@ -3,6 +3,7 @@
 // smoother edges wait on the game being loaded again. Pure, so the wording's conditions are tested
 // without a page (test/frames.test.js).
 
+import { t } from "../core/words.js";
 import { savingPower } from "./pacing.js";
 
 /**
@@ -12,7 +13,7 @@ import { savingPower } from "./pacing.js";
  * app/throng.js judge against the beat), which is what this says.
  */
 export function powerNote({ beat, touch }) {
-    return touch && savingPower(beat) ? "Your device is saving its battery and asking for 30 frames a second, so the game draws 30, and takes nothing away for it." : null;
+    return touch && savingPower(beat) ? t`Your device is saving its battery and asking for 30 frames a second, so the game draws 30, and takes nothing away for it.` : null;
 }
 
 /**
@@ -27,5 +28,5 @@ export function edgesNote({ wanted, made }) {
         return null;
     }
 
-    return wanted ? "This quality's smoother edges are drawn from the next time the game's loaded." : "Edges stay smoothed, as the quality before drew them, till the game's next loaded.";
+    return wanted ? t`This quality's smoother edges are drawn from the next time the game's loaded.` : t`Edges stay smoothed, as the quality before drew them, till the game's next loaded.`;
 }

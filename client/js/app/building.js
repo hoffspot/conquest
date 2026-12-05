@@ -11,6 +11,7 @@
 
 import { affords, FORTS, plansFor } from "../core/war/forts.js";
 import { FORT_NAMES, peopleOf } from "../core/war/news.js";
+import { listed, t } from "../core/words.js";
 
 /** The most of the council's plans shown (its best). */
 export const BUILD_SHOWN = 6;
@@ -18,11 +19,14 @@ export const BUILD_SHOWN = 6;
 // The goods, in the order they're told
 const GOODS = ["wood", "stone", "metal"];
 
+// So much of a good, in words: "40 wood"
+const SOME = Object.freeze({ wood: (some) => t`${some} wood`, stone: (some) => t`${some} stone`, metal: (some) => t`${some} metal` });
+
 /** So much of each good, told: "40 wood, 40 stone and 10 metal". */
 export function goodsText(goods) {
-    const parts = GOODS.filter((good) => (goods?.[good] ?? 0) > 0).map((good) => `${Math.round(goods[good] * 10) / 10} ${good}`);
+    const parts = GOODS.filter((good) => (goods?.[good] ?? 0) > 0).map((good) => SOME[good](Math.round(goods[good] * 10) / 10));
 
-    return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : (parts[0] ?? "nothing");
+    return parts.length ? listed(parts) : t`nothing`;
 }
 
 /**
@@ -49,18 +53,19 @@ export function buildingView(war, realmId) {
         .map((plan, k) => {
             const site = works(plan.about);
             const toward = war.town(plan.toward);
-            const about = site ? `the ${site.name} ${site.kind}` : nameOf(plan.about);
+            const about = site ? t`the ${site.name} ${site.kind}##a works' name, its kind` : nameOf(plan.about);
             const people = toward ? peopleOf(toward.owner) : null;
+            const fort = FORT_NAMES[plan.kind];
 
             return {
                 key: plan.key,
                 kind: plan.kind,
-                name: `A ${FORT_NAMES[plan.kind]} ${site ? "by" : "before"} ${about}`,
+                name: site ? t`A ${fort} by ${about}` : t`A ${fort} before ${about}`,
                 x: plan.at[0],
                 z: plan.at[1],
                 about,
                 toward: toward?.name ?? null,
-                facing: toward ? `facing the ${people}${people.endsWith("s") ? "'" : "'s"} ${toward.name}` : "",
+                facing: toward ? (people.endsWith("s") ? t`facing the ${people}' ${toward.name}` : t`facing the ${people}'s ${toward.name}`) : "",
                 cost: { ...plan.cost },
                 upkeep: { ...FORTS[plan.kind].upkeep },
                 affordable: affords(realm.stores, plan.cost),

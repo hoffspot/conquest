@@ -7,6 +7,7 @@
 //
 // It only shows and asks: the game keeps what's chosen (game.js setQuick).
 
+import { t } from "../core/words.js";
 import { ChoiceList } from "./choices.js";
 import { useDefs } from "./icons.js";
 import { fillSlot, quickSlot } from "./quickbar.js";
@@ -36,9 +37,9 @@ export class QuickSetup {
         // Which bar: Action Bar 1 or Action Bar 2 (tabs, as the action wheels' sides are)
         this.picker = element("div", "wheels-sides quick-bars");
         this.picker.setAttribute("role", "tablist");
-        this.picker.setAttribute("aria-label", "Which bar");
+        this.picker.setAttribute("aria-label", t`Which bar`);
         this.barButtons = [0, 1].map((bar) => {
-            const button = element("button", "wheels-tab", `Action Bar ${bar + 1}`);
+            const button = element("button", "wheels-tab", t`Action Bar ${bar + 1}`);
 
             button.type = "button";
             button.dataset.bar = String(bar + 1);
@@ -51,7 +52,7 @@ export class QuickSetup {
 
         this.row = element("div", "quick-row");
         this.row.setAttribute("role", "tablist");
-        this.row.setAttribute("aria-label", "Which slot of the Action Bar");
+        this.row.setAttribute("aria-label", t`Which slot of the Action Bar`);
         this.slots = QUICK.map((_, index) => {
             const slot = quickSlot(index);
 
@@ -130,7 +131,7 @@ export class QuickSetup {
         });
 
         // What can go in the chosen slot
-        this.heading.textContent = `Action Bar ${this.bar + 1}, slot ${this.slot + 1}`;
+        this.heading.textContent = t`Action Bar ${this.bar + 1}, slot ${this.slot + 1}`;
         this.list.show({ keys: this.choices, now: this.quick[this.slot] ?? null, unready: this.unready, onPick: (key) => this.#put(key) });
     }
 }

@@ -8,6 +8,7 @@
 // It only shows: the game (game.js) says how full it is.
 
 import { CHARGE, EFFECTS } from "../core/legendary.js";
+import { t } from "../core/words.js";
 
 /** Each effect's colour on the charge (and in the world: world/legendaries.js). */
 export const EFFECT_COLOURS = Object.freeze({ frostbind: "#8fd8ff", cinderburst: "#ff7a2a", earthsunder: "#c8a060", stormlash: "#c8c0ff", ruinblast: "#ffd060", cleave: "#c8d4e0" });
@@ -30,7 +31,7 @@ const SIGNS = Object.freeze({
 export function chargeSaid({ effect, charge, of }) {
     const label = EFFECTS[effect]?.label ?? effect;
 
-    return charge >= of ? `${label} charged: let loose with your next blow that lands` : `${label}: ${charge} of ${of} blows charged`;
+    return charge >= of ? t`${label} charged: let loose with your next blow that lands` : t`${label}: ${charge} of ${of} blows charged`;
 }
 
 export class Charge {

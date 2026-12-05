@@ -12,6 +12,8 @@
 //    language its player reads, so nothing here may use t.
 //  - listOf(items): "a, b and c", English and remembered as w's are (the core's); listed(items)
 //    is the same said in the player's language, now (the page's).
+//  - t`Key##of the keyboard`: the same words meant otherwise are told apart by what follows
+//    "##" at a template's end. It's no part of the English ("Key"), and all of the key.
 //  - tr(text): a sentence made with w (or any whole sentence a language lists) said in the
 //    player's language; anything else as it is (a name, a number, words already said so).
 //
@@ -39,6 +41,7 @@ let marked = false;
 const made = new Map();
 const LIST = Symbol("list");
 let lists = null;
+let smalls = null;
 
 /**
  * Read a language: its code and its words ({ English: said }), or nothing for English.
@@ -49,6 +52,7 @@ export function setWords(code = "en", given = null) {
     words = given ? given : null;
     marked = Boolean(given) && code === MARKED;
     lists = null;
+    smalls = null;
     made.clear();
 }
 
@@ -68,6 +72,12 @@ const keyOf = (strings) => {
     return key;
 };
 
+// A key's words without what tells it from another of the same words: "Key##of the keyboard"
+// is "Key" in English, and a key of its own for a language (docs/LANGUAGES.md, *The same words,
+// meant otherwise*)
+const TOLD_APART = "##";
+const bare = (text) => (text.includes(TOLD_APART) ? text.slice(0, text.lastIndexOf(TOLD_APART)) : text);
+
 const english = (strings, values) => {
     let text = strings[0];
 
@@ -75,7 +85,7 @@ const english = (strings, values) => {
         text += `${values[at - 1]}${strings[at]}`;
     }
 
-    return text;
+    return strings[strings.length - 1].includes(TOLD_APART) ? text.slice(0, text.lastIndexOf(TOLD_APART)) : text;
 };
 
 const mark = (text) => (marked && text !== "" ? `${MARKS[0]}${text}${MARKS[1]}` : text);
@@ -89,7 +99,7 @@ function say(key, values) {
         return lists ? lists.format(values.map(slot)) : listEnglish(values.map(slot));
     }
 
-    const said = Object.hasOwn(words, key) ? words[key] : key;
+    const said = Object.hasOwn(words, key) ? words[key] : bare(key);
 
     return values.length ? said.replace(/\{(\d+)\}/g, (whole, at) => (Number(at) < values.length ? slot(values[Number(at)]) : whole)) : said;
 }
@@ -98,13 +108,41 @@ const slot = (value) => (typeof value === "string" ? unmarked(value) : String(va
 
 // (A slot's words aren't marked again inside a marked sentence)
 function unmarked(text) {
-    if (Object.hasOwn(words, text)) {
-        return words[text];
-    }
-
+    // (What w made first: it may be told apart from the same words meant otherwise)
     const kept = made.get(text);
 
-    return kept ? say(kept[0], kept[1]) : text;
+    if (kept) {
+        return say(kept[0], kept[1]);
+    }
+
+    return Object.hasOwn(words, text) ? words[text] : (recased(text) ?? text);
+}
+
+// A slot's words that the code set in small letters, or began with a capital, before putting
+// them in a sentence ("giant rat", from the core's "Giant rat"; "Orcish", from "orcish"): what
+// the language says for them as they were, set the same way. Null if it says nothing for them.
+function recased(text) {
+    if (smalls === null) {
+        smalls = new Map();
+
+        for (const key of Object.keys(words)) {
+            const small = key.toLowerCase();
+
+            if (!smalls.has(small)) {
+                smalls.set(small, key);
+            }
+        }
+    }
+
+    const key = smalls.get(text.toLowerCase());
+
+    if (key === undefined || key.includes("{")) {
+        return null;
+    }
+
+    const said = words[key];
+
+    return text === key.toLowerCase() ? said.toLowerCase() : text[0] !== key[0] && text[0] === key[0].toUpperCase() ? said[0].toUpperCase() + said.slice(1) : said;
 }
 
 const listEnglish = (items) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : String(items[0] ?? ""));
@@ -163,13 +201,13 @@ export function tr(text) {
         return text;
     }
 
-    if (Object.hasOwn(words, text)) {
-        return mark(words[text]);
-    }
-
     const kept = made.get(text);
 
-    return kept ? mark(say(kept[0], kept[1])) : text;
+    if (kept) {
+        return mark(say(kept[0], kept[1]));
+    }
+
+    return Object.hasOwn(words, text) ? mark(words[text]) : text;
 }
 
 /** Whether a sentence would be said otherwise than as it's given (a language lists it, or w made it). */

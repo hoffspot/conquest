@@ -18,6 +18,7 @@
 // restart, through the broker); not back within PEER_TIMING.restart, it's relayed.
 
 import { fromBase64, toBase64 } from "../core/wire.js";
+import { t } from "../core/words.js";
 
 /** Where on a world server the broker is, and the subprotocol it speaks. */
 export const BROKER_PATH = "/broker";
@@ -50,15 +51,15 @@ export const MOST = Object.freeze({ message: 4 * 1024 * 1024, waiting: 8 * 1024 
 
 /** Why the broker turned a game away: shown to its player. */
 export const BROKER_ERRORS = Object.freeze({
-    "no-room": "There's no world open with that code.",
-    full: "That world's full.",
-    away: "That world's host has lost their link for a moment. Try again soon.",
-    busy: "Too many worlds are listed on that server just now. Try again soon.",
-    "too-many": "Too many worlds are listed from here on that server already.",
-    "relaying-off": "Your games couldn't link directly, and that server doesn't pass games' messages on for them.",
-    gone: "That world's listing has gone.",
-    bad: "That server couldn't take this world's listing.",
-    unreachable: "Couldn't reach that server's broker.",
+    "no-room": t`There's no world open with that code.`,
+    full: t`That world's full.`,
+    away: t`That world's host has lost their link for a moment. Try again soon.`,
+    busy: t`Too many worlds are listed on that server just now. Try again soon.`,
+    "too-many": t`Too many worlds are listed from here on that server already.`,
+    "relaying-off": t`Your games couldn't link directly, and that server doesn't pass games' messages on for them.`,
+    gone: t`That world's listing has gone.`,
+    bad: t`That server couldn't take this world's listing.`,
+    unreachable: t`Couldn't reach that server's broker.`,
 });
 
 /** A world server's broker, at its address ({ host, port, secure }: app/servers.js). */

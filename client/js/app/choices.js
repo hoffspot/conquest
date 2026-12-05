@@ -10,6 +10,7 @@
 //
 // It only shows and asks: what's chosen is told to `onPick`.
 
+import { t } from "../core/words.js";
 import { actionOf, iconOf, pickerEntries, ROLES, rolesOf, whomFor } from "./wheel.js";
 
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -27,10 +28,10 @@ export class ChoiceList {
         // What kind (tabs), and on a PC a box to type a name in
         this.roles = element("div", "choice-roles");
         this.roles.setAttribute("role", "tablist");
-        this.roles.setAttribute("aria-label", "What kind");
+        this.roles.setAttribute("aria-label", t`What kind`);
         this.search = element("input", "choice-search");
-        Object.assign(this.search, { type: "search", placeholder: "Find by name", autocomplete: "off", spellcheck: false });
-        this.search.setAttribute("aria-label", "Find by name");
+        Object.assign(this.search, { type: "search", placeholder: t`Find by name`, autocomplete: "off", spellcheck: false });
+        this.search.setAttribute("aria-label", t`Find by name`);
         this.search.addEventListener("input", () => {
             this.query = this.search.value.trim().toLowerCase();
             this.#draw();
@@ -68,7 +69,7 @@ export class ChoiceList {
         // The kinds there are, All first (none, but for one kind)
         this.roles.hidden = kinds.length < 2;
         this.roles.replaceChildren(
-            ...[["all", "All"], ...kinds].map(([id, name]) => {
+            ...[["all", t`All`], ...kinds].map(([id, name]) => {
                 const tab = element("button", "choice-role", name);
 
                 tab.type = "button";
@@ -89,7 +90,7 @@ export class ChoiceList {
         const ofKind = (key) => this.role === "all" || rolesOf(key).includes(this.role);
         const entries = pickerEntries(keys).filter(({ key, tiers }) => ofKind(key) && [key, ...tiers].some(named));
         const ready = ({ key }) => !unready.includes(key);
-        const choices = [this.#choice(null, { label: "Nothing", now, onPick })];
+        const choices = [this.#choice(null, { label: t`Nothing`, now, onPick })];
 
         for (const { key, tiers } of [...entries.filter(ready), ...entries.filter((entry) => !ready(entry))]) {
             // (Opened by hand, or a lower tier's name typed; or, unless closed by hand, while a lower
@@ -129,12 +130,12 @@ export class ChoiceList {
 
         // (The school's other tiers: opened under it, or closed again)
         const group = element("div", "choice-group");
-        const opener = element("button", "choice-open", `${tiers.length + 1} tiers`);
+        const opener = element("button", "choice-open", t`${tiers.length + 1} tiers`);
 
         group.setAttribute("role", "presentation");
         opener.type = "button";
         opener.setAttribute("aria-expanded", String(open));
-        opener.setAttribute("aria-label", `${open ? "Close" : "Open"} ${label}'s other tiers`);
+        opener.setAttribute("aria-label", open ? t`Close ${label}'s other tiers` : t`Open ${label}'s other tiers`);
         opener.addEventListener("click", () => {
             (open ? this.opened : this.closed).delete(key);
             (open ? this.closed : this.opened).add(key);

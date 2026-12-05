@@ -21,6 +21,7 @@ import { aboveHairline, beardAmount, EAR, earGapOf, earVertices, faceFrame, HEAD
 import { hairCut, underCut } from "./headwear.js";
 import { lerpTable, random, smoothstep, valueNoise } from "./noise.js";
 import { allAtOnce } from "../core/steps.js";
+import { t } from "../core/words.js";
 
 /**
  * Hairstyles: how many strands, how long (metres, at most), how they leave the scalp (`flow`, and
@@ -32,27 +33,27 @@ import { allAtOnce } from "../core/steps.js";
  * `raise` moves the hairline up.
  */
 export const HAIRSTYLES = Object.freeze({
-    bald: { label: "Bald", strands: 0, scalp: 0 },
-    buzz: { label: "Buzz cut", strands: 0, scalp: 1 },
-    short: { label: "Short", strands: 2600, length: 0.05, lift: 0.05, gravity: 6, flow: "crown", width: 0.011, segments: 4, volume: 0.006, fringe: 0.02, close: true, hem: [-0.095, -0.2], ragged: 0.003, overEar: 0.012, edge: true },
-    swept: { label: "Swept back", strands: 1500, length: 0.13, lift: 0.04, gravity: 30, flow: "back", width: 0.018, segments: 7, volume: 0.008 },
-    bob: { label: "Bob", strands: 1600, length: 0.4, lift: 0.03, gravity: 40, flow: "part", width: 0.018, segments: 9, volume: 0.01, hem: [-0.105, -0.115], ragged: 0.004 },
-    long: { label: "Long", strands: 1700, length: 0.8, lift: 0.03, gravity: 40, flow: "part", width: 0.02, segments: 14, volume: 0.01, hem: [-0.4, -0.34], ragged: 0.012 },
-    ponytail: { label: "Ponytail", strands: 1300, length: 0.3, lift: 0.02, gravity: 1, flow: "tail", width: 0.016, segments: 6, volume: 0.004, edge: true, tail: { strands: 220, length: 0.34, width: 0.02, radius: 0.03 } },
-    mohawk: { label: "Mohawk", strands: 520, length: 0.11, lift: 1.2, gravity: 0, flow: "up", width: 0.02, segments: 5, volume: 0.004, strip: 0.02, scalp: 0.3, stands: true },
+    bald: { label: t`Bald`, strands: 0, scalp: 0 },
+    buzz: { label: t`Buzz cut`, strands: 0, scalp: 1 },
+    short: { label: t`Short`, strands: 2600, length: 0.05, lift: 0.05, gravity: 6, flow: "crown", width: 0.011, segments: 4, volume: 0.006, fringe: 0.02, close: true, hem: [-0.095, -0.2], ragged: 0.003, overEar: 0.012, edge: true },
+    swept: { label: t`Swept back`, strands: 1500, length: 0.13, lift: 0.04, gravity: 30, flow: "back", width: 0.018, segments: 7, volume: 0.008 },
+    bob: { label: t`Bob`, strands: 1600, length: 0.4, lift: 0.03, gravity: 40, flow: "part", width: 0.018, segments: 9, volume: 0.01, hem: [-0.105, -0.115], ragged: 0.004 },
+    long: { label: t`Long`, strands: 1700, length: 0.8, lift: 0.03, gravity: 40, flow: "part", width: 0.02, segments: 14, volume: 0.01, hem: [-0.4, -0.34], ragged: 0.012 },
+    ponytail: { label: t`Ponytail`, strands: 1300, length: 0.3, lift: 0.02, gravity: 1, flow: "tail", width: 0.016, segments: 6, volume: 0.004, edge: true, tail: { strands: 220, length: 0.34, width: 0.02, radius: 0.03 } },
+    mohawk: { label: t`Mohawk`, strands: 520, length: 0.11, lift: 1.2, gravity: 0, flow: "up", width: 0.02, segments: 5, volume: 0.004, strip: 0.02, scalp: 0.3, stands: true },
     // (Twin tails: the hair drawn back either side to a tie high on each side of the back of the
     // head, a tail from each, and a short fringe of bangs over the forehead)
-    twintails: { label: "Twin tails", strands: 1400, length: 0.3, lift: 0.02, gravity: 1, flow: "twin", width: 0.016, segments: 6, volume: 0.004, edge: true, fringe: 0.035, bangs: 0.085, tails: { strands: 170, length: 0.4, width: 0.02, radius: 0.026 } },
-    topknot: { label: "Topknot", strands: 1500, length: 0.3, lift: 0.02, gravity: 0, flow: "knot", width: 0.016, segments: 6, volume: 0.004, knot: true, edge: true },
+    twintails: { label: t`Twin tails`, strands: 1400, length: 0.3, lift: 0.02, gravity: 1, flow: "twin", width: 0.016, segments: 6, volume: 0.004, edge: true, fringe: 0.035, bangs: 0.085, tails: { strands: 170, length: 0.4, width: 0.02, radius: 0.026 } },
+    topknot: { label: t`Topknot`, strands: 1500, length: 0.3, lift: 0.02, gravity: 0, flow: "knot", width: 0.016, segments: 6, volume: 0.004, knot: true, edge: true },
 });
 
 /** Beards: `stubble` is painted on the skin under them (or is all there is). */
 export const BEARDS = Object.freeze({
-    none: { label: "None", strands: 0, stubble: 0 },
-    stubble: { label: "Stubble", strands: 0, stubble: 0.35 },
-    short: { label: "Short beard", strands: 2600, length: 0.016, lift: 0.08, gravity: 27, width: 0.007, segments: 3, stubble: 1, volume: 0.003 },
-    full: { label: "Full beard", strands: 1300, length: 0.075, lift: 0.12, gravity: 23, width: 0.014, segments: 6, stubble: 1, volume: 0.006 },
-    goatee: { label: "Goatee", strands: 450, length: 0.045, lift: 0.1, gravity: 25, width: 0.012, segments: 4, stubble: 0.9, volume: 0.004, goatee: true },
+    none: { label: t`None`, strands: 0, stubble: 0 },
+    stubble: { label: t`Stubble`, strands: 0, stubble: 0.35 },
+    short: { label: t`Short beard`, strands: 2600, length: 0.016, lift: 0.08, gravity: 27, width: 0.007, segments: 3, stubble: 1, volume: 0.003 },
+    full: { label: t`Full beard`, strands: 1300, length: 0.075, lift: 0.12, gravity: 23, width: 0.014, segments: 6, stubble: 1, volume: 0.006 },
+    goatee: { label: t`Goatee`, strands: 450, length: 0.045, lift: 0.1, gravity: 25, width: 0.012, segments: 4, stubble: 0.9, volume: 0.004, goatee: true },
 });
 
 let strandTexture = null;

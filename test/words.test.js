@@ -74,6 +74,32 @@ describe("A sentence said (core/words.js)", () => {
         assert.equal(t``, "");
     });
 
+    test("the same words meant otherwise are told apart by what follows ## at a template's end: no part of the English, all of the key", () => {
+        const slot = 3;
+
+        assert.equal(t`Key##of the keyboard`, "Key");
+        assert.equal(w`Key##of the keyboard`, "Key");
+        assert.equal(t`${slot} to ${slot + 1}##a range`, "3 to 4");
+
+        setWords("es", { Key: "Leyenda", "Key##of the keyboard": "Tecla", "{0} to {1}##a range": "{0}–{1}" });
+        assert.equal(t`Key`, "Leyenda");
+        assert.equal(t`Key##of the keyboard`, "Tecla");
+        assert.equal(t`${slot} to ${slot + 1}##a range`, "3–4");
+        assert.equal(t`Back##the cloak's place`, "Back", "one the language doesn't list: the English, without what told it apart");
+        assert.equal(tr(w`Key##of the keyboard`), "Tecla", "and tr of what w made says it as it was meant");
+    });
+
+    test("a slot's words set in small letters or begun with a capital by the code are still found, and said set the same way", () => {
+        setWords("es", { "Giant rat": "Rata gigante", orcish: "orco", "The {0} is slain!": "¡Ha caído: {0}!", "{0} reinforcements": "Refuerzos del bando {0}", Read: "Leer" });
+
+        assert.equal(t`The ${"giant rat"} is slain!`, "¡Ha caído: rata gigante!");
+        assert.equal(t`${"Orcish"} reinforcements`, "Refuerzos del bando Orco");
+        assert.equal(t`The ${"Giant rat"} is slain!`, "¡Ha caído: Rata gigante!");
+        assert.equal(t`The ${"the giant rat is slain!"} is slain!`, "¡Ha caído: the giant rat is slain!!", "a sentence with slots is never found so");
+        assert.equal(t`The ${"Ashford"} is slain!`, "¡Ha caído: Ashford!");
+        assert.equal(tr("read"), "read", "only in a slot: a whole sentence is said as it's keyed");
+    });
+
     test("things listed: \"a, b and c\" in English; as the language lists them otherwise, each thing's own words said so; listOf English always, for tr", () => {
         assert.equal(listed([]), "");
         assert.equal(listed(["Ada"]), "Ada");
