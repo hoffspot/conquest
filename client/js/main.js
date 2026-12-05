@@ -20,7 +20,7 @@
 // tests' and developers' way in, not a player's. ?join=CODE opens Join a World on another Device
 // with the code in it (&at= the server it's looked for on).
 
-import { addressWithout, fillLanguages, LANGUAGES_OFFERED, wordPage } from "./app/language.js";
+import { addressWithout, fillLanguages, keepLanguage, LANGUAGES_OFFERED, wordPage } from "./app/language.js";
 import { listed, t, tr } from "./core/words.js";
 import { ASSETS } from "./app/assets.js";
 import { watchShadow } from "./app/shadowing.js";
@@ -56,8 +56,10 @@ import { Steps } from "./core/steps.js";
 import { WEAPONS } from "./core/weapons.js";
 import { released } from "./world/release.js";
 
-// The page's own words in the player's language, before anything reads them (app/language.js)
+// The page's own words in the player's language, before anything reads them (app/language.js);
+// and its links to the privacy and rules pages, which are said in it too
 wordPage();
+keepLanguage();
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector("#view");
@@ -6407,7 +6409,8 @@ $("#youfile").addEventListener("click", () => saveCodeFile());
 // The server keeps an age band of it alone (server/access/age.js). An answer that keeps them
 // out is remembered on this device too, and isn't asked again
 const TOO_YOUNG_WORDS = t`You can't go into public worlds. You can still play on your own, or in a world someone you know invites you to.`;
-// (Plain here, and said with tr where they're shown: test/policy-pages.test.js reads them as they stand)
+// (Plain here, and said with tr where they're shown: test/policy-pages.test.js reads them as they
+// stand. A language's words for them are the rules page's: client/rules.html, i18n/<code>/policy.js)
 const PUBLIC_RULES = [
     "Be decent to the people you meet. No abuse, threats, hate or harassment.",
     "Keep yourself safe: don't share your real name, where you live, your school, or accounts elsewhere, and don't ask others for theirs.",

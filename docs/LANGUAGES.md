@@ -8,11 +8,11 @@ part's said in each, they aren't offered to choose from (`client/js/app/language
 `LANGUAGES_OFFERED`): a language is read only by the page's address, `?lang=es` or `?lang=ja`,
 which also shows the choice of language on the title and in Game options. What's said in each so
 far: the page's own words (`client/index.html`: the title, the menus, Game options, the guides and
-About), and what the page's code words as it runs (`client/js/main.js`, `client/js/app`: the
+About), the privacy and rules pages (below), and what the page's code words as it runs (`client/js/main.js`, `client/js/app`: the
 screens, the HUD, the panels, the banners). Still English: what comes from the core
 (`client/js/core`: the names of things and creatures, what's refused and why, the lore, talk, news
 and requests), which shows as English words inside sentences otherwise said; the letters drawn on
-signs; the privacy and rules pages; and the server's own page and the labs, which stay English.
+signs; and the server's own page and the labs, which stay English.
 
 ## How it works
 
@@ -65,6 +65,28 @@ signs; the privacy and rules pages; and the server's own page and the labs, whic
 - **Japanese** uses the device's own Japanese faces (`client/styles.css`, `html:lang(ja)`): the
   game's lettering faces have no Japanese letters.
 
+## The privacy and rules pages
+
+`client/privacy.html` and `client/rules.html` are said in the player's language the same way,
+with less to read:
+
+- Each has the game's page's first script, and reads one file, the language's `policy.js`
+  (`const POLICY_FILES`, written by `npm run build:manifest` too). Everything those pages say is
+  in that file and no other: their own words (they're in `PAGES`, `scripts/words.js`), and their
+  module's (`client/js/app/policy-page.js`: the title, the description, and how to reach whoever
+  runs the server). `test/words.test.js` holds `policy.js` to exactly those keys, so a word of
+  theirs said in another file fails.
+- The game's page reads `policy.js` with the rest: the rules a player agrees to before a public
+  world (`PUBLIC_RULES`, `client/js/main.js`) are the rules page's own, word for word
+  (`test/policy-pages.test.js`), kept plain in the code and said with `tr`.
+- A language that came by the address goes with the links between the three pages
+  (`keepLanguage`, `client/js/app/language.js`): `rules.html?lang=ja` links
+  `privacy.html?lang=ja`. A language that's the setting needs nothing: each page reads it.
+- They're a privacy notice and a code of conduct: say them plainly and exactly, nothing added or
+  softened, with the words the game uses for the same things (the buttons under You, Report,
+  Block, the Players tab). The numbers stay in their elements (`<0>30</0> days`): the page's
+  times are held to the server's there.
+
 ## Wording something new
 
 - In the page's code, word it with `t`. In the core, with `w`, and have the page show it
@@ -82,7 +104,8 @@ signs; the privacy and rules pages; and the server's own page and the labs, whic
 - **What's kept or sent stays English**, and is said where it's shown: a world's default name, a
   request's words. What a player's told (the banner, the journal's Messages) is kept as it was
   said, in the language it was said in.
-- Words in `client/index.html` need nothing: they're found. Keep a sentence's inline elements
+- Words in `client/index.html`, `client/privacy.html` and `client/rules.html` need nothing:
+  they're found. Keep a sentence's inline elements
   inline (`INLINE`, `pagewords.js`), so it's keyed whole.
 - Then say it in every language: `npm run words` lists what each lacks, and
   `npm run words -- --missing ja` gives the keys. Each language's `GLOSSARY.md`
