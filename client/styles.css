@@ -778,6 +778,28 @@ select:focus-visible,
     justify-content: center;
 }
 
+/* The game's language, under the title's switch: a word and its choice, side by side */
+.title-language {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.title-language select {
+    min-height: 36px;
+    font: inherit;
+}
+
+/* Japanese: the device's own Japanese faces, where the game's have no such letters */
+html:lang(ja) {
+    --font-display: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-ui: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+}
+
 /* About, at the foot of the title: a plain word, not another of its buttons */
 .about-button {
     display: block;

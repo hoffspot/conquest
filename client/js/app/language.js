@@ -1,0 +1,138 @@
+// The player's language (core/words.js; docs/LANGUAGES.md): the page's own words said in it as
+// the page starts (wordPage), and the choosing of another (Game options, and the title), which
+// starts the page again in it: a language's words are read before any of the game's code, so
+// what's already been worded isn't said twice over.
+
+import { LANGUAGES, languageOf, MARKED, MARKS, tr, worded } from "../core/words.js";
+import { pageUnits, readSentence } from "./pagewords.js";
+
+export { LANGUAGES };
+
+/**
+ * Whether the languages are offered to choose from. Not yet: until every part of the game's
+ * said in each, a language is read only by its address (?lang=ja), for those wording it.
+ */
+export const LANGUAGES_OFFERED = false;
+
+/** The language a setting names: one of LANGUAGES, or "en" for none or any other. */
+export const languageFor = (setting) => (Object.hasOwn(LANGUAGES, setting ?? "") ? setting : "en");
+
+const marked = () => languageOf() === MARKED;
+
+// The page's words in the language: what it lists; marked, when everything's to be (so what's
+// bare on the screen is what the game's code worded without t)
+function said(key) {
+    const told = tr(key);
+
+    return told === key && marked() ? `${MARKS[0]}${key}${MARKS[1]}` : told;
+}
+
+// A text node's words changed, the white space round them kept
+function sayText(node, key) {
+    const told = said(key);
+
+    if (told !== key) {
+        const [, before, after] = /^(\s*)[\s\S]*?(\s*)$/.exec(node.nodeValue);
+
+        node.nodeValue = `${before}${told}${after}`;
+    }
+}
+
+// A sentence's children set as a language has them: its own elements, each where it's numbered
+function saySentence(element, elements, key) {
+    const told = said(key);
+
+    if (told === key) {
+        return;
+    }
+
+    const read = readSentence(marked() ? told.slice(MARKS[0].length, -MARKS[1].length) : told);
+
+    if (!read) {
+        return;
+    }
+
+    const place = (parent, children) => {
+        const nodes = [];
+
+        for (const child of children) {
+            if (typeof child === "string") {
+                nodes.push(document.createTextNode(child));
+            } else if (elements[child.at]) {
+                place(elements[child.at], child.children);
+                nodes.push(elements[child.at]);
+            }
+        }
+
+        // (A line break, or an empty element a script fills, has nothing to set)
+        if (children.length || parent === element) {
+            parent.replaceChildren(...nodes);
+        }
+    };
+
+    if (marked()) {
+        read.unshift(MARKS[0]);
+        read.push(MARKS[1]);
+    }
+
+    place(element, read);
+}
+
+/**
+ * Say the page's own words in the player's language: everything under `root` (the page's
+ * body, its templates too). Once, before anything reads the page; English changes nothing.
+ */
+export function wordPage(root = document.body) {
+    if (!worded()) {
+        return 0;
+    }
+
+    const units = pageUnits(root);
+
+    for (const unit of units) {
+        if (unit.kind === "text") {
+            sayText(unit.node, unit.key);
+        } else if (unit.kind === "attribute") {
+            const told = said(unit.key);
+
+            if (told !== unit.key) {
+                unit.element.setAttribute(unit.name, told);
+            }
+        } else {
+            saySentence(unit.element, unit.elements, unit.key);
+        }
+    }
+
+    return units.length;
+}
+
+/**
+ * The address the page starts again at in another language: this one, without ?lang= (the
+ * language is the setting's from then on).
+ */
+export function addressWithout(address = location.href) {
+    const url = new URL(address);
+
+    url.searchParams.delete("lang");
+
+    return url.href;
+}
+
+/**
+ * A choice of language filled in (a <select>): each language named in itself, the one in use
+ * chosen. `choose(code)` is told when another's picked.
+ */
+export function fillLanguages(select, chosen, choose) {
+    select.replaceChildren(...Object.entries(LANGUAGES).map(([code, name]) => {
+        const option = document.createElement("option");
+
+        option.value = code;
+        option.textContent = name;
+        option.lang = code;
+        option.setAttribute("translate", "no");
+
+        return option;
+    }));
+    select.value = languageFor(chosen);
+    select.addEventListener("change", () => choose(languageFor(select.value)));
+}

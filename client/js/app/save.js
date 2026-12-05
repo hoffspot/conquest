@@ -200,6 +200,9 @@ export const SETTINGS_DEFAULTS = Object.freeze({
     // The windows' and the HUD's text and buttons, larger for a television or a big screen across
     // the room: "normal", "large" or "larger"
     textSize: "normal",
+    // The language the game's read in (core/words.js LANGUAGES), or "" for none chosen: English.
+    // Read by the page itself as it starts (client/index.html), before any of this
+    language: "",
     // A game controller (app/padplay.js): whether it rumbles, and how hard (0.25 to 1); how fast
     // its right stick turns the camera (times), and whether either way's turned round; its
     // sticks' dead zone (a share of their reach); Cross and Circle swapped; the symbols its

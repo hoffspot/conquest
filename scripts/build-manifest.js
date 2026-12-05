@@ -96,6 +96,22 @@ const PRELOADED = /(<script type="importmap">)([\s\S]*?)(<\/script>)((?:\n[ \t]*
 const STYLES = "styles.css";
 const STYLE_SHEET = /<link rel="stylesheet" href="styles\.css(?:\?h=[0-9a-f]{10})?">/;
 
+// The game's other languages (client/js/core/words.js): the scripts the page reads, before any
+// module, for the one it's being read in. In the page, the line that names them by hash
+const LANGUAGES = "js/i18n";
+const LANGUAGE_FILES = /const LANGUAGE_FILES = .*;/;
+
+/** Each language's files, sorted: { es: ["js/i18n/es/page.js", ...], ja: [...] } (paths from the page). */
+export async function languageFiles() {
+    const found = {};
+
+    for (const entry of (await readdir(path.join(client, LANGUAGES), { withFileTypes: true })).filter((each) => each.isDirectory()).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+        found[entry.name] = (await readdir(path.join(client, LANGUAGES, entry.name))).filter((name) => name.endsWith(".js")).sort().map((name) => `${LANGUAGES}/${entry.name}/${name}`);
+    }
+
+    return found;
+}
+
 // What the page's import map names by name ("three", "three/addons/"), as written by hand: the
 // rest of it (each module at its hashed address) is made here
 async function importMap() {
@@ -199,7 +215,8 @@ export async function manifestGroups() {
 
 /**
  * What the page loads itself, before the loader starts: the modules (main.js, and what it
- * imports) and the page's style sheet, each with its hash: [[path, hash]]. Not the manifest and
+ * imports), the page's style sheet and the languages' files (of which it reads only the one
+ * it's in), each with its hash: [[path, hash]]. Not the manifest and
  * the catalog, which are made from everything else (their hashes are put in the import map once
  * they're written), nor what's UNHASHED.
  */
@@ -208,7 +225,7 @@ export async function startFiles() {
     const made = new Set([path.relative(client, output), path.relative(client, catalogOutput)].map((file) => file.split(path.sep).join("/")));
     const files = [...loaded].filter((file) => !made.has(file) && !UNHASHED.has(file)).sort();
 
-    return Promise.all([...files, STYLES].map(async (file) => [file, await hashOf(file)]));
+    return Promise.all([...files, ...Object.values(await languageFiles()).flat(), STYLES].map(async (file) => [file, await hashOf(file)]));
 }
 
 /**
@@ -226,6 +243,14 @@ export async function preloadsOf(started, made) {
     const hashes = new Map([...started, ...made]);
 
     return [...loaded].filter((file) => file !== "js/main.js").map((file) => (hashes.has(file) ? `${file}?h=${hashes.get(file)}` : file));
+}
+
+/** The page's line naming each language's files by hash (languageFiles; `started`: startFiles). */
+export async function languagesLine(started) {
+    const hashes = new Map(started);
+    const files = Object.fromEntries(Object.entries(await languageFiles()).map(([code, each]) => [code, each.map((file) => `${file}?h=${hashes.get(file)}`)]));
+
+    return `const LANGUAGE_FILES = ${JSON.stringify(files)};`;
 }
 
 /** The manifest module's source text. */
@@ -414,12 +439,14 @@ export async function pageSource(html, groups, started, made) {
     const map = JSON.stringify(await importMapOf(groups, started, made), null, 4).replaceAll("\n", `\n${indent}    `);
     const main = started.find(([file]) => file === "js/main.js");
     const sheet = started.find(([file]) => file === STYLES);
+    const languages = await languagesLine(started);
     const preloads = (await preloadsOf(started, made)).map((address) => `\n${indent}<link rel="modulepreload" href="${address}">`).join("");
 
     return html
         .replace(PRELOADED, (_, open, __, close) => `${open}\n${indent}    ${map}\n${indent}${close}${preloads}`)
         .replace(MAIN_SCRIPT, `<script type="module" src="js/main.js?h=${main[1]}"></script>`)
-        .replace(STYLE_SHEET, `<link rel="stylesheet" href="${STYLES}?h=${sheet[1]}">`);
+        .replace(STYLE_SHEET, `<link rel="stylesheet" href="${STYLES}?h=${sheet[1]}">`)
+        .replace(LANGUAGE_FILES, () => languages);
 }
 
 /**
