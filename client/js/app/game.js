@@ -21,7 +21,7 @@
 // comes up on the other side. The world outside is drawn a chunk at a time round the player
 // (world/chunks3d.js), as they go.
 
-import { listed, t, tr } from "../core/words.js";
+import { filled, listed, t, tr } from "../core/words.js";
 import * as THREE from "three";
 import { ATTACKS, DRAWS, FALL_LANDS, REACTIONS } from "../characters/actions.js";
 import { Character } from "../characters/character.js";
@@ -854,6 +854,21 @@ const DISGUISES = Object.freeze({
 
 // The first time a fight leaves the character something (#once, kept with the character), what's
 // to be done about it, short enough to read at a glance; never said again. How long it's shown (s)
+// An age of the war (core/war/war.js STAGES, by its id) as it's said of what happens in it: "no
+// village is taken in the uneasy peace"
+const AGE_IN = Object.freeze({ unease: t`the uneasy peace##an age of the war, what happens in it`, border: t`border wars##an age of the war, what happens in it`, war: t`war##an age of the war, what happens in it`, conquest: t`conquest##an age of the war, what happens in it` });
+
+// A guild card's rank as it's drawn (styles.css `[data-rank]`), by its place in core/standing.js
+// GUILD_RANKS: never by its title, which is said in the player's language
+const GUILD_KEYS = Object.freeze(["copper", "iron", "bronze", "silver", "gold", "mithril"]);
+
+// Words begun with a capital, once they're said in the player's language
+const capital = (text) => (text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}` : text);
+
+// A ring of stones by its name where that heads a line (core/rings.js ringName): "The stones
+// near Oakford" (one with no settlement to be named by is "a ring of stones", as it's written)
+const ringTitle = (plan, ring) => ((plan.places ?? []).some(({ name }) => name) ? capital(tr(ringName(plan, ring))) : tr(ringName(plan, ring)));
+
 const SPOILS_HINT = t`Tap it to take it all, or turn on Auto-snag in Game options, Gameplay.`;
 const SPOILS_TOLD = 5;
 
@@ -969,9 +984,9 @@ const BLOW_LOOKS = Object.freeze({
 
 // Slowed, as it was done: webbed, rooted, chilled (each drawn, and each its own icon and words)
 const HELD = Object.freeze({
-    web: { icon: "webbed", label: t`Webbed: slowed`, on: t`You're caught in a web!`, drawn: "web", bursts: ["webbed"] },
-    roots: { icon: "rooted", label: t`Rooted: slowed`, on: t`Roots hold you fast!`, drawn: "roots", bursts: [] },
-    frost: { icon: "chilled", label: t`Chilled: slowed`, on: t`You're chilled to the bone!`, drawn: "frost", bursts: ["frost"], tint: [0.03, 0.07, 0.14] },
+    web: { icon: "webbed", label: t`Webbed: slowed`, over: t`webbed##no longer`, on: t`You're caught in a web!`, drawn: "web", bursts: ["webbed"] },
+    roots: { icon: "rooted", label: t`Rooted: slowed`, over: t`rooted##no longer`, on: t`Roots hold you fast!`, drawn: "roots", bursts: [] },
+    frost: { icon: "chilled", label: t`Chilled: slowed`, over: t`chilled##no longer`, on: t`You're chilled to the bone!`, drawn: "frost", bursts: ["frost"], tint: [0.03, 0.07, 0.14] },
 });
 
 // What the player's told when something takes hold of them
@@ -985,6 +1000,8 @@ function ailmentOf(kind, look = null) {
     return {
         icon: held?.icon ?? icons[kind],
         label: held?.label ?? tr(AFFLICTIONS[kind]?.label) ?? kind,
+        // (What they're no longer, as it ends: "webbed", "poisoned")
+        over: held?.over ?? (tr(AFFLICTIONS[kind]?.label) ?? kind).toLowerCase(),
         on: held?.on ?? TAKEN[kind],
         drawn: held?.drawn ?? AILING[kind]?.drawn ?? null,
         bursts: held ? [...AILING[kind].bursts, ...held.bursts] : AILING[kind]?.bursts ?? [],
@@ -8781,7 +8798,7 @@ export class Game {
             garrison: t`${town.name}'s barracks is cleared. The town's the ${peopleOf(by)}' once the rest of its garrison is put down too.`,
             leaders: t`${town.name}'s barracks is cleared, and the last of its garrison with it. Now its ruler and the captain of its guard, at its keep.`,
             peace: t`${town.name}'s barracks is cleared, but the ${peopleOf(by)} aren't at war with the ${peopleOf(people)}: it isn't theirs to take.`,
-            age: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in ${stage.name.replace(/^An? /, "the ").toLowerCase()}. Its garrison will be back.`,
+            age: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in ${AGE_IN[stage.id]}. Its garrison will be back.`,
         }[how];
 
         if (said) {
@@ -10643,7 +10660,7 @@ export class Game {
         // core/rare.js threadTalk)
         const asker = folk.find(({ id }) => id === npc.id) ?? npc;
         const asked = building && npc.role ? this.#threadAsked(asker, this.#townOf(building), folk.filter((each) => each.map === npc.map && !told.hired(each.id)), building.kind === "guild") : null;
-        const tree = asked ? threadTalk(own, asked, (text) => text.replace(/\{way\}/g, asked.way ?? t`near`).replace(/\{place\}/g, asked.place ?? t`the village`)) : own;
+        const tree = asked ? threadTalk(own, asked, (text) => filled(text, { way: asked.way ?? t`near`, place: asked.place ?? t`the village` })) : own;
 
         this.#tradeOver(npc);
 
@@ -12673,7 +12690,7 @@ export class Game {
             } else if (event.medal) {
                 // (A leader brought down in a world where loot's by tags: the medal the player's
                 // hand in it earned, core/credit.js CREDIT)
-                this.hud.message(tr(medalWords(event.medal, CREATURES[event.creature]?.name.toLowerCase() ?? "creature")), 3.5);
+                this.hud.message(tr(medalWords(event.medal, CREATURES[event.creature]?.name.toLowerCase() ?? t`creature`)), 3.5);
             }
 
             this.sound?.play("drop");
@@ -12893,7 +12910,7 @@ export class Game {
 
     /**
      * The player's card from the adventurers' guilds (core/standing.js GUILD_RANKS): { title,
-     * rank, merit, from, to (null at the top), opens, next (the next rank's row, or null) }; null
+     * rank, key (what it's drawn by: GUILD_KEYS), merit, from, to (null at the top), opens, next (the next rank's row, or null) }; null
      * if they've not registered.
      */
     guildCard() {
@@ -12905,7 +12922,7 @@ export class Game {
 
         const { merit, from, to } = this.standing.guildNext();
 
-        return { title: GUILD_RANKS[rank].title, rank, merit, from, to, opens: GUILD_RANKS[rank].opens, next: GUILD_RANKS[rank + 1] ?? null };
+        return { title: GUILD_RANKS[rank].title, rank, key: GUILD_KEYS[rank], merit, from, to, opens: GUILD_RANKS[rank].opens, next: GUILD_RANKS[rank + 1] ?? null };
     }
 
     // Their guild card in words, for a guild's talk: its rank ({guildRank}), and how much more
@@ -14087,7 +14104,7 @@ export class Game {
 
         const rings = ringsOf(plan)
             .filter(({ site }) => this.explored.rings.has(site.id))
-            .map((ring) => ({ id: ring.site.id, name: ringName(plan, ring).replace(/^the s/, "The s"), x: ring.at[0], z: ring.at[1], metres: Math.hypot(ring.at[0] - from.at[0], ring.at[1] - from.at[1]), fare: 0, here: ring === from, icon: "stones", note: tr(PHASES[ring.phase]) }));
+            .map((ring) => ({ id: ring.site.id, name: ringTitle(plan, ring), x: ring.at[0], z: ring.at[1], metres: Math.hypot(ring.at[0] - from.at[0], ring.at[1] - from.at[1]), fare: 0, here: ring === from, icon: "stones", note: tr(PHASES[ring.phase]) }));
 
         this.onWorldMap({
             travel: {
@@ -14655,7 +14672,8 @@ export class Game {
             return;
         }
 
-        const words = tr(lines[Math.floor(Math.random() * lines.length)]).replace(/\{(\w+)\}/g, (all, name) => names[name] ?? all);
+        // (Filled as the core fills a line, core/words.js: the line said, and what fills it too)
+        const words = tr(filled(lines[Math.floor(Math.random() * lines.length)], names));
 
         this.barked.set(key, now);
         this.barked.set("any", now);
@@ -15101,7 +15119,7 @@ export class Game {
             }
 
             // (Shown by a shrine's god as they prayed: core/shrines.js; the shrine its "town")
-            const words = one.hell ? cultWord(cultNear(plan, town.at), town.name) : rumourWord(plan, place, town, one.shrine ? { from: "the shrine" } : {});
+            const words = one.hell ? cultWord(cultNear(plan, town.at), town.name) : rumourWord(plan, place, town, one.shrine ? { from: t`the shrine` } : {});
             const found = this.#foundOf(one);
             const circle = !one.hell || one.hell === "near" ? circleOf(place.id, place.at) : null;
             const from = one.hell ? t`Said in ${town.name}` : one.shrine ? t`Shown at the shrine of ${PANTHEON[one.shrine]?.name ?? t`a god`}` : one.note ? t`A fallen adventurer's note` : one.hunter ? t`A hunter you healed` : t`The crier in ${town.name}`;
@@ -15210,7 +15228,7 @@ export class Game {
         const rings = ringsOf(plan)
             .filter(({ site }) => this.explored.rings.has(site.id))
             .sort((a, b) => far(a) - far(b))
-            .map((ring) => ({ name: ringName(plan, ring).replace(/^the s/, "The s"), phase: tr(PHASES[ring.phase]), where: at ? bearing(at, ring.at) : "", tonight: tonight === FULL_MOON || ring.phase === tonight }));
+            .map((ring) => ({ name: ringTitle(plan, ring), phase: tr(PHASES[ring.phase]), where: at ? bearing(at, ring.at) : "", tonight: tonight === FULL_MOON || ring.phase === tonight }));
 
         // (Under a full moon, where Lunara's guardian keeps its moonsilver tonight: core/rings.js TRIAL)
         return { tonight: tr(PHASES[tonight]), rings, ...(trial?.ring ? { trial: at ? t`Tonight ${trial.guardian.title}, Lunara's guardian, keeps ${ringName(plan, trial.ring)}, ${bearing(at, trial.ring.at)}, and a relic of moonsilver with it.` : t`Tonight ${trial.guardian.title}, Lunara's guardian, keeps ${ringName(plan, trial.ring)}, and a relic of moonsilver with it.` } : {}) };
@@ -16128,7 +16146,7 @@ export class Game {
         // (A lock's place, by its name: core/rare.js LOCKS, lockSite)
         const site = def.kind === "lock" && LOCKS[def.lock] ? lockSite(this.world.plan, LOCKS[def.lock], this.world.seed ?? 1) : null;
 
-        return threadWords(def.word, { town: town?.name, way: to ? compass(thread.at, to) : "near", place: site ? (site.name ?? `the ${site.kind}`) : undefined });
+        return threadWords(def.word, { town: town?.name, way: to ? compass(thread.at, to) : t`near`, place: site ? (site.name ?? t`the ${site.kind}##a kind of place`) : undefined });
     }
 
     // A thread (core/rare.js THREADS; host.js "thread"): begun, or a step of it done, told to those
@@ -19017,7 +19035,7 @@ export class Game {
     // It takes hold of someone (drawn on them: a web, roots...), or it's over (cured, or worn
     // off); the player told of their own (and, the first time, where the cure's to be had)
     #afflicted({ id, kind, change, look }, avatar) {
-        const { drawn, on, label } = ailmentOf(kind, look);
+        const { drawn, on, over } = ailmentOf(kind, look);
 
         if (change === "on") {
             if (drawn) {
@@ -19039,7 +19057,7 @@ export class Game {
             this.hud.message(told || !cure ? tr(on) : t`${on} (${cure.label}: the adventurers' guild sells them.)`, told ? 2 : 4);
             this.sound?.play("denied");
         } else {
-            this.hud.message(t`No longer ${label.split(":")[0].toLowerCase()}.`, change === "cured" ? 2 : 1.5);
+            this.hud.message(t`No longer ${over}.`, change === "cured" ? 2 : 1.5);
         }
     }
 
@@ -20765,7 +20783,7 @@ export class Game {
     rare({ inside = false } = {}) {
         this.#command({ type: "rare", ...(inside ? { inside: true } : {}) }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Only out in the wilds of the world you've opened, with no rare encounter out", 2.5);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? "Only out in the wilds of the world you've opened, with no rare encounter out", 2.5);
             }
         });
     }
@@ -20774,7 +20792,7 @@ export class Game {
     dealCard(card) {
         this.#command({ type: "rare", card }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Only out in the world of the world you've opened, with no rare encounter out and that card not done", 2.5);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? "Only out in the world of the world you've opened, with no rare encounter out and that card not done", 2.5);
             }
         });
     }

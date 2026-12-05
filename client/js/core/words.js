@@ -16,6 +16,10 @@
 //    is the same said in the player's language, now (the page's).
 //  - t`Key##of the keyboard`: the same words meant otherwise are told apart by what follows
 //    "##" at a template's end. It's no part of the English ("Key"), and all of the key.
+//  - A capital the code put on a sentence after making it ("The wolf flees.", from w's "the
+//    wolf flees.") doesn't lose it its words: it's found as it was made, and said with a capital.
+//  - What a language runs together once a slot's filled is run together (TIDIED): Spanish's
+//    "de el Foso" is "del Foso".
 //  - tr(text): a sentence made with w (or any whole sentence a language lists) said in the
 //    player's language; anything else as it is (a name, a number, words already said so). A
 //    sentence that reached here as plain English (kept in a save; sent by another's game) is
@@ -129,7 +133,79 @@ function unmarked(text) {
         return say(kept[0], kept[1]);
     }
 
-    return Object.hasOwn(words, text) ? words[text] : (recased(text) ?? refit(text) ?? text);
+    return Object.hasOwn(words, text) ? words[text] : (recased(text) ?? refit(text) ?? uncapped(text) ?? text);
+}
+
+// A sentence the code began with a capital after it was made ("The wolf flees.", from w's "the
+// wolf flees."): its first letter set small again, or null if it's small already (or no letter:
+// Japanese has neither).
+function lowered(text) {
+    const first = String.fromCodePoint(text.codePointAt(0));
+    const small = first.toLowerCase();
+
+    return small === first ? null : small + text.slice(first.length);
+}
+
+// A sentence begun with a capital: its first letter, past what a language opens a sentence with
+const OPENS = "¡¿«“\"'(";
+
+function capped(text) {
+    let at = 0;
+
+    while (at < text.length && OPENS.includes(text[at])) {
+        at++;
+    }
+
+    if (at >= text.length) {
+        return text;
+    }
+
+    const first = String.fromCodePoint(text.codePointAt(at));
+
+    return text.slice(0, at) + first.toUpperCase() + text.slice(at + first.length);
+}
+
+// A sentence that isn't found as it's given, found as it was before the code began it with a
+// capital, and said begun with one. Null if it isn't found so either.
+function uncapped(text) {
+    const small = lowered(text);
+
+    if (small === null) {
+        return null;
+    }
+
+    const kept = made.get(small);
+    const said = kept ? say(kept[0], kept[1]) : Object.hasOwn(words, small) ? words[small] : refit(small);
+
+    return said === null ? null : capped(said);
+}
+
+/**
+ * What a language runs together once a sentence's slots are filled, by its code: each a pattern
+ * and what's put for it. Spanish's "de el" is "del" and "a el" is "al" (a name that keeps its
+ * own article, "de El Salvador", is left). Never English's; never what w makes.
+ */
+export const TIDIED = Object.freeze({
+    es: Object.freeze([
+        [/(^|[^\p{L}\p{N}])([Dd])e el(?![\p{L}\p{N}])/gu, "$1$2el"],
+        [/(^|[^\p{L}\p{N}])([Aa]) el(?![\p{L}\p{N}])/gu, "$1$2l"],
+    ]),
+});
+
+function tidied(text) {
+    const each = Object.hasOwn(TIDIED, language) ? TIDIED[language] : null;
+
+    if (!each) {
+        return text;
+    }
+
+    let tidy = text;
+
+    for (const [pattern, put] of each) {
+        tidy = tidy.replace(pattern, put);
+    }
+
+    return tidy;
 }
 
 // A sentence that reached here as plain English: kept in a save, sent by another's game, or
@@ -295,12 +371,16 @@ export function w(strings, ...values) {
 /**
  * A line with named places in it filled in, "Well met, {player}." (the core's: talk, cries,
  * threads): English, remembered for tr, which says the line in the player's language and fills
- * it with the same, each said so too. A place `names` hasn't is left as it's written.
+ * it with the same, each said so too. A place `names` hasn't is left as it's written (so a
+ * line can be filled again, with more).
  */
 export function filled(text, names) {
     const line = String(text);
+    const full = line.replace(PLACES, (whole, name) => names[name] ?? whole);
 
-    return remember(line.replace(PLACES, (whole, name) => names[name] ?? whole), FILLED, [line, names]);
+    // (A line nothing's filled into is its own key, or what w or an earlier filling made it:
+    // nothing more's kept for it)
+    return full === line ? line : remember(full, FILLED, [line, names]);
 }
 
 /** Things listed, "a, b and c": English, remembered for tr (the core's). */
@@ -314,17 +394,18 @@ export function listOf(items) {
 export function listed(items) {
     const each = [...items];
 
-    return words === null ? listEnglish(each) : mark(say(LIST, each));
+    return words === null ? listEnglish(each) : mark(tidied(say(LIST, each)));
 }
 
 /** In the player's language, now (the page's): t`Sells for ${price} gold`. */
 export function t(strings, ...values) {
-    return words === null ? english(strings, values) : mark(say(keyOf(strings), values));
+    return words === null ? english(strings, values) : mark(tidied(say(keyOf(strings), values)));
 }
 
 /**
  * What w made, or a whole sentence a language lists, in the player's language; anything else
- * as it's given.
+ * as it's given. (One the code began with a capital after it was made is found without it, and
+ * said with one.)
  */
 export function tr(text) {
     if (words === null || typeof text !== "string" || text === "") {
@@ -334,16 +415,17 @@ export function tr(text) {
     const kept = made.get(text);
 
     if (kept) {
-        return mark(say(kept[0], kept[1]));
+        return mark(tidied(say(kept[0], kept[1])));
     }
 
     if (Object.hasOwn(words, text)) {
-        return mark(words[text]);
+        return mark(tidied(words[text]));
     }
 
-    const again = refit(text);
+    // (As it's given; or as it was before the code began it with a capital)
+    const again = refit(text) ?? uncapped(text);
 
-    return again === null ? text : mark(again);
+    return again === null ? text : mark(tidied(again));
 }
 
 /** Whether a sentence would be said otherwise than as it's given (a language lists it, or w made it). */

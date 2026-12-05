@@ -10,7 +10,7 @@
 //
 // It only shows and asks: what's chosen is told to `onPick`.
 
-import { t } from "../core/words.js";
+import { t, tr } from "../core/words.js";
 import { actionOf, iconOf, pickerEntries, ROLES, rolesOf, whomFor } from "./wheel.js";
 
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -59,7 +59,9 @@ export class ChoiceList {
     }
 
     #draw() {
-        const { keys, now, unready, label, onPick } = this.options;
+        const { keys, now, unready, onPick } = this.options;
+        // (Each by its name as the player reads it: a spell's and a thing's are the core's)
+        const label = (key) => tr(this.options.label(key));
         const kinds = ROLES.filter(([id]) => keys.some((key) => rolesOf(key).includes(id)));
 
         if (this.role !== "all" && !kinds.some(([id]) => id === this.role)) {

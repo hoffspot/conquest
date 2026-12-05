@@ -245,7 +245,7 @@ export class JournalPanel {
 
     /**
      * Show (or show again) where the player stands: { standing: { title, points, from, to, opens,
-     * next }, guild (their card from the adventurers' guilds: { title, merit, from, to, opens,
+     * next }, guild (their card from the adventurers' guilds: { title, key, merit, from, to, opens,
      * next }, or null till they register), requests: [{ id, title, from, text, progress, where, left,
      * shared (who of their party shared it with them, or null) }], party (whether they're in one, with
      * others: each request to share with them), people: { name,
@@ -322,7 +322,7 @@ export class JournalPanel {
                 guildBar,
                 element("p", "journal-note", guild.next ? t`${guild.to - guild.merit} more merit to ${guild.next.title}: ${guild.next.opens}` : t`Mithril: there's no higher rank.`),
             );
-            card.dataset.rank = guild.title.toLowerCase();
+            card.dataset.rank = guild.key;
         } else {
             card.append(element("p", "journal-note", t`Not registered. Any guild's receptionist will sign you up: one card, good at every branch.`));
         }

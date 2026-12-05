@@ -572,7 +572,7 @@ export class Hud {
 
     /**
      * Show the player's rank in the adventurers' guilds on their card, by their name: a chip of
-     * its metal (`card`: game.js guildCard, { title, merit, to, next }), or none till they register.
+     * its metal (`card`: game.js guildCard, { title, key, merit, to, next }), or none till they register.
      */
     setGuild(card) {
         const chip = this.plate.querySelector(".guild");
@@ -588,7 +588,7 @@ export class Hud {
             const told = card.next ? t`Adventurers' Guild: ${card.title} rank, ${card.to - card.merit} merit to ${card.next.title}` : t`Adventurers' Guild: ${card.title} rank`;
 
             chip.textContent = tr(card.title);
-            chip.dataset.rank = card.title.toLowerCase();
+            chip.dataset.rank = card.key;
             chip.title = told;
             chip.setAttribute("aria-label", told);
         }

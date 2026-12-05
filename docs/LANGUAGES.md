@@ -56,6 +56,14 @@ signs; the privacy and rules pages; and the server's own page and the labs, whic
   - **A slot's words are found whatever their capitals.** Where the code sets a name in small
     letters to put it in a sentence ("the giant rat", from "Giant rat"), or begins one with a
     capital, the language's words for it as it was are found and set the same way.
+  - **A sentence begun with a capital by the code is still found.** "The wolf flees.", from
+    `` w`the ${name} flees.` `` begun with a capital afterwards, is found as it was made, and
+    said begun with a capital (past a language's own opening marks: "¡Qué día!"). Where the page
+    sets the case of something it's already said, it does so after `tr`, never before.
+  - **What a language runs together once its slots are filled is run together** (`TIDIED`, by
+    language): Spanish's "de el Foso" is "del Foso", "a el norte" is "al norte" (a name's own
+    article, "de El Salvador", is left). Only what `t`, `tr` and `listed` say: never English,
+    never what `w` makes.
   - `tr(text)` says a sentence made with `w`, or any whole sentence a language lists; a name, a
     number or words already said are left as they are.
 - **The core is English, always.** What a host makes, keeps in a save and sends to others is

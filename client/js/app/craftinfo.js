@@ -266,7 +266,7 @@ const READ_AS = Object.freeze([
 ]);
 
 // Some pieces' names, in words: the first few, and how many more
-const someNames = (bases, most = 6) => listed([...bases.slice(0, most).map((base) => itemLabel({ id: base }).toLowerCase()), ...(bases.length > most ? [t`${bases.length - most} more`] : [])]);
+const someNames = (bases, most = 6) => listed([...bases.slice(0, most).map((base) => tr(itemLabel({ id: base })).toLowerCase()), ...(bases.length > most ? [t`${bases.length - most} more`] : [])]);
 
 // How many creatures not yet in the bestiary an ingredient's card says where they're met
 const UNKNOWN_SAID = 3;

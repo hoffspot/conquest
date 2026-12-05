@@ -55,6 +55,14 @@ export const SIDES = 2;
 // finds for itself: a fallen enemy to raise, a place to walk to)
 const ON = Object.freeze({ enemy: "enemy", any: "any", friend: "friend" });
 
+// The emotes whose English names another thing too (core/emotes.js, by their ids), worded here
+// as emotes: a bow of the head is no bow to shoot with, nor a wave of the hand a wave of foes.
+// (The rest are said by their own labels.)
+const EMOTE_WORDS = Object.freeze({ wave: t`Wave##the emote, waving a hand`, bow: t`Bow##the emote, bowing` });
+
+// Words set in a drawing's markup
+const escaped = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 /**
  * What each action does: a spell (core/spells.js: each once they know it), an ability
  * (core/progress.js ABILITIES: learnt as the skills grow), an order (core/host.js command), an
@@ -91,7 +99,7 @@ export const ACTIONS = Object.freeze({
     "unit:cover": { label: t`Cover me`, unit: "cover", on: "unit" },
     "unit:ability": { label: t`Their ability`, listed: t`Their own ability`, unit: "ability", on: "unit" },
     "unit:dismiss": { label: t`Dismiss`, unit: "dismiss", on: "unit" },
-    ...Object.fromEntries(Object.entries(EMOTES).map(([name, { label }]) => [`emote:${name}`, { label, emote: name, on: "self" }])),
+    ...Object.fromEntries(Object.entries(EMOTES).map(([name, { label }]) => [`emote:${name}`, { label: EMOTE_WORDS[name] ?? tr(label), emote: name, on: "self" }])),
 });
 
 // Whether an action goes on a wheel: a thing that heals or cures (`give`), on the followers' too
@@ -603,7 +611,7 @@ export function drawWheel({ slots, side = 0, flip = false, counts = {}, looks = 
 
         if (action || flips) {
             svg.push(`<g class="icon" transform="translate(${ix.toFixed(1)} ${(iy - 6 * scale).toFixed(1)}) scale(${(ICON_SCALE * scale).toFixed(3)})">${flips ? ICONS.flip : action.icon}</g>`);
-            svg.push(`<text class="label" ${place(21)}>${flips ? t`Wheel ${side ? 1 : 2}` : tr(action.label)}</text>`);
+            svg.push(`<text class="label" ${place(21)}>${escaped(flips ? t`Wheel ${side ? 1 : 2}` : tr(action.label))}</text>`);
         }
 
         if (action?.item) {

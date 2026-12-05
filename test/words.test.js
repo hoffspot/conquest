@@ -5,7 +5,7 @@
 import { afterEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { filled, known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, tr, w, worded } from "../client/js/core/words.js";
+import { filled, known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, TIDIED, tr, w, worded } from "../client/js/core/words.js";
 import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence } from "../client/js/app/pagewords.js";
 import { addressWithout, languageFor } from "../client/js/app/language.js";
 import { MANIFEST } from "../client/js/app/manifest.js";
@@ -101,6 +101,87 @@ describe("A sentence said (core/words.js)", () => {
         assert.equal(tr("read"), "read", "only in a slot: a whole sentence is said as it's keyed");
     });
 
+    test("a sentence the code began with a capital after it was made is found as it was made, and said begun with one: remembered, listed, in a slot, or fitted", () => {
+        const capital = (text) => text[0].toUpperCase() + text.slice(1);
+
+        assert.equal(capital(w`the ${"wolf"} flees.`), "The wolf flees.", "English is as it was");
+        assert.equal(tr("The wolf flees."), "The wolf flees.");
+
+        setWords("es", {
+            "the {0} flees.": "el {0} huye.",
+            wolf: "lobo",
+            "{0} of the watch": "{0} de la guardia",
+            "a hush falls": "se hace el silencio",
+            "what a day!": "¡qué día!",
+            "Told: {0}": "Dicho: {0}",
+        });
+
+        // (Remembered: w made it small, the code began it with a capital)
+        assert.equal(tr(capital(w`the ${"wolf"} flees.`)), "El lobo huye.");
+        assert.equal(tr(w`the ${"wolf"} flees.`), "el lobo huye.", "as it was made, it's said as the language has it");
+        assert.equal(tr(capital(w`${"wolf"} of the watch`)), "Lobo de la guardia", "a slot first: its own words begun with one");
+        assert.equal(tr(capital(filled("the {who} flees.", { who: "wolf" }))), "El lobo huye.");
+
+        // (Listed by the language, with no slot)
+        assert.equal(tr("A hush falls"), "Se hace el silencio");
+        assert.equal(tr("What a day!"), "¡Qué día!", "past what the language opens a sentence with");
+
+        // (In a slot)
+        assert.equal(t`Told: ${capital(w`the ${"wolf"} flees.`)}`, "Dicho: El lobo huye.");
+        assert.equal(t`Told: ${"A hush falls"}`, "Dicho: Se hace el silencio");
+
+        // (Fitted: plain English from a save or another's game, no longer remembered)
+        setWords("es", { "the gates of {0} are shut for the night.": "las puertas de {0} se cierran por la noche.", "Told: {0}": "Dicho: {0}" });
+        assert.equal(tr("The gates of Ashford are shut for the night."), "Las puertas de Ashford se cierran por la noche.");
+        assert.equal(t`Told: ${"The gates of Ashford are shut for the night."}`, "Dicho: Las puertas de Ashford se cierran por la noche.");
+
+        // (A name, and a sentence that's found neither way, are left)
+        assert.equal(tr("Ashford"), "Ashford");
+        assert.equal(tr("The gates of nowhere."), "The gates of nowhere.");
+
+        // (Japanese has no capitals: said as it is)
+        setWords("ja", { "the {0} flees.": "{0}は逃げ出した。", wolf: "オオカミ" });
+        assert.equal(tr(capital(w`the ${"wolf"} flees.`)), "オオカミは逃げ出した。");
+
+        setWords(MARKED, {});
+        assert.equal(tr(capital(w`the ${"wolf"} flees.`)), `${MARKS[0]}The wolf flees.${MARKS[1]}`);
+    });
+
+    test("what a language runs together once its slots are filled is run together: Spanish's \"de el\" and \"a el\"; never English's, nor what w makes, nor a name's own article", () => {
+        assert.deepEqual(Object.keys(TIDIED), ["es"], "a table by language: another adds its own");
+        assert.equal(t`Head to ${"the north"} of ${"the Pit"}`, "Head to the north of the Pit");
+
+        setWords("es", {
+            "Head to {0} of {1}": "Ve a {0} de {1}",
+            "the north": "el norte",
+            "the Pit": "el Foso",
+            "Of {0}": "De {0}",
+            "To {0}": "A {0}",
+            "{0} to {1}##a way": "{0} a {1}",
+            "the west": "el oeste",
+            "the east": "el este",
+        });
+
+        assert.equal(t`Head to ${"the north"} of ${"the Pit"}`, "Ve al norte del Foso");
+        assert.equal(t`Of ${"the Pit"}`, "Del Foso", "a capital's kept");
+        assert.equal(t`To ${"the north"}`, "Al norte");
+        assert.equal(t`Of ${"El Salvador"}`, "De El Salvador", "a name's own article is left");
+        assert.equal(t`Head to ${"El Paso"} of ${"elfos"}`, "Ve a El Paso de elfos", "and a word that only begins so");
+        assert.equal(t`Head to ${"the north"} of ${"Ada el Viejo"}`, "Ve al norte de Ada el Viejo", "and one that only ends so");
+
+        const way = w`Head to ${"the north"} of ${"the Pit"}`;
+
+        assert.equal(way, "Head to the north of the Pit", "w is English");
+        assert.equal(tr(way), "Ve al norte del Foso");
+        setWords("es", { "Head to {0} of {1}": "Ve a {0} de {1}", "the north": "el norte", "{0} to {1}##a way": "{0} a {1}", "the west": "el oeste", "the east": "el este" });
+        assert.equal(tr("Head to the north of Ashford"), "Ve al norte de Ashford", "fitted too");
+        assert.equal(listed(["Ada", t`${"the west"} to ${"the east"}##a way`]), "Ada y el oeste al este");
+        assert.equal(tr("Para el norte, banda el Foso"), "Para el norte, banda el Foso", "what isn't said by the language is left as it's given");
+
+        setWords("ja", { "Of {0}": "de el {0}" });
+        assert.equal(t`Of ${"x"}`, "de el x", "only Spanish's");
+    });
+
     test("a line with named places, filled: English always; tr says the line in the language and fills it with the same, each said so too", () => {
         assert.equal(filled("Well met, {player}. {name} keeps {place}; ask {other}.", { player: "Fen", name: "Ada", place: "the forge" }), "Well met, Fen. Ada keeps the forge; ask {other}.");
 
@@ -111,6 +192,20 @@ describe("A sentence said (core/words.js)", () => {
         assert.equal(line, "Well met, Fen. Ada keeps the forge.");
         assert.equal(tr(line), "Bienhallado, Fen. la forja es cosa de Ada.");
         assert.equal(tr(filled("Not listed, {player}: {place}.", { player: "Fen", place: "the forge" })), "Not listed, Fen: la forja.");
+
+        // (A line with nothing to fill is its own key; and one filled once can be filled again)
+        setWords("es", { "Well met.": "Bienhallado.", "Go {way} to {place}, {player}.": "Ve hacia {way} hasta {place}, {player}.", north: "el norte", "the forge": "la forja", "On {title}: ask {name}.": "Sobre {title}: pregunta a {name}.", "The Lost Bell": "La campana perdida" });
+        assert.equal(tr(filled("Well met.", { player: "Fen" })), "Bienhallado.");
+        assert.equal(tr(filled("Not listed, {other}.", {})), "Not listed, {other}.");
+
+        const once = filled("Go {way} to {place}, {player}.", { way: "north", place: "the forge" });
+
+        assert.equal(once, "Go north to the forge, {player}.");
+        assert.equal(tr(filled(once, { player: "Fen" })), "Ve hacia el norte hasta la forja, Fen.");
+
+        const titled = filled("On {title}: ask {name}.", { title: "The Lost Bell" });
+
+        assert.equal(tr(filled(filled(titled, { way: "north" }), { name: "Ada" })), "Sobre La campana perdida: pregunta a Ada.", "one filled with nothing of its own between is kept as it was");
     });
 
     test("words with no slot are their own key: w keeps nothing for them, so a table of a thousand names lets nothing else go", () => {
@@ -137,7 +232,7 @@ describe("A sentence said (core/words.js)", () => {
             "{0} {1}##sentence, sentence": "{0} {1}",
         });
 
-        assert.equal(tr("Carry this letter to the reeve at Ashford's town hall. It's sealed: see it stays that way."), "Lleva esta carta a el regidor del ayuntamiento de Ashford. Va sellada: que siga así.");
+        assert.equal(tr("Carry this letter to the reeve at Ashford's town hall. It's sealed: see it stays that way."), "Lleva esta carta al regidor del ayuntamiento de Ashford. Va sellada: que siga así.", "(and Spanish's \"a el\" run together)");
         assert.equal(tr("The Orcs have declared war on the Humans."), "Los orcos han declarado la guerra a los Humans.");
         assert.equal(tr("Well met, Fen. Ada keeps the forge."), "Bienhallado, Fen. La forja es cosa de Ada.");
         assert.equal(t`Told: ${"The Orcs have declared war on the Elves."}`, "Told: Los orcos han declarado la guerra a los Elves.");

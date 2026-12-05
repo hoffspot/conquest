@@ -99,6 +99,18 @@ const BLOW_WORDS = Object.freeze({
     shadowBlow: (amount) => t`+${amount} of each blow's harm again as shadow, on all but the restless dead and demons, withering the foe struck as often`,
 });
 
+// Each of them in a word or two, where they're listed after "On each blow" (totals): by the same
+// ids, never cut out of its label
+const BLOW_SHORT = Object.freeze({
+    fireBlow: () => t`fire##what a weapon adds on each blow`,
+    frostBlow: () => t`frost##what a weapon adds on each blow`,
+    stormBlow: () => t`lightning##what a weapon adds on each blow`,
+    venomBlow: () => t`venom##what a weapon adds on each blow`,
+    acidBlow: () => t`acid##what a weapon adds on each blow`,
+    holyBlow: () => t`holy fire##what a weapon adds on each blow`,
+    shadowBlow: () => t`shadow##what a weapon adds on each blow`,
+});
+
 /**
  * One of the new blows a crafted weapon strikes (core/materials.js ON_BLOW), on its card: "+12% of
  * each blow's harm again as fire, setting the foe struck burning as often".
@@ -595,7 +607,7 @@ export function totals(progress, { hp = 50, stamina = 50, might = mightOf(progre
         { label: t`Life from blows`, value: pct(bonus.leech) },
         { label: t`Bleeding blows`, value: t`${pct(bonus.bleed)} of blows` },
         // (A crafted weapon's fire, frost and the rest, those there are: core/materials.js ON_BLOW)
-        ...(blows.length ? [{ label: t`On each blow`, value: commas(blows.map((stat) => t`+${pct(bonus[stat])} ${ON_BLOW[stat].label.replace(/ on each blow$/, "").toLowerCase()}`)) }] : []),
+        ...(blows.length ? [{ label: t`On each blow`, value: commas(blows.map((stat) => t`+${pct(bonus[stat])} ${BLOW_SHORT[stat]()}`)) }] : []),
         { label: t`Haggling`, value: pct(bonus.haggle) },
         { label: t`Persuasion`, value: pct(bonus.persuade) },
         { label: t`Might`, value: t`${might} of 100`, about: t`How mighty you are: your gear, skills, spells and charms (not your followers, nor anything that passes). What you find is made for it.` },
