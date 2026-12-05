@@ -12,50 +12,52 @@
 // What's upstairs goes with the name: rooms to let at an inn, some of them let by the hour at
 // most, and a whole house of courtesans at a few.
 
+import { w } from "../words.js";
+
 /**
  * The pictures a sign can have (signs.js paints each). Each has what it's called in a name, its
  * plural, and whether it's a creature (for "the ...'s Head").
  */
 export const EMBLEMS = Object.freeze({
-    boar: { word: "Boar", many: "Boars", creature: true },
-    stag: { word: "Stag", many: "Stags", creature: true },
-    fox: { word: "Fox", many: "Foxes", creature: true },
-    swan: { word: "Swan", many: "Swans", creature: true },
-    cockerel: { word: "Cockerel", many: "Cockerels", creature: true },
-    dragon: { word: "Dragon", many: "Dragons", creature: true },
-    crown: { word: "Crown", many: "Crowns" },
-    moon: { word: "Moon", many: "Moons" },
-    sun: { word: "Sun", many: "Suns" },
-    star: { word: "Star", many: "Stars" },
-    keys: { word: "Keys", many: "Keys" },
-    bell: { word: "Bell", many: "Bells" },
-    anchor: { word: "Anchor", many: "Anchors" },
-    tankard: { word: "Tankard", many: "Tankards" },
-    barrel: { word: "Barrel", many: "Barrels" },
-    horseshoe: { word: "Horseshoe", many: "Horseshoes" },
-    sword: { word: "Sword", many: "Swords" },
-    ship: { word: "Ship", many: "Ships" },
-    rose: { word: "Rose", many: "Roses" },
-    oak: { word: "Oak", many: "Oaks" },
-    lantern: { word: "Lantern", many: "Lanterns" },
-    harp: { word: "Harp", many: "Harps" },
+    boar: { word: w`Boar`, many: w`Boars`, creature: true },
+    stag: { word: w`Stag`, many: w`Stags`, creature: true },
+    fox: { word: w`Fox`, many: w`Foxes`, creature: true },
+    swan: { word: w`Swan`, many: w`Swans`, creature: true },
+    cockerel: { word: w`Cockerel`, many: w`Cockerels`, creature: true },
+    dragon: { word: w`Dragon`, many: w`Dragons`, creature: true },
+    crown: { word: w`Crown`, many: w`Crowns` },
+    moon: { word: w`Moon`, many: w`Moons` },
+    sun: { word: w`Sun`, many: w`Suns` },
+    star: { word: w`Star`, many: w`Stars` },
+    keys: { word: w`Keys`, many: w`Keys` },
+    bell: { word: w`Bell`, many: w`Bells` },
+    anchor: { word: w`Anchor`, many: w`Anchors` },
+    tankard: { word: w`Tankard`, many: w`Tankards` },
+    barrel: { word: w`Barrel`, many: w`Barrels` },
+    horseshoe: { word: w`Horseshoe`, many: w`Horseshoes` },
+    sword: { word: w`Sword`, many: w`Swords` },
+    ship: { word: w`Ship`, many: w`Ships` },
+    rose: { word: w`Rose`, many: w`Roses` },
+    oak: { word: w`Oak`, many: w`Oaks` },
+    lantern: { word: w`Lantern`, many: w`Lanterns` },
+    harp: { word: w`Harp`, many: w`Harps` },
 });
 
-const ADJECTIVES = ["Golden", "Silver", "Drunken", "Laughing", "Prancing", "Sleeping", "Crooked", "Rusty", "Jolly", "Red", "Black", "White", "Green", "Merry", "Wandering", "Hungry", "Lucky", "Old", "Blue", "Gilded", "Leaping", "Grinning"];
+const ADJECTIVES = [w`Golden`, w`Silver`, w`Drunken`, w`Laughing`, w`Prancing`, w`Sleeping`, w`Crooked`, w`Rusty`, w`Jolly`, w`Red`, w`Black`, w`White`, w`Green`, w`Merry`, w`Wandering`, w`Hungry`, w`Lucky`, w`Old`, w`Blue`, w`Gilded`, w`Leaping`, w`Grinning`];
 
 // Which adjectives suit which pictures (a creature can prance, a crown can't)
 const MOVING = new Set(["Drunken", "Laughing", "Prancing", "Sleeping", "Wandering", "Hungry", "Leaping", "Grinning", "Jolly", "Merry"]);
 
 // Pairs as old inns had them (the first thing's the sign's)
-const PAIRS = [["rose", "Crown"], ["fox", "Hounds"], ["crown", "Anchor"], ["tankard", "Pipe"], ["barrel", "Bung"], ["ship", "Anchor"], ["moon", "Stars"], ["sword", "Shield"], ["stag", "Hounds"], ["keys", "Lantern"], ["swan", "Rushes"], ["oak", "Acorn"], ["harp", "Fiddle"], ["bell", "Lantern"], ["cockerel", "Hen"], ["dragon", "Knight"]];
+const PAIRS = [["rose", w`Crown`], ["fox", w`Hounds`], ["crown", w`Anchor`], ["tankard", w`Pipe`], ["barrel", w`Bung`], ["ship", w`Anchor`], ["moon", w`Stars`], ["sword", w`Shield`], ["stag", w`Hounds`], ["keys", w`Lantern`], ["swan", w`Rushes`], ["oak", w`Acorn`], ["harp", w`Fiddle`], ["bell", w`Lantern`], ["cockerel", w`Hen`], ["dragon", w`Knight`]];
 
-const NUMBERS = [["Two", 2], ["Three", 3], ["Four", 4], ["Five", 5], ["Seven", 7], ["Nine", 9]];
+const NUMBERS = [[w`Two`, 2], [w`Three`, 3], [w`Four`, 4], [w`Five`, 5], [w`Seven`, 7], [w`Nine`, 9]];
 
 // Houses of pleasure's names, and the pictures on their signs
-const HOUSES = [["The Velvet Garter", "rose"], ["The Rosy Cheek", "rose"], ["The Tipsy Maiden", "tankard"], ["The Silken Sheets", "moon"], ["The Wench and Barrel", "barrel"], ["The Scarlet Lantern", "lantern"], ["The Painted Swan", "swan"], ["The Merry Widow", "harp"], ["The Honeyed Rose", "rose"], ["The Midnight Moon", "moon"]];
+const HOUSES = [[w`The Velvet Garter`, "rose"], [w`The Rosy Cheek`, "rose"], [w`The Tipsy Maiden`, "tankard"], [w`The Silken Sheets`, "moon"], [w`The Wench and Barrel`, "barrel"], [w`The Scarlet Lantern`, "lantern"], [w`The Painted Swan`, "swan"], [w`The Merry Widow`, "harp"], [w`The Honeyed Rose`, "rose"], [w`The Midnight Moon`, "moon"]];
 
 /** The start town's tavern: a whole house of courtesans upstairs (the first there ever was). */
-export const WENCHES = Object.freeze({ name: "Wenches and Ale", emblem: "tankard", count: 1, upstairs: "bordello", storeys: 2 });
+export const WENCHES = Object.freeze({ name: w`Wenches and Ale`, emblem: "tankard", count: 1, upstairs: "bordello", storeys: 2 });
 
 /**
  * What's upstairs in a tavern: rooms to let (an inn), rooms to let with some let by the hour
@@ -82,7 +84,7 @@ export function nameTavern(random, { storeys = 2, taken = new Set() } = {}) {
 
     const fallback = ordinary(random);
 
-    return { ...fallback, name: `${fallback.name} ${random.int(2, 9)}`, upstairs, storeys };
+    return { ...fallback, name: w`${fallback.name} ${random.int(2, 9)}##a tavern's name, and a number to tell it apart`, upstairs, storeys };
 }
 
 function house(random) {
@@ -98,24 +100,24 @@ function ordinary(random) {
     if (way === "pair") {
         const [emblem, other] = random.pick(PAIRS);
 
-        return { name: `The ${EMBLEMS[emblem].word} and ${other}`, emblem, count: 1 };
+        return { name: w`The ${EMBLEMS[emblem].word} and ${other}`, emblem, count: 1 };
     }
 
     if (way === "head") {
         const emblem = random.pick(emblems.filter((id) => EMBLEMS[id].creature));
 
-        return { name: `The ${EMBLEMS[emblem].word}'s Head`, emblem, count: 1 };
+        return { name: w`The ${EMBLEMS[emblem].word}'s Head`, emblem, count: 1 };
     }
 
     if (way === "number") {
         const emblem = random.pick(emblems.filter((id) => id !== "keys"));
         const [number, count] = random.pick(NUMBERS);
 
-        return { name: `The ${number} ${EMBLEMS[emblem].many}`, emblem, count };
+        return { name: w`The ${number} ${EMBLEMS[emblem].many}##a tavern: how many, of what`, emblem, count };
     }
 
     const emblem = random.pick(emblems);
     const adjectives = ADJECTIVES.filter((word) => EMBLEMS[emblem].creature || !MOVING.has(word));
 
-    return { name: `The ${random.pick(adjectives)} ${EMBLEMS[emblem].word}`, emblem, count: 1 };
+    return { name: w`The ${random.pick(adjectives)} ${EMBLEMS[emblem].word}##a tavern: what it's like, what it is`, emblem, count: 1 };
 }

@@ -8,6 +8,8 @@
 // each crier's called to its player (app/game.js #cryOut), and shows his words over his head
 // (app/hud.js say).
 
+import { w } from "./words.js";
+
 /**
  * How a crier calls out: how near the player comes (metres) before he calls; how long he waits
  * between his calls to them (ms: from and to); and how long before he'll cry the same news to them
@@ -17,37 +19,37 @@ export const CALLING = Object.freeze({ near: 25, every: Object.freeze([45000, 60
 
 /** How he opens a call, before his words: each in turn. */
 export const OPENINGS = Object.freeze([
-    "Oyez! Oyez! Oyez!",
-    "Hear ye! Hear ye!",
-    "Attend! Attend!",
-    "Attend yourselves!",
-    "Make way! Make way!",
-    "Good people!",
-    "Heed the word!",
-    "Silence for the scroll!",
-    "Gather 'round!",
-    "Come all!",
-    "Hark! Hark!",
-    "Hearken, all!",
-    "Give ear, good folk!",
-    "Be it known to all!",
-    "Draw near and listen!",
+    w`Oyez! Oyez! Oyez!`,
+    w`Hear ye! Hear ye!`,
+    w`Attend! Attend!`,
+    w`Attend yourselves!`,
+    w`Make way! Make way!`,
+    w`Good people!`,
+    w`Heed the word!`,
+    w`Silence for the scroll!`,
+    w`Gather 'round!`,
+    w`Come all!`,
+    w`Hark! Hark!`,
+    w`Hearken, all!`,
+    w`Give ear, good folk!`,
+    w`Be it known to all!`,
+    w`Draw near and listen!`,
 ]);
 
 /** The town's own cries, by day and by night, between the news. */
 export const CRIES = Object.freeze({
     day: Object.freeze([
-        "Lost: a grey mare, white of foot, from the stables by the gate. A reward for her!",
-        "Found by the well: a purse of coin. Its owner may claim it, if they can say how much!",
-        "By order of the council: no swine to be let loose in the streets!",
-        "The market's open! Fresh bread at the bakers', and fish come up from the river!",
-        "None to throw slops from a window without crying warning three times first!",
-        "Wanted at the smithy: a strong pair of hands. Good wages, and a bed!",
-        "Lost: a child's wooden horse, painted red. If you've seen it, tell me!",
-        "The guild wants hands against the beasts on the roads. Ask within!",
-        "Strange doings out in the country! Stop and ask, and I'll tell you what's said.",
+        w`Lost: a grey mare, white of foot, from the stables by the gate. A reward for her!`,
+        w`Found by the well: a purse of coin. Its owner may claim it, if they can say how much!`,
+        w`By order of the council: no swine to be let loose in the streets!`,
+        w`The market's open! Fresh bread at the bakers', and fish come up from the river!`,
+        w`None to throw slops from a window without crying warning three times first!`,
+        w`Wanted at the smithy: a strong pair of hands. Good wages, and a bed!`,
+        w`Lost: a child's wooden horse, painted red. If you've seen it, tell me!`,
+        w`The guild wants hands against the beasts on the roads. Ask within!`,
+        w`Strange doings out in the country! Stop and ask, and I'll tell you what's said.`,
     ]),
-    night: Object.freeze(["The torches are lit, and all's well!", "Lock your doors and bank your fires, good folk! All's well!", "Keep to the light after dark, good folk!", "The watch is set, and all's well!"]),
+    night: Object.freeze([w`The torches are lit, and all's well!`, w`Lock your doors and bank your fires, good folk! All's well!`, w`Keep to the light after dark, good folk!`, w`The watch is set, and all's well!`]),
 });
 
 /**
