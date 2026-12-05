@@ -22,10 +22,12 @@
 //
 // Pure data, no DOM.
 
+import { w } from "./words.js";
+
 /** Every role, by id. */
 export const ROLES = Object.freeze({
     barkeep: {
-        title: "Barkeep",
+        title: w`Barkeep`,
         rests: [
             { name: "wiping the bar", hitAt: 1.4, duration: 3.6 },
             { name: "stroking his beard", hitAt: 1, duration: 2.8 },
@@ -36,7 +38,7 @@ export const ROLES = Object.freeze({
         ],
     },
     barmaid: {
-        title: "Serving wench",
+        title: w`Serving wench`,
         mood: "smiling",
         rests: [
             { name: "wiping her brow", hitAt: 1, duration: 2.4 },
@@ -47,7 +49,7 @@ export const ROLES = Object.freeze({
         ],
     },
     innkeeper: {
-        title: "Innkeeper",
+        title: w`Innkeeper`,
         rests: [
             { name: "wiping the counter", hitAt: 1.4, duration: 3.6 },
             { name: "a hand to the chin", hitAt: 1, duration: 2.8 },
@@ -58,7 +60,7 @@ export const ROLES = Object.freeze({
         ],
     },
     patron: {
-        title: "Patron",
+        title: w`Patron`,
         seated: true,
         rests: [
             { name: "a toast", hitAt: 1, duration: 3.2, sound: "clink" },
@@ -70,7 +72,7 @@ export const ROLES = Object.freeze({
         ],
     },
     madam: {
-        title: "Madam",
+        title: w`Madam`,
         mood: "smiling",
         rests: [
             { name: "fanning herself", hitAt: 1, duration: 3 },
@@ -82,7 +84,7 @@ export const ROLES = Object.freeze({
         ],
     },
     courtesan: {
-        title: "Courtesan",
+        title: w`Courtesan`,
         mood: "smiling",
         // Seeing the player come into sight, she turns to them and beckons them into her room
         beckons: true,
@@ -96,7 +98,7 @@ export const ROLES = Object.freeze({
     },
     // The smithy's: the smith, a hammer in one hand and tongs in the other, and the apprentice
     smith: {
-        title: "Blacksmith",
+        title: w`Blacksmith`,
         rests: [
             { name: "wiping the brow", hitAt: 1, duration: 2.4 },
             { name: "looking over the work", hitAt: 1, duration: 3 },
@@ -106,7 +108,7 @@ export const ROLES = Object.freeze({
         ],
     },
     apprentice: {
-        title: "Apprentice",
+        title: w`Apprentice`,
         rests: [
             { name: "wiping the brow", hitAt: 1, duration: 2.4 },
             { name: "looking about", hitAt: 1, duration: 3.4 },
@@ -119,7 +121,7 @@ export const ROLES = Object.freeze({
     },
     // A temple's: the priest (in white), an acolyte, and worshippers praying in the pews
     priest: {
-        title: "Priest",
+        title: w`Priest`,
         rests: [
             { name: "hands folded in prayer", hitAt: 1, duration: 3.2 },
             { name: "arms raised in praise", hitAt: 1, duration: 3 },
@@ -129,7 +131,7 @@ export const ROLES = Object.freeze({
         ],
     },
     acolyte: {
-        title: "Acolyte",
+        title: w`Acolyte`,
         rests: [
             { name: "hands folded in prayer", hitAt: 1, duration: 3.2 },
             { name: "a bow of the head", hitAt: 0.9, duration: 2.4 },
@@ -139,7 +141,7 @@ export const ROLES = Object.freeze({
         ],
     },
     worshipper: {
-        title: "Worshipper",
+        title: w`Worshipper`,
         seated: true,
         rests: [
             { name: "praying", hitAt: 1, duration: 3.4 },
@@ -151,7 +153,7 @@ export const ROLES = Object.freeze({
     },
     // An adventurers' guild's receptionist, behind her counter
     receptionist: {
-        title: "Guild receptionist",
+        title: w`Guild receptionist`,
         rests: [
             { name: "a cheerful wave", hitAt: 0.9, duration: 2.4 },
             { name: "chin in her hands", hitAt: 1.2, duration: 3.6 },
@@ -162,7 +164,7 @@ export const ROLES = Object.freeze({
         ],
     },
     adventurer: {
-        title: "Adventurer",
+        title: w`Adventurer`,
         fights: true,
         rests: [
             { name: "stretching", hitAt: 1.2, duration: 3.2 },
@@ -177,7 +179,7 @@ export const ROLES = Object.freeze({
     // A town hall's: the reeve who runs the town for its people's rulers, their clerk, and
     // petitioners waiting to be heard
     reeve: {
-        title: "Reeve",
+        title: w`Reeve`,
         rests: [
             { name: "arms folded", hitAt: 1.2, duration: 3.6 },
             { name: "looking over the work", hitAt: 1, duration: 3 },
@@ -189,7 +191,7 @@ export const ROLES = Object.freeze({
         ],
     },
     clerk: {
-        title: "Clerk",
+        title: w`Clerk`,
         rests: [
             { name: "wiping the brow", hitAt: 1, duration: 2.6 },
             { name: "looking about", hitAt: 1, duration: 3.4 },
@@ -201,7 +203,7 @@ export const ROLES = Object.freeze({
         ],
     },
     petitioner: {
-        title: "Petitioner",
+        title: w`Petitioner`,
         seated: true,
         rests: [
             { name: "waiting, head bowed", hitAt: 1, duration: 3 },
@@ -215,7 +217,7 @@ export const ROLES = Object.freeze({
     // A keep's: the ruler on the throne (their title their people's: war/peoples.js), their
     // steward, the councillors at the table, and sentries at the door and the throne
     ruler: {
-        title: "Ruler",
+        title: w`Ruler`,
         seated: true,
         rests: [
             { name: "hands on the knees", hitAt: 1, duration: 3 },
@@ -227,7 +229,7 @@ export const ROLES = Object.freeze({
         ],
     },
     steward: {
-        title: "Steward",
+        title: w`Steward`,
         rests: [
             { name: "arms folded", hitAt: 1.2, duration: 3.6 },
             { name: "hands clasped behind", hitAt: 1, duration: 3 },
@@ -239,7 +241,7 @@ export const ROLES = Object.freeze({
         ],
     },
     councillor: {
-        title: "Councillor",
+        title: w`Councillor`,
         seated: true,
         rests: [
             { name: "hands folded", hitAt: 1, duration: 3.4 },
@@ -254,7 +256,7 @@ export const ROLES = Object.freeze({
     // title theirs), at their ease a moment between errands: whatever they carry kept in their
     // right hand, the left free
     townsfolk: {
-        title: "Townsfolk",
+        title: w`Townsfolk`,
         rests: [
             { name: "looking about", hitAt: 1, duration: 3.4 },
             { name: "stretching the back", hitAt: 1, duration: 2.6 },
@@ -267,7 +269,7 @@ export const ROLES = Object.freeze({
     // ringing it high (heard there: the news's bell), crying the news, looking about for anyone
     // to hear it
     crier: {
-        title: "Town crier",
+        title: w`Town crier`,
         rests: [
             { name: "ringing the bell", hitAt: 1, duration: 2.8, sound: "newsHeard", volume: 1.6 },
             { name: "crying the news", hitAt: 1, duration: 3 },
@@ -279,7 +281,7 @@ export const ROLES = Object.freeze({
     // A town's stablemaster before their stable, by the road in (core/townsfolk.js
     // stablemasterOf), selling horses and bringing fallen ones back (core/mounts.js)
     stablemaster: {
-        title: "Stablemaster",
+        title: w`Stablemaster`,
         rests: [
             { name: "arms folded", hitAt: 1.2, duration: 3.6 },
             { name: "stretching the back", hitAt: 1, duration: 2.6 },
@@ -289,7 +291,7 @@ export const ROLES = Object.freeze({
         ],
     },
     sentry: {
-        title: "Sentry",
+        title: w`Sentry`,
         fights: true,
         rests: [
             { name: "looking about", hitAt: 1, duration: 3.4 },
@@ -302,7 +304,7 @@ export const ROLES = Object.freeze({
     // A people's castle's undercroft's traders (its smith and their apprentice besides): the
     // quartermaster, keeping its armoury, and the arcanist, selling what's arcane
     quartermaster: {
-        title: "Quartermaster",
+        title: w`Quartermaster`,
         rests: [
             { name: "arms folded", hitAt: 1.2, duration: 3.6 },
             { name: "looking over a blade", hitAt: 1, duration: 3 },
@@ -314,7 +316,7 @@ export const ROLES = Object.freeze({
     },
     // An abbey's herbalist, a brother or sister of its order, behind their counter
     herbalist: {
-        title: "Herbalist",
+        title: w`Herbalist`,
         rests: [
             { name: "hands folded in prayer", hitAt: 1, duration: 3.2 },
             { name: "holding a phial to the light", hitAt: 1, duration: 3 },
@@ -325,7 +327,7 @@ export const ROLES = Object.freeze({
         ],
     },
     arcanist: {
-        title: "Arcanist",
+        title: w`Arcanist`,
         rests: [
             { name: "hands clasped behind", hitAt: 1, duration: 3 },
             { name: "holding a phial to the light", hitAt: 1, duration: 3 },
@@ -338,7 +340,7 @@ export const ROLES = Object.freeze({
     // The strangers met out in the wilds (core/director.js STRANGERS): a pedlar resting by the way
     // with their pack, and a hunter hurt by a beast, in pain, waiting on help
     pedlar: {
-        title: "Pedlar",
+        title: w`Pedlar`,
         rests: [
             { name: "looking about", hitAt: 1, duration: 3.4 },
             { name: "stretching the back", hitAt: 1, duration: 2.6 },
@@ -349,7 +351,7 @@ export const ROLES = Object.freeze({
         ],
     },
     hunter: {
-        title: "Hunter",
+        title: w`Hunter`,
         rests: [
             { name: "wiping the brow", hitAt: 1, duration: 2.4 },
             { name: "catching the breath", hitAt: 0.9, duration: 2.4 },

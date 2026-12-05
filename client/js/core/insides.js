@@ -36,6 +36,7 @@ import { cos, hypot, sin } from "./exact.js";
 import { Steps } from "./steps.js";
 import { landAt, startFor } from "./worldplan/plan.js";
 import { RACES } from "./worldplan/races.js";
+import { w } from "./words.js";
 
 /**
  * Where each kind of building's front door is, as the art builds it: how far in from the front of
@@ -297,7 +298,7 @@ export function tavernRooms(building) {
     const floors = [{ suffix: "taproom", style: "taproom", name: building.name, rows: taproomPlan(layout, Boolean(upstairs)), ground: GROUND.cobbles, sound: "taproom", layout, finish }];
 
     if (upstairs) {
-        floors.push({ suffix: "upstairs", style: "upstairs", look: upstairs === "bordello" ? "bordello" : "inn", name: `Upstairs at ${building.name}`, rows: UPSTAIRS_PLAN, ground: GROUND.planks, sound: "upstairs" });
+        floors.push({ suffix: "upstairs", style: "upstairs", look: upstairs === "bordello" ? "bordello" : "inn", name: w`Upstairs at ${building.name}`, rows: UPSTAIRS_PLAN, ground: GROUND.planks, sound: "upstairs" });
     }
 
     return floors;
@@ -311,7 +312,7 @@ export function tavernRooms(building) {
  */
 export function tavernFolkOf(building, taproom, upstairs = null) {
     const random = createRandom(building.seed * 7 + 13);
-    const { s, e, n, w } = FACING;
+    const { s, e, n, w: west } = FACING;
     const folk = [];
     const bar = taproom.pieces.find(({ kind }) => kind === "bar");
     const barrels = taproom.pieces.find(({ kind }) => kind === "barrels");
@@ -320,16 +321,16 @@ export function tavernFolkOf(building, taproom, upstairs = null) {
 
     // The barkeep, behind the bar and at the barrels
     const rows = Array.from({ length: bar.h }, (_, k) => bar.y + k);
-    const behind = rows.filter((_, k) => k % 3 === 1).map((y) => ({ square: [bar.x + 1, y], facing: w, group: "bar" }));
+    const behind = rows.filter((_, k) => k % 3 === 1).map((y) => ({ square: [bar.x + 1, y], facing: west, group: "bar" }));
     const casks = [barrels.y + 2, barrels.y + Math.floor(barrels.h / 2), barrels.y + barrels.h - 3].map((y) => ({ square: [barrels.x - 1, y], facing: e, act: "pour", group: "barrels" }));
 
-    folk.push({ local: "barkeep", title: "Barkeep", role: "barkeep", sex: "m", map: taproom.id, square: behind[0].square, facing: w, routine: { order: "alternate", wait: [2500, 6000], stops: [...behind, ...casks] } });
+    folk.push({ local: "barkeep", title: w`Barkeep`, role: "barkeep", sex: "m", map: taproom.id, square: behind[0].square, facing: west, routine: { order: "alternate", wait: [2500, 6000], stops: [...behind, ...casks] } });
 
     // Serving wenches, between the bar and the tables' ends
     const atBar = [rows[2], rows.at(-3)].map((y) => ({ square: [bar.x - 1, y], facing: e, group: "bar" }));
     const atTables = taproom.pieces.filter(({ kind }) => kind === "table").flatMap((table) => [
         free(table.x - 1, table.y) ? { square: [table.x - 1, table.y], facing: e, act: "serve", group: "tables" } : null,
-        free(table.x + table.w, table.y) ? { square: [table.x + table.w, table.y], facing: w, act: "serve", group: "tables" } : null,
+        free(table.x + table.w, table.y) ? { square: [table.x + table.w, table.y], facing: west, act: "serve", group: "tables" } : null,
     ]).filter(Boolean);
     const stops = [...atBar, ...atTables];
     const wenches = random.int(1, 2);
@@ -337,13 +338,13 @@ export function tavernFolkOf(building, taproom, upstairs = null) {
     for (let k = 0; k < wenches; k++) {
         const order = k === 0 ? stops : [...atTables, ...atBar];
 
-        folk.push({ local: k === 0 ? "wench" : "wench2", title: "Serving wench", role: "barmaid", sex: "f", map: taproom.id, square: order[k === 0 ? 0 : 1].square, facing: s, routine: { order: "alternate", wait: [1500, 3500], stops: order } });
+        folk.push({ local: k === 0 ? "wench" : "wench2", title: w`Serving wench`, role: "barmaid", sex: "f", map: taproom.id, square: order[k === 0 ? 0 : 1].square, facing: s, routine: { order: "alternate", wait: [1500, 3500], stops: order } });
     }
 
     // Patrons on the benches, facing their tables (the first few with the parts the barkeep's
     // gossip names)
     const seats = random.shuffle([...(taproom.marks.b ?? [])]).slice(0, random.int(4, 6));
-    const parts = [["drinker", "Drinker"], ["alewife", "Alewife"], ["farmer", "Farmer"], ["greybeard", "Greybeard"], ["tinker", "Tinker"], ["drover", "Drover"]];
+    const parts = [["drinker", w`Drinker`], ["alewife", w`Alewife`], ["farmer", w`Farmer`], ["greybeard", w`Greybeard`], ["tinker", w`Tinker`], ["drover", w`Drover`]];
 
     seats.forEach(([x, y], k) => {
         const facing = taproom.plan[y + 1]?.[x] === "T" ? s : n;
@@ -362,7 +363,7 @@ export function tavernFolkOf(building, taproom, upstairs = null) {
         const rooms = theirs.filter(({ role }) => role === "courtesan");
         const count = Array.isArray(keep.courtesans) ? random.int(...keep.courtesans) : keep.courtesans;
 
-        folk.push({ ...madam, id: undefined, preset: undefined, local: keep.keeper, title: keep.keeper === "madam" ? "Madam" : "Innkeeper", role: keep.keeper, sex: keep.keeper === "madam" ? "f" : sex(), map: upstairs.id });
+        folk.push({ ...madam, id: undefined, preset: undefined, local: keep.keeper, title: keep.keeper === "madam" ? w`Madam` : w`Innkeeper`, role: keep.keeper, sex: keep.keeper === "madam" ? "f" : sex(), map: upstairs.id });
 
         for (const [k, room] of random.shuffle([...rooms]).slice(0, count).entries()) {
             folk.push({ ...room, id: undefined, preset: undefined, local: k === 0 ? "courtesan" : `courtesan${k + 1}`, map: upstairs.id });
@@ -405,18 +406,18 @@ export function smithyRooms(building) {
  */
 export function smithyFolkOf(building, forge) {
     const random = createRandom(building.seed * 7 + 29);
-    const { n, w } = FACING;
+    const { n, w: west } = FACING;
     const at = (kind) => forge.pieces.find((piece) => piece.kind === kind);
     const [fire, anvil, trough, bellows, stone] = ["forge", "anvil", "trough", "bellows", "grindstone"].map(at);
     const heat = { square: [fire.x + 1, fire.y + fire.h], facing: n, act: "heat", wait: [2500, 4000] };
     const hammer = { square: [anvil.x, anvil.y + 1], facing: n, act: "forge", wait: [4500, 7000] };
-    const quench = { square: [trough.x + trough.w, trough.y], facing: w, act: "quench", wait: [2000, 3500] };
+    const quench = { square: [trough.x + trough.w, trough.y], facing: west, act: "quench", wait: [2000, 3500] };
     const pump = { square: [bellows.x, bellows.y + 1], facing: n, act: "pump" };
     const crank = { square: [stone.x, stone.y + 1], facing: n, act: "crank" };
 
     return [
-        { local: "smith", title: "Blacksmith", role: "smith", sex: random.chance(0.85) ? "m" : "f", map: forge.id, square: hammer.square, facing: n, routine: { order: "cycle", wait: [3000, 5000], stops: [heat, hammer, quench, hammer] } },
-        { local: "apprentice", title: "Apprentice", role: "apprentice", sex: random.chance(0.7) ? "m" : "f", map: forge.id, square: pump.square, facing: n, routine: { order: "cycle", wait: [4000, 7000], stops: [pump, crank] } },
+        { local: "smith", title: w`Blacksmith`, role: "smith", sex: random.chance(0.85) ? "m" : "f", map: forge.id, square: hammer.square, facing: n, routine: { order: "cycle", wait: [3000, 5000], stops: [heat, hammer, quench, hammer] } },
+        { local: "apprentice", title: w`Apprentice`, role: "apprentice", sex: random.chance(0.7) ? "m" : "f", map: forge.id, square: pump.square, facing: n, routine: { order: "cycle", wait: [4000, 7000], stops: [pump, crank] } },
     ];
 }
 
@@ -477,17 +478,17 @@ export function shrinesOf(patron) {
  */
 export function templeFolkOf(building, nave) {
     const random = createRandom(building.seed * 7 + 41);
-    const { n, s, e, w } = FACING;
+    const { n, s, e, w: west } = FACING;
     const altar = nave.pieces.find(({ kind }) => kind === "altar");
     const shrines = nave.pieces.filter(({ kind }) => kind === "shrine");
     const votive = nave.pieces.find(({ kind }) => kind === "votive");
     const basins = nave.pieces.filter(({ kind }) => kind === "basin");
-    const before = (piece) => (piece.x === 0 ? { square: [1, piece.y], facing: w } : { square: [nave.width - 2, piece.y], facing: e });
+    const before = (piece) => (piece.x === 0 ? { square: [1, piece.y], facing: west } : { square: [nave.width - 2, piece.y], facing: e });
     const bless = { square: [altar.x + Math.floor(altar.w / 2), altar.y + altar.h], facing: s, act: "bless", group: "altar", wait: [4000, 7000] };
     const folk = [
         {
             local: "priest",
-            title: "Priest",
+            title: w`Priest`,
             role: "priest",
             sex: random.chance(0.5) ? "f" : "m",
             map: nave.id,
@@ -497,7 +498,7 @@ export function templeFolkOf(building, nave) {
         },
         {
             local: "acolyte",
-            title: "Acolyte",
+            title: w`Acolyte`,
             role: "acolyte",
             sex: random.chance(0.5) ? "f" : "m",
             map: nave.id,
@@ -511,7 +512,7 @@ export function templeFolkOf(building, nave) {
     const seats = random.shuffle([...(nave.marks.p ?? [])]).slice(0, random.int(2, 4));
 
     seats.forEach(([x, y], k) => {
-        folk.push({ local: `worshipper${k + 1}`, title: "Worshipper", role: "worshipper", sex: random.chance(0.5) ? "f" : "m", map: nave.id, square: [x, y], facing: n, routine: { seated: true } });
+        folk.push({ local: `worshipper${k + 1}`, title: w`Worshipper`, role: "worshipper", sex: random.chance(0.5) ? "f" : "m", map: nave.id, square: [x, y], facing: n, routine: { seated: true } });
     });
 
     // An abbey's herbalist behind their counter, turning to their shelves now and then
@@ -521,7 +522,7 @@ export function templeFolkOf(building, nave) {
         const serves = { square: [counter.x + 1, counter.y - 1], facing: s, wait: [7000, 12000] };
         const shelves = { square: [counter.x, counter.y - 1], facing: n, act: "file", wait: [3000, 5000] };
 
-        folk.push({ local: "herbalist", title: "Herbalist", role: "herbalist", sex: random.chance(0.5) ? "f" : "m", map: nave.id, square: serves.square, facing: s, routine: { order: "alternate", wait: [7000, 12000], stops: [serves, shelves] } });
+        folk.push({ local: "herbalist", title: w`Herbalist`, role: "herbalist", sex: random.chance(0.5) ? "f" : "m", map: nave.id, square: serves.square, facing: s, routine: { order: "alternate", wait: [7000, 12000], stops: [serves, shelves] } });
     }
 
     return folk;
@@ -569,20 +570,20 @@ const CALLINGS = Object.freeze(["warrior", "ranger", "mage", "rogue", "cleric"])
  */
 export function guildFolkOf(building, hall) {
     const random = createRandom(building.seed * 7 + 53);
-    const { n, s, w } = FACING;
+    const { n, s, w: west } = FACING;
     const counter = hall.pieces.find(({ kind }) => kind === "counter");
     const shelves = hall.pieces.find(({ kind }) => kind === "shelves");
     const board = hall.pieces.find(({ kind }) => kind === "board");
     const behind = [counter.x + 2, counter.x + counter.w - 3].map((x) => ({ square: [x, counter.y - 1], facing: s, act: "stamp", group: "counter" }));
     const filing = { square: [shelves.x + 2, shelves.y + 1], facing: n, act: "file", group: "shelves" };
-    const reading = [1, 3].map((dy) => ({ square: [board.x + 1, board.y + dy], facing: w, act: "read", group: "board", wait: [5000, 9000] }));
+    const reading = [1, 3].map((dy) => ({ square: [board.x + 1, board.y + dy], facing: west, act: "read", group: "board", wait: [5000, 9000] }));
     const asking = { square: [counter.x + 3, counter.y + 1], facing: n, group: "counter", wait: [6000, 10000] };
     const callings = random.shuffle([...CALLINGS]);
     const sex = () => (random.chance(0.5) ? "f" : "m");
     const folk = [
-        { local: "receptionist", title: "Guild receptionist", role: "receptionist", sex: "f", map: hall.id, square: behind[0].square, facing: s, routine: { order: "alternate", wait: [3000, 6000], stops: [...behind, filing] } },
-        { local: "adventurer", title: "Adventurer", role: "adventurer", look: callings[0], sex: sex(), map: hall.id, square: reading[0].square, facing: w, routine: { order: "alternate", wait: [4000, 8000], stops: [reading[0], asking] } },
-        { local: "adventurer2", title: "Adventurer", role: "adventurer", look: callings[1], sex: sex(), map: hall.id, square: reading[1].square, facing: w, routine: { order: "cycle", wait: [6000, 12000], stops: [reading[1]] } },
+        { local: "receptionist", title: w`Guild receptionist`, role: "receptionist", sex: "f", map: hall.id, square: behind[0].square, facing: s, routine: { order: "alternate", wait: [3000, 6000], stops: [...behind, filing] } },
+        { local: "adventurer", title: w`Adventurer`, role: "adventurer", look: callings[0], sex: sex(), map: hall.id, square: reading[0].square, facing: west, routine: { order: "alternate", wait: [4000, 8000], stops: [reading[0], asking] } },
+        { local: "adventurer2", title: w`Adventurer`, role: "adventurer", look: callings[1], sex: sex(), map: hall.id, square: reading[1].square, facing: west, routine: { order: "cycle", wait: [6000, 12000], stops: [reading[1]] } },
     ];
 
     // More at the tables, drinking to their last job (patrons, as in a tavern, talking as
@@ -592,7 +593,7 @@ export function guildFolkOf(building, hall) {
     seats.forEach(([x, y], k) => {
         const facing = hall.plan[y + 1]?.[x] === "T" ? s : n;
 
-        folk.push({ local: `adventurer${k + 3}`, title: "Adventurer", role: "patron", talk: "adventurer", look: callings[(k + 2) % callings.length], sex: sex(), map: hall.id, square: [x, y], facing, routine: { seated: true, act: "toast", every: [9000, 18000] } });
+        folk.push({ local: `adventurer${k + 3}`, title: w`Adventurer`, role: "patron", talk: "adventurer", look: callings[(k + 2) % callings.length], sex: sex(), map: hall.id, square: [x, y], facing, routine: { seated: true, act: "toast", every: [9000, 18000] } });
     });
 
     // (One of every calling the threads' talk asks for among them always (core/rare.js
@@ -644,17 +645,17 @@ export function hallRooms(building) {
  */
 export function hallFolkOf(building, chamber) {
     const random = createRandom(building.seed * 11 + 17);
-    const { n, s, w } = FACING;
+    const { n, s, w: west } = FACING;
     const desk = chamber.pieces.find(({ kind }) => kind === "counter");
     const shelves = chamber.pieces.filter(({ kind }) => kind === "shelves");
     const board = chamber.pieces.find(({ kind }) => kind === "board");
     const behind = [desk.x + 2, desk.x + desk.w - 3].map((x) => ({ square: [x, desk.y - 1], facing: s, act: "stamp", group: "desk" }));
     const rolls = shelves.map((each) => ({ square: [each.x + 2, each.y + 1], facing: n, act: "file", group: "rolls" }));
-    const notices = [1, 2].map((dy) => ({ square: [board.x + 1, board.y + dy], facing: w, act: "read", group: "notices", wait: [4000, 8000] }));
+    const notices = [1, 2].map((dy) => ({ square: [board.x + 1, board.y + dy], facing: west, act: "read", group: "notices", wait: [4000, 8000] }));
     const sex = () => (random.chance(0.5) ? "f" : "m");
     const folk = [
-        { local: "reeve", title: "Reeve", role: "reeve", sex: sex(), map: chamber.id, square: behind[0].square, facing: s, routine: { order: "alternate", wait: [4000, 7000], stops: [...behind, rolls[0]] } },
-        { local: "clerk", title: "Clerk", role: "clerk", sex: sex(), map: chamber.id, square: rolls[1].square, facing: n, routine: { order: "cycle", wait: [4000, 8000], stops: [rolls[1], notices[0], rolls[0], notices[1]] } },
+        { local: "reeve", title: w`Reeve`, role: "reeve", sex: sex(), map: chamber.id, square: behind[0].square, facing: s, routine: { order: "alternate", wait: [4000, 7000], stops: [...behind, rolls[0]] } },
+        { local: "clerk", title: w`Clerk`, role: "clerk", sex: sex(), map: chamber.id, square: rolls[1].square, facing: n, routine: { order: "cycle", wait: [4000, 8000], stops: [rolls[1], notices[0], rolls[0], notices[1]] } },
     ];
 
     // Petitioners on the benches by the door, waiting their turn
@@ -662,7 +663,7 @@ export function hallFolkOf(building, chamber) {
     const seats = random.shuffle([...southern]).slice(0, random.int(1, 3));
 
     seats.forEach(([x, y], k) => {
-        folk.push({ local: `petitioner${k + 1}`, title: "Petitioner", role: "petitioner", sex: sex(), map: chamber.id, square: [x, y], facing: n, routine: { seated: true } });
+        folk.push({ local: `petitioner${k + 1}`, title: w`Petitioner`, role: "petitioner", sex: sex(), map: chamber.id, square: [x, y], facing: n, routine: { seated: true } });
     });
 
     return folk;
@@ -742,7 +743,7 @@ export function keepRooms(building) {
 
     return [
         { suffix: "great-hall", style: "keep", name: building.name, rows: CASTLE_KEEP, ground: GROUND.cobbles, sound: "keep" },
-        { suffix: "undercroft", style: "undercroft", name: `The undercroft of ${building.name}`, rows: UNDERCROFT, ground: GROUND.cobbles, sound: "undercroft" },
+        { suffix: "undercroft", style: "undercroft", name: w`The undercroft of ${building.name}`, rows: UNDERCROFT, ground: GROUND.cobbles, sound: "undercroft" },
     ];
 }
 
@@ -771,8 +772,8 @@ export function undercroftFolkOf(building, under) {
     return [
         { ...smith, talk: "castleSmith" },
         apprentice,
-        { local: "quartermaster", title: "Quartermaster", role: "quartermaster", sex: sex(0.3), map: under.id, square: keeps.square, facing: s, routine: { order: "alternate", wait: [7000, 12000], stops: [keeps, looks] } },
-        { local: "arcanist", title: "Arcanist", role: "arcanist", sex: sex(0.5), map: under.id, square: serves.square, facing: n, routine: { order: "cycle", wait: [6000, 10000], stops: [serves, reaches, serves, works] } },
+        { local: "quartermaster", title: w`Quartermaster`, role: "quartermaster", sex: sex(0.3), map: under.id, square: keeps.square, facing: s, routine: { order: "alternate", wait: [7000, 12000], stops: [keeps, looks] } },
+        { local: "arcanist", title: w`Arcanist`, role: "arcanist", sex: sex(0.5), map: under.id, square: serves.square, facing: n, routine: { order: "cycle", wait: [6000, 10000], stops: [serves, reaches, serves, works] } },
     ];
 }
 
@@ -796,8 +797,8 @@ export function keepFolkOf(building, hall) {
         { square: [throne[0] - 1, throne[1] + 1], facing: e, group: "throne", wait: [5000, 9000] },
     ];
     const folk = [
-        { local: "ruler", title: "Ruler", role: "ruler", sex: sex(), map: hall.id, square: [...throne], facing: s, routine: { seated: true } },
-        { local: "steward", title: "Steward", role: "steward", sex: sex(), map: hall.id, square: stops[0].square, facing: s, routine: { order: "alternate", wait: [4000, 8000], stops } },
+        { local: "ruler", title: w`Ruler`, role: "ruler", sex: sex(), map: hall.id, square: [...throne], facing: s, routine: { seated: true } },
+        { local: "steward", title: w`Steward`, role: "steward", sex: sex(), map: hall.id, square: stops[0].square, facing: s, routine: { order: "alternate", wait: [4000, 8000], stops } },
     ];
 
     // Councillors at the tables, a seat each
@@ -806,7 +807,7 @@ export function keepFolkOf(building, hall) {
     seats.forEach(([x, y], k) => {
         const facing = hall.plan[y + 1]?.[x] === "T" ? s : n;
 
-        folk.push({ local: `councillor${k + 1}`, title: "Councillor", role: "councillor", sex: sex(), map: hall.id, square: [x, y], facing, routine: { seated: true } });
+        folk.push({ local: `councillor${k + 1}`, title: w`Councillor`, role: "councillor", sex: sex(), map: hall.id, square: [x, y], facing, routine: { seated: true } });
     });
 
     // Sentries: either side of the thrones, and inside the door
@@ -818,7 +819,7 @@ export function keepFolkOf(building, hall) {
     ];
 
     posts.forEach(([square, facing], k) => {
-        folk.push({ local: `sentry${k + 1}`, title: "Sentry", role: "sentry", sex: random.chance(0.25) ? "f" : "m", map: hall.id, square, facing, routine: { order: "cycle", wait: [8000, 14000], stops: [{ square, facing }] } });
+        folk.push({ local: `sentry${k + 1}`, title: w`Sentry`, role: "sentry", sex: random.chance(0.25) ? "f" : "m", map: hall.id, square, facing, routine: { order: "cycle", wait: [8000, 14000], stops: [{ square, facing }] } });
     });
 
     return folk;
@@ -1033,20 +1034,20 @@ const JEWELLER = [
  * name the shop goes by (`named`: by the keeper's family name, or its own).
  */
 export const SHOP_INSIDES = Object.freeze({
-    swordsmith: { rows: SWORDSMITH, role: "smith", title: "Swordsmith", named: (family) => `${family}'s Blades` },
-    armorer: { rows: ARMORER, role: "smith", title: "Armorer", named: (family) => `${family}'s Harness` },
-    scriptorium: { rows: SCRIPTORIUM, role: "arcanist", title: "Scribe", named: () => "the Occult Scriptorium" },
-    alchemist: { rows: ALCHEMIST, role: "herbalist", title: "Alchemist", named: (family) => `${family}'s Apothecary` },
-    masterSwordsmith: { rows: SWORDSMITH, role: "quartermaster", title: "Master Swordsmith", named: () => "the Master Swordsmith's" },
-    masterArmorer: { rows: ARMORER, role: "quartermaster", title: "Master Armorer", named: () => "the Master Armorer's" },
-    emporium: { rows: EMPORIUM, role: "arcanist", title: "Proprietor", named: () => "the Mystic Emporium" },
+    swordsmith: { rows: SWORDSMITH, role: "smith", title: w`Swordsmith`, named: (family) => w`${family}'s Blades` },
+    armorer: { rows: ARMORER, role: "smith", title: w`Armorer`, named: (family) => w`${family}'s Harness` },
+    scriptorium: { rows: SCRIPTORIUM, role: "arcanist", title: w`Scribe`, named: () => w`the Occult Scriptorium` },
+    alchemist: { rows: ALCHEMIST, role: "herbalist", title: w`Alchemist`, named: (family) => w`${family}'s Apothecary` },
+    masterSwordsmith: { rows: SWORDSMITH, role: "quartermaster", title: w`Master Swordsmith`, named: () => w`the Master Swordsmith's` },
+    masterArmorer: { rows: ARMORER, role: "quartermaster", title: w`Master Armorer`, named: () => w`the Master Armorer's` },
+    emporium: { rows: EMPORIUM, role: "arcanist", title: w`Proprietor`, named: () => w`the Mystic Emporium` },
     // (The crafters' keepers dressed for the work, as roles.js has them: the bowyer aproned, the
     // leatherworker as a smith is, the tailor and the jeweller in good plain cloth, as an
     // innkeeper is)
-    bowyer: { rows: BOWYER, role: "apprentice", title: "Bowyer", named: (family) => `${family}'s Bows` },
-    leatherworker: { rows: LEATHERWORKER, role: "smith", title: "Leatherworker", named: (family) => `${family}'s Leathers` },
-    tailor: { rows: TAILOR, role: "innkeeper", title: "Tailor", named: (family) => `${family}'s Tailoring` },
-    jeweller: { rows: JEWELLER, role: "innkeeper", title: "Jeweller", named: (family) => `${family}'s Jewels` },
+    bowyer: { rows: BOWYER, role: "apprentice", title: w`Bowyer`, named: (family) => w`${family}'s Bows` },
+    leatherworker: { rows: LEATHERWORKER, role: "smith", title: w`Leatherworker`, named: (family) => w`${family}'s Leathers` },
+    tailor: { rows: TAILOR, role: "innkeeper", title: w`Tailor`, named: (family) => w`${family}'s Tailoring` },
+    jeweller: { rows: JEWELLER, role: "innkeeper", title: w`Jeweller`, named: (family) => w`${family}'s Jewels` },
 });
 
 /** A shop's floor: its one room (SHOP_INSIDES), drawn as its kind's (`look`). */
@@ -1237,7 +1238,7 @@ const CRYPT = [
 
 /** The crypt's floor, under an old hall's ruins. */
 export function cryptRooms(building) {
-    return [{ suffix: "crypt", style: "crypt", name: `The crypt under ${building.name}`, rows: CRYPT, ground: GROUND.courtyard, sound: "crypt" }];
+    return [{ suffix: "crypt", style: "crypt", name: w`The crypt under ${building.name}`, rows: CRYPT, ground: GROUND.courtyard, sound: "crypt" }];
 }
 
 // A ruined castle's keep, its great hall, 20 by 16: open to the sky, its floors and roof fallen in
@@ -1265,7 +1266,7 @@ const RUIN = [
 
 /** A ruined castle's keep's great hall, open to the sky. */
 export function ruinRooms(building) {
-    return [{ suffix: "hall", style: "ruin", name: `The great hall of ${building.name}`, rows: RUIN, ground: GROUND.cobbles, sound: "ruin" }];
+    return [{ suffix: "hall", style: "ruin", name: w`The great hall of ${building.name}`, rows: RUIN, ground: GROUND.cobbles, sound: "ruin" }];
 }
 
 /** The dragon's lair's floor. */
@@ -1277,7 +1278,7 @@ export function lairRooms(building) {
 export function towerRooms(building) {
     return [
         { suffix: "ground", style: "tower", name: building.name, rows: TOWER, ground: GROUND.courtyard, sound: "tower" },
-        { suffix: "top", style: "tower-top", name: `The top of ${building.name}`, rows: TOWER_TOP, ground: GROUND.courtyard, sound: "tower" },
+        { suffix: "top", style: "tower-top", name: w`The top of ${building.name}`, rows: TOWER_TOP, ground: GROUND.courtyard, sound: "tower" },
     ];
 }
 
@@ -1285,7 +1286,7 @@ export function towerRooms(building) {
 export function riftTowerRooms(building) {
     return [
         { suffix: "hall", style: "rift-hall", name: building.name, rows: RIFT_HALL, ground: GROUND.courtyard, sound: "tower" },
-        { suffix: "study", style: "rift-study", name: "Sinclair's study", rows: RIFT_STUDY, ground: GROUND.courtyard, sound: "tower", writing: "sinclair" },
+        { suffix: "study", style: "rift-study", name: w`Sinclair's study`, rows: RIFT_STUDY, ground: GROUND.courtyard, sound: "tower", writing: "sinclair" },
     ];
 }
 
@@ -1293,7 +1294,7 @@ export function riftTowerRooms(building) {
 export function watchtowerRooms(building) {
     return [
         { suffix: "ground", style: "tower", look: "kept", name: building.name, rows: KEPT_TOWER, ground: GROUND.cobbles, sound: "tower" },
-        { suffix: "top", style: "tower-top", look: "kept", name: `The top of ${building.name}`, rows: KEPT_TOP, ground: GROUND.planks, sound: "tower" },
+        { suffix: "top", style: "tower-top", look: "kept", name: w`The top of ${building.name}`, rows: KEPT_TOP, ground: GROUND.planks, sound: "tower" },
     ];
 }
 
@@ -1304,18 +1305,18 @@ export function watchtowerRooms(building) {
  */
 export function watchFolkOf(building, ground, top) {
     const random = createRandom(building.seed * 17 + 5);
-    const { n, s, e, w } = FACING;
+    const { n, s, e, w: west } = FACING;
     const [door] = ground.marks.D;
     const [table] = ground.marks.T;
     const looks = [
         { square: [4, 2], facing: n },
         { square: [top.width - 2, 4], facing: e },
         { square: [4, top.height - 2], facing: s },
-        { square: [1, 5], facing: w },
+        { square: [1, 5], facing: west },
     ];
     const below = [
         { square: [door[0] - 1, door[1] - 1], facing: s, wait: [8000, 14000] },
-        { square: [table[0] + 3, table[1]], facing: w, wait: [4000, 7000] },
+        { square: [table[0] + 3, table[1]], facing: west, wait: [4000, 7000] },
     ];
 
     // (The garrison's quartermaster before its racks, selling what's on them: the watch's own shop)
@@ -1324,9 +1325,9 @@ export function watchFolkOf(building, ground, top) {
     const racked = { ...keeps, facing: n, wait: [3000, 5000] };
 
     return [
-        { local: "lookout", title: "Lookout", role: "sentry", sex: random.chance(0.3) ? "f" : "m", map: top.id, square: looks[0].square, facing: n, routine: { order: "cycle", wait: [6000, 11000], stops: looks } },
-        { local: "sentry", title: "Sentry", role: "sentry", sex: random.chance(0.3) ? "f" : "m", map: ground.id, square: below[0].square, facing: s, routine: { order: "alternate", wait: [8000, 14000], stops: below } },
-        { local: "quartermaster", title: "Quartermaster", role: "quartermaster", talk: "watchQuartermaster", shop: "watch", sex: random.chance(0.3) ? "f" : "m", map: ground.id, square: keeps.square, facing: s, routine: { order: "alternate", wait: [7000, 12000], stops: [keeps, racked] } },
+        { local: "lookout", title: w`Lookout`, role: "sentry", sex: random.chance(0.3) ? "f" : "m", map: top.id, square: looks[0].square, facing: n, routine: { order: "cycle", wait: [6000, 11000], stops: looks } },
+        { local: "sentry", title: w`Sentry`, role: "sentry", sex: random.chance(0.3) ? "f" : "m", map: ground.id, square: below[0].square, facing: s, routine: { order: "alternate", wait: [8000, 14000], stops: below } },
+        { local: "quartermaster", title: w`Quartermaster`, role: "quartermaster", talk: "watchQuartermaster", shop: "watch", sex: random.chance(0.3) ? "f" : "m", map: ground.id, square: keeps.square, facing: s, routine: { order: "alternate", wait: [7000, 12000], stops: [keeps, racked] } },
     ];
 }
 
@@ -1344,7 +1345,7 @@ export function dungeonTier(plan, site) {
 }
 
 // Which level of a dungeon a floor is, said ("the second level"); a hell's by its realm's name
-const DEEP = Object.freeze(["", "the second level", "the third level", "the fourth level"]);
+const DEEP = Object.freeze(["", w`the second level`, w`the third level`, w`the fourth level`]);
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // What a dungeon's made from (buildDungeon's own), each part of it
@@ -1377,12 +1378,13 @@ export function dungeonRooms(building) {
 function dungeonFloors(building, dungeon) {
     const realms = THEMES[dungeon.theme]?.realms ?? null;
     const named = building.name ?? dungeon.name;
+    const arena = THEMES[dungeon.theme]?.arena ?? w`its arena`;
 
     return dungeon.levels.map((level, k) => ({
         suffix: `level-${k + 1}`,
         style: level.style ?? dungeon.style,
         look: level.look ?? dungeon.theme,
-        name: capital(level.arena ? `${named}${realms ? ":" : ","} ${THEMES[dungeon.theme]?.arena ?? "its arena"}` : realms ? `${named}: ${realms[k]?.name ?? DEEP[k]}` : k ? `${named}, ${DEEP[k]}` : named),
+        name: level.arena ? (realms ? w`${capital(named)}: ${arena}##a place, a part of it` : w`${capital(named)}, ${arena}##a place, a part of it`) : realms ? w`${capital(named)}: ${realms[k]?.name ?? DEEP[k]}##a place, a part of it` : k ? w`${capital(named)}, ${DEEP[k]}##a place, a part of it` : w`${capital(named)}##a place's name, begun with a capital`,
         rows: level.rows,
         ground: level.ground ?? dungeon.ground,
         sound: level.sound ?? dungeon.sound,
@@ -1562,7 +1564,7 @@ export function clearOfWaysIn(map, entries, posts, { clear = WAY_IN_CLEAR } = {}
 // --- The buildings ---
 
 // What a building's called that has no name of its own
-const NAMES = Object.freeze({ swordsmith: "the swordsmith's", armorer: "the armorer's", scriptorium: "the Occult Scriptorium", alchemist: "the alchemist's", masterSwordsmith: "the Master Swordsmith's", masterArmorer: "the Master Armorer's", emporium: "the Mystic Emporium", bowyer: "the bowyer's", leatherworker: "the leatherworker's", tailor: "the tailor's", jeweller: "the jeweller's", blacksmith: "the smithy", guild: "the Adventurers' Guild", hall: "the town hall", keep: "the keep", barracks: "the barracks", guardhouse: "the guardhouse", cave: "the cave", lair: "the drake's lair", crypt: "the crypt", ruin: "the ruined keep", tower: "the watchtower", riftTower: "the Tower of Sar Mordal", watchtower: "the watchtower", dungeon: "the dungeon", scenery: "the castle" });
+const NAMES = Object.freeze({ swordsmith: w`the swordsmith's`, armorer: w`the armorer's`, scriptorium: w`the Occult Scriptorium`, alchemist: w`the alchemist's`, masterSwordsmith: w`the Master Swordsmith's`, masterArmorer: w`the Master Armorer's`, emporium: w`the Mystic Emporium`, bowyer: w`the bowyer's`, leatherworker: w`the leatherworker's`, tailor: w`the tailor's`, jeweller: w`the jeweller's`, blacksmith: w`the smithy`, guild: w`the Adventurers' Guild`, hall: w`the town hall`, keep: w`the keep`, barracks: w`the barracks`, guardhouse: w`the guardhouse`, cave: w`the cave`, lair: w`the drake's lair`, crypt: w`the crypt`, ruin: w`the ruined keep`, tower: w`the watchtower`, riftTower: w`the Tower of Sar Mordal`, watchtower: w`the watchtower`, dungeon: w`the dungeon`, scenery: w`the castle` });
 
 // Where the buildings' floors are drawn in the 3D world: past the world's edge (and Wenches and
 // Ale's), a hundred metres apart, each building's floors in a column
@@ -1670,7 +1672,7 @@ export class Interiors {
         const building = {
             key,
             kind: piece.name,
-            name: name ?? piece.tavern?.name ?? (piece.patron ? `the Temple of ${GODS[piece.patron].name}` : null) ?? (piece.name === "barracks" ? NAMES[piece.grade] : null) ?? NAMES[piece.name] ?? piece.name,
+            name: name ?? piece.tavern?.name ?? (piece.patron ? w`the Temple of ${GODS[piece.patron].name}` : null) ?? (piece.name === "barracks" ? NAMES[piece.grade] : null) ?? NAMES[piece.name] ?? piece.name,
             piece,
             tavern: piece.tavern ?? null,
             patron: piece.patron ?? null,
@@ -1729,7 +1731,7 @@ export class Interiors {
         const building = {
             key,
             kind: entrance.inside,
-            name: site.name ? (site.race ? `${site.name} ${site.kind.replace(/(^| )\w/g, (first) => first.toUpperCase())}` : site.name) : NAMES[entrance.inside],
+            name: site.name ? (site.race ? w`${site.name} ${site.kind.replace(/(^| )\w/g, (first) => first.toUpperCase())}##a place: its name, its kind` : site.name) : NAMES[entrance.inside],
             piece: { id: site.id, name: entrance.inside },
             tavern: null,
             patron: SITE_PATRONS[site.kind] ?? null,
@@ -1927,7 +1929,7 @@ export class Interiors {
         const keeper = SHOP_INSIDES[building.kind] ? building.folk.find(({ local }) => local === "keeper") : null;
 
         if (smith || keeper) {
-            building.name = smith ? `${smith.name.split(" ")[1]}'s Forge` : SHOP_INSIDES[building.kind].named(keeper.name.split(" ")[1] ?? keeper.name);
+            building.name = smith ? w`${smith.name.split(" ")[1]}'s Forge` : SHOP_INSIDES[building.kind].named(keeper.name.split(" ")[1] ?? keeper.name);
 
             for (const map of maps) {
                 map.name = building.name;

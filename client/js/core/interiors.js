@@ -11,6 +11,7 @@
 // the minimap put things. Pure data, no DOM.
 
 import { GROUND } from "./setpieces/pieces.js";
+import { w } from "./words.js";
 
 /**
  * What each character of a plan stands for: its kind, whether it blocks walking (`blocks`) and
@@ -275,7 +276,7 @@ export function readPlan(id, name, rows, { ground = GROUND.courtyard } = {}) {
  */
 export function tavernFloors() {
     const taproom = readPlan("taproom", "Wenches and Ale", TAPROOM, { ground: GROUND.cobbles });
-    const upstairs = readPlan("upstairs", "Upstairs at Wenches and Ale", UPSTAIRS, { ground: GROUND.planks });
+    const upstairs = readPlan("upstairs", w`Upstairs at Wenches and Ale`, UPSTAIRS, { ground: GROUND.planks });
 
     // Coming through, facing into the room, the door or stairs behind (a tap on them counts only
     // looking towards them: app/doors.js): well inside the front door; before the foot of the
@@ -342,50 +343,50 @@ export function offStairs(map, from) {
  * world's: world.js.)
  */
 export function tavernFolk() {
-    const { s, e, n, w } = FACING;
+    const { s, e, n, w: west } = FACING;
     const seated = (id, title, sex, preset, square, facing) => ({ id, title, role: "patron", sex, preset, map: "taproom", square, facing, routine: { seated: true } });
     const serving = [
         { square: [13, 5], facing: e, group: "bar" },
         { square: [13, 8], facing: e, group: "bar" },
-        { square: [6, 5], facing: w, act: "serve", group: "tables" },
-        { square: [11, 5], facing: w, act: "serve", group: "tables" },
+        { square: [6, 5], facing: west, act: "serve", group: "tables" },
+        { square: [11, 5], facing: west, act: "serve", group: "tables" },
         { square: [3, 5], facing: e, act: "serve", group: "tables" },
         { square: [8, 10], facing: e, act: "serve", group: "tables" },
         { square: [3, 10], facing: e, act: "serve", group: "tables" },
-        { square: [11, 10], facing: w, act: "serve", group: "tables" },
+        { square: [11, 10], facing: west, act: "serve", group: "tables" },
     ];
 
     return [
         {
             id: "barkeep",
-            title: "Barkeep",
+            title: w`Barkeep`,
             role: "barkeep",
             sex: "m",
             preset: "barkeep",
             map: "taproom",
             square: [15, 6],
-            facing: w,
+            facing: west,
             routine: {
                 order: "alternate",
                 wait: [2500, 6000],
                 stops: [
-                    { square: [15, 4], facing: w, group: "bar" },
-                    { square: [15, 8], facing: w, group: "bar" },
+                    { square: [15, 4], facing: west, group: "bar" },
+                    { square: [15, 8], facing: west, group: "bar" },
                     { square: [16, 3], facing: e, act: "pour", group: "barrels" },
                     { square: [16, 6], facing: e, act: "pour", group: "barrels" },
                     { square: [16, 9], facing: e, act: "pour", group: "barrels" },
                 ],
             },
         },
-        { id: "wench", title: "Serving wench", role: "barmaid", sex: "f", preset: "wench", map: "taproom", square: [13, 6], facing: e, routine: { order: "alternate", wait: [1500, 3500], stops: serving } },
-        { id: "wench2", title: "Serving wench", role: "barmaid", sex: "f", preset: "wench2", map: "taproom", square: [7, 7], facing: s, routine: { order: "alternate", wait: [1500, 3500], stops: [...serving.slice(2), ...serving.slice(0, 2)] } },
-        seated("drinker", "Drinker", "m", "drinker", [4, 4], s),
-        seated("alewife", "Alewife", "f", "alewife", [5, 6], n),
-        seated("farmer", "Farmer", "m", "farmer", [9, 9], s),
-        seated("greybeard", "Greybeard", "m", "greybeard", [10, 11], n),
+        { id: "wench", title: w`Serving wench`, role: "barmaid", sex: "f", preset: "wench", map: "taproom", square: [13, 6], facing: e, routine: { order: "alternate", wait: [1500, 3500], stops: serving } },
+        { id: "wench2", title: w`Serving wench`, role: "barmaid", sex: "f", preset: "wench2", map: "taproom", square: [7, 7], facing: s, routine: { order: "alternate", wait: [1500, 3500], stops: [...serving.slice(2), ...serving.slice(0, 2)] } },
+        seated("drinker", w`Drinker`, "m", "drinker", [4, 4], s),
+        seated("alewife", w`Alewife`, "f", "alewife", [5, 6], n),
+        seated("farmer", w`Farmer`, "m", "farmer", [9, 9], s),
+        seated("greybeard", w`Greybeard`, "m", "greybeard", [10, 11], n),
         {
             id: "madam",
-            title: "Madam",
+            title: w`Madam`,
             role: "madam",
             sex: "f",
             preset: "madam",
@@ -412,7 +413,7 @@ export function tavernFolk() {
             ["courtesan4", [15, 10], [16, 12], n],
         ].map(([id, door, bed, facing]) => ({
             id,
-            title: "Courtesan",
+            title: w`Courtesan`,
             role: "courtesan",
             sex: "f",
             preset: id,

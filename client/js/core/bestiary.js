@@ -9,6 +9,7 @@
 // learnt and carry is (core/progress.js Progress `bestiary`), into whatever world they go.
 
 import { CREATURES } from "./creatures.js";
+import { w } from "./words.js";
 
 /**
  * How a kind's research grows, and what it's worth: the points the first sight of one earns
@@ -25,10 +26,10 @@ export const RESEARCH = Object.freeze({
     slain: 1,
     mighty: 5,
     levels: Object.freeze([
-        Object.freeze({ name: "Sighted", points: 1 }),
-        Object.freeze({ name: "Known", points: 4 }),
-        Object.freeze({ name: "Studied", points: 8 }),
-        Object.freeze({ name: "Mastered", points: 14 }),
+        Object.freeze({ name: w`Sighted`, points: 1 }),
+        Object.freeze({ name: w`Known`, points: 4 }),
+        Object.freeze({ name: w`Studied`, points: 8 }),
+        Object.freeze({ name: w`Mastered`, points: 14 }),
     ]),
     edge: 1.1,
     sight: 30,

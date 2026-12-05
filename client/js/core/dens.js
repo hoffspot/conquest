@@ -15,6 +15,7 @@ import { createRandom } from "./random.js";
 import { flatSpot } from "./terrain/flats.js";
 import { heightAt } from "./terrain/height.js";
 import { BIOMES, campTier, CELL, CELLS, RACES, SETTLEMENTS, startFor, WATER, WORLD_SIZE } from "./worldplan/plan.js";
+import { w } from "./words.js";
 
 /**
  * Each kind of den: what keeps it (`creature`: one of its kind put out its master, a tier up and
@@ -23,12 +24,12 @@ import { BIOMES, campTier, CELL, CELLS, RACES, SETTLEMENTS, startFor, WATER, WOR
  * and how it's spoken of (`one`: one of them; `all`: them all, for the bestiary).
  */
 export const DENS = Object.freeze({
-    "bear's den": { creature: "bear", with: [0, 1], count: 8, one: "a bear's den", all: "the bears' dens" },
-    "boars' wallow": { creature: "boar", with: [1, 3], count: 8, one: "a boars' wallow", all: "the boars' wallows" },
-    "puma's lair": { creature: "puma", with: [0, 1], count: 6, one: "a puma's lair", all: "the pumas' lairs" },
-    "jaguar's lair": { creature: "jaguar", with: [0, 1], count: 4, one: "a jaguar's lair", all: "the jaguars' lairs" },
-    "wyverns' nest": { creature: "wyvern", with: [1, 1], count: 5, level: 2.5, one: "a wyverns' nest", all: "the wyverns' nests" },
-    "knucker's hole": { creature: "knucker", with: [0, 0], count: 4, one: "a knucker's hole", all: "the knuckers' holes" },
+    "bear's den": { creature: "bear", with: [0, 1], count: 8, one: w`a bear's den`, all: w`the bears' dens` },
+    "boars' wallow": { creature: "boar", with: [1, 3], count: 8, one: w`a boars' wallow`, all: w`the boars' wallows` },
+    "puma's lair": { creature: "puma", with: [0, 1], count: 6, one: w`a puma's lair`, all: w`the pumas' lairs` },
+    "jaguar's lair": { creature: "jaguar", with: [0, 1], count: 4, one: w`a jaguar's lair`, all: w`the jaguars' lairs` },
+    "wyverns' nest": { creature: "wyvern", with: [1, 1], count: 5, level: 2.5, one: w`a wyverns' nest`, all: w`the wyverns' nests` },
+    "knucker's hole": { creature: "knucker", with: [0, 0], count: 4, one: w`a knucker's hole`, all: w`the knuckers' holes` },
 });
 
 /**
@@ -63,7 +64,7 @@ export function densOf(plan) {
 export const denOf = (plan, id) => densOf(plan).find((den) => den.id === id) ?? null;
 
 /** How a den is spoken of: "a bear's den". */
-export const denWords = (den) => DENS[den.kind]?.one ?? "a den";
+export const denWords = (den) => DENS[den.kind]?.one ?? w`a den`;
 
 /**
  * How strong a den's beasts are, as one whose home is at `from` ([x, y] metres) finds them: its

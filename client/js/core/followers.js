@@ -20,6 +20,7 @@ import { pow } from "./exact.js";
 import { GEAR, levelFactor, levelOf, statsOf } from "./gear.js";
 import { createRandom } from "./random.js";
 import { SCHOOLS, SPELLS } from "./spells.js";
+import { w } from "./words.js";
 
 /**
  * The orders one of a player's own takes (core/host.js #orderUnit): go for whom the player's
@@ -155,11 +156,11 @@ export const hirePrice = (base, level = 1, renowned = false) => (level <= 1 && !
  * blows), a mage's counsel (spells), a cleric's blessing (healing). Not their might: it passes.
  */
 export const GIFTS = Object.freeze({
-    warrior: { label: "Shield wall", about: "Your armour takes a twentieth more of each blow.", armor: 0.05 },
-    ranger: { label: "Hunter's eye", about: "Your shots a tenth harder.", ranged: 0.1 },
-    rogue: { label: "Dirty tricks", about: "One of your blows in ten leaves its foe bleeding.", bleed: 0.1 },
-    mage: { label: "Arcane counsel", about: "Your spells a tenth stronger.", spell: 0.1 },
-    cleric: { label: "Blessing", about: "Your healing a seventh stronger.", heal: 0.15 },
+    warrior: { label: w`Shield wall`, about: w`Your armour takes a twentieth more of each blow.`, armor: 0.05 },
+    ranger: { label: w`Hunter's eye`, about: w`Your shots a tenth harder.`, ranged: 0.1 },
+    rogue: { label: w`Dirty tricks`, about: w`One of your blows in ten leaves its foe bleeding.`, bleed: 0.1 },
+    mage: { label: w`Arcane counsel`, about: w`Your spells a tenth stronger.`, spell: 0.1 },
+    cleric: { label: w`Blessing`, about: w`Your healing a seventh stronger.`, heal: 0.15 },
 });
 
 /**
@@ -167,7 +168,7 @@ export const GIFTS = Object.freeze({
  * SLIP), as its leader's told it.
  */
 export const KNACKS = Object.freeze({
-    rogue: { level: MERCENARY.slip, label: "Slip away", about: "Once a foe's on them, they slip away: foes near them half as set on them. Every half minute." },
+    rogue: { level: MERCENARY.slip, label: w`Slip away`, about: w`Once a foe's on them, they slip away: foes near them half as set on them. Every half minute.` },
 });
 
 /**
@@ -175,11 +176,11 @@ export const KNACKS = Object.freeze({
  * shield as a captain's (host.js NPC_SHIELDS), a ranger and a rogue each dodging some blows.
  */
 export const MASTERY = Object.freeze({
-    warrior: { label: "Shield master", about: "Catches a quarter of blows on their shield, taking almost half of each, and gives a war cry as foes crowd you." },
-    ranger: { label: "Fleet", about: "Dodges about one blow in seven.", dodge: 0.15 },
-    rogue: { label: "Elusive", about: "Dodges one blow in five.", dodge: 0.2 },
-    mage: { label: "Archmage", about: "Casts their school's stronger spells." },
-    cleric: { label: "Healer", about: "Heals with Detraumatize too, stopping bleeding." },
+    warrior: { label: w`Shield master`, about: w`Catches a quarter of blows on their shield, taking almost half of each, and gives a war cry as foes crowd you.` },
+    ranger: { label: w`Fleet`, about: w`Dodges about one blow in seven.`, dodge: 0.15 },
+    rogue: { label: w`Elusive`, about: w`Dodges one blow in five.`, dodge: 0.2 },
+    mage: { label: w`Archmage`, about: w`Casts their school's stronger spells.` },
+    cleric: { label: w`Healer`, about: w`Heals with Detraumatize too, stopping bleeding.` },
 });
 
 /**
@@ -244,16 +245,16 @@ export const trustOf = (together = 0) => TRUST.ranks.filter((need) => together >
  */
 export const TRUST_PICKS = Object.freeze([
     Object.freeze([
-        { id: "hardy", label: "Hardy", about: "A fifth more health.", hp: 0.2 },
-        { id: "fierce", label: "Fierce", about: "Blows, spells and healing a sixth stronger.", power: 0.15 },
+        { id: "hardy", label: w`Hardy`, about: w`A fifth more health.`, hp: 0.2 },
+        { id: "fierce", label: w`Fierce`, about: w`Blows, spells and healing a sixth stronger.`, power: 0.15 },
     ]),
     Object.freeze([
-        { id: "steady", label: "Steady", about: "Their ability ready a quarter sooner.", cooldown: 0.75 },
-        { id: "nimble", label: "Nimble", about: "Dodges one blow in ten.", dodge: 0.1 },
+        { id: "steady", label: w`Steady`, about: w`Their ability ready a quarter sooner.`, cooldown: 0.75 },
+        { id: "nimble", label: w`Nimble`, about: w`Dodges one blow in ten.`, dodge: 0.1 },
     ]),
     Object.freeze([
-        { id: "stalwart", label: "Stalwart", about: "Back on their feet in half the time when they're knocked down.", rises: 0.5 },
-        { id: "sworn", label: "Sworn", about: "Their armour takes a twentieth more of each blow.", armor: 0.05 },
+        { id: "stalwart", label: w`Stalwart`, about: w`Back on their feet in half the time when they're knocked down.`, rises: 0.5 },
+        { id: "sworn", label: w`Sworn`, about: w`Their armour takes a twentieth more of each blow.`, armor: 0.05 },
     ]),
 ]);
 
@@ -279,10 +280,10 @@ export const RENOWN = Object.freeze({
     chance: 1 / 6,
     price: 1.5,
     traits: Object.freeze({
-        tireless: { label: "Tireless", about: "A fifth more health.", hp: 0.2 },
-        deadly: { label: "Deadly", about: "Blows, spells and healing a sixth stronger.", power: 0.15 },
-        lucky: { label: "Lucky", about: "Dodges one blow in ten.", dodge: 0.1 },
-        quick: { label: "Quick", about: "Their ability ready a quarter sooner.", cooldown: 0.75 },
+        tireless: { label: w`Tireless`, about: w`A fifth more health.`, hp: 0.2 },
+        deadly: { label: w`Deadly`, about: w`Blows, spells and healing a sixth stronger.`, power: 0.15 },
+        lucky: { label: w`Lucky`, about: w`Dodges one blow in ten.`, dodge: 0.1 },
+        quick: { label: w`Quick`, about: w`Their ability ready a quarter sooner.`, cooldown: 0.75 },
     }),
 });
 
@@ -364,34 +365,34 @@ export function sharesOf(gold, takers) {
  * kind (BANES). The same deeds, the same name.
  */
 export const BYNAMES = Object.freeze([
-    { byname: "the Dauntless", best: 70 },
-    { byname: "the Grim", kills: 300 },
-    { byname: "the Unbroken", rises: 10 },
+    { byname: w`the Dauntless`, best: 70 },
+    { byname: w`the Grim`, kills: 300 },
+    { byname: w`the Unbroken`, rises: 10 },
     { bane: 25 },
-    { byname: "the Bloodied", kills: 100 },
+    { byname: w`the Bloodied`, kills: 100 },
 ]);
 
 /** The kinds of creature (creatures.js CREATURES) a hired adventurer's named for bringing down so many of (BYNAMES bane): the name, by kind. */
 export const BANES = Object.freeze({
-    wolf: "Wolfsbane",
-    direWolf: "Wolfsbane",
-    werewolf: "Wolfsbane",
-    cwnAnnwn: "Houndsbane",
-    goblin: "Goblin-bane",
-    goblinBomber: "Goblin-bane",
-    goblinKing: "Goblin-bane",
-    skeleton: "Bonebreaker",
-    draugr: "Bonebreaker",
-    troll: "Giantsbane",
-    ogre: "Giantsbane",
-    caveSpider: "Spiderbane",
-    bandit: "Outlaw-hunter",
-    banditChief: "Outlaw-hunter",
-    cultist: "Witchfinder",
-    bear: "Bearslayer",
-    nandiBear: "Bearslayer",
-    boar: "Boar-sticker",
-    wyvern: "Wyrmslayer",
+    wolf: w`Wolfsbane`,
+    direWolf: w`Wolfsbane`,
+    werewolf: w`Wolfsbane`,
+    cwnAnnwn: w`Houndsbane`,
+    goblin: w`Goblin-bane`,
+    goblinBomber: w`Goblin-bane`,
+    goblinKing: w`Goblin-bane`,
+    skeleton: w`Bonebreaker`,
+    draugr: w`Bonebreaker`,
+    troll: w`Giantsbane`,
+    ogre: w`Giantsbane`,
+    caveSpider: w`Spiderbane`,
+    bandit: w`Outlaw-hunter`,
+    banditChief: w`Outlaw-hunter`,
+    cultist: w`Witchfinder`,
+    bear: w`Bearslayer`,
+    nandiBear: w`Bearslayer`,
+    boar: w`Boar-sticker`,
+    wyvern: w`Wyrmslayer`,
 });
 
 /** The byname a hired adventurer's record has earned it (BYNAMES), or null. */
@@ -421,12 +422,12 @@ export const freshRecord = () => ({ kills: 0, damage: 0, falls: 0, rises: 0, tog
  * grown. `{byname}` theirs, `{leader}` their leader's, `{foe}` the foe's.
  */
 export const BARKS = Object.freeze({
-    down: ["I'm down!", "Ugh... a moment...", "Help me up!"],
-    up: ["Still standing.", "Not yet, not today.", "Back on my feet."],
-    level: ["I'm getting the hang of this.", "Feels like I've learnt something.", "Getting better, {leader}."],
-    byname: ["They're calling me {byname} now.", "{byname}. I like the sound of that."],
-    again: ["You again! Not this time.", "I owe one of you a beating.", "That's the kind that dropped me. Mine."],
-    trust: ["You can count on me, {leader}.", "I'd follow you anywhere now."],
+    down: [w`I'm down!`, w`Ugh... a moment...`, w`Help me up!`],
+    up: [w`Still standing.`, w`Not yet, not today.`, w`Back on my feet.`],
+    level: [w`I'm getting the hang of this.`, w`Feels like I've learnt something.`, w`Getting better, {leader}.`],
+    byname: [w`They're calling me {byname} now.`, w`{byname}. I like the sound of that.`],
+    again: [w`You again! Not this time.`, w`I owe one of you a beating.`, w`That's the kind that dropped me. Mine.`],
+    trust: [w`You can count on me, {leader}.`, w`I'd follow you anywhere now.`],
 });
 
 /**
@@ -438,13 +439,13 @@ export const BARKS = Object.freeze({
  * - a heal (`heal`: a spell) on the player at once.
  */
 export const UNIT_ABILITIES = Object.freeze({
-    shieldBash: { label: "Shield bash", about: "Goes for your foe, the next blow slamming the shield into them: stunned 2 seconds.", blow: "melee", factor: 1, stun: 2000, cooldown: 15000 },
-    aimedShot: { label: "Aimed shot", about: "A careful shot at your foe, two and a half times as hard.", blow: "ranged", factor: 2.5, cooldown: 12000 },
-    backstab: { label: "Backstab", about: "Slips round to your foe, the next blow three times as hard.", blow: "melee", factor: 3, cooldown: 15000 },
-    greaterSpell: { label: "Greater spell", about: "Their school's third spell at your foe, at once.", spell: 2, cooldown: 20000 },
-    healYou: { label: "Heal me", about: "Detraumatize on you at once: heals well, and stops bleeding.", heal: "detraumatize", cooldown: 15000 },
-    savage: { label: "Savage blow", about: "Goes for your foe, the next blow twice as hard.", blow: "any", factor: 2, cooldown: 12000 },
-    graveGrip: { label: "Grave grip", about: "Goes for your foe, the next blow seizing them: held 2.5 seconds.", blow: "any", factor: 1, stun: 2500, cooldown: 15000 },
+    shieldBash: { label: w`Shield bash`, about: w`Goes for your foe, the next blow slamming the shield into them: stunned 2 seconds.`, blow: "melee", factor: 1, stun: 2000, cooldown: 15000 },
+    aimedShot: { label: w`Aimed shot`, about: w`A careful shot at your foe, two and a half times as hard.`, blow: "ranged", factor: 2.5, cooldown: 12000 },
+    backstab: { label: w`Backstab`, about: w`Slips round to your foe, the next blow three times as hard.`, blow: "melee", factor: 3, cooldown: 15000 },
+    greaterSpell: { label: w`Greater spell`, about: w`Their school's third spell at your foe, at once.`, spell: 2, cooldown: 20000 },
+    healYou: { label: w`Heal me`, about: w`Detraumatize on you at once: heals well, and stops bleeding.`, heal: "detraumatize", cooldown: 15000 },
+    savage: { label: w`Savage blow`, about: w`Goes for your foe, the next blow twice as hard.`, blow: "any", factor: 2, cooldown: 12000 },
+    graveGrip: { label: w`Grave grip`, about: w`Goes for your foe, the next blow seizing them: held 2.5 seconds.`, blow: "any", factor: 1, stun: 2500, cooldown: 15000 },
 });
 
 /** Each calling's ability, and a called creature's and a risen one's (UNIT_ABILITIES). */

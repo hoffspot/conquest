@@ -22,6 +22,7 @@ import { createRandom } from "./random.js";
 import { REINFORCE } from "./war/armies.js";
 import { ADJECTIVES } from "./war/peoples.js";
 import { SUPPLY } from "./war/supply.js";
+import { w } from "./words.js";
 
 /** How near something must be (metres) for a messenger to come about it. */
 export const MISSION_REACH = 2000;
@@ -76,18 +77,18 @@ export const BONUS = 0.4;
  * whether its commander briefs the player when they come (`briefing`).
  */
 export const MISSIONS = Object.freeze({
-    rout: { title: "Break the camp", from: "ruler", gold: 120, standing: 60, hard: 1, turns: 40 },
-    plunder: { title: "Fall on their convoy", from: "ruler", gold: 110, standing: 55, hard: 1, turns: null },
-    wagons: { title: "Raid their supply wagons", from: "ruler", gold: 80, standing: 40, hard: 0, turns: null },
-    intercept: { title: "Cut off their reinforcements", from: "ruler", gold: 110, standing: 55, hard: 1, turns: null },
-    seize: { title: "Take their works", from: "ruler", gold: 150, standing: 75, hard: 2, turns: 40 },
-    tower: { title: "Bring down their tower", from: "ruler", gold: 140, standing: 70, hard: 2, turns: 40 },
-    retake: { title: "Win back the works", from: "lord", gold: 130, standing: 65, hard: 1, turns: 40 },
-    guard: { title: "Guard our works", from: "lord", gold: 110, standing: 55, hard: 1, turns: 30, stay: true },
-    convoy: { title: "See our convoy in", from: "lord", gold: 90, standing: 45, hard: 0, turns: null },
-    defend: { title: "Hold the town", from: "lord", gold: 120, standing: 60, hard: 1, turns: null },
-    reserve: { title: "Stand with the reserve", from: "general", gold: 140, standing: 70, hard: 1, turns: 30, stay: true, briefing: true },
-    attack: { title: "March with the army", from: "general", gold: 160, standing: 80, hard: 2, turns: 40, stay: true, briefing: true },
+    rout: { title: w`Break the camp`, from: "ruler", gold: 120, standing: 60, hard: 1, turns: 40 },
+    plunder: { title: w`Fall on their convoy`, from: "ruler", gold: 110, standing: 55, hard: 1, turns: null },
+    wagons: { title: w`Raid their supply wagons`, from: "ruler", gold: 80, standing: 40, hard: 0, turns: null },
+    intercept: { title: w`Cut off their reinforcements`, from: "ruler", gold: 110, standing: 55, hard: 1, turns: null },
+    seize: { title: w`Take their works`, from: "ruler", gold: 150, standing: 75, hard: 2, turns: 40 },
+    tower: { title: w`Bring down their tower`, from: "ruler", gold: 140, standing: 70, hard: 2, turns: 40 },
+    retake: { title: w`Win back the works`, from: "lord", gold: 130, standing: 65, hard: 1, turns: 40 },
+    guard: { title: w`Guard our works`, from: "lord", gold: 110, standing: 55, hard: 1, turns: 30, stay: true },
+    convoy: { title: w`See our convoy in`, from: "lord", gold: 90, standing: 45, hard: 0, turns: null },
+    defend: { title: w`Hold the town`, from: "lord", gold: 120, standing: 60, hard: 1, turns: null },
+    reserve: { title: w`Stand with the reserve`, from: "general", gold: 140, standing: 70, hard: 1, turns: 30, stay: true, briefing: true },
+    attack: { title: w`March with the army`, from: "general", gold: 160, standing: 80, hard: 2, turns: 40, stay: true, briefing: true },
 });
 
 // How far short of its road's end each kind of thing on it is done (metres): where reinforcements
@@ -116,13 +117,13 @@ function objectiveOf(war, id) {
     const works = war.workAt?.(id);
 
     if (works) {
-        return { kind: "works", thing: works, name: `the ${works.name} ${works.kind}`, realm: works.owner };
+        return { kind: "works", thing: works, name: worksName(works), realm: works.owner };
     }
 
     const camp = war.camp(id);
 
     if (camp) {
-        return { kind: "camp", thing: camp, name: `the ${peopleOf(camp.realm)} camp`, realm: camp.realm };
+        return { kind: "camp", thing: camp, name: w`the ${peopleOf(camp.realm)} camp`, realm: camp.realm };
     }
 
     const fort = war.fort?.(id);
@@ -133,14 +134,14 @@ function objectiveOf(war, id) {
 
     const depot = (war.depots ?? []).find((each) => each.id === id);
 
-    return depot ? { kind: "depot", thing: depot, name: `the ${peopleOf(depot.realm)} supply depot`, realm: depot.realm } : null;
+    return depot ? { kind: "depot", thing: depot, name: w`the ${peopleOf(depot.realm)} supply depot`, realm: depot.realm } : null;
 }
 
 // A fort, in words: "the orcish guard tower"
-const fortName = (fort) => `the ${peopleOf(fort.realm)} ${fort.kind === "tower" ? "guard tower" : fort.kind === "garrison" ? "forward garrison" : (fort.kind ?? "fort")}`;
+const fortName = (fort) => (fort.kind === "tower" ? w`the ${peopleOf(fort.realm)} guard tower` : fort.kind === "garrison" ? w`the ${peopleOf(fort.realm)} forward garrison` : w`the ${peopleOf(fort.realm)} ${fort.kind ?? "fort"}##a people's fort, by its kind`);
 
 // A works, in words: "the Calbury lumber mill"
-const worksName = (works) => `the ${works.name} ${works.kind}`;
+const worksName = (works) => w`the ${works.name} ${works.kind}##a works: its name, its kind`;
 
 /**
  * What a player might be sent to do near `at` ([x, y] metres): each thing of the war within
@@ -181,7 +182,7 @@ export function missionsNear({ war, realm, at, within = MISSION_REACH, held = []
     // An enemy's camp; and, one before a town of theirs, the town held
     for (const camp of war.camps ?? []) {
         if (hostile(camp.realm)) {
-            add("rout", camp.id, camp.at, { force: camp.id, realm: camp.realm, at: [...camp.at], town: camp.toward ?? null, name: `the ${peopleOf(camp.realm)} camp` });
+            add("rout", camp.id, camp.at, { force: camp.id, realm: camp.realm, at: [...camp.at], town: camp.toward ?? null, name: w`the ${peopleOf(camp.realm)} camp` });
 
             const town = camp.toward ? war.town(camp.toward) : null;
 
@@ -208,25 +209,25 @@ export function missionsNear({ war, realm, at, within = MISSION_REACH, held = []
             const [load] = Object.keys(force.cargo);
 
             if (hostile(force.realm)) {
-                add("plunder", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: `the ${peopleOf(force.realm)} convoy of ${load}`, works: force.home });
+                add("plunder", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: w`the ${peopleOf(force.realm)} convoy of ${load}`, works: force.home });
             } else if (ours(force.realm) && forces.some((other) => other.kind === "army" && hostile(other.realm) && apart(other.at, force.at) <= within)) {
-                add("convoy", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: `our convoy of ${load}`, works: force.home });
+                add("convoy", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: w`our convoy of ${load}`, works: force.home });
             }
         } else if (force.kind === "supply" && hostile(force.realm)) {
-            add("wagons", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: `the ${peopleOf(force.realm)} supply wagons`, army: force.target });
+            add("wagons", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: w`the ${peopleOf(force.realm)} supply wagons`, army: force.target });
         } else if (force.kind === "reinforcement" && hostile(force.realm) && marchLeft(force) > INTERCEPT_TURNS * REINFORCE.speed) {
-            add("intercept", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: `the ${peopleOf(force.realm)} reinforcements`, to: force.target, size: force.size });
+            add("intercept", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: w`the ${peopleOf(force.realm)} reinforcements`, to: force.target, size: force.size });
         } else if (force.kind === "reserve" && ours(force.realm) && force.mission === "defend") {
             const against = war.force(force.target);
 
             if (against?.kind === "army" && hostile(against.realm)) {
-                add("reserve", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], against: against.id, enemy: against.realm, name: "our reserve" });
+                add("reserve", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], against: against.id, enemy: against.realm, name: w`our reserve` });
             }
         } else if (force.kind === "army" && ours(force.realm) && (force.mission === "attack" || (force.mission === "camp" && force.target))) {
             const objective = objectiveOf(war, force.target);
 
             if (objective && hostile(objective.realm)) {
-                add("attack", force.id, near(force.at) ? force.at : objective.thing.at, { force: force.id, realm: force.realm, at: [...force.at], objective: force.target, objectiveKind: objective.kind, objectiveName: objective.name, enemy: objective.realm, name: "our army" });
+                add("attack", force.id, near(force.at) ? force.at : objective.thing.at, { force: force.id, realm: force.realm, at: [...force.at], objective: force.target, objectiveKind: objective.kind, objectiveName: objective.name, enemy: objective.realm, name: w`our army` });
             }
         }
     }
@@ -272,27 +273,27 @@ export function senderOf(war, realm, kind, target) {
         const force = war.force(target.force);
         const reserve = kind === "reserve";
 
-        return { kind: "general", name: named(`general:${target.force}`), title: reserve ? "Captain" : "General", of: reserve ? `the reserve of ${ruler?.name ?? "our people"}` : `the army of ${ruler?.name ?? "our people"}`, at: force ? [...force.at] : [...target.at] };
+        return { kind: "general", name: named(`general:${target.force}`), title: reserve ? w`Captain` : w`General`, of: reserve ? w`the reserve of ${ruler?.name ?? w`our people`}` : w`the army of ${ruler?.name ?? w`our people`}`, at: force ? [...force.at] : [...target.at] };
     }
 
     if (from === "lord") {
         const town = (war.towns ?? []).filter((each) => war.liege(each.owner) === liege).sort((a, b) => apart(a.at, target.at) - apart(b.at, target.at))[0];
 
         if (town) {
-            return { kind: "lord", name: named(`lord:${town.id}`), title: "Lord", of: town.name, at: [...town.at] };
+            return { kind: "lord", name: named(`lord:${town.id}`), title: w`Lord`, of: town.name, at: [...town.at] };
         }
     }
 
     const seat = ruler ? war.town(ruler.seat) : null;
 
-    return { kind: "ruler", name: ruler?.leader?.name ?? "our ruler", title: ruler?.leader?.title ?? "", of: ruler?.name ?? "", at: seat ? [...seat.at] : [...target.at] };
+    return { kind: "ruler", name: ruler?.leader?.name ?? w`our ruler`, title: ruler?.leader?.title ?? "", of: ruler?.name ?? "", at: seat ? [...seat.at] : [...target.at] };
 }
 
 /** A sender as they're named: "King Aldric of the Westmarch", "General Bryn", "Lord Edric of Calbury". */
 export function senderName(from) {
-    const name = [from.title, from.name].filter(Boolean).join(" ");
+    const name = from.title && from.name ? w`${from.title} ${from.name}##a title, a name` : [from.title, from.name].filter(Boolean).join(" ");
 
-    return from.kind === "general" ? `${name} of ${from.of}` : from.of ? `${name} of ${from.of}` : name;
+    return from.kind === "general" || from.of ? w`${name} of ${from.of}##someone, of whom or where they're of` : name;
 }
 
 /**
@@ -334,7 +335,7 @@ export function missionOf({ war, realm, kind, key, target, rank = 0 }) {
     const from = senderOf(war, realm, kind, target);
     const reward = rewardOf(kind, rank);
     const enemy = target.enemy ?? target.realm;
-    const them = enemy && war.realm(enemy) ? war.realm(enemy).name : "the enemy";
+    const them = enemy && war.realm(enemy) ? war.realm(enemy).name : w`the enemy`;
 
     return {
         kind,
@@ -383,35 +384,42 @@ export function chanceOf(war, mission, at) {
 function aOf(name) {
     const rest = name.replace(/^the /, "");
 
-    return `${/^[aeiou]/i.test(rest) ? "An" : "A"} ${rest}`;
+    return /^[aeiou]/i.test(rest) ? w`An ${rest}##one of a kind, begun with a vowel's sound` : w`A ${rest}##one of a kind`;
 }
 
 function missionText(war, kind, target, them) {
+    // (A thing's name beginning a sentence: "The orcish guard tower")
+    const first = () => `${target.name.charAt(0).toUpperCase()}${target.name.slice(1)}`;
+
     switch (kind) {
         case "rout":
-            return `${them} have a camp near${target.town && war.town(target.town) ? ` ${war.town(target.town).name}` : " here"}. Break it: bring its soldiers down until it's too few to hold.`;
+            return target.town && war.town(target.town)
+                ? w`${them} have a camp near ${war.town(target.town).name}. Break it: bring its soldiers down until it's too few to hold.`
+                : w`${them} have a camp near here. Break it: bring its soldiers down until it's too few to hold.`;
         case "plunder":
-            return `${aOf(target.name)} is on the road near you: their towers and garrisons are built of it. Fall on it, bring its guard down, and its goods are ours.`;
+            return w`${aOf(target.name)} is on the road near you: their towers and garrisons are built of it. Fall on it, bring its guard down, and its goods are ours.`;
         case "wagons":
-            return `${them}'s army is fed by wagons on the road near you. Fall on them before they get there, and their soldiers go hungry.`;
+            return w`${them}'s army is fed by wagons on the road near you. Fall on them before they get there, and their soldiers go hungry.`;
         case "intercept":
-            return `${them} are sending ${target.size ? `${target.size} fresh soldiers` : "fresh soldiers"} to their army, and they're on the road near you. Cut them off before they join it.`;
+            return target.size
+                ? w`${them} are sending ${target.size} fresh soldiers to their army, and they're on the road near you. Cut them off before they join it.`
+                : w`${them} are sending fresh soldiers to their army, and they're on the road near you. Cut them off before they join it.`;
         case "seize":
-            return `${target.name.charAt(0).toUpperCase()}${target.name.slice(1)} is ${them}'s, and it's near you. Take it: bring down its guard, and its yield is ours.`;
+            return w`${first()} is ${them}'s, and it's near you. Take it: bring down its guard, and its yield is ours.`;
         case "tower":
-            return `${target.name.charAt(0).toUpperCase()}${target.name.slice(1)} shields their lands from us. Bring it down, and nothing stands between us and them.`;
+            return w`${first()} shields their lands from us. Bring it down, and nothing stands between us and them.`;
         case "retake":
-            return `${target.name.charAt(0).toUpperCase()}${target.name.slice(1)} is ours, and it's been taken from us. Win it back.`;
+            return w`${first()} is ours, and it's been taken from us. Win it back.`;
         case "guard":
-            return `${them}'s army is after ${target.name}. Get there, stand with its guards, and see it's still ours when they've gone.`;
+            return w`${them}'s army is after ${target.name}. Get there, stand with its guards, and see it's still ours when they've gone.`;
         case "convoy":
-            return `${target.name.charAt(0).toUpperCase()}${target.name.slice(1)} is on the road near you, and ${them} would have it. Find it, and see it in.`;
+            return w`${first()} is on the road near you, and ${them} would have it. Find it, and see it in.`;
         case "defend":
-            return `${them} have camped within a march of ${target.name}. Get there, and help hold it until they're gone.`;
+            return w`${them} have camped within a march of ${target.name}. Get there, and help hold it until they're gone.`;
         case "reserve":
-            return `Our reserve is out against ${them}'s army, near you. Join it: I'll tell you what's wanted when you get there.`;
+            return w`Our reserve is out against ${them}'s army, near you. Join it: I'll tell you what's wanted when you get there.`;
         case "attack":
-            return `Our army is marching on ${target.objectiveName}. Join us: I'll tell you what's wanted when you get there.`;
+            return w`Our army is marching on ${target.objectiveName}. Join us: I'll tell you what's wanted when you get there.`;
         default:
             return "";
     }
@@ -419,13 +427,13 @@ function missionText(war, kind, target, them) {
 
 /** A mission's reward in words: "120 gold, 60 standing and your pick from the armoury (fine)". */
 export function rewardWords(reward) {
-    const make = reward.quality === "veryRare" ? "very rare" : reward.quality;
+    const make = reward.quality === "veryRare" ? w`very rare` : reward.quality;
 
-    return `${reward.gold} gold, ${reward.standing} standing and your pick of three pieces from the armoury (${make})`;
+    return w`${reward.gold} gold, ${reward.standing} standing and your pick of three pieces from the armoury (${make})`;
 }
 
 /** Said with every offer: the higher the player's rank, the more it pays. */
-export const MORE_BY_RANK = "The higher your rank with us, the more we give.";
+export const MORE_BY_RANK = w`The higher your rank with us, the more we give.`;
 
 /**
  * Three pieces of gear for a mission's reward, for the player to pick one of: something for the
@@ -701,18 +709,34 @@ export function checkMission(mission, { war, realm, near, townAt = (town) => ({ 
  */
 export function briefingOf({ mission, enemy = {}, ours = {}, seed = 1 }) {
     const random = createRandom(seed >>> 0 || 1);
-    const them = enemy.realm ? peopleOf(enemy.realm) : "enemy";
-    const count = (n) => (Number.isFinite(n) && n > 0 ? `${Math.round(n)}` : "a good many");
+    const them = enemy.realm ? peopleOf(enemy.realm) : w`enemy`;
+    const count = (n) => (Number.isFinite(n) && n > 0 ? `${Math.round(n)}` : w`a good many`);
     const part = random.pick(["left", "right", "centre", "archers"]);
     const bonus = random.pick(["standard", "commander"]);
-    const asked = part === "archers" ? "Stand with our archers and keep their soldiers off them" : `Hold our ${part === "centre" ? "centre" : `${part} flank`}`;
-    const extra = bonus === "standard" ? "bring down their standard-bearer" : `bring down their commander${enemy.commander ? `, ${enemy.commander}` : ""}`;
-    const what = mission.kind === "reserve" ? `${count(enemy.size)} ${them} soldiers are coming at us${enemy.commander ? `, under ${enemy.commander}` : ""}.` : `${mission.target.objectiveName ? `${mission.target.objectiveName.charAt(0).toUpperCase()}${mission.target.objectiveName.slice(1)} is held by` : "We face"} ${count(enemy.size)} ${them} soldiers${enemy.commander ? ` under ${enemy.commander}` : ""}.`;
+    const asked = part === "archers" ? w`Stand with our archers and keep their soldiers off them` : part === "centre" ? w`Hold our centre` : part === "left" ? w`Hold our left flank` : w`Hold our right flank`;
+    const extra = bonus === "standard" ? w`bring down their standard-bearer` : enemy.commander ? w`bring down their commander, ${enemy.commander}` : w`bring down their commander`;
+    const held = mission.target.objectiveName ? `${mission.target.objectiveName.charAt(0).toUpperCase()}${mission.target.objectiveName.slice(1)}` : null;
+    // (What's asked, within a sentence: "hold our left flank")
+    const yours = `${asked.charAt(0).toLowerCase()}${asked.slice(1)}`;
+    let what;
+
+    if (mission.kind === "reserve") {
+        what = enemy.commander ? w`${count(enemy.size)} ${them} soldiers are coming at us, under ${enemy.commander}.` : w`${count(enemy.size)} ${them} soldiers are coming at us.`;
+    } else if (held) {
+        what = enemy.commander ? w`${held} is held by ${count(enemy.size)} ${them} soldiers under ${enemy.commander}.` : w`${held} is held by ${count(enemy.size)} ${them} soldiers.`;
+    } else {
+        what = enemy.commander ? w`We face ${count(enemy.size)} ${them} soldiers under ${enemy.commander}.` : w`We face ${count(enemy.size)} ${them} soldiers.`;
+    }
+
     const lines = [
-        `Good, you came. ${what}`,
-        `We're ${count(ours.size)} strong${enemy.engines ? `, and they've ${enemy.engines} siege engine${enemy.engines === 1 ? "" : "s"}: keep clear of their stones` : ""}.`,
-        `Your part: ${asked.charAt(0).toLowerCase()}${asked.slice(1)}. Stay with it till it's over.`,
-        `And if you can, ${extra}: there's more in it for you if you do.`,
+        w`Good, you came. ${what}`,
+        !enemy.engines
+            ? w`We're ${count(ours.size)} strong.`
+            : enemy.engines === 1
+              ? w`We're ${count(ours.size)} strong, and they've ${enemy.engines} siege engine: keep clear of their stones.`
+              : w`We're ${count(ours.size)} strong, and they've ${enemy.engines} siege engines: keep clear of their stones.`,
+        w`Your part: ${yours}. Stay with it till it's over.`,
+        w`And if you can, ${extra}: there's more in it for you if you do.`,
     ];
 
     return { lines, part, bonus, asked, extra };
