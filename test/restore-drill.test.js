@@ -215,7 +215,11 @@ describe("the restore drill and the server's own records (the scaling plan's 6D-
         const { server } = await peopled();
         const folder = path.join(server.root, BACKUPS, "server");
         const backups = async () => (await readdir(folder).catch(() => [])).filter((name) => name.endsWith("-records")).sort();
-        const day = (n) => new Date(Date.UTC(2026, 11, n, 3));
+        // (Days of a December after today, whenever the test's run: the job's own backup, made
+        // by today's clock, is then always more than a day before them. Written with 2026's,
+        // it failed from 5 December 2026 on, the first of its days having come)
+        const year = new Date().getUTCFullYear() + 1;
+        const day = (n) => new Date(Date.UTC(year, 11, n, 3));
 
         assert.deepEqual([RECORD_FILES, RECORD_BACKUPS], [["players.json", "reports.json", "audit.jsonl"], { why: "records", every: DAY, keep: 7 }]);
         assert.equal(await newestRecords(server.root), null);
@@ -231,12 +235,12 @@ describe("the restore drill and the server's own records (the scaling plan's 6D-
         assert.equal((await backups()).length, 1);
 
         for (let n = 5; n <= 14; n++) {
-            assert.equal(await backUpRecords(server.root, { when: day(n) }), `2026-12-${String(n).padStart(2, "0")}T03-00-00Z-records`);
+            assert.equal(await backUpRecords(server.root, { when: day(n) }), `${year}-12-${String(n).padStart(2, "0")}T03-00-00Z-records`);
             assert.equal(await backUpRecords(server.root, { when: new Date(day(n).getTime() + 3600000) }), null);
         }
 
         assert.deepEqual((await backups()).map((name) => name.slice(8, 10)), ["08", "09", "10", "11", "12", "13", "14"]);
-        assert.equal((await newestRecords(server.root)).id, "2026-12-14T03-00-00Z-records");
+        assert.equal((await newestRecords(server.root)).id, `${year}-12-14T03-00-00Z-records`);
         // (Nothing to back up: nothing made)
         assert.equal(await backUpRecords(await scratch(), { when: day(1) }), null);
     });
