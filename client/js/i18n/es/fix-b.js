@@ -89,7 +89,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "{0} is held by {1}. Put its whole garrison to the sword: its guards and patrols, and the guardsmen and their captain in its barracks, and it's ours: our soldiers in it, and its taxes ours.": "{0} está ocupada por {1}. Pasa a cuchillo a toda su guarnición: sus guardias y patrullas, y los soldados de la guardia y su capitán en su cuartel, y será nuestra: con nuestros soldados dentro y sus impuestos para nosotros.",
     "Put down its guards and patrols, and the guardsmen and their captain in its guardhouse.": "Abate a sus guardias y patrullas, y a los soldados de la guardia y a su capitán en su casa de la guardia.",
     "Put down its guards and patrols, and the guardsmen and their captain in its barracks.": "Abate a sus guardias y patrullas, y a los soldados de la guardia y a su capitán en su cuartel.",
-    "lumber mill": "aserradero",
+    "lumber mill": "serrería",
     "mine": "mina",
     "quarry": "cantera",
     "wood": "madera",

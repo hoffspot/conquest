@@ -55,7 +55,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "They##one who fights for you": "Tu seguidor",
     "Talk##do it": "Hablar",
     "Trade##do it": "Comerciar",
-    "Fallen##one of the party, down": "Caído",
+    "Fallen##one of the party, down": "Ha caído",
     "Blocked##a player you've blocked": "Bloqueado",
     "Block##a player": "Bloquear",
     "Nearby##players near you": "Cerca",

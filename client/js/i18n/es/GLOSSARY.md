@@ -1,7 +1,7 @@
 # Glosario: inglés → español (es)
 
-Terms fixed while translating the page's own words (`client/index.html` → `page.js`). Later
-batches must use the same words, capitalised the same way. Style: neutral international Spanish,
+Terms fixed while translating the page's own words (`client/index.html` → `page.js`), then every batch's
+additions merged into one by the editor's pass: one term, one rendering, in every file. Style: neutral international Spanish,
 the player is "tú" (never vosotros; avoid "ustedes" by rephrasing), sentence case for buttons and
 headings, buttons in the infinitive ("Unirse", "Añadir"), instructions in the imperative ("Toca",
 "Elige").
@@ -132,7 +132,7 @@ Gender: m. = masculine, f. = feminine.
 | Make camp | Acampar | sundown → ocaso (m.). |
 | AFK / Away | AFK / Ausente | "Away (AFK)" → "Ausente (AFK)". |
 | Freeze / Slow / Crash (debug log kinds) | Congelación / Lentitud / Fallo | "Picture lost" → "Imagen perdida"; "Press lost" → "Pulsación perdida"; "Cleared" → "Vaciado". |
-| compass ways (in "120 m east") | al este, al sureste, al sur… | They carry "al", so "{0} {1}" reads "120 m al este". Points: N, NE, E, SE, S, SO, O, NO. |
+| compass ways (in "120 m east") | al este, al sureste, al sur… | They carry "al", and no frame adds a preposition: "{0} {1}" reads "120 m al este"; "to the {0}" → "{0}"; "{dir} of here" → "{dir} de aquí"; "the {way} road" → "el camino que va {way}"; "runs {way}" → "sigue rumbo {way}". Never "hacia el {0}", "del {0}". Points: N, NE, E, SE, S, SO, O, NO. |
 | More / Less / Fewer | Más / Menos / Menos | Also where a sentence cites the button: "(Más)". |
 
 ## Gear, shops and crafting
@@ -223,7 +223,7 @@ Gender: m. = masculine, f. = feminine.
 | camp / palisade | campamento (m.) / empalizada (f.) | |
 | supply wagon / supply depot | carro de suministros (m.) / depósito de suministros (m.) | "depósito" alone only where a supply wagon is named in the same sentence; a player's stash is "arcón". |
 | convoy / goods | convoy (m.) / mercancías, "su carga" | |
-| works (mill, mine, quarry) | explotación (f.) | lumber mill → aserradero; quarry → cantera. |
+| works (mill, mine, quarry) | explotación (f.) | lumber mill → serrería; mine → mina; quarry → cantera: all three feminine, so a works by name is "la {kind} de {name}" ("la serrería de Calbury") in every file and the sentences round it agree ("será nuestra", "que la ocupan"). Never "aserradero". |
 | guard tower / forward garrison | torre de guardia (f.) / guarnición avanzada (f.) | Both feminine: sentences use "Nuestra {0}", "Una {0}". Never "puesto avanzado". |
 | garrison / barracks / captain of the guard | guarnición (f.) / cuartel (m.) / capitán de la guardia | household (guard) → guardia personal (f.). |
 | a taken town | plaza (f.) | Gender-safe word for "it/the town" in war banners. |
@@ -332,3 +332,143 @@ Gender: m. = masculine, f. = feminine.
 | Measured run | Medición de rendimiento (f.) | |
 | preset (handheld) | ajuste (m.) | |
 | Space (on-screen keyboard) | Espacio | Shift stays Shift. |
+
+## Slots: how words that fill sentences are said
+
+The editor's pass over all the files settled these; every frame holds to them.
+
+| What fills a slot | How it's said | So a sentence |
+| --- | --- | --- |
+| a people with its article (`the {0}##a people`: `{holder}`, `{oppressor}`, `{peace1}`…, `{war1}`…, `{foes}`) | "los {0}": "los orcos", "los elfos oscuros" | adds no article: "en manos de {holder}", "Con {peace1}.", "A {war1}.", "Sirves a {0}". `{foes}` may be "nadie, por ahora": end on it or put "a"/"con"/"contra" before it. Never first in a sentence the code doesn't begin with a capital. |
+| a people's name (Humans, Elves, Dark elves, Cat folk, Lizard folk, Orcs) | small, bare plural: humanos, elfos, elfos oscuros, felinos, saurios, orcos | page sentences write "los {0}" themselves ("en manos de los {0}"). One of them (the creator's label): Humano, Elfo, Elfo oscuro, Felino, Saurio, Orco. |
+| a people's possessive in the news (`{0}'`, `{0}'s`) | "de los {0}" | "The {0} army" → "El ejército {0}" reads "El ejército de los orcos"; "La reserva {0}", "La sede {0}" likewise. |
+| a people's adjective (human, elven, dark elven, cat-folk, lizard-folk, orcish) | masculine singular: humano, élfico, elfo oscuro, felino, saurio, orco | follows a masculine noun ("el campamento {0}", "un convoy {0}", "el emisario {0}"), or "del bando {0}" after anything else. A soldier: "{1} {0}" ("guardia orco"); gear: "{1} de estilo {0}". Bands: bandido, norteño, de la Ceniza, mercenario, corsario. |
+| a realm (the {0} of {1}) | with its article: el Reino, la Corte, el Dominio, las Manadas, el Pacto, la Horda | "de el Reino" is run together by the game ("del Reino"). |
+| a compass word | "al norte", "al noreste"… | see *compass ways*, above. "near##which way" → "cerca". |
+| a number in words | dos… doce; "no##none of them" → "cero"; "one" → "una" (houses, never shown) | "a" → "un", "no" → "ningún" before a creature's name (bestiary). |
+| so many of a thing | `{1} ×{0}`: "lingote de hierro ×3" | parts asked for: "{n} unidades de {part}". |
+| an affliction's label, set small | a noun: envenenamiento, ponzoña, enfermedad, marchitamiento, en llamas, hemorragia, lentitud, miedo; telaraña, raíces, frío | "No longer {0}." → "Fin del efecto: {0}."; "Cures what's {0}" → "Sana al instante este mal: {0}". |
+| a creature's name, set small, of either gender | never after an article | "La criatura ({0})…", "por la caída de «{0}»", "¡Ha caído: {0}!", "Huellas de {0}". |
+| what a boss does, after its name (`{0} {1}##a creature's name, what it does`) | a predicate ending "!" with its opening mark inside | "chilla: ¡llama a sus bombarderos!", "trepa al techo, ¡y gotea veneno!". |
+| a works by name | "la {kind} de {name}" | see *works*, above. |
+| a made thing (material, essence, what it is) | "{2} de {0} «{1}»"; with no essence "{1} de {0}" | "Espada de Acero «Rata»". Material and essence words are nouns. |
+| a make and a thing | "{0}: {1}" ("Fino: espada de hierro") | rewards by make agree with "piezas": finas, obras maestras, raras, muy raras, legendarias. |
+| the war's age (`{age}`), set small | no article: paz inquieta, guerras fronterizas, guerra, conquista; "paz" | "Son días de {age}", "Lo llaman «{age}»". |
+| a title and a name; a rank | bare noun phrases, capitalised | "{rank} de los nuestros", "Rango {0}". |
+
+## Afflictions, cures and the fight's words
+
+| English | Español | Nota |
+| --- | --- | --- |
+| Poisoned / Envenomed / Diseased / Withered / Burning / Bleeding / Slowed / Afraid | Envenenamiento / Ponzoña / Enfermedad / Marchitamiento / En llamas / Hemorragia / Lentitud / Miedo | Nouns, so nothing agrees in gender. Webbed / Rooted / Chilled → Telaraña / Raíces / Frío ("Telaraña: lentitud"). |
+| venom / poison | veneno | The general word, and what "Poisoned" comes of. "Ponzoña" is only the black widow's own (Envenomed): "ponzoña de viuda negra", "inocula ponzoña". Venom oil → Aceite de veneno; Elixir of Venom Warding → Elixir de protección contra el veneno. |
+| poisons / envenoms / sickens / withers / sets alight / slows / terrifies | envenena / inocula ponzoña / enferma / marchita / prende fuego / ralentiza / aterra | Bestiary verbs. |
+| Cure poison / Cure disease / Invigorating / Quickening draught | Poción contra el veneno / contra la enfermedad / vigorizante / de celeridad | Burn salve → Ungüento para quemaduras; Bandage → Venda. |
+| draughts and elixirs | Poción curativa (mayor / superior), Poción de aguante (mayor / superior), Poción de resistencia, Elixir de X, Elixir de protección contra X, Redoma de sombras, Poción de seta luminosa, Aceite de fuego / escarcha / veneno, Poción del fénix | Stamina Boost → Aguante redoblado. |
+| blast / thrown / staggers / knocks down | explosión / lanza por los aires / hace tambalearse / derriba | "no blast moves it" → "ninguna explosión lo mueve". |
+| turns a share of every blow | desvía (buena) parte de cada golpe | |
+| lays wounds open / wounds that bleed | abre heridas / heridas sangrantes | |
+| Worn down, … (a boss's last phase) | Cuando flaquea, … | |
+| keeps off / keeps their distance | guarda las distancias | |
+| bestiary stages | Avistado / Conocido / Estudiado / Dominio completo | Sighted / Known / Studied / Mastered. |
+| skills | Filo (Blade), Puntería (Marksman), Resistencia (Endurance), Evasión, Liderazgo (Command), Conversación (Talk), Comercio (Trade) | "Command" is never "Mando" (the controller). Hold → Inmovilizar. The act buttons are "Hablar", "Comerciar". |
+| Ready (a check's answer, loading done) / Ready. / Not ready | Todo listo / Todo listo. / Aún no | Gender-free. |
+| Fallen (one of the party) / Down (a follower) | Ha caído / Fuera de combate | Battle's end heading "Fallen" → "Caídos". |
+| emotes | Saludar, Reverencia (Bow), Asentir, Negar con la cabeza, Vitorear, Alzar el puño, Desconcierto, Llamar con la mano | The weapon "Bow" is "Arco". |
+
+## Creatures
+
+One name each, the same on a plate, in the bestiary, in spoils and inside sentences.
+
+| English | Español | Nota |
+| --- | --- | --- |
+| dire wolf / werewolf / wyvern / drake | lobo huargo / hombre lobo / guiverno / draco | "dragon's lair" → "guarida del draco". |
+| goblin raider / bomber / Goblin King | saqueador goblin / bombardero goblin / Rey Goblin | |
+| orc warlord / reaver / raider / champion / Orc King | señor de la guerra orco / asolador orco / saqueador orco / campeón orco / Rey Orco | The Orc Reaver → el Asolador Orco. |
+| golem / Stone Golem | gólem / Gólem de Piedra | With its accent, always. |
+| treant / blighted / ironbark / ghostwood / sylvan ancient | treant / corrupto / de corteza férrea / de madera espectral / anciano silvano | blight → corrupción ("una veta de corrupción"); Blightstone → Piedra corrupta. Never "corrompido", "plaga". |
+| fiend / demon / Greater demon / Demon lord | diablo / demonio / Demonio mayor / Señor demonio | Never swapped. |
+| wraith / wight (lord) / restless ghost / draugr | espectro / (señor) tumulario / fantasma sin reposo / draugr | barrow → túmulo. |
+| walker (hell's) / gorger / flayling / the flayed | caminante / tragón / engendro desollado / los desollados | Bloat gorger → Tragón hinchado. |
+| riftling / rift stalker | cría de la Grieta / acechador de la Grieta | Never "engendro de la Grieta". |
+| Mare (the night spirit) | Mara | "Crin de mara"; never "yegua" (a horse). |
+| pixie | duendecillo | Pixie swarm → Enjambre de duendecillos. |
+| Hodmedod / Black shuck / Will-o'-wisp / Hound of Annwn | Espantajo / Shuck negro / Fuego fatuo / Sabueso de Annwn | |
+| names kept | Dreadthorn, Moonfang, Ashmaw, Boggart, Kelpie, Knucker, Draugr, Ahuizotl; the clans Ashfang, Ironjaw, Bloodtusk, Gravemaw | "Piel de Moonfang", "Colmillo de Moonfang". |
+| Vharzul the Greenflame / Ashkhar the Bellbound / Cerberus | Vharzul Llamaverde / Ashkhar, el Atado a la Campana / Cerbero | Ashmaw, the Hound Unchained → Ashmaw, el Sabueso Desencadenado. |
+| brood / Broodmother / Brood guardian | cría / Madre de Cría / Guardiana de la cría | Tomb Lord → Señor de la Tumba. Never "Prole". |
+| marsh crocodile / bog frog / cave olm / gloomweaver | cocodrilo de ciénaga / rana de ciénaga / proteo de cueva / tejedora de penumbra | the marshes → las ciénagas. |
+| rock tusker / tunnel crawler / Widow matriarch / Ant Monster | colmilludo de roca / reptador de túneles / Viuda matriarca / Monstruo Hormiga | |
+| Elite {0} | {0} de élite | |
+| dens | guarida de oso / de puma / de jaguar, revolcadero de jabalíes, nido de guivernos, poza de knucker | |
+| spoils' words | piel (pelt, skin) / cuero (hide) / pelaje (fur) / colmillo (fang, tusk) / garra (claw, talon) / aguijón / esquirla / glándula / saco / asta (antler) / mano caudal (tail-hand) | |
+
+## Lore, gods and the Order
+
+| English | Español | Nota |
+| --- | --- | --- |
+| the Hearth / the Six / the Hollow One | el Hogar / los Seis / el Hueco | |
+| the Hollow Choir / the Black Choir / the Choir | el Coro Hueco / el Coro Negro / el Coro | |
+| gods' titles | la Madre del Alba, el Cuerno Rojo, la Estrella Velada, el Guardián de la Última Puerta, la Rosa del Atardecer, Mano de Yunque, el Señor del Trueno, el Llamador de lo Profundo, la Madre de la Cosecha, la Dama de Plata, el Caminante, el Señor Alegre | |
+| thin place | lugar tenue | Never "lugar delgado", "el velo". The guild portal's "veil" is "el velo". |
+| the hells' levels | la Brecha, los Salones de Hueso, el Río de Fuego (la Forja Infernal), el Foso | Lord of the Pit → Señor del Foso; hellfire → fuego infernal. |
+| the Sundered Ring | el Círculo Quebrado | |
+| the unrung / unclean / cleanse / the Cleanser | los no tañidos / impuro / purificar / el Purificador | to ring (the Bell) → tañer. |
+| the Rule / writ / chapter-house / mother house / bell shrine | la Regla / mandato / sala capitular / casa madre / santuario de la campana | the Voice of the Bell → la Voz de la Campana. |
+| X of the Bell | Iniciado / Hermano / Hermano macero / Hermano lancero / Arquero / Jinete / Prior de la Campana | |
+| hedge-priest / Hedge Abbot | sacerdote errante / Abad Errante | Never "cura de aldea". |
+| the Lantern Company / the Magpies / the Iron Crown / the Oculus | la Compañía del Farol / las Urracas / la Corona de Hierro / el Óculo | |
+| the Horde's Warchief | el Líder de guerra | As the ruler's title (it serves a man or a woman); never "Caudillo" for it ("caudillo" is the northmen's chieftain). |
+| the marches / war band / war camp | las marcas / banda de guerra / campamento de guerra | |
+| moor / the country round about | páramo / la comarca | |
+| months and feasts | Deshielo, Siembra, Sol Alto; Pleno verano (Midsummer); la Fiesta de X | |
+| uniques | Corazón de Harrowstone, Parterreyes, Tizón Verde, El Último Eslabón, Vísperas, El Baluarte, Plata de Campana | "Found nowhere else." → "No se encuentra en ningún otro lugar." |
+| legendary effects | Atadura de escarcha, Estallido de ascuas, Quiebratierra, Látigo de tormenta, Estallido de ruina, Corazón de piedra, Hendidura, Fuego de bruja, Tañido, Toque de difuntos | "Rings true / clear / dull / flat" → "Suena fiel / claro / apagado / sordo". |
+
+## Spells
+
+| English | Español | Nota |
+| --- | --- | --- |
+| schools | Fuego, Tierra, Aire, Agua; Maleficios | |
+| heals | Vigor, Cerrar heridas, Destraumatizar, Renovación, Curación astral | |
+| fire | Quemar, Bola de fuego, Estallido de llamas, Inmolar, Mar de llamas, Conflagración (Inferno), Fuego infernal | |
+| earth | Temblor (Rumble), Golpe de roca, Roca quebrada, Sepultar, Terremoto, Acidificar, Desintegrar | The option "Rumble" is "Vibración". |
+| air | Herir, Ráfaga de polvo, Descarga, Relámpago (Lightning), Rayo (Thunderbolt), Tornado, Ionizar | What a weapon adds on each blow is "rayo". |
+| water | Escaldar, Proyectil de agua, Chorro de vapor, Hervir la sangre, Hoja de hielo, Pudrir, Cero absoluto | |
+| wards and cures | Resistir X, Sanar veneno / enfermedad, Levantar maldición, Sofocar, Restañar, Desatar, Envalentonar | |
+| others | Teletransporte, Fortachón (Swole), Reflejar, Invisibilidad, Palabra de retorno, Levitar, Miedo, Explosión, Polimorfar, Atracción, Barrera inercial, Evaluar, Ímpetu, Pacificar, Vampirismo, Veneno | Prismatic Fire… → Fuego prismático, Tierra prismática, Aire prismático, Agua prismática. |
+
+## Gear, materials and followers
+
+| English | Español | Nota |
+| --- | --- | --- |
+| amulet (the neck jewel) / charm | colgante / amuleto | Never swapped. |
+| gear | Mandoble (greatsword), Martillo de guerra, Hacha de batalla, Escudo redondo / de cometa / pavés (tower), Gorro, Yelmo nasal, Jubón, Gambesón, Camisa de malla, Cota de malla (hauberk), Coraza (plate), Brazales, Avambrazos, Guantes de placas, Guanteletes, Pantalones (trousers), Calzones (breeches), Grebas (greaves), Quijotes (leg guards), Escarpes (plate boots, sabatons), Capa de viaje | |
+| slots | Pecho, Piernas, Mano principal, Mano secundaria, Brazales, Guantes, Cinturón, Botas, Capa, Colgante, Anillo | |
+| a word before a piece / after it | a noun, "{piece} de {Noun}": Solidez, Filo, Puntería, Arcanos, Tesón, Firmeza, Agilidad, Presteza, Saña / del Oso, de Curación, de Atadura, del Carnero, del Zorro… | |
+| metals and woods | mitril, adamantita, oricalco, acero negro, hierro de tumba; duramen, madera férrea / espectral / silvana | bolt → rollo; ingot → lingote. rusted → oxidado ("espada oxidada", "malla oxidada"). |
+| families of power | Robustez, Vigor, Celeridad, Agudeza, Lo arcano, Atadura, Suerte, Fuego, Escarcha, Tormenta, Veneno, Ácido, Santidad, Sombra, Sangre | "X on each blow" → "X en cada golpe". |
+| followers' traits and gifts | nouns: Robustez, Fiereza, Constancia, Agilidad, Firmeza, Juramento, Tesón, Letalidad, Fortuna (Lucky), Prontitud; Muro de escudos, Ojo de cazador, Juego sucio… | Bynames carry no article: Sinmiedo, Matalobos, Cazabrujos… |
+| a shop's stand / case / racks | expositor / vitrina / estantes | |
+| quest board / job / notice / rolls | tablón (de contratos) / contrato / aviso / registros | |
+| healers (of followers) / cures (wares) | curanderos / remedios | |
+| ranger (of the guild) | explorador / exploradora | The mage / warrior / rogue at the guild: el mago / guerrero / pícaro del gremio. |
+
+## People, soldiers and places
+
+| English | Español | Nota |
+| --- | --- | --- |
+| steward | mayordomo (m.) | Never "senescal". |
+| Lord / Lady / Councillor / Governor | Señor / Señora / Consejero / Gobernador (Gobernadora) | Commoner / Freeholder / Retainer / Knight → Plebeyo / Terrateniente / Vasallo / Caballero. |
+| rulers' titles | Rey, Alto Señor / Alta Dama, Arconte, Kan / Katún, Gran Portavoz, Líder de guerra | |
+| soldiers | patrullero, guardia, centinela, explorador (scout), hostigador, soldado de vanguardia, servidor de asedio, escolta, emisario, capitán, general, comandante | |
+| invaders | Hombres del norte, la Secta de la Ceniza, Mercenarios, Corsarios | |
+| town folk | Tabernero, Moza de taberna, Cervecera, Posadero, Madama, Herrero, Aprendiz, Sacerdote, Acólito, Herborista, Escribiente (Clerk), Escriba, Intendente, Arcanista, Buhonero, Arriero, Pregonero, Caballerizo, Parroquiano (Patron), Lugareño | Masculine where one key serves either. |
+| places with "the" | la espadería, la tienda del armero, la botica, la curtiduría, la sastrería, la joyería, la herrería, la casa de la guardia, el cuartel, el ayuntamiento, la fortaleza | "Upstairs at {0}" → "Planta alta de {0}"; undercroft → sótanos. |
+| kinds of place | salón arbóreo, observatorio estelar, pozo lunar, santuario de la araña, aguja de obsidiana, puerta de las sombras, templo del sol, roca de la manada, abrevadero, zigurat, criadero, estanque de la serpiente, tótem de guerra, foso de calaveras, foso de combate, cantera en ruinas | |
+| dungeon floor / sealed room / sanctum | piso / cámara sellada / sanctasanctórum | "level" stays "nivel". |
+| dungeons' {adj} words | phrases after the noun that agree with nothing: del Llanto, del Eco, de Azabache, del Vacío, sin Sol, sin Nombre, Escarlata, de Nieve… | |
+| taverns | no article: "Ciervo Rampante", "Tres Campanas", "Rosa y Corona"; "La Cabeza del {0}" | Words for any emblem are invariable (de Oro, de Plata, de Través, de Herrumbre, Escarlata, de Azabache, de Nieve, Verde, de la Suerte, de Antaño, Azul, de Oro Viejo); those only a creature takes are masculine, as every creature emblem is (Borracho, Risueño, Dormido, Hambriento, Saltarín…). "Wenches and Ale" is kept. |
+| crier's formulas | Oyez → ¡Se hace saber!; Hear ye → ¡Atención!; Attend → ¡Atiendan!; So it's cried → ¡Pregonado queda! | A crowd is addressed as "ustedes" ("¡Acérquense!"); never vosotros. |
+| welcome (to a player of unknown gender) | Te doy la bienvenida / Me alegra verte de nuevo | "stranger", "friend" are dropped or reworded. |
+| raise the dead / risen | alzar a los muertos / alzado | Never "levantar". |
