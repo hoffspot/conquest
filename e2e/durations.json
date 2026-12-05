@@ -9,6 +9,7 @@
     "admin.spec.js › its Archive: the whole server archived, the archive opened, its worlds brought in as new ones with keys of their own (restoring's for a server with none)": 0.6,
     "admin.spec.js › its Restart: a server that can't start itself again says so; one that can gives those in notice, counting down, to be taken back; and says whether it restarts by itself": 3,
     "admin.spec.js › its Updates: a newer version found, with its notes, and how this copy of the repository is updated": 0.6,
+    "admin.spec.js › its Off-site backups: off till a bucket's set; an address that isn't one refused with why; set, its recovery key shown once and its secret never again; a set sent by hand, sealed; and stopped": 12,
     "admin.spec.js › its name, given in Settings, is the server's at once: the page's own, its Overview's, and the game's opened from it; left empty, the computer's own again": 10.6,
     "admin.spec.js › the management page on the server's computer: a world made, started, set aside, backed up and restored, a player's ticket reissued, exported, deleted with its name typed, and brought in again": 7,
     "bellhaven.spec.js › Bellhaven seen from its road's end, its way in stepped onto: its art got ready behind the readying card, the world stopped; gone into once it's read, drawn out of doors in its cells, a phone's draw calls; walked over its bridge to the keep's doors on its floor; left by its bridge's foot, its art let go of": 164.6,

@@ -852,6 +852,85 @@ test("its name, given in Settings, is the server's at once: the page's own, its 
     expect(server.name).toBe(server.ownName);
 });
 
+test("its Off-site backups: off till a bucket's set; an address that isn't one refused with why; set, its recovery key shown once and its secret never again; a set sent by hand, sealed; and stopped", async ({ page }) => {
+    test.setTimeout(120000);
+
+    // A bucket of the test's own, on this computer: what's put in it kept (the signing's own
+    // tests are test/offsite.test.js)
+    const put = new Map();
+    const bucket = http.createServer((request, response) => {
+        const chunks = [];
+
+        request.on("data", (chunk) => chunks.push(chunk));
+        request.on("end", () => {
+            if (request.method === "PUT" && /^AWS4-HMAC-SHA256 Credential=E2EKEYID0001\//.test(request.headers.authorization ?? "")) {
+                put.set(request.url, Buffer.concat(chunks));
+                response.writeHead(200).end();
+            } else {
+                response.writeHead(403).end();
+            }
+        });
+    });
+
+    await new Promise((resolve) => bucket.listen(0, "127.0.0.1", resolve));
+
+    try {
+        await page.goto(`http://localhost:${server.adminPort}/`);
+        await page.locator('[data-tab="settings"]').click();
+
+        const offsite = page.locator("#settings section", { has: page.locator("[data-offsite]") });
+
+        await expect(offsite).toContainText("Off: no bucket set");
+        await expect(offsite.getByRole("button", { name: "Send a set now" })).toHaveCount(0);
+        await offsite.locator("summary").click();
+        await offsite.locator('input[name="bucket"]').fill("https://sets.example.invalid");
+        await offsite.locator('input[name="keyId"]').fill("E2EKEYID0001");
+        await offsite.locator('input[name="secret"]').fill("e2eSecret/Key+0123456789abcdefghij");
+        await offsite.getByRole("button", { name: "Save" }).click();
+        await expect(offsite.locator('[role="status"]')).toContainText("A bucket's address ends with the bucket's name");
+
+        await offsite.locator('input[name="bucket"]').fill(`http://127.0.0.1:${bucket.address().port}/thornhold-sets`);
+        await offsite.getByRole("button", { name: "Save" }).click();
+
+        // (Its recovery key, this once)
+        const shown = page.locator("#shown");
+
+        await expect(shown.locator("#showntitle")).toHaveText("The off-site set's recovery key");
+        await expect(shown).toContainText("can't be opened without it");
+
+        const recovery = await shown.locator(".shown-value").textContent();
+
+        expect(recovery).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        expect(await server.tokens.get("offsite:recovery")).toBe(recovery);
+        expect(await server.tokens.get("offsite:secret")).toBe("e2eSecret/Key+0123456789abcdefghij");
+        await page.locator("#shownclose").click();
+        await expect(offsite).toContainText("None yet");
+        await expect(page.locator("#settings")).not.toContainText(recovery);
+        await expect(page.locator("#settings")).not.toContainText("e2eSecret");
+
+        // (A set sent by hand: in the bucket under its hour, its day and the note of the newest, sealed)
+        await offsite.locator("summary").click();
+        await expect(offsite.locator('input[name="secret"]')).toHaveValue("");
+        await expect(offsite.locator('input[name="secret"]')).toHaveAttribute("placeholder", "Set: type a new one to change it");
+        await offsite.getByRole("button", { name: "Send a set now" }).click();
+        await expect(offsite.locator('[role="status"]')).toContainText("A set's being made and sent");
+        await expect(offsite).toContainText(/Last sent.*as hourly-\d\d/, { timeout: 30000 });
+
+        const names = [...put.keys()].map((url) => url.split("/").at(-1)).sort();
+
+        expect(names).toEqual([expect.stringMatching(/^daily-\d\.pgos$/), expect.stringMatching(/^hourly-\d\d\.pgos$/), "latest.json"]);
+        expect(put.get([...put.keys()].find((url) => url.includes("hourly-"))).subarray(0, 6).toString("latin1")).toBe("PGOS1\n");
+
+        // (And stopped: its secret let go of)
+        await offsite.locator("summary").click();
+        await offsite.getByRole("button", { name: "Stop sending sets" }).click();
+        await expect(offsite).toContainText("Off: no bucket set");
+        expect(await server.tokens.get("offsite:secret")).toBe(null);
+    } finally {
+        await new Promise((resolve) => bucket.close(resolve));
+    }
+});
+
 test("its Archive: the whole server archived, the archive opened, its worlds brought in as new ones with keys of their own (restoring's for a server with none)", async ({ page }) => {
     test.setTimeout(180000);
 

@@ -79,6 +79,9 @@
 //   PATCH  /server {settings}               settings changed
 //   GET    /server/alerts                   alerts: which URLs are set (never the URLs), what's firing, the last sent
 //   POST   /server/alerts {webhook?, heartbeat?}  the URLs set ("" takes one away); POST …/alerts/test sends a test alert
+//   GET    /server/offsite                  the off-site set: its bucket, whether its keys are kept (never the keys), the last sent
+//   POST   /server/offsite {url, keyId?, secret?, region?, recovery?}  the bucket set (url "" takes it away); the recovery key
+//                                           told once, as it's made (`recovery: "new"` makes another); POST …/offsite/run sends a set now
 //   GET    /server/moderation               the Moderation tab: reports, who's muted or banned, who's here, the audit log
 //   POST   /server/moderation/:action {identity? | world, player; for?, reason?, report?}   mute, unmute, kick, ban,
 //                                           unban, rename ({slot, name}) or dismiss (access/moderation.js), each an audit line
@@ -576,6 +579,38 @@ export function apiHandler(server, { mac = false } = {}) {
             admin(request);
 
             return server.alerts.test();
+        }],
+        // The off-site set (offsite.js; the plan's 6C-6): how it stands (never a secret), the
+        // bucket set, changed or taken away (the recovery key told once, as it's made), and a
+        // set made and sent now
+        ["GET", /^\/server\/offsite$/, { server: true }, async (request) => {
+            admin(request);
+
+            return server.offsite.state();
+        }],
+        ["POST", /^\/server\/offsite$/, { server: true }, async (request, body) => {
+            const principal = admin(request);
+            let state;
+
+            try {
+                state = await server.offsite.use({ url: body?.url, keyId: body?.keyId, secret: body?.secret, region: body?.region, recovery: body?.recovery });
+            } catch (error) {
+                throw new Refusal(400, "bad-request", error.message);
+            }
+
+            // (Never the recovery key, nor the bucket's secret: whether they're kept)
+            await manage.journal(`The off-site set was changed by ${byOf(principal)}: ${state.url ? `its bucket ${state.url}${state.recoveryKey ? ", a new recovery key made" : ""}` : "no bucket"}.`);
+
+            return state;
+        }],
+        ["POST", /^\/server\/offsite\/run$/, { server: true }, async (request) => {
+            const principal = admin(request);
+
+            try {
+                return await server.offsite.run({ by: byOf(principal) });
+            } catch (error) {
+                throw new Refusal(409, "not-now", error.message);
+            }
         }],
         // Reports of players from the public worlds (access/reports.js; the plan's 6B-6): read by
         // the server's admin, and one marked looked at, the mute on whoever it's about lifted

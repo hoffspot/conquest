@@ -2031,6 +2031,7 @@ async function renderSettings() {
         await updatesPanel(),
         await restartPanel(),
         archivePanel(),
+        await offsitePanel(),
         panel(
             "Creator keys",
             h("p", { class: "muted" }, "Whoever holds one makes worlds on this server, and owns them; nothing more."),
@@ -2089,6 +2090,83 @@ const CARRIES = {
 };
 
 // Made (downloaded), or one chosen: what's in it, its worlds brought in as new ones, or restored whole
+// The off-site set (server/offsite.js; the scaling plan's 6C-6): every hour, all it'd take to
+// bring the server back on another computer, sealed and put in a bucket of the owner's. How it
+// stands, the bucket and its key set here (the secret never shown again), and its recovery key
+// shown the once it's made
+async function offsitePanel() {
+    const offsite = await call("GET", "/server/offsite").catch(() => null);
+
+    if (!offsite) {
+        return null;
+    }
+
+    const status = h("p", { class: "warning", role: "status" });
+    const url = h("input", { name: "bucket", type: "url", autocomplete: "off", spellcheck: "false", value: offsite.url ?? "", placeholder: "https://<endpoint>/<bucket>" });
+    const keyId = h("input", { name: "keyId", autocomplete: "off", spellcheck: "false", value: offsite.keyId ?? "", placeholder: "The key's id (the shorter one)" });
+    const secret = h("input", { name: "secret", type: "password", autocomplete: "off", spellcheck: "false", placeholder: offsite.secret ? "Set: type a new one to change it" : "The secret key (the longer one)" });
+    const region = h("input", { name: "region", autocomplete: "off", spellcheck: "false", value: offsite.url ? (offsite.region ?? "") : "", placeholder: "Only if the address doesn't say (auto)" });
+    const send = async (body, done) => {
+        const state = await doing(() => call("POST", "/server/offsite", body), { status, done });
+
+        if (state) {
+            if (state.recoveryKey) {
+                showOnce({
+                    title: "The off-site set's recovery key",
+                    note: "Shown this once. Every set is sealed with it before it leaves this computer, and can't be opened without it, by you or by anyone: write it down and keep it somewhere that isn't this computer.",
+                    value: state.recoveryKey,
+                });
+            }
+
+            await renderSettings();
+        }
+    };
+    const form = h(
+        "form",
+        { class: "alerts", "data-offsite": "" },
+        field("The bucket's address (its endpoint, then its name)", url),
+        field("Its key's id", keyId),
+        field("Its secret key", secret),
+        field("Its region", region),
+        h(
+            "div",
+            { class: "actions" },
+            button("Save", () => send({ url: url.value.trim(), keyId: keyId.value.trim(), ...(secret.value.trim() ? { secret: secret.value.trim() } : {}), ...(region.value.trim() ? { region: region.value.trim() } : {}) }, "Saved.")),
+            offsite.set
+                ? button("Send a set now", async () => {
+                      if (await doing(() => call("POST", "/server/offsite/run", {}), { status, done: "A set's being made and sent: look again in a minute." })) {
+                          setTimeout(() => renderSettings().catch(() => {}), 5000);
+                      }
+                  })
+                : null,
+            offsite.url ? button("Make a new recovery key", () => send({ recovery: "new" }, "A new recovery key was made.")) : null,
+            offsite.url ? button("Stop sending sets", () => send({ url: "" }, "The off-site set is off.")) : null,
+        ),
+        status,
+    );
+
+    form.addEventListener("submit", (event) => event.preventDefault());
+
+    const last = offsite.last;
+
+    return panel(
+        "Off-site backups",
+        h(
+            "p",
+            { class: "muted" },
+            "Every hour the server can put all it would take to bring it back on another computer (its settings, every world and its heroes) in a bucket of yours: Cloudflare R2, Backblaze B2 or anything else that speaks S3. Each set is sealed here first, so whoever runs the bucket can't read it. Nothing's sent till a bucket's set; the bucket's own charges, if it has any, are yours.",
+        ),
+        facts([
+            ["Sets", offsite.set ? (offsite.going ? "On. One's being made and sent now" : "On") : offsite.url ? `Off: ${offsite.secret ? "no recovery key is kept" : "the bucket's secret key isn't kept here (set it again)"}` : "Off: no bucket set"],
+            ...(offsite.url ? [["Last sent", last ? `${when(last.at)}: ${last.worlds} world${last.worlds === 1 ? "" : "s"}${last.database ? " and the database" : ""}, ${bytes(last.bytes)}, as ${last.name}` : "None yet"]] : []),
+            ...(offsite.failed ? [["Last try", `Failed ${when(offsite.failed.at)}: ${offsite.failed.why}`]] : []),
+            ...(offsite.url ? [["Its keys", `Kept in ${offsite.where ?? "the server's token store"}, not with its settings`]] : []),
+        ]),
+        // (Open, the page leaves this tab alone, so a key half typed isn't taken away)
+        h("details", { "data-offsite-set": "" }, h("summary", {}, "The bucket"), form),
+    );
+}
+
 function archivePanel() {
     const status = h("p", { class: "warning", role: "status" });
     const chosen = h("div", {});

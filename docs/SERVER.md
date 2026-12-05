@@ -656,6 +656,75 @@ heroes, with a backup first. One brought in from a file or an archive that's too
 afresh so as it's brought in, and the page says so. Every step that brings a save forward is kept
 from one version to the next, so nothing saved since this was written is ever too old.
 
+## Off-site backups
+
+Everything above is kept on the server's own disk, and goes with it. **Off-site backups**
+(Settings; `server/offsite.js`, the scaling plan's 6C-6) has the server put, every hour, all it
+would take to bring it back on another computer in a bucket of yours: Cloudflare R2, Backblaze B2,
+Amazon S3 or anything else that speaks S3. It's off, and nothing's sent anywhere, until you set a
+bucket.
+
+**Setting it up.** Make a bucket at the service you choose, and a key for it that can write and
+read objects in that bucket (it need not list or delete). The service gives an address, a key id
+and a secret key. On the management page's Settings, under **Off-site backups**, open **The
+bucket** and give:
+
+- **the bucket's address**, its endpoint and then its name: `https://<endpoint>/<bucket>` (R2:
+  `https://<account id>.r2.cloudflarestorage.com/<bucket>`; B2:
+  `https://s3.<region>.backblazeb2.com/<bucket>`). A folder after the name puts the sets in it;
+- **the key's id** and **its secret key**;
+- **its region**, only if the address doesn't say it (R2's is `auto`, which is what's used when
+  nothing says).
+
+The first time, the page shows a **recovery key**, once. Every set is sealed with it on this
+computer before it leaves (AES-256-GCM), so whoever runs the bucket can't read a set; and neither
+can you without it. Write it down and keep it somewhere that isn't this computer. **Make a new
+recovery key** makes another (sets sealed before then still need the old one). The secret key and
+the recovery key are kept in the system's keychain on a Mac, and elsewhere in a file only the
+server's account reads (`certificates/tokens.json`): never with its settings, in its journal or
+its log, and never in a set or an archive.
+
+**What a set holds.** The server as an archive (*Archives*): its settings, what it proves itself
+with, and every world's folder with its heroes and its latest save. Each running world is saved
+first. A world's five older saves are left out (the sets of the hours before stand in for them),
+as are the backups and what an archive leaves out. Where the server keeps a database (**storage**:
+*A world's store*), a whole copy of it, taken in one read, goes beside the archive.
+
+**What the bucket ends up holding.** A set is put under the hour it was made, by UTC
+(`hourly-00.pgos` to `hourly-23.pgos`: each is written over a day later), the first of each day
+under its weekday too (`daily-0.pgos`, Sunday, to `daily-6.pgos`), and a small note of which is
+newest (`latest.json`, not sealed: a name, a time and a size). So it holds at most 31 sets, never
+grows past that, and the server never needs to delete anything there. The bucket's own charges,
+if it has any, are yours: both R2 and B2 have a free allowance of 10 GB at the time of writing.
+
+**How it stands** is on the same panel (when the last was sent, how big, and why the last try
+failed if it did) and in `GET /api/v1/server/offsite`. **Send a set now** sends one without
+waiting for the hour. A set that can't be sent is tried again ten minutes later; after six hours
+with none, an alert tells you (*Alerts*).
+
+**Bringing a server back from its bucket.** On the new computer, with the server installed and
+not running:
+
+```
+PELLAGOS_OFFSITE_KEY_ID=<the key's id> \
+PELLAGOS_OFFSITE_SECRET=<its secret key> \
+PELLAGOS_OFFSITE_RECOVERY=<the recovery key> \
+node server/world.js --restore-from https://<endpoint>/<bucket>
+```
+
+The keys are read from the environment, never the command line (which others on a computer can
+read); `PELLAGOS_OFFSITE_REGION` gives a region where the address doesn't say. It fetches the
+newest set (or the one named: `--set hourly-13`, `--set daily-2`), opens it with the recovery
+key, and stages it as `--restore` stages an archive: put in place when the server next starts,
+what was there kept in its backups, and refused where there are worlds already unless
+`--replace` is given. The worlds come back from the set's files, as from any archive, and the
+server makes its database anew from them; the set's own copy of the database is kept in
+`backups/server/<when>-offsite/` and not put in place. The bucket's key isn't in a set: set the
+bucket again on the page to carry on sending sets from the new computer.
+
+What a set can't bring back is what happened after it was made: at most an hour, where sets are
+being sent.
+
 ## Updating
 
 **Settings › Updates** says which version this is. Once a day (the **Check once a day** setting),
@@ -800,6 +869,7 @@ history.json.gz          how it's been running, for Health's charts (the last da
 device-tests.json        the device tests' results players' games have sent (the newest 500: Device tests, below)
 server-tests.json        the results of the server's own tests, run from the management page (the newest 40: Server tests, below)
 restore-drill.json       how the last restore drill went, and when the backups were last proved to restore (The restore drill, below)
+offsite.json             the off-site set's bucket (its address and its key's id, never its secret) and how the last went (Off-site backups, above)
 pellagos.db              the server's database, only with storage set to keep one beside the
                          files (A world's store, below): each world's heroes, saves and ledger, the
                          server's own players, reports and audit log, and how the two compare
@@ -813,7 +883,8 @@ backups/<id>/            each world's backups; backups/server/ the server's own 
 versions/                versions installed by updates (current.json, last.json)
 ```
 
-Back it up with the rest of the computer. The Mac app's log is in
+Back it up with the rest of the computer, or have the server put a sealed copy of what matters
+in a bucket of yours each hour (*Off-site backups*). The Mac app's log is in
 `~/Library/Logs/io.github.hoffspot.pellagos-server/server.log`.
 
 On Linux installed as a service (*On Linux*), the data folder is `/var/lib/pellagos-server`.
@@ -1254,6 +1325,7 @@ server hanging or stopping. The server can't tell you any of those itself.
 | The database and the files disagree | a read of the two disagreed in the last 24 hours (only with **storage** set to keep both: *A world's store*) |
 | The backups haven't been proved to restore | the last restore drill failed; or, with a backup there to prove, none has passed in 8 days (counted from when the server first looked; not with `restoreDrillDays` at 0: *The restore drill*) |
 | A world's gold or goods have leapt | a world's gold, or its count of things, is at least double its lowest of the last hour, and up by at least 5,000 gold or 500 things (counted as the world's saved: *A world's supply*, below) |
+| The off-site backups have stopped | a bucket set for the off-site set, and none sent in more than 6 hours (counted from when the bucket was set: *Off-site backups*) |
 
 The rules are worked out once a minute. What's firing is shown on the page and in
 `GET /api/v1/server/alerts`, whether or not an address is set. It's kept in memory: a server
@@ -1967,8 +2039,8 @@ a small machine.
   drill:restore -- --root <the data folder>` (`--json`, `--out FILE`). It exits 1 if anything's
   wrong.
 - What it doesn't prove: the server's settings and keys, which no backup above holds, and
-  anything off this disk. Those are the archive's (*Archives*) and the off-site set's (the
-  plan's 6C-6).
+  anything off this disk. Those are the archive's (*Archives*) and the off-site set's
+  (*Off-site backups*).
 
 `GET /api/v1/server/restore-drill` and `POST` (run one now), the admin's alone.
 

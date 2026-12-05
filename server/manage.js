@@ -1381,17 +1381,22 @@ export class Management {
 
     // ---- The whole server, as an archive (storage/archive.js)
 
-    /** The server as an archive, every world going saved first: { name, body, worlds }. */
-    async archive({ by = null } = {}) {
+    /** Every world going saved now (`why`, for its journal). Refused, saying which, if one couldn't be. */
+    async saveAll(why) {
         for (const [id, entry] of this.server.registry.entries) {
             if (entry.thread) {
-                const { ok } = await entry.thread.save("saved for an archive");
+                const { ok } = await entry.thread.save(why);
 
                 if (!ok) {
-                    throw new Refused(500, "unsaved", `The world ${id} couldn't be saved for the archive: its journal says why.`);
+                    throw new Refused(500, "unsaved", `The world ${id} couldn't be saved: its journal says why.`);
                 }
             }
         }
+    }
+
+    /** The server as an archive, every world going saved first: { name, body, worlds }. */
+    async archive({ by = null } = {}) {
+        await this.saveAll("saved for an archive");
 
         const made = await archiveFolder(this.server.root, { name: this.server.name ?? "Pellagos server" });
 

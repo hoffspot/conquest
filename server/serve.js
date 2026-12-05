@@ -17,6 +17,11 @@
 //                                                an archive staged to be put in place when the server
 //                                                next starts (what's there kept in backups), then
 //                                                done; refused where there are worlds, but --replace
+//   node server/world.js --restore-from <bucket> [--set <name>] [--replace]
+//                                                the newest off-site set in the owner's bucket (or
+//                                                the one named) fetched, opened and staged as
+//                                                --restore stages an archive (offsite.js); its
+//                                                keys read from the environment (OFFSITE_ENV)
 //
 // It says where it can be reached at home, its id, its management page (on this computer, needing
 // no key; from the Wi-Fi at /admin, with the admin key), and, the first time, its admin key (shown
@@ -46,6 +51,7 @@ import { parseArgs } from "node:util";
 import { ignoreBrokenPipes, RESTART, WORLD_OPTIONS } from "./launch.js";
 import { bonjour, folders } from "./platform/index.js";
 import { archiveFolder, ArchiveError, readArchive, stageRestore, worldIds } from "./storage/archive.js";
+import { fetchSet, OFFSITE_ENV, stageSet } from "./offsite.js";
 import { FILE_MODE } from "./storage/files.js";
 import { SETTINGS_FILE } from "./storage/folder.js";
 import { SERVER_VERSION } from "./storage/versions.js";
@@ -91,6 +97,42 @@ if (values.restore) {
         process.exit(1);
     }
 }
+
+// (The newest off-site set, or a named one, fetched from the owner's bucket and staged to be
+// restored, and done: --restore-from. offsite.js)
+if (values["restore-from"]) {
+    const missing = [OFFSITE_ENV.keyId, OFFSITE_ENV.secret, OFFSITE_ENV.recovery].filter((name) => !process.env[name]);
+
+    if (missing.length) {
+        console.error(`Error: --restore-from reads the bucket's key and the recovery key from the environment, never the command line. Set ${missing.join(", ")} (and ${OFFSITE_ENV.region}, if the bucket's address doesn't say its region).`);
+        process.exit(1);
+    }
+
+    try {
+        const here = await readdir(path.join(root, "worlds")).catch(() => []);
+
+        if (here.length && !values.replace) {
+            console.error(`Error: ${root} has worlds of its own (${here.length}): restoring puts the set in place of everything there. Add --replace to do it all the same (what's there is kept in its backups).`);
+            process.exit(1);
+        }
+
+        const fetched = await fetchSet({ url: values["restore-from"], keyId: process.env[OFFSITE_ENV.keyId], secret: process.env[OFFSITE_ENV.secret], region: process.env[OFFSITE_ENV.region] || null, recovery: process.env[OFFSITE_ENV.recovery], set: values.set ?? null });
+        const database = await stageSet(root, fetched);
+
+        console.log(`The off-site set ${fetched.name} (${worldIds(fetched.archive).length} worlds, made ${fetched.made ?? "(unknown)"} by Pellagos server ${fetched.by ?? "(unknown)"}) is put in place when the server next starts, in ${root}; what's there now is kept in its backups.`);
+
+        if (database) {
+            console.log(`Its copy of the database is kept at ${database}: the server makes its own anew from the worlds' files.`);
+        }
+
+        console.log("Its bucket's key isn't in the set: set the bucket again on the management page to carry on sending sets from here.");
+        process.exit(0);
+    } catch (error) {
+        console.error(`Error: ${error?.message ?? error}`);
+        process.exit(1);
+    }
+}
+
 const update = { ...(values.releases ? { releases: values.releases } : {}), ...(values["release-key"] ? { key: readFileSync(values["release-key"], "utf8") } : {}) };
 // (Its structured log, a line of JSON for each thing that happens, goes out with what it says here: log.js)
 const server = await WorldServer.open(root, { onStop: () => stop(), onRestart: () => stop(RESTART), restarts: Boolean(process.send), bonjour: bonjour(), update, log: (line) => process.stdout.write(line) });
@@ -245,6 +287,8 @@ if (process.send) {
 server.updater.start();
 // (Its backups proved to restore, every so many days: restoredrills.js)
 await server.restoreDrills.start();
+// (And the off-site set, every hour: nothing's sent till the owner's set a bucket. offsite.js)
+await server.offsite.start();
 // (The country file, for Nanny Mode: fetched once a month while it's on, net/geoip.js)
 server.countries.start();
 // (And the alerts and the heartbeat: nothing's sent till the owner's set a URL. alerts.js)
