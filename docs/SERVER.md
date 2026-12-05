@@ -636,7 +636,14 @@ Every world keeps:
   steps after the turn, a fifth of a second: the turn's own step is the world's longest already,
   and the save is written straight from the world with nothing copied first), when it's set
   aside, and when the server stops. A save that won't read is passed over for the newest
-  that does, and the journal says so.
+  that does, and the journal says so. The server's **saveEvery** setting saves it twice a
+  turn, the second half a turn after the first, so a world that stops dead has lost half a
+  minute at the most, where a minute (the scaling plan's 6D-7; `server/keeper.js`). Each save
+  writes the whole world out in one step of its thread, so twice as often is twice that: a
+  few milliseconds with 25 players, about 20 with 50, and 40 to 55 with 100 spread over the
+  world, which is a step's whole 50 (measured on a 4-core container; the histogram
+  `pellagos_world_save_step_seconds` says what it is on yours). The five autosaves then go
+  back two and a half minutes. A world takes the setting when it's next started.
 - **Backups:** one an hour (the last 12 kept) and one a day (the last 7), and one before anything
   that can't be undone: a restore, a fresh start, an update, a deletion. **Back up now** makes one
   by hand. Those made by hand or before something are kept until they're deleted.

@@ -321,6 +321,8 @@ export class WorldMetrics {
 
         /** Its saves (ms, from asked to on the disk), and how many failed. */
         this.saves = new TimeBuckets();
+        /** And how long each held the world's own thread (ms: the world written out in the one step, keeper.js `onTaken`). */
+        this.takes = new TimeBuckets();
         this.failures = 0;
 
         /** What its players' games have said to it, and how many of those were commands. */
@@ -356,6 +358,11 @@ export class WorldMetrics {
         this.failures += ok ? 0 : 1;
     }
 
+    /** A save's hold on the world's own thread, over (`ms`: keeper.js `onTaken`). */
+    taken(ms) {
+        this.takes.add(ms);
+    }
+
     /** Something a player's game said (`kind`: core/netplay.js). */
     heard(kind) {
         this.messages++;
@@ -379,6 +386,7 @@ export class WorldMetrics {
             advance: this.advance.take(),
             ahead: this.ahead.take(),
             saves: this.saves.take(),
+            takes: this.takes.take(),
             failures: this.failures,
             messages: this.messages,
             commands: this.commands,

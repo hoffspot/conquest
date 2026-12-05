@@ -135,6 +135,7 @@ export class ServerMetrics {
             tick: metrics.histogram("pellagos_world_tick_seconds", "How long each look at a world took, all of it: its steps, what's sent of them, a save begun, what's made ahead.", ["world"]),
             part: metrics.histogram("pellagos_world_tick_part_seconds", "How long each part of a look at a world took: its steps with what's sent of them (advance), and what's made ahead (ahead).", ["world", "kind"]),
             save: metrics.histogram("pellagos_world_save_seconds", "How long each of a world's saves took, from asked to on the disk.", ["world"]),
+            saveStep: metrics.histogram("pellagos_world_save_step_seconds", "How long each of a world's saves held the world's own thread: the world written out, in the step it's taken in.", ["world"]),
             saveFailures: metrics.counter("pellagos_world_save_failures_total", "A world's saves that didn't reach the disk.", ["world"]),
             messages: metrics.counter("pellagos_world_messages_total", "What a world's players' games have said to it.", ["world"]),
             commands: metrics.counter("pellagos_world_commands_total", "The commands a world's players' games have given it.", ["world"]),
@@ -401,6 +402,7 @@ export class ServerMetrics {
         times(world.part, { kind: "advance" }, counted.advance);
         times(world.part, { kind: "ahead" }, counted.ahead);
         times(world.save, {}, counted.saves);
+        times(world.saveStep, {}, counted.takes);
         world.saveFailures.with(labels).inc(counted.failures);
         world.messages.with(labels).inc(counted.messages);
         world.commands.with(labels).inc(counted.commands);

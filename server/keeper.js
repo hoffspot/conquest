@@ -9,7 +9,8 @@
 import { STEP_MS } from "../client/js/core/battle.js";
 import { elapsedOf } from "../client/js/core/daytime.js";
 import { SNAPSHOT_VERSION } from "../client/js/core/host.js";
-import { WAR_VERSION } from "../client/js/core/war/war.js";
+import { TURN_MS, WAR_VERSION } from "../client/js/core/war/war.js";
+import { SAVE_EVERY } from "./storage/settings.js";
 
 /**
  * How many steps after a turn of the war the world's saved for it (generated/
@@ -18,14 +19,19 @@ import { WAR_VERSION } from "../client/js/core/war/war.js";
  */
 export const KEEPER = Object.freeze({ after: 4 });
 
+export { SAVE_EVERY };
+
 export class Keeper {
     /**
      * @param {object} runner - The world's runner (core/runner.js WorldRunner): told to save on each war turn.
      * @param {object} stored - Where it's kept (storage/worlds.js StoredWorld).
+     * @param {object} [options]
+     * @param {string} [options.every] - How often (SAVE_EVERY): "turn" unless it's given.
      */
-    constructor(runner, stored) {
+    constructor(runner, stored, { every = "turn" } = {}) {
         this.runner = runner;
         this.stored = stored;
+        this.every = SAVE_EVERY.includes(every) ? every : "turn";
 
         /** How long it had been played before (ms), and how many saves have reached the disk. */
         this.playedBefore = stored.meta.played ?? 0;
@@ -43,17 +49,33 @@ export class Keeper {
          */
         this.onTake = null;
 
+        /**
+         * Told how long each save held the world's own thread (ms, by the runner's clock: the
+         * world written out, and what's done of it before anything else can happen), once
+         * that's over: what a save costs the step it's in.
+         */
+        this.onTaken = null;
+
         // (Every save asked for, in order)
         this.saving = Promise.resolve();
 
-        // The world's time at which the last turn's save is due (null: none waiting)
+        // The world's time at which the last turn's save is due (null: none waiting); and,
+        // saved twice a turn, at which the one between it and the next is
         this.turnAt = null;
+        this.halfAt = null;
 
         runner.onTurn = () => {
             this.turnAt ??= runner.host.battle.time + KEEPER.after * STEP_MS;
+
+            if (this.every === "half-turn") {
+                this.halfAt = runner.host.battle.time + TURN_MS / 2 + KEEPER.after * STEP_MS;
+            }
         };
         runner.onStep = () => {
             if (this.turnAt !== null && runner.host.battle.time >= this.turnAt) {
+                this.save("turn");
+            } else if (this.halfAt !== null && runner.host.battle.time >= this.halfAt) {
+                this.halfAt = null;
                 this.save("turn");
             }
         };
@@ -77,6 +99,8 @@ export class Keeper {
         const text = host.snapshotText();
 
         this.onTake?.(text, host.battle.time);
+        // (What the save's held its thread for: from here on it's written out between steps)
+        this.onTaken?.(took());
 
         const saving = this.stored.store.world.saveText(text, about, { why, played: this.played }).then(
             () => {

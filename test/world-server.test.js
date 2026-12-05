@@ -2413,3 +2413,34 @@ describe("a trade kept whole (the scaling plan's 6D-3; server/world-worker.js, s
         assert.equal((await server.worlds.get(made.world).store.characters.holdings()).gold, 40);
     });
 });
+
+describe("how often a world's saved (the server's saveEvery setting; the scaling plan's 6D-7)", () => {
+    it("is each war turn as it ships; set to twice a turn, a world started after takes it; and each save's hold on the world's thread is in its metrics", async () => {
+        const server = await serve();
+
+        assert.equal(server.settings.get("saveEvery"), "turn");
+
+        const first = await server.createWorld({ name: "Onewick", race: "human", seed: 3 });
+
+        await server.manage.start(first.world);
+        await until(() => server.registry.lifeOf(first.world).state?.saveEvery, "its thread to say how it's saved");
+        assert.equal(server.registry.lifeOf(first.world).state.saveEvery, "turn");
+
+        assert.equal((await server.settings.change({ saveEvery: "hourly" })).ok, false, "(only what it knows of)");
+        assert.equal((await server.settings.change({ saveEvery: "half-turn" })).ok, true);
+
+        const second = await server.createWorld({ name: "Twowick", race: "human", seed: 4 });
+
+        await server.manage.start(second.world);
+        await until(() => server.registry.lifeOf(second.world).state?.saveEvery, "its thread to say how it's saved");
+        assert.equal(server.registry.lifeOf(second.world).state.saveEvery, "half-turn");
+        assert.equal(server.registry.lifeOf(first.world).state.saveEvery, "turn", "(one going already is as it was till it's next started)");
+
+        // (A save, and how long it held the thread: counted with the world's other times)
+        const held = () => server.metrics.registry.text().match(new RegExp(`pellagos_world_save_step_seconds_count\\{world="${second.world}"\\} (\\d+)`))?.[1];
+
+        assert.equal((await server.registry.entries.get(second.world).thread.save("saved for the test")).ok, true);
+        await until(() => Number(held()) >= 1, "the save's hold on its thread to be counted");
+    });
+});
+
