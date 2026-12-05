@@ -161,6 +161,7 @@ import { answerOf } from "./worldview.js";
 import { RACE, startFor } from "./worldplan/plan.js";
 import { CREATURES, TIERS } from "./creatures.js";
 import { WARY } from "./wary.js";
+import { w } from "./words.js";
 
 /**
  * Bumped whenever what's said changes: a game of another version can't join. (Not for what's
@@ -194,8 +195,8 @@ export function lockstepNotice(role, ends = LOCKSTEP_ENDS) {
     }
 
     return role === "host"
-        ? `Classic is being retired on ${ends}. Until then your world can be opened either way; after it, those who join are sent what's near their hero.`
-        : `This world is played the Classic way, which is being retired on ${ends}. Nothing of yours is lost: its host need only open it the new way.`;
+        ? w`Classic is being retired on ${ends}. Until then your world can be opened either way; after it, those who join are sent what's near their hero.`
+        : w`This world is played the Classic way, which is being retired on ${ends}. Nothing of yours is lost: its host need only open it the new way.`;
 }
 
 /**
@@ -258,7 +259,7 @@ export const WELCOMES = Object.freeze({ timeout: 60000 });
 
 /** What one waiting to come into a world is told, by their place in the line (a `queued`'s: 1, the next). */
 export function queuedWords(place) {
-    return place > 1 ? `Others are coming into that world: ${place - 1} before you.` : "Others are coming into that world: you're next.";
+    return place > 1 ? w`Others are coming into that world: ${place - 1} before you.` : w`Others are coming into that world: you're next.`;
 }
 
 // What stands in a text for the world, or for its players, while the rest is written; and as
@@ -375,13 +376,13 @@ export const PLAYOUT = Object.freeze({ least: 2, most: 8, window: 2000, remember
 
 /** Why a game can't join: shown to its player (a version's own words: versionWords). */
 export const NET_REFUSALS = Object.freeze({
-    version: "That world's being played in another version of the game.",
-    full: "That world's full.",
-    character: "Your character couldn't be brought into that world.",
-    copied: "That character's been copied into this world already: play their copy there, or bring another.",
-    here: "You're in that world already, on another device.",
-    name: "That character's name can't be used in that world: choose another.",
-    netcode: "That world's played in a way this version of the game can't join. Reload this page for the newest version.",
+    version: w`That world's being played in another version of the game.`,
+    full: w`That world's full.`,
+    character: w`Your character couldn't be brought into that world.`,
+    copied: w`That character's been copied into this world already: play their copy there, or bring another.`,
+    here: w`You're in that world already, on another device.`,
+    name: w`That character's name can't be used in that world: choose another.`,
+    netcode: w`That world's played in a way this version of the game can't join. Reload this page for the newest version.`,
 });
 
 /**
@@ -392,33 +393,38 @@ export const NET_REFUSALS = Object.freeze({
  * otherwise a player's own world, whose host reloads theirs.
  */
 export function versionWords(other, { server = false } = {}) {
-    const what = server ? "That server" : "That world";
-
+    // (Each a whole sentence, for a language to say its own way)
     if (Number.isInteger(other) && other < NET_VERSION) {
-        return `${what} plays an older version of the game than yours. ${server ? "Open the game from the server itself (it always matches), or ask its owner to update it." : "Ask whoever's hosting it to reload their game for the newest version."}`;
+        return server
+            ? w`That server plays an older version of the game than yours. Open the game from the server itself (it always matches), or ask its owner to update it.`
+            : w`That world plays an older version of the game than yours. Ask whoever's hosting it to reload their game for the newest version.`;
     }
 
     if (Number.isInteger(other) && other > NET_VERSION) {
-        return `${what} plays a newer version of the game than yours. Reload this page for the newest version${server ? ", or open the game from the server itself (it always matches)" : ""}.`;
+        return server
+            ? w`That server plays a newer version of the game than yours. Reload this page for the newest version, or open the game from the server itself (it always matches).`
+            : w`That world plays a newer version of the game than yours. Reload this page for the newest version.`;
     }
 
-    return `${what} plays another version of the game than yours. ${server ? "Open the game from the server itself: it always matches." : "Reload this page, and ask whoever's hosting it to reload theirs, for the newest version."}`;
+    return server
+        ? w`That server plays another version of the game than yours. Open the game from the server itself: it always matches.`
+        : w`That world plays another version of the game than yours. Reload this page, and ask whoever's hosting it to reload theirs, for the newest version.`;
 }
 
 /** The same in a few words, for a list: which is the newer, and (if it's this game that's older) to reload. */
 export function versionShort(other) {
     if (Number.isInteger(other) && other < NET_VERSION) {
-        return "An older version of the game";
+        return w`An older version of the game`;
     }
 
-    return Number.isInteger(other) && other > NET_VERSION ? "A newer version of the game: reload this page" : "Another version of the game";
+    return Number.isInteger(other) && other > NET_VERSION ? w`A newer version of the game: reload this page` : w`Another version of the game`;
 }
 
 /** Why a player was sent out of a world (Hosting.kick), as they're told it. */
 export const NET_KICKS = Object.freeze({
-    afk: "Disconnected for being away.",
-    elsewhere: "You went into this world on another device, so this one has let go.",
-    replication: "That world's way of playing has been turned off on its server for now. It's saved: try again later.",
+    afk: w`Disconnected for being away.`,
+    elsewhere: w`You went into this world on another device, so this one has let go.`,
+    replication: w`That world's way of playing has been turned off on its server for now. It's saved: try again later.`,
 });
 
 /**
