@@ -17,6 +17,7 @@
 // slots (BAR_SLOTS), as Final Fantasy XIV's cross hotbar does. Those six are fixed, in the order
 // the bar shows its slots; the rest can be set to any button.
 
+import { t } from "../core/words.js";
 import { QUICK_HOLD_MS } from "./press.js";
 
 /** The buttons of the standard layout, by their index: a DualSense's names. */
@@ -126,26 +127,26 @@ export class PadReader {
  * down, turning the face buttons into its slots (`bar`).
  */
 export const ACTIONS = Object.freeze([
-    { id: "do", name: "Do it: talk, open, pick up, fight", button: "cross" },
-    { id: "stop", name: "Stop", button: "circle" },
-    { id: "unlock", name: "Let go of the foe", button: "circle", hold: true },
-    { id: "pack", name: "The Pack", button: "square" },
-    { id: "selfWheel", name: "Your own wheel", button: "square", hold: true },
-    { id: "party", name: "The Party panel", button: "triangle" },
-    { id: "theirWheel", name: "Their wheel (a foe's or a follower's)", button: "triangle", hold: true },
-    { id: "nextFoe", name: "The next foe, nearest first", button: "r1" },
-    { id: "lastFoe", name: "The last foe, nearest first", button: "l1" },
-    { id: "nextListed", name: "The next foe in the enemies list", button: "right" },
-    { id: "lastListed", name: "The last foe in the enemies list", button: "left" },
-    { id: "zoomIn", name: "Zoom in", button: "up" },
-    { id: "zoomOut", name: "Zoom out", button: "down" },
-    { id: "walk", name: "Walk or run", button: "l3" },
-    { id: "recentre", name: "The camera behind you", button: "r3" },
-    { id: "bar1", name: "Action Bar 1 (held)", button: "r2", bar: true },
-    { id: "bar2", name: "Action Bar 2 (held)", button: "l2", bar: true },
-    { id: "menu", name: "The menu", button: "options" },
-    { id: "map", name: "The world map", button: "create" },
-    { id: "panels", name: "The ring of panels", button: "create", hold: true },
+    { id: "do", name: t`Do it: talk, open, pick up, fight`, button: "cross" },
+    { id: "stop", name: t`Stop`, button: "circle" },
+    { id: "unlock", name: t`Let go of the foe`, button: "circle", hold: true },
+    { id: "pack", name: t`The Pack`, button: "square" },
+    { id: "selfWheel", name: t`Your own wheel`, button: "square", hold: true },
+    { id: "party", name: t`The Party panel`, button: "triangle" },
+    { id: "theirWheel", name: t`Their wheel (a foe's or a follower's)`, button: "triangle", hold: true },
+    { id: "nextFoe", name: t`The next foe, nearest first`, button: "r1" },
+    { id: "lastFoe", name: t`The last foe, nearest first`, button: "l1" },
+    { id: "nextListed", name: t`The next foe in the enemies list`, button: "right" },
+    { id: "lastListed", name: t`The last foe in the enemies list`, button: "left" },
+    { id: "zoomIn", name: t`Zoom in`, button: "up" },
+    { id: "zoomOut", name: t`Zoom out`, button: "down" },
+    { id: "walk", name: t`Walk or run`, button: "l3" },
+    { id: "recentre", name: t`The camera behind you`, button: "r3" },
+    { id: "bar1", name: t`Action Bar 1 (held)`, button: "r2", bar: true },
+    { id: "bar2", name: t`Action Bar 2 (held)`, button: "l2", bar: true },
+    { id: "menu", name: t`The menu`, button: "options" },
+    { id: "map", name: t`The world map`, button: "create" },
+    { id: "panels", name: t`The ring of panels`, button: "create", hold: true },
 ]);
 
 /** The buttons an action can be set to: all but the PS button, which the system keeps. */
@@ -318,7 +319,7 @@ export const SYMBOLS = Object.freeze({
 });
 
 /** The names Game options gives each kind of symbols. */
-export const SYMBOL_NAMES = Object.freeze({ auto: "Match the controller", playstation: "PlayStation", xbox: "Xbox", nintendo: "Nintendo" });
+export const SYMBOL_NAMES = Object.freeze({ auto: t`Match the controller`, playstation: "PlayStation", xbox: "Xbox", nintendo: "Nintendo" });
 
 /**
  * Which symbols a controller's buttons are shown with, from the name the browser gives it (its
@@ -348,7 +349,7 @@ export const symbolOf = (name, kind = "playstation") => SYMBOLS[kind]?.[name] ??
 export function bindingWords(binding, kind = "playstation") {
     const match = BINDING.exec(binding ?? "");
 
-    return match ? `${symbolOf(match[1], kind)}${match[2] ? " held" : ""}` : "";
+    return match ? (match[2] ? t`${symbolOf(match[1], kind)} held` : symbolOf(match[1], kind)) : "";
 }
 
 /**

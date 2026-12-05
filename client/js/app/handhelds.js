@@ -17,6 +17,7 @@
 // product where the browser gives them (on Linux), or else from the screen's size in pixels, a touch
 // screen and a controller together, and only ever offered (generated/handheld_controls.md).
 
+import { listed, t } from "../core/words.js";
 import { keysAsTheyCome } from "./keys.js";
 
 /** The back buttons' actions, in order: on a handheld with four, all; with two, the first two. */
@@ -25,37 +26,37 @@ export const BACK_ACTIONS = Object.freeze(["selfWheel", "theirWheel", "map", "jo
 // The steps to set a handheld's back buttons, by its software (`{keys}`: each button and the key
 // it's to send, filled in as the player has them set)
 const STEAM = Object.freeze([
-    "In Game Mode, add your browser to Steam (Games, Add a Non-Steam Game to My Library) and start the game from there.",
-    "In its controller settings choose the layout Gamepad with Mouse Trackpad, then under Back Grip Buttons set {keys}, each as a keyboard key.",
-    "In Desktop Mode, hold the Menu button (☰) to switch the controls from mouse and keyboard to a controller.",
-    "If no controller's seen in a browser installed from Discover (a Flatpak), give it access to /run/udev (with Flatseal, under Filesystem).",
+    t`In Game Mode, add your browser to Steam (Games, Add a Non-Steam Game to My Library) and start the game from there.`,
+    t`In its controller settings choose the layout Gamepad with Mouse Trackpad, then under Back Grip Buttons set {keys}, each as a keyboard key.`,
+    t`In Desktop Mode, hold the Menu button (☰) to switch the controls from mouse and keyboard to a controller.`,
+    t`If no controller's seen in a browser installed from Discover (a Flatpak), give it access to /run/udev (with Flatseal, under Filesystem).`,
 ]);
 
 const LEGION_SPACE = Object.freeze([
-    "Press Legion L to open Legion Space, then Controller, Button Mapping.",
-    "Set {keys}, each as a keyboard key, and save.",
-    "Keep the controllers attached and in X-input mode: Legion Space shows it under Controller.",
+    t`Press Legion L to open Legion Space, then Controller, Button Mapping.`,
+    t`Set {keys}, each as a keyboard key, and save.`,
+    t`Keep the controllers attached and in X-input mode: Legion Space shows it under Controller.`,
 ]);
 
 const ARMOURY_CRATE = Object.freeze([
-    "Press the Armoury Crate button, then Control Mode: choose Gamepad (Auto can switch a browser to Desktop mode, where the controls are a mouse).",
-    "Open Customise, Back Buttons, and untick Set as Secondary Function.",
-    "Set {keys}, each as a keyboard key.",
+    t`Press the Armoury Crate button, then Control Mode: choose Gamepad (Auto can switch a browser to Desktop mode, where the controls are a mouse).`,
+    t`Open Customise, Back Buttons, and untick Set as Secondary Function.`,
+    t`Set {keys}, each as a keyboard key.`,
 ]);
 
 const MSI_CENTER = Object.freeze([
-    "Update the Claw's firmware in MSI Center M first: the first Claws couldn't set M1 and M2.",
-    "Keep the controller in XInput mode, then open MSI Center M, Key Mapping.",
-    "Set {keys}, each as a keyboard key.",
+    t`Update the Claw's firmware in MSI Center M first: the first Claws couldn't set M1 and M2.`,
+    t`Keep the controller in XInput mode, then open MSI Center M, Key Mapping.`,
+    t`Set {keys}, each as a keyboard key.`,
 ]);
 
-const ANY_SOFTWARE = Object.freeze(["In your handheld's own controller software, set {keys}, each as a keyboard key.", "Keep its controller in its Xbox or XInput mode, not its desktop or mouse mode."]);
+const ANY_SOFTWARE = Object.freeze([t`In your handheld's own controller software, set {keys}, each as a keyboard key.`, t`Keep its controller in its Xbox or XInput mode, not its desktop or mouse mode.`]);
 
 // The Legion Go's FPS mode: the right controller's a mouse, the left sends keys (Legion Space)
 const LEGION_FPS = Object.freeze([
-    "Turn on FPS mode with the switch under the right controller, and stand it on a table: it's a mouse now. Click to walk, fight and talk; its wheel zooms.",
-    "In Legion Space, Controller, FPS mode, give the left controller's stick W, A, S and D, its stick's click Shift (walk), its D-pad 1, 2, 3 and 4 (the Action Bar), LB Tab (the next foe) and LT F (do it).",
-    "Set {keys}, as mouse buttons, to use the wheels from the mouse.",
+    t`Turn on FPS mode with the switch under the right controller, and stand it on a table: it's a mouse now. Click to walk, fight and talk; its wheel zooms.`,
+    t`In Legion Space, Controller, FPS mode, give the left controller's stick W, A, S and D, its stick's click Shift (walk), its D-pad 1, 2, 3 and 4 (the Action Bar), LB Tab (the next foe) and LT F (do it).`,
+    t`Set {keys}, as mouse buttons, to use the wheels from the mouse.`,
 ]);
 
 /**
@@ -69,12 +70,12 @@ export const HANDHELDS = Object.freeze([
     Object.freeze({ id: "steamDeck", name: "Steam Deck", software: "Steam Input", steps: STEAM, backs: Object.freeze(["L4", "R4", "L5", "R5"]), deadZone: 0.15, screens: Object.freeze([[1280, 800]]) }),
     Object.freeze({ id: "legionGo", name: "Legion Go (2023)", software: "Legion Space", steps: LEGION_SPACE, backs: Object.freeze(["Y1", "Y3", "Y2", "M3"]), deadZone: 0.15, screens: Object.freeze([[2560, 1600]]) }),
     Object.freeze({ id: "legionGo2", name: "Legion Go 2", software: "Legion Space", steps: LEGION_SPACE, backs: Object.freeze(["Y1", "Y3", "Y2", "M3"]), deadZone: 0.08, screens: Object.freeze([[1920, 1200]]) }),
-    Object.freeze({ id: "legionFps", name: "Legion Go in FPS mode", software: "Legion Space", steps: LEGION_FPS, mouse: true, backs: Object.freeze(["Y3", "M3"]), deadZone: 0.15, screens: Object.freeze([]) }),
-    Object.freeze({ id: "legionGoS", name: "Legion Go S", software: "Legion Space (or Steam Input on SteamOS)", steps: LEGION_SPACE, backs: Object.freeze(["Y1", "Y2"]), deadZone: 0.15, screens: Object.freeze([[1920, 1200]]) }),
-    Object.freeze({ id: "rogAlly", name: "ROG Ally or Ally X", software: "Armoury Crate SE", steps: ARMOURY_CRATE, backs: Object.freeze(["the left back button", "the right back button"]), deadZone: 0.15, screens: Object.freeze([[1920, 1080]]) }),
-    Object.freeze({ id: "xboxAlly", name: "ROG Xbox Ally, Ally X or X20", software: "Armoury Crate SE", steps: ARMOURY_CRATE, backs: Object.freeze(["the left back button", "the right back button"]), deadZone: 0.15, screens: Object.freeze([[1920, 1080]]) }),
-    Object.freeze({ id: "msiClaw", name: "MSI Claw", software: "MSI Center M", steps: MSI_CENTER, backs: Object.freeze(["M2 (left)", "M1 (right)"]), deadZone: 0.08, screens: Object.freeze([[1920, 1080], [1920, 1200]]) }),
-    Object.freeze({ id: "handheld", name: "Another handheld", software: "its own controller software", steps: ANY_SOFTWARE, backs: Object.freeze(["its left back button", "its right back button"]), deadZone: 0.15, screens: Object.freeze([]) }),
+    Object.freeze({ id: "legionFps", name: t`Legion Go in FPS mode`, software: "Legion Space", steps: LEGION_FPS, mouse: true, backs: Object.freeze(["Y3", "M3"]), deadZone: 0.15, screens: Object.freeze([]) }),
+    Object.freeze({ id: "legionGoS", name: "Legion Go S", software: t`Legion Space (or Steam Input on SteamOS)`, steps: LEGION_SPACE, backs: Object.freeze(["Y1", "Y2"]), deadZone: 0.15, screens: Object.freeze([[1920, 1200]]) }),
+    Object.freeze({ id: "rogAlly", name: t`ROG Ally or Ally X`, software: "Armoury Crate SE", steps: ARMOURY_CRATE, backs: Object.freeze([t`the left back button`, t`the right back button`]), deadZone: 0.15, screens: Object.freeze([[1920, 1080]]) }),
+    Object.freeze({ id: "xboxAlly", name: t`ROG Xbox Ally, Ally X or X20`, software: "Armoury Crate SE", steps: ARMOURY_CRATE, backs: Object.freeze([t`the left back button`, t`the right back button`]), deadZone: 0.15, screens: Object.freeze([[1920, 1080]]) }),
+    Object.freeze({ id: "msiClaw", name: "MSI Claw", software: "MSI Center M", steps: MSI_CENTER, backs: Object.freeze([t`M2 (left)`, t`M1 (right)`]), deadZone: 0.08, screens: Object.freeze([[1920, 1080], [1920, 1200]]) }),
+    Object.freeze({ id: "handheld", name: t`Another handheld`, software: t`its own controller software`, steps: ANY_SOFTWARE, backs: Object.freeze([t`its left back button`, t`its right back button`]), deadZone: 0.15, screens: Object.freeze([]) }),
 ]);
 
 const BY_ID = new Map(HANDHELDS.map((one) => [one.id, one]));
@@ -133,9 +134,9 @@ export function backsSaid(id, words) {
     }
 
     const actions = one.mouse ? ["selfWheel", "theirWheel"] : BACK_ACTIONS.slice(0, one.backs.length);
-    const said = one.backs.map((back, at) => `${back} to ${words(actions[at]) || "nothing yet"}`);
+    const said = one.backs.map((back, at) => t`${back} to ${words(actions[at]) || t`nothing yet`}`);
 
-    return said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said.at(-1)}` : (said[0] ?? "");
+    return listed(said);
 }
 
 /** A handheld's steps, its back buttons and keys said in them (backsSaid). */

@@ -9,6 +9,8 @@
 // (app/peer.js); through the old relay (server/relay.js, `npm start`'s, at the page's own address
 // or one given in its `?relay=`), everything's relayed. Host and joiner must look on the same one.
 
+import { t } from "../core/words.js";
+
 /** Where the server chosen last is remembered (its key: "page", "relay", "given", or a known server's). */
 export const RELAY_KEY = "pellagos.relay";
 
@@ -34,22 +36,22 @@ export function relayChoices({ given = null, page = null, pageRelay = null, serv
     const choices = [];
 
     if (given) {
-        choices.push({ key: "given", name: "The relay in this page's address", kind: "relay", address: given.address, at: null, own: true, usable: true, why: "" });
+        choices.push({ key: "given", name: t`The relay in this page's address`, kind: "relay", address: given.address, at: null, own: true, usable: true, why: "" });
     }
 
     if (page) {
-        choices.push({ key: "page", name: `${page.name} (this game's own server)`, kind: "broker", address: page.address, at: page.at, own: true, usable: true, why: "" });
+        choices.push({ key: "page", name: t`${page.name} (this game's own server)`, kind: "broker", address: page.address, at: page.at, own: true, usable: true, why: "" });
     }
 
     if (pageRelay) {
-        choices.push({ key: "relay", name: `${pageRelay.name} (this game's own relay)`, kind: "relay", address: pageRelay.address, at: null, own: true, usable: true, why: "" });
+        choices.push({ key: "relay", name: t`${pageRelay.name} (this game's own relay)`, kind: "relay", address: pageRelay.address, at: null, own: true, usable: true, why: "" });
     }
 
     for (const server of servers) {
-        const why = SERVER_STATES[server.state] ?? (server.broker ? "" : "doesn't connect players");
+        const why = SERVER_STATES[server.state] ?? (server.broker ? "" : t`doesn't connect players`);
         const usable = !why || server.state === "checking";
 
-        choices.push({ key: server.key, name: `${server.name}${server.isDefault ? " (the default server)" : ""}`, kind: "broker", address: server.broker ?? null, at: server.at ?? null, own: false, usable: usable && (server.state === "checking" || Boolean(server.broker)), why, isDefault: Boolean(server.isDefault) });
+        choices.push({ key: server.key, name: server.isDefault ? t`${server.name} (the default server)` : server.name, kind: "broker", address: server.broker ?? null, at: server.at ?? null, own: false, usable: usable && (server.state === "checking" || Boolean(server.broker)), why, isDefault: Boolean(server.isDefault) });
     }
 
     const usable = choices.filter((choice) => choice.usable);
@@ -61,11 +63,11 @@ export function relayChoices({ given = null, page = null, pageRelay = null, serv
 
 /** Why a known server can't be chosen, by how it stands (relayChoices). */
 export const SERVER_STATES = Object.freeze({
-    checking: "asking it how it is…",
-    down: "can't be reached",
-    version: "plays another version of the game",
-    walled: "can't be reached from this page",
-    origin: "takes the game from its own page alone",
+    checking: t`asking it how it is…`,
+    down: t`can't be reached`,
+    version: t`plays another version of the game`,
+    walled: t`can't be reached from this page`,
+    origin: t`takes the game from its own page alone`,
 });
 
 // (Addresses that only this device answers, and those only a home's own network does)
@@ -91,7 +93,7 @@ export function linkReach(url) {
 
 /** What's said of a link where it can be opened from (linkReach). */
 export const REACH_WORDS = Object.freeze({
-    device: "This link opens only on this device: the game here was opened from this device's own server. To invite others, open the game from an address they can reach too.",
-    home: "This link opens only on the same Wi-Fi as this device: the game here was opened from an address at home.",
+    device: t`This link opens only on this device: the game here was opened from this device's own server. To invite others, open the game from an address they can reach too.`,
+    home: t`This link opens only on the same Wi-Fi as this device: the game here was opened from an address at home.`,
     anywhere: "",
 });

@@ -7,16 +7,17 @@
 //
 // It only shows and asks: the game keeps what's chosen (game.js setWheels).
 
+import { t } from "../core/words.js";
 import { ChoiceList } from "./choices.js";
 import { useDefs } from "./icons.js";
 import { actionOf, drawWheel, FLIP, SETTABLE, SIDES } from "./wheel.js";
 
 /** Each wheel's name, and each side's. */
-const WHOSE = { self: "Yourself", enemy: "A foe", unit: "Your followers" };
-const SIDE_NAMES = ["Wheel one", "Wheel two"];
+const WHOSE = { self: t`Yourself`, enemy: t`A foe`, unit: t`Your followers` };
+const SIDE_NAMES = [t`Wheel one`, t`Wheel two`];
 
 /** Each direction's name, as a compass has it. */
-const COMPASS = { n: "N", ne: "NE", e: "E", se: "SE", s: "S", sw: "SW", w: "W", nw: "NW" };
+const COMPASS = { n: t`N`, ne: t`NE`, e: t`E`, se: t`SE`, s: t`S`, sw: t`SW`, w: t`W`, nw: t`NW` };
 
 // How big the wheel's drawn here (pixels)
 const OUTER = 112;
@@ -50,10 +51,10 @@ export class WheelSetup {
 
         this.whose = element("div", "wheels-whose");
         this.whose.setAttribute("role", "tablist");
-        this.whose.setAttribute("aria-label", "Whose wheel");
+        this.whose.setAttribute("aria-label", t`Whose wheel`);
         this.sides = element("div", "wheels-sides");
         this.sides.setAttribute("role", "tablist");
-        this.sides.setAttribute("aria-label", "Which side");
+        this.sides.setAttribute("aria-label", t`Which side`);
 
         for (const wheel of SETTABLE) {
             const tab = button("wheels-tab", WHOSE[wheel], () => this.#pick({ wheel }));
@@ -137,7 +138,7 @@ export class WheelSetup {
 
             slice.setAttribute("role", "button");
             slice.setAttribute("tabindex", "0");
-            slice.setAttribute("aria-label", flips ? `S: turns to ${SIDE_NAMES[(this.side + 1) % SIDES].toLowerCase()}` : `${COMPASS[direction]}: ${actionOf(slots[direction])?.label ?? "empty"}`);
+            slice.setAttribute("aria-label", flips ? t`S: turns to ${SIDE_NAMES[(this.side + 1) % SIDES].toLowerCase()}` : t`${COMPASS[direction]}: ${actionOf(slots[direction])?.label ?? t`empty`}`);
             slice.classList.toggle("picked", !flips && direction === this.place);
             slice.addEventListener("click", choose);
             slice.addEventListener("keydown", (event) => {
@@ -149,7 +150,7 @@ export class WheelSetup {
         }
 
         // What can go in the chosen slice
-        this.heading.textContent = `${WHOSE[this.wheel]}, ${SIDE_NAMES[this.side].toLowerCase()}, ${COMPASS[this.place]}`;
+        this.heading.textContent = t`${WHOSE[this.wheel]}, ${SIDE_NAMES[this.side].toLowerCase()}, ${COMPASS[this.place]}`;
         this.list.show({ keys: this.choices[this.wheel], now: slots[this.place] ?? null, unready: this.unready, label: (key) => actionOf(key).listed ?? actionOf(key).label, onPick: (key) => this.#put(key) });
     }
 }

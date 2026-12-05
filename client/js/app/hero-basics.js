@@ -7,17 +7,18 @@
 import { MACRO_DEFAULTS } from "../characters/macro.js";
 import { PRESETS } from "../characters/presets.js";
 import { EYE_DEFAULTS, SKIN_DEFAULTS } from "../characters/skin.js";
+import { t } from "../core/words.js";
 
 const clone = (value) => structuredClone(value);
 
 /** The peoples a hero can be of (docs/WAR.md M11), as the character maker offers them. */
 export const HERO_PEOPLES = Object.freeze([
-    { id: "human", label: "Human" },
-    { id: "elf", label: "Elf" },
-    { id: "darkElf", label: "Dark elf" },
-    { id: "cat", label: "Cat folk" },
-    { id: "lizard", label: "Lizard folk" },
-    { id: "orc", label: "Orc" },
+    { id: "human", label: t`Human` },
+    { id: "elf", label: t`Elf` },
+    { id: "darkElf", label: t`Dark elf` },
+    { id: "cat", label: t`Cat folk` },
+    { id: "lizard", label: t`Lizard folk` },
+    { id: "orc", label: t`Orc` },
 ]);
 
 /** A new hero, as the character maker starts: the human preset, not yet named or armed. */

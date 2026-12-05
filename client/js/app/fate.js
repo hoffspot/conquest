@@ -5,6 +5,8 @@
 // It only shows: what's happened is the war's (core/war/war.js), told by the host (core/host.js,
 // its "fate" events).
 
+import { t } from "../core/words.js";
+
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
 
 const capital = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
@@ -21,44 +23,44 @@ export function fateWords({ fate, own, by, town = null }) {
     switch (fate) {
         case "victory":
             return {
-                title: "Victory",
-                text: `Every people bows to ${own}. The continent is yours, and your rulers raise you up for your part in it. Those brought under you may yet rise: hold what's won.`,
+                title: t`Victory`,
+                text: t`Every people bows to ${own}. The continent is yours, and your rulers raise you up for your part in it. Those brought under you may yet rise: hold what's won.`,
                 tone: "won",
             };
         case "serving":
             return {
-                title: "The continent is theirs",
-                text: `Every people bows to ${by}, and ${own} serve them. Serve, and stir your people while you do: one day they'll rise.`,
+                title: t`The continent is theirs`,
+                text: t`Every people bows to ${by}, and ${own} serve them. Serve, and stir your people while you do: one day they'll rise.`,
                 tone: "lost",
             };
         case "defeat":
             return {
-                title: "Defeat",
-                text: `Every people bows to ${by}. ${Own} hold nothing, but they're not gone: the towns that were theirs remember. Stir them, and they'll rise.`,
+                title: t`Defeat`,
+                text: t`Every people bows to ${by}. ${Own} hold nothing, but they're not gone: the towns that were theirs remember. Stir them, and they'll rise.`,
                 tone: "lost",
             };
         case "subjugated":
             return {
-                title: "Brought under",
-                text: `${Own}' seat has fallen, and they bend the knee to ${by}. You serve them now: their enemies are yours, and their halls have work for you. But not forever. Do what your own rulers ask, and your people will stir, until they're ready to rise.`,
+                title: t`Brought under`,
+                text: t`${Own}' seat has fallen, and they bend the knee to ${by}. You serve them now: their enemies are yours, and their halls have work for you. But not forever. Do what your own rulers ask, and your people will stir, until they're ready to rise.`,
                 tone: "lost",
             };
         case "fallen":
             return {
-                title: "Fallen",
-                text: `${Own} hold no town any more. But they're still out there, in the towns that were theirs. Bring down those who hold them, take the guilds' work, and your people will stir, until they rise again.`,
+                title: t`Fallen`,
+                text: t`${Own} hold no town any more. But they're still out there, in the towns that were theirs. Bring down those who hold them, take the guilds' work, and your people will stir, until they rise again.`,
                 tone: "lost",
             };
         case "risen":
             return {
-                title: "Risen!",
-                text: `${Own} have risen against ${by}${town ? `, and taken back ${town}` : ""}! Now hold what you've won back.`,
+                title: t`Risen!`,
+                text: town ? t`${Own} have risen against ${by}, and taken back ${town}! Now hold what you've won back.` : t`${Own} have risen against ${by}! Now hold what you've won back.`,
                 tone: "hope",
             };
         case "undone":
             return {
-                title: "Rule broken",
-                text: `${Own} no longer rule the whole continent: those brought under them have risen. The war goes on.`,
+                title: t`Rule broken`,
+                text: t`${Own} no longer rule the whole continent: those brought under them have risen. The war goes on.`,
                 tone: "lost",
             };
         default:
@@ -79,7 +81,7 @@ export class FatePanel {
         this.title.id = "fatetitle";
         this.text = element("p", "fate-text");
         this.text.id = "fatetext";
-        this.button = element("button", "fate-button", "Play on");
+        this.button = element("button", "fate-button", t`Play on`);
         this.button.type = "button";
         this.button.addEventListener("click", () => this.hide());
         this.panel.append(this.title, this.text, this.button);
