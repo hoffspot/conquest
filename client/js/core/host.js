@@ -80,6 +80,7 @@ import { ADJECTIVES } from "./war/peoples.js";
 import { CONVOY, HOLDINGS, RISING, SQUAD_NAMES, SQUADS, STAGES, TURN_MS, War, WORKED } from "./war/war.js";
 import { countOut, crierOf, doorsOf, errandsOf, SHELTER, shelterOf, stablemasterOf, TOWNSFOLK_REACH, townsfolkOf, wardErrandsOf } from "./townsfolk.js";
 import { distanceBetween, KNIFE, longestReach, WEAPONS } from "./weapons.js";
+import { w } from "./words.js";
 import { dropTiles, MARGIN as WAY_MARGIN, navigatorOf } from "./navigation.js";
 import { Culling, Near } from "./near.js";
 import { FORTS, footprintOf, fortSize } from "./war/forts.js";
@@ -1199,8 +1200,8 @@ export const BOUGHT = Object.freeze({
     ale: { stamina: 1000 },
     stew: { hp: 15 },
     room: { hp: 1000, stamina: 1000 },
-    sharpening: { boon: { id: "sharpening", label: "A keen edge", melee: 0.1, ms: 600000 } },
-    blessing: { boon: { id: "blessing", label: "Blessed", melee: 0.05, ranged: 0.05, heal: 0.1, armor: 0.03, ms: 600000 } },
+    sharpening: { boon: { id: "sharpening", label: w`A keen edge`, melee: 0.1, ms: 600000 } },
+    blessing: { boon: { id: "blessing", label: w`Blessed`, melee: 0.05, ranged: 0.05, heal: 0.1, armor: 0.03, ms: 600000 } },
 });
 
 /**
@@ -1220,7 +1221,7 @@ export const COMPANY = Object.freeze({ chance: 0.75, faster: [50, 100], ms: 60 *
 
 // A courtesan's afterglow (COMPANY), the breath back `faster` per cent faster: a boon of its own
 // for each roll, kept between visits with it (Host vitalsOf), as rolls go
-const afterglow = (faster) => ({ id: "afterglow", label: `Afterglow: stamina back ${faster}% faster`, recoveryTimes: 1 + faster / 100, faster, ms: COMPANY.ms });
+const afterglow = (faster) => ({ id: "afterglow", label: w`Afterglow: stamina back ${faster}% faster`, recoveryTimes: 1 + faster / 100, faster, ms: COMPANY.ms });
 
 /**
  * A Scroll of Safety (progress.js ITEMS scrollOfSafety): read for `ms`, and the reader carried
@@ -1237,198 +1238,198 @@ const BODILY = new Set(["blade", "marksman", "endurance"]);
 
 /** Why a command wasn't carried out (a command's { ok: false, reason }). */
 export const REFUSALS = Object.freeze({
-    missions: "You're carrying as many war missions as you can.",
-    overtaken: "Too late: what the messenger came about is over already, or too far gone to catch.",
-    player: "No such player.",
-    dead: "The dead can't do that.",
-    command: "Nothing that can be done.",
-    target: "No one there to do that to.",
-    link: "No way through there.",
-    far: "Too far away.",
-    talking: "Not talking to them.",
-    gold: "Not enough gold.",
-    draught: "You've no healing draught.",
-    tired: "You're too out of breath to clear it: rest a moment.",
-    food: "You've nothing they'd eat: a hot meal, or two cuts of meat.",
-    hire: "They're not for hire.",
-    company: "You can't lead any more than you have: those mending at the guild count too.",
-    crowded: "Too many are gathered here: while more than six of you are together, no one takes on more than one hired adventurer.",
-    follower: "They don't follow you.",
-    downed: "They're down: get them up first (stand by them, heal them, or give them a draught).",
-    recall: "No one of yours is mending at the guild.",
-    calling: "That's not what their calling fights with.",
-    mightier: "That was made for someone mightier than them.",
-    unpicked: "They don't trust you that far yet.",
-    guildhall: "That can only be chosen again in a guild hall.",
-    rule: "Only the world's host can change that.",
-    untargeted: "Set on an enemy first, for them to fight.",
-    cover: "Only a warrior or a creature called to your side can cover you.",
-    unseen: "They can't see you to be taunted.",
-    taunted: "Someone else's taunt holds them still.",
-    resisted: "It shrugs off taunts for now.",
-    unheard: "No foe near enough to hear you.",
-    shop: "They've nothing like that to sell.",
-    soldOut: "They've sold all they had of that today: there'll be more tomorrow.",
-    full: "Your pack is full.",
-    bound: "It's bound to you: it goes where you go, and no further.",
-    rareOut: "Something rare's out in the world already.",
-    rareRoom: "There's nowhere for it out here.",
-    thread: "They've nothing to say of that now.",
-    sealedWay: "Its way in is sealed fast: something must open it first.",
-    vaultKey: "A sealed door, a keyhole in its seal: whoever goes in must carry its key.",
-    rareFloor: "Only on one of a dungeon's floors.",
-    unwanted: "There's nothing there auto-snag's set to take.",
-    locked: "It's locked fast, and its guardians still hold the place.",
-    sealed: "The portal won't let you through while this level's master still stands.",
-    barred: "The stair up is barred, and its warden still stands somewhere on this floor.",
-    downBarred: "The way down is barred while this floor's guardian still stands.",
-    floorKept: "Its lock holds while this floor's guardian still stands.",
-    arenaShut: "The way in is shut while the fight goes on beyond it.",
-    throne: "The way out stays shut while the lord of this place still stands.",
-    riteDay: "The portal stands cold and dark: whatever the cult calls through it, it calls after nightfall.",
-    rite: "The cult's rite holds the portal shut while its keepers still stand.",
-    guarded: "It's locked fast, and those keeping it are still about.",
-    kept: "It's locked fast, and the one who keeps it still stands.",
-    unknown: "You haven't learnt that.",
-    item: "You can't do that with it.",
-    shield: "Not with that weapon.",
-    unshielded: "You need a shield in your other hand.",
-    cooldown: "Not ready yet.",
-    official: "They're not the one to ask.",
-    stranger: "They've nothing for a stranger.",
-    rank: "They won't hear that from you. Not yet.",
-    unregistered: "Register at the guild's counter first.",
-    work: "They've nothing for you just now.",
-    requests: "You've enough to be getting on with.",
-    due: "You've nothing to tell them.",
-    claimed: "The armoury's given you all it will, for now.",
-    counsel: "That counsel can't be taken.",
-    unready: "Not yet: your people aren't ready to rise.",
-    request: "No such request.",
-    alone: "You've no party to share it with.",
-    count: "There aren't so many as that.",
-    gone: "It isn't there any more.",
-    undo: "Too late to take that back.",
-    down: "You're down: get up first.",
-    wanted: "They don't buy that: the adventurers' guild buys everything.",
-    trade: "You're not trading with anyone.",
-    trading: "You're trading with someone already.",
-    tooNew: "You're new here: you can trade with other players once you've played a couple of hours over two days.",
-    tooNewThem: "They're new here, and can't trade with other players yet.",
-    tradingOff: "Trading between players is off in this world.",
-    elsewhere: "They're trading with someone else.",
-    changed: "Something offered isn't there any more: look again.",
-    reoffered: "The offer changed as you agreed: look again.",
-    theirs: "They haven't room for all that.",
-    unafflicted: "There's nothing for that to cure.",
-    boosted: "One's still working: only one at a time.",
-    reading: "You're reading one already.",
-    known: "You know that spell already.",
-    unexplored: "You haven't been there.",
+    missions: w`You're carrying as many war missions as you can.`,
+    overtaken: w`Too late: what the messenger came about is over already, or too far gone to catch.`,
+    player: w`No such player.`,
+    dead: w`The dead can't do that.`,
+    command: w`Nothing that can be done.`,
+    target: w`No one there to do that to.`,
+    link: w`No way through there.`,
+    far: w`Too far away.`,
+    talking: w`Not talking to them.`,
+    gold: w`Not enough gold.`,
+    draught: w`You've no healing draught.`,
+    tired: w`You're too out of breath to clear it: rest a moment.`,
+    food: w`You've nothing they'd eat: a hot meal, or two cuts of meat.`,
+    hire: w`They're not for hire.`,
+    company: w`You can't lead any more than you have: those mending at the guild count too.`,
+    crowded: w`Too many are gathered here: while more than six of you are together, no one takes on more than one hired adventurer.`,
+    follower: w`They don't follow you.`,
+    downed: w`They're down: get them up first (stand by them, heal them, or give them a draught).`,
+    recall: w`No one of yours is mending at the guild.`,
+    calling: w`That's not what their calling fights with.`,
+    mightier: w`That was made for someone mightier than them.`,
+    unpicked: w`They don't trust you that far yet.`,
+    guildhall: w`That can only be chosen again in a guild hall.`,
+    rule: w`Only the world's host can change that.`,
+    untargeted: w`Set on an enemy first, for them to fight.`,
+    cover: w`Only a warrior or a creature called to your side can cover you.`,
+    unseen: w`They can't see you to be taunted.`,
+    taunted: w`Someone else's taunt holds them still.`,
+    resisted: w`It shrugs off taunts for now.`,
+    unheard: w`No foe near enough to hear you.`,
+    shop: w`They've nothing like that to sell.`,
+    soldOut: w`They've sold all they had of that today: there'll be more tomorrow.`,
+    full: w`Your pack is full.`,
+    bound: w`It's bound to you: it goes where you go, and no further.`,
+    rareOut: w`Something rare's out in the world already.`,
+    rareRoom: w`There's nowhere for it out here.`,
+    thread: w`They've nothing to say of that now.`,
+    sealedWay: w`Its way in is sealed fast: something must open it first.`,
+    vaultKey: w`A sealed door, a keyhole in its seal: whoever goes in must carry its key.`,
+    rareFloor: w`Only on one of a dungeon's floors.`,
+    unwanted: w`There's nothing there auto-snag's set to take.`,
+    locked: w`It's locked fast, and its guardians still hold the place.`,
+    sealed: w`The portal won't let you through while this level's master still stands.`,
+    barred: w`The stair up is barred, and its warden still stands somewhere on this floor.`,
+    downBarred: w`The way down is barred while this floor's guardian still stands.`,
+    floorKept: w`Its lock holds while this floor's guardian still stands.`,
+    arenaShut: w`The way in is shut while the fight goes on beyond it.`,
+    throne: w`The way out stays shut while the lord of this place still stands.`,
+    riteDay: w`The portal stands cold and dark: whatever the cult calls through it, it calls after nightfall.`,
+    rite: w`The cult's rite holds the portal shut while its keepers still stand.`,
+    guarded: w`It's locked fast, and those keeping it are still about.`,
+    kept: w`It's locked fast, and the one who keeps it still stands.`,
+    unknown: w`You haven't learnt that.`,
+    item: w`You can't do that with it.`,
+    shield: w`Not with that weapon.`,
+    unshielded: w`You need a shield in your other hand.`,
+    cooldown: w`Not ready yet.`,
+    official: w`They're not the one to ask.`,
+    stranger: w`They've nothing for a stranger.`,
+    rank: w`They won't hear that from you. Not yet.`,
+    unregistered: w`Register at the guild's counter first.`,
+    work: w`They've nothing for you just now.`,
+    requests: w`You've enough to be getting on with.`,
+    due: w`You've nothing to tell them.`,
+    claimed: w`The armoury's given you all it will, for now.`,
+    counsel: w`That counsel can't be taken.`,
+    unready: w`Not yet: your people aren't ready to rise.`,
+    request: w`No such request.`,
+    alone: w`You've no party to share it with.`,
+    count: w`There aren't so many as that.`,
+    gone: w`It isn't there any more.`,
+    undo: w`Too late to take that back.`,
+    down: w`You're down: get up first.`,
+    wanted: w`They don't buy that: the adventurers' guild buys everything.`,
+    trade: w`You're not trading with anyone.`,
+    trading: w`You're trading with someone already.`,
+    tooNew: w`You're new here: you can trade with other players once you've played a couple of hours over two days.`,
+    tooNewThem: w`They're new here, and can't trade with other players yet.`,
+    tradingOff: w`Trading between players is off in this world.`,
+    elsewhere: w`They're trading with someone else.`,
+    changed: w`Something offered isn't there any more: look again.`,
+    reoffered: w`The offer changed as you agreed: look again.`,
+    theirs: w`They haven't room for all that.`,
+    unafflicted: w`There's nothing for that to cure.`,
+    boosted: w`One's still working: only one at a time.`,
+    reading: w`You're reading one already.`,
+    known: w`You know that spell already.`,
+    unexplored: w`You haven't been there.`,
     // (A treasure map: core/treasure.js, #readMap)
-    unsheltered: "Read it out in the world, under the open sky.",
-    hunting: "You're on the trail of three treasures already: dig one up, or give one up in your journal.",
-    unmapped: "The map's marks fit nothing round here: try it somewhere else.",
-    treasure: "No such treasure.",
+    unsheltered: w`Read it out in the world, under the open sky.`,
+    hunting: w`You're on the trail of three treasures already: dig one up, or give one up in your journal.`,
+    unmapped: w`The map's marks fit nothing round here: try it somewhere else.`,
+    treasure: w`No such treasure.`,
     // (At a shrine: core/shrines.js, #pray)
-    shrine: "There's no shrine there to pray at.",
-    prayed: "The shrine has answered you today. Come back tomorrow.",
+    shrine: w`There's no shrine there to pray at.`,
+    prayed: w`The shrine has answered you today. Come back tomorrow.`,
     // (In a ring of standing stones: core/rings.js, #moonRoadTo)
-    ring: "Stand in a ring's middle, and choose another ring you've stood in.",
-    moonless: "Only under a full moon do the stones let you choose where they carry you.",
+    ring: w`Stand in a ring's middle, and choose another ring you've stood in.`,
+    moonless: w`Only under a full moon do the stones let you choose where they carry you.`,
     // (A sign on a trail: core/tracks.js, #readSign)
-    sign: "There's no sign of anything there to read.",
+    sign: w`There's no sign of anything there to read.`,
     // (At the war table: core/wartable.js, #atTable)
-    table: "Stand at the war table to give its orders.",
-    orderRank: "Only a Lord or a Councillor gives the army its orders.",
-    serving: "Your people serve another: their orders come from their masters now.",
-    notOurs: "That army isn't ours to order.",
-    raised: "We've an army raised already.",
-    noArmy: "We have no army raised.",
-    peace: "We aren't at war with them.",
-    water: "Not there: that's water.",
-    mustering: "Our army's mustering at home: it's fed there.",
-    wagon: "A supply wagon's on its way to it already.",
-    supplies: "No supplies can be sent to it from there.",
-    depot: "A depot can be built only in another people's lands, if we can pay for it, two at most.",
-    orders: "Those orders can't be carried out.",
-    unsummoned: "No one's calling you.",
-    otherRun: "That dungeon is another party's: you can't be called into it.",
-    runsFull: "Too many parties are in the world's dungeons just now. Try again when one of them comes out.",
-    runsSpent: "You've gone into ten new dungeon runs this hour. Wait a while before another.",
-    duelist: "No one there to duel.",
-    duelFar: "Too far away to ask them to a duel.",
-    dueling: "One of you is in a duel already.",
-    duelAsked: "They've been asked to a duel already.",
-    noDuels: "This player is not accepting duels.",
-    duelsOff: "You're not accepting duels: turn Accept duels on in the options first.",
-    unchallenged: "No one's asked you to a duel.",
-    notDueling: "You're not in a duel.",
-    partied: "They're in a party already.",
-    partyFull: "The party's full: four at most.",
-    asked: "They've been asked already.",
-    askedLately: "You asked them a moment ago: give it a minute before asking again.",
-    uninvited: "No one's asked you to a party.",
-    unpartied: "You're not in a party.",
-    chatty: "Not so fast: give it a moment before saying more.",
-    nobody: "They're not in the world now.",
-    shoutsOff: "You've turned shouts off: turn Hear shouts on in the Chat to shout.",
-    repeated: "You've just shouted that.",
-    areaOff: "The area channel is off in this world.",
-    noPhrase: "That's no phrase this world knows.",
-    nanny: "You can say the quick phrases only here: nothing typed.",
-    muted: "You've been muted in this world's shouts and its area channel till whoever runs it has looked at the reports of you.",
-    silenced: "You've been muted by whoever runs this server: nothing you say is sent.",
-    filtered: "That can't be shouted or said to the area in this world.",
-    reportsOff: "Reports aren't taken in this world.",
-    reportWho: "There's nobody by that name in the world to report.",
-    reportWhy: "Choose why you're reporting them.",
-    reportMany: "You've made as many reports as are taken for now. Try again in a while.",
-    closed: "They aren't taking direct messages.",
-    leader: "Only the party's leader can do that.",
-    squadded: "Your party's in a squad already.",
-    squadless: "Your party's in no squad.",
-    squadNone: "There's no such squad.",
-    squadFull: "The squad's full: five parties at most.",
-    squadClosed: "That squad's taking no more parties.",
-    squadAsked: "Your party's asked already: wait for its leader's answer.",
-    squadUnasked: "That party hasn't asked, or isn't in the squad.",
-    squadLeader: "Only the squad's leader can do that.",
-    ungathered: "There's no muster near: one gathers at a town invaded or a hell rift.",
-    squadGathering: "A muster's open to every party there till the fight's over: it's no one's to change.",
-    member: "They're not in your party.",
-    readying: "A ready check's going already.",
-    noReadyCheck: "There's no ready check going.",
-    invitee: "Not someone to ask.",
-    outdoors: "There's nowhere to camp in here.",
-    settlement: "No camping in town: find an inn.",
-    howLong: "Camp for an hour to a day, or till sundown or the morning.",
-    hostiles: "Not with enemies about.",
-    midst: "Not in the middle of a blow or a spell.",
-    fighting: "Not in the middle of a fight.",
-    portal: "Stand at a guild's portal to step through it.",
-    here: "You're there already.",
+    table: w`Stand at the war table to give its orders.`,
+    orderRank: w`Only a Lord or a Councillor gives the army its orders.`,
+    serving: w`Your people serve another: their orders come from their masters now.`,
+    notOurs: w`That army isn't ours to order.`,
+    raised: w`We've an army raised already.`,
+    noArmy: w`We have no army raised.`,
+    peace: w`We aren't at war with them.`,
+    water: w`Not there: that's water.`,
+    mustering: w`Our army's mustering at home: it's fed there.`,
+    wagon: w`A supply wagon's on its way to it already.`,
+    supplies: w`No supplies can be sent to it from there.`,
+    depot: w`A depot can be built only in another people's lands, if we can pay for it, two at most.`,
+    orders: w`Those orders can't be carried out.`,
+    unsummoned: w`No one's calling you.`,
+    otherRun: w`That dungeon is another party's: you can't be called into it.`,
+    runsFull: w`Too many parties are in the world's dungeons just now. Try again when one of them comes out.`,
+    runsSpent: w`You've gone into ten new dungeon runs this hour. Wait a while before another.`,
+    duelist: w`No one there to duel.`,
+    duelFar: w`Too far away to ask them to a duel.`,
+    dueling: w`One of you is in a duel already.`,
+    duelAsked: w`They've been asked to a duel already.`,
+    noDuels: w`This player is not accepting duels.`,
+    duelsOff: w`You're not accepting duels: turn Accept duels on in the options first.`,
+    unchallenged: w`No one's asked you to a duel.`,
+    notDueling: w`You're not in a duel.`,
+    partied: w`They're in a party already.`,
+    partyFull: w`The party's full: four at most.`,
+    asked: w`They've been asked already.`,
+    askedLately: w`You asked them a moment ago: give it a minute before asking again.`,
+    uninvited: w`No one's asked you to a party.`,
+    unpartied: w`You're not in a party.`,
+    chatty: w`Not so fast: give it a moment before saying more.`,
+    nobody: w`They're not in the world now.`,
+    shoutsOff: w`You've turned shouts off: turn Hear shouts on in the Chat to shout.`,
+    repeated: w`You've just shouted that.`,
+    areaOff: w`The area channel is off in this world.`,
+    noPhrase: w`That's no phrase this world knows.`,
+    nanny: w`You can say the quick phrases only here: nothing typed.`,
+    muted: w`You've been muted in this world's shouts and its area channel till whoever runs it has looked at the reports of you.`,
+    silenced: w`You've been muted by whoever runs this server: nothing you say is sent.`,
+    filtered: w`That can't be shouted or said to the area in this world.`,
+    reportsOff: w`Reports aren't taken in this world.`,
+    reportWho: w`There's nobody by that name in the world to report.`,
+    reportWhy: w`Choose why you're reporting them.`,
+    reportMany: w`You've made as many reports as are taken for now. Try again in a while.`,
+    closed: w`They aren't taking direct messages.`,
+    leader: w`Only the party's leader can do that.`,
+    squadded: w`Your party's in a squad already.`,
+    squadless: w`Your party's in no squad.`,
+    squadNone: w`There's no such squad.`,
+    squadFull: w`The squad's full: five parties at most.`,
+    squadClosed: w`That squad's taking no more parties.`,
+    squadAsked: w`Your party's asked already: wait for its leader's answer.`,
+    squadUnasked: w`That party hasn't asked, or isn't in the squad.`,
+    squadLeader: w`Only the squad's leader can do that.`,
+    ungathered: w`There's no muster near: one gathers at a town invaded or a hell rift.`,
+    squadGathering: w`A muster's open to every party there till the fight's over: it's no one's to change.`,
+    member: w`They're not in your party.`,
+    readying: w`A ready check's going already.`,
+    noReadyCheck: w`There's no ready check going.`,
+    invitee: w`Not someone to ask.`,
+    outdoors: w`There's nowhere to camp in here.`,
+    settlement: w`No camping in town: find an inn.`,
+    howLong: w`Camp for an hour to a day, or till sundown or the morning.`,
+    hostiles: w`Not with enemies about.`,
+    midst: w`Not in the middle of a blow or a spell.`,
+    fighting: w`Not in the middle of a fight.`,
+    portal: w`Stand at a guild's portal to step through it.`,
+    here: w`You're there already.`,
     // (A mount whistle: core/mounts.js, #whistle)
-    noSky: "Only under the open sky: no horse comes in here.",
-    otherHorse: "Another of your horses is out: send it back first.",
-    horseGoing: "Your horse is still going back into the ground.",
-    horseFallen: "That horse has fallen: any stable can bring it back, for a fee.",
-    riding: "Not on horseback: get down first.",
+    noSky: w`Only under the open sky: no horse comes in here.`,
+    otherHorse: w`Another of your horses is out: send it back first.`,
+    horseGoing: w`Your horse is still going back into the ground.`,
+    horseFallen: w`That horse has fallen: any stable can bring it back, for a fee.`,
+    riding: w`Not on horseback: get down first.`,
     // (At a stable: #stableService)
-    stable: "They keep no horses here.",
-    unfallen: "That horse is well: there's nothing to bring back.",
+    stable: w`They keep no horses here.`,
+    unfallen: w`That horse is well: there's nothing to bring back.`,
     // (The stash: core/strongroom.js, progress.js STRONGROOM, #strongroom)
-    strongroom: "Stand at the great chest by the hearth in any adventurers' guild to open your stash.",
-    strongroomFull: "That tab of your stash is full.",
-    strongroomLocked: "That tab of your stash is locked: buy it first.",
-    strongroomTabs: "Your stash has all the tabs it can: six.",
-    strongroomOwned: "That tab of your stash is yours already.",
-    strongroomOrder: "The stash's tabs are bought in order: buy the one before it first.",
-    strongroomUnalike: "Nothing you carry stacks with anything in this tab.",
+    strongroom: w`Stand at the great chest by the hearth in any adventurers' guild to open your stash.`,
+    strongroomFull: w`That tab of your stash is full.`,
+    strongroomLocked: w`That tab of your stash is locked: buy it first.`,
+    strongroomTabs: w`Your stash has all the tabs it can: six.`,
+    strongroomOwned: w`That tab of your stash is yours already.`,
+    strongroomOrder: w`The stash's tabs are bought in order: buy the one before it first.`,
+    strongroomUnalike: w`Nothing you carry stacks with anything in this tab.`,
     // (Junk: progress.js isJunk, junkSale; #sellJunk)
-    junkNone: "Nothing you carry is marked as junk.",
-    junkUnwanted: "They buy none of the junk you carry: the adventurers' guild buys everything.",
-    junkChanged: "Your junk changed as you sold it: look again.",
+    junkNone: w`Nothing you carry is marked as junk.`,
+    junkUnwanted: w`They buy none of the junk you carry: the adventurers' guild buys everything.`,
+    junkChanged: w`Your junk changed as you sold it: look again.`,
     // (Crafting: core/crafting.js CRAFT_REFUSALS; #craft, #salvage, #salvageJunk)
     ...CRAFT_REFUSALS,
 });
@@ -2144,7 +2145,7 @@ export class Host {
         const { spawns, patrol } = this.world;
 
         if (spawns?.orc && !this.battle.actor("orc")) {
-            this.battle.add({ id: "orc", kind: "orc", name: "Orc", weapon: ORC_WEAPON, team: "orcs", square: spawns.orc, ai: "patrol", patrol });
+            this.battle.add({ id: "orc", kind: "orc", name: w`Orc`, weapon: ORC_WEAPON, team: "orcs", square: spawns.orc, ai: "patrol", patrol });
         }
 
         for (const one of this.world.folk ?? []) {
@@ -4871,7 +4872,7 @@ export class Host {
             const actor = tear.id ? this.battle.actor(tear.id) : null;
 
             if (!actor && near <= HELL_RIFT.guards * 2) {
-                tear.id = this.#riftThing("tear", `${open.id}/tear-${k}`, tear.at, tear, "Hell tear");
+                tear.id = this.#riftThing("tear", `${open.id}/tear-${k}`, tear.at, tear, w`Hell tear`);
             } else if (actor && !actor.dead && near > HELL_RIFT.far) {
                 tear.hp = actor.hp;
                 this.battle.remove(tear.id);
@@ -4978,7 +4979,7 @@ export class Host {
         const actor = open.altar.id ? this.battle.actor(open.altar.id) : null;
 
         if (!actor && near <= HELL_RIFT.guards * 2) {
-            open.altar.id = this.#riftThing("altar", `${open.id}/altar`, open.at, open.altar, "Rift altar");
+            open.altar.id = this.#riftThing("altar", `${open.id}/altar`, open.at, open.altar, w`Rift altar`);
         } else if (actor && !actor.dead && near > HELL_RIFT.far) {
             open.altar.hp = actor.hp;
             this.battle.remove(open.altar.id);
@@ -7202,7 +7203,7 @@ export class Host {
 
         const set = this.world.maps.town.sites?.set?.get(id);
 
-        return set ? { id, kind: "castle", people: set.site.race ?? "human", name: set.site.name ?? "the castle", middle: [set.x, set.y], edge: set.radius, set } : null;
+        return set ? { id, kind: "castle", people: set.site.race ?? "human", name: set.site.name ?? w`the castle`, middle: [set.x, set.y], edge: set.radius, set } : null;
     }
 
     // A place's townsfolk out: where they go (its layout's errands, or its wards'), who they are,
@@ -7859,7 +7860,7 @@ export class Host {
     #station(town, { id, weapon, orders: { round, leash, facing } }, square) {
         const orders = round ? { patrol: round, leash } : { patrol: [square], leash, facing };
 
-        this.#enlist(id, { people: town.owner, weapon, square, name: round ? "patrol" : "guard", record: { town: town.id }, ...orders });
+        this.#enlist(id, { people: town.owner, weapon, square, name: round ? w`patrol` : w`guard`, record: { town: town.id }, ...orders });
     }
 
     // A town's fallen soldiers relieved (RELIEF_MS after the last was taken away): others of its
@@ -7927,7 +7928,7 @@ export class Host {
 
         this.soldiers.set(id, { ...record, people, weapon, sex, seed, captain });
         // (A standard-bearer's standard in the hand their shield would be in: none carried)
-        this.battle.add({ id, kind: "soldier", name: `${adjective[0].toUpperCase()}${adjective.slice(1)} ${name}`, weapon, team: people, square, ai: "patrol", role: "guard", shield: record?.banner ? null : shieldOf(weapon, captain ? "captain" : "soldier"), ...orders });
+        this.battle.add({ id, kind: "soldier", name: w`${`${adjective[0].toUpperCase()}${adjective.slice(1)}`} ${name}##a people's, a soldier`, weapon, team: people, square, ai: "patrol", role: "guard", shield: record?.banner ? null : shieldOf(weapon, captain ? "captain" : "soldier"), ...orders });
 
         // (A battle's commander, or a standard-bearer: core/engagement.js; their plates marked so)
         if (record?.commander || record?.banner) {
@@ -7984,14 +7985,14 @@ export class Host {
                     const id = `field-${this.fielded++}`;
                     const kit = soldierOf(people, leads ? "heavy" : role, leads ? 0 : (counts[role] = (counts[role] ?? -1) + 1));
 
-                    this.#enlist(id, { people, ...kit, square, name: leads ? "general" : bears ? STANDARD : guard ? COMMANDERS.army.guard : "soldier", record: { field: side, role, ...(leads ? { commander: true, chief: true } : {}), ...(bears ? { banner: true } : {}), ...(power ? { power } : {}) }, patrol: [square], facing: faces, leash: ROLES[role].leash, armed: true, formation, ...(power ? { hp: Math.round(KINDS.soldier.hp * hp), armor, power: { melee: power } } : {}) });
+                    this.#enlist(id, { people, ...kit, square, name: leads ? w`general` : bears ? STANDARD : guard ? COMMANDERS.army.guard : w`soldier`, record: { field: side, role, ...(leads ? { commander: true, chief: true } : {}), ...(bears ? { banner: true } : {}), ...(power ? { power } : {}) }, patrol: [square], facing: faces, leash: ROLES[role].leash, armed: true, formation, ...(power ? { hp: Math.round(KINDS.soldier.hp * hp), armor, power: { melee: power } } : {}) });
                     ids.push(id);
 
                     if (leads) {
                         const not = this.battle.actor(sides[0]?.commander)?.name;
 
                         commander = id;
-                        this.battle.actor(id).name = `${COMMANDERS.army.title} ${random.pick(COMMANDERS.army.names.filter((name) => `${COMMANDERS.army.title} ${name}` !== not))}`;
+                        this.battle.actor(id).name = w`${COMMANDERS.army.title} ${random.pick(COMMANDERS.army.names.filter((name) => `${COMMANDERS.army.title} ${name}` !== not))}##a title, a name`;
                     }
 
                     banner = bears ? id : banner;
@@ -8526,7 +8527,7 @@ export class Host {
 
                 if (leads) {
                     commander = one;
-                    this.battle.actor(one).name = `${title.title} ${random.pick(title.names)}`;
+                    this.battle.actor(one).name = w`${title.title} ${random.pick(title.names)}##a title, a name`;
                 }
 
                 banner = bears ? one : banner;
@@ -8576,14 +8577,14 @@ export class Host {
                 const each = (counts[role] = (counts[role] ?? -1) + 1);
                 const one = `${id}/defender-${ids.length}`;
                 const kit = bomber ? { weapon: bombersOf(people).weapon } : soldierOf(people, leads ? "heavy" : role, leads ? 0 : each);
-                const name = bomber ? bombersOf(people).name : leads ? "captain" : bears ? STANDARD : guard ? title.guard : "soldier";
+                const name = bomber ? bombersOf(people).name : leads ? w`captain` : bears ? STANDARD : guard ? title.guard : w`soldier`;
 
                 this.#enlist(one, { people, ...kit, name, record: { invasion: id, side: "defender", role, ...(leads ? { commander: true, chief: true } : {}), ...(bears ? { banner: true } : {}), ...(power ? { power } : {}) }, square, patrol: [square], facing, leash: ROLES[role].leash, armed: true, formation, ...(power ? { hp: Math.round(KINDS.soldier.hp * hp), armor, power: { melee: power } } : {}) });
                 ids.push(one);
 
                 if (leads) {
                     commander = one;
-                    this.battle.actor(one).name = `${title.title} ${random.pick(title.names)}`;
+                    this.battle.actor(one).name = w`${title.title} ${random.pick(title.names)}##a title, a name`;
                 }
 
                 banner = bears ? one : banner;
@@ -8649,7 +8650,7 @@ export class Host {
             const bomber = k >= firstBomber;
             const one = `${id}/defender-${ids.length}`;
 
-            this.#enlist(one, { people, ...(bomber ? { weapon: bombersOf(people).weapon } : soldierOf(people, role, each)), name: bomber ? bombersOf(people).name : "soldier", record: { invasion: id, side: "defender", role }, square, patrol: [square], facing, leash: leash ?? ROLES[role].leash, armed: true, formation: { id: formation, slot: places[k], role } });
+            this.#enlist(one, { people, ...(bomber ? { weapon: bombersOf(people).weapon } : soldierOf(people, role, each)), name: bomber ? bombersOf(people).name : w`soldier`, record: { invasion: id, side: "defender", role }, square, patrol: [square], facing, leash: leash ?? ROLES[role].leash, armed: true, formation: { id: formation, slot: places[k], role } });
             ids.push(one);
         });
 
@@ -8687,7 +8688,7 @@ export class Host {
 
                     // (Following it as a follower does its leader, battle.js #follow: by it as it's
                     // rolled, and after whoever comes at it)
-                    this.#enlist(one, { people, ...soldierOf(people, "front", c), name: "siege crew", record: { invasion: id, side: "defender", role: "crew", engine }, square: spot, patrol: [spot], facing, ai: "follow", leader: engine, armed: true });
+                    this.#enlist(one, { people, ...soldierOf(people, "front", c), name: w`siege crew`, record: { invasion: id, side: "defender", role: "crew", engine }, square: spot, patrol: [spot], facing, ai: "follow", leader: engine, armed: true });
                     ids.push(one);
                 }
             }
@@ -9102,7 +9103,7 @@ export class Host {
             const each = (counts[role] = (counts[role] ?? -1) + 1);
             const one = `${invasion.id}/defender-r${invasion.raised++}`;
 
-            this.#enlist(one, { people: invasion.people, ...soldierOf(invasion.people, role, each), name: "soldier", record: { invasion: invasion.id, side: "defender", role }, square, patrol: [square], facing: outward, ...this.#chargingWith(invasion, role, ROLES[role].leash), armed: true, formation: { ...into(1, invasion.formations.defenders), role } });
+            this.#enlist(one, { people: invasion.people, ...soldierOf(invasion.people, role, each), name: w`soldier`, record: { invasion: invasion.id, side: "defender", role }, square, patrol: [square], facing: outward, ...this.#chargingWith(invasion, role, ROLES[role].leash), armed: true, formation: { ...into(1, invasion.formations.defenders), role } });
             invasion.defenders.push(one);
             ids.push(one);
         });
@@ -9230,7 +9231,7 @@ export class Host {
             const id = `${force.id}/soldier-${this.fielded++}`;
             const kit = soldierOf(force.realm, role, (counts[role] = (counts[role] ?? -1) + 1));
 
-            this.#enlist(id, { people: force.realm, ...kit, square, name: "soldier", record: { force: force.id, role }, patrol: [square], facing, leash: ROLES[role].leash, armed: true, formation: { id: formation, slot: places[k], role } });
+            this.#enlist(id, { people: force.realm, ...kit, square, name: w`soldier`, record: { force: force.id, role }, patrol: [square], facing, leash: ROLES[role].leash, armed: true, formation: { id: formation, slot: places[k], role } });
             ids.push(id);
         });
 
@@ -9470,7 +9471,7 @@ export class Host {
         const met = this.armies.get(id);
         const people = this.war.force(id)?.realm ?? met.people;
         const adjective = ADJECTIVES[people] ?? people;
-        const titled = (name) => `${adjective[0].toUpperCase()}${adjective.slice(1)} ${name}`;
+        const titled = (name) => w`${`${adjective[0].toUpperCase()}${adjective.slice(1)}`} ${name}##a people's, a soldier`;
         let banner = members.some(({ id: each }) => each === met.banner) ? met.banner : null;
         const [general = null, ...guards] = members;
         const shielded = guards.filter((actor) => SHIELD_ARMS.includes(actor.weapon));
@@ -9490,7 +9491,7 @@ export class Host {
             actor.power.melee = power;
             record.power = power;
             // (The general as a war mission named them, if one did: #generalOf)
-            actor.name = leads ? `${COMMANDERS.army.title} ${this.#generalOf(id, not).name}` : titled(bears ? STANDARD : COMMANDERS.army.guard);
+            actor.name = leads ? w`${COMMANDERS.army.title} ${this.#generalOf(id, not).name}##a title, a name` : titled(bears ? STANDARD : COMMANDERS.army.guard);
 
             if (leads) {
                 Object.assign(record, { commander: true, chief: true });
@@ -10021,7 +10022,7 @@ export class Host {
             return;
         }
 
-        this.battle.add({ id, kind: "stakes", name: `${ADJECTIVES[camp.realm] ?? camp.realm} palisade`, team: camp.realm, square: [...wall[Math.floor(wall.length / 2)]], footprint: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], armed: false });
+        this.battle.add({ id, kind: "stakes", name: w`${ADJECTIVES[camp.realm] ?? camp.realm} palisade`, team: camp.realm, square: [...wall[Math.floor(wall.length / 2)]], footprint: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], armed: false });
         storm.section = { id, index };
 
         const hackers = this.#hackers(met, melee, stockade.sections[index], id, storm);
@@ -10214,7 +10215,7 @@ export class Host {
                 const id = `${force.id}/soldier-${this.fielded++}`;
                 const kit = soldierOf(force.realm, role, ids.length);
 
-                this.#enlist(id, { people: force.realm, ...kit, square, name: "soldier", record: { force: force.id, role }, patrol: [square], facing: formation.facing, leash: ROLES[role].leash, armed: true, formation: { id: met.formation, slot: [0, behind], role } });
+                this.#enlist(id, { people: force.realm, ...kit, square, name: w`soldier`, record: { force: force.id, role }, patrol: [square], facing: formation.facing, leash: ROLES[role].leash, armed: true, formation: { id: met.formation, slot: [0, behind], role } });
                 ids.push(id);
             }
 
@@ -10293,13 +10294,13 @@ export class Host {
             const square = free(force.at);
 
             this.wagons.set(id, { supply: force.id, people: force.realm, load: "supplies", seed: [...id].reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) | 0, this.world.seed ?? 1) >>> 0 });
-            this.battle.add({ id, kind: "wagon", name: "Supply wagon", team: force.realm, square, ai: "patrol", neutral: true, patrol: [square], speed: CONVOY_NEAR.pace });
+            this.battle.add({ id, kind: "wagon", name: w`Supply wagon`, team: force.realm, square, ai: "patrol", neutral: true, patrol: [square], speed: CONVOY_NEAR.pace });
 
             for (let k = 0; k < force.size; k++) {
                 const guard = `${force.id}/guard-${k}`;
                 const at = free([force.at[0] + (k % 2 ? 1 : -1) * CONVOY_NEAR.beside, force.at[1] + Math.floor(k / 2)]);
 
-                this.#enlist(guard, { people: force.realm, weapon: k % 2 ? patrolArms : guardArms, square: at, name: "wagon guard", record: { supply: force.id }, patrol: [at], speed: CONVOY_NEAR.pace });
+                this.#enlist(guard, { people: force.realm, weapon: k % 2 ? patrolArms : guardArms, square: at, name: w`wagon guard`, record: { supply: force.id }, patrol: [at], speed: CONVOY_NEAR.pace });
                 met.ids.push(guard);
             }
         } catch {
@@ -10440,7 +10441,7 @@ export class Host {
                 const id = `${key}-${k}`;
                 const square = free([from[0] + (k ? 1.5 : -1.5), from[1]]);
 
-                this.#enlist(id, { people: realm, weapon: k % 2 ? guardArms : patrolArms, square, name: "skirmisher", record: { camp: campId, share: 1, skirmish: key }, patrol: [square], leash: LEASH, speed: SKIRMISH_NEAR.pace });
+                this.#enlist(id, { people: realm, weapon: k % 2 ? guardArms : patrolArms, square, name: w`skirmisher`, record: { camp: campId, share: 1, skirmish: key }, patrol: [square], leash: LEASH, speed: SKIRMISH_NEAR.pace });
                 ids.push(id);
             }
         } catch {
@@ -10593,7 +10594,7 @@ export class Host {
                 const square = free([x + (k ? LEADERS_NEAR.apart : -LEADERS_NEAR.apart), y]);
                 const one = `${id}/${role}-0`;
 
-                this.#enlist(one, { people: town.owner, weapon: guardArms, square, name: "captain of the guard", record: { leader: id, role, ...(k ? {} : { commander: true }) }, patrol: [square], leash: LEASH, hp: LEADERS_NEAR.hp, formation: { id: stand, slot: [(k ? 1 : -1) * LEADERS_NEAR.apart, FORMATION.rank], role: "front" } });
+                this.#enlist(one, { people: town.owner, weapon: guardArms, square, name: w`captain of the guard`, record: { leader: id, role, ...(k ? {} : { commander: true }) }, patrol: [square], leash: LEASH, hp: LEADERS_NEAR.hp, formation: { id: stand, slot: [(k ? 1 : -1) * LEADERS_NEAR.apart, FORMATION.rank], role: "front" } });
                 ids.push(one);
             }
 
@@ -10611,7 +10612,7 @@ export class Host {
 
         // (The ruler, by name: as the war has them; one of the mightiest, whom Prismatic Destruction
         // doesn't kill outright: core/prismatic.js mighty)
-        Object.assign(this.battle.actor(ids[0]) ?? {}, { name: `${realm.leader.title} ${realm.leader.name}`, ...(ids[0]?.endsWith("/ruler-0") ? { ruler: true } : {}) });
+        Object.assign(this.battle.actor(ids[0]) ?? {}, { name: w`${realm.leader.title} ${realm.leader.name}##a title, a name`, ...(ids[0]?.endsWith("/ruler-0") ? { ruler: true } : {}) });
 
         // (Fought as a battle's fought, core/engagement.js: the ruler their commander, those near
         // them striking the harder, and fallen, their household shaken; it holds to the last)
@@ -10707,14 +10708,14 @@ export class Host {
                 const square = free(spots.wagons[k]);
 
                 this.wagons.set(id, { convoy: convoy.id, people: convoy.realm, load, seed: [...id].reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) | 0, this.world.seed ?? 1) >>> 0 });
-                this.battle.add({ id, kind: "wagon", name: load ? `Wagon of ${load}` : "Empty wagon", team: convoy.realm, square, ai: "patrol", neutral: true, patrol: [square], speed: CONVOY_NEAR.pace });
+                this.battle.add({ id, kind: "wagon", name: load ? w`Wagon of ${load}` : w`Empty wagon`, team: convoy.realm, square, ai: "patrol", neutral: true, patrol: [square], speed: CONVOY_NEAR.pace });
                 met.wagons.push(id);
             }
 
             for (let k = 0; k < Math.min(convoy.size, spots.guards.length); k++) {
                 const id = `${convoy.id}/guard-${k}`;
 
-                this.#enlist(id, { people: convoy.realm, weapon: k % 2 ? patrolArms : guardArms, square: free(spots.guards[k]), name: k ? "convoy guard" : "convoy captain", record: { convoy: convoy.id }, patrol: [free(spots.guards[k])], speed: CONVOY_NEAR.pace });
+                this.#enlist(id, { people: convoy.realm, weapon: k % 2 ? patrolArms : guardArms, square: free(spots.guards[k]), name: k ? w`convoy guard` : w`convoy captain`, record: { convoy: convoy.id }, patrol: [free(spots.guards[k])], speed: CONVOY_NEAR.pace });
                 met.ids.push(id);
             }
         } catch {
@@ -10943,7 +10944,7 @@ export class Host {
         this.battle.add({
             id: fort.id,
             kind: "fort",
-            name: `${ADJECTIVES[fort.realm] ?? fort.realm} ${fort.kind === "garrison" ? "forward garrison" : "guard tower"}`,
+            name: fort.kind === "garrison" ? w`${ADJECTIVES[fort.realm] ?? fort.realm} forward garrison` : w`${ADJECTIVES[fort.realm] ?? fort.realm} guard tower`,
             team: fort.realm,
             square: [Math.floor(fort.at[0]), Math.floor(fort.at[1])],
             ai: "fort",
@@ -11055,7 +11056,7 @@ export class Host {
                     const square = free(first && round?.length ? round[0] : out.gate);
                     const orders = round?.length ? { patrol: round, leash: LEASH * 2 } : { patrol: [out.gate], leash: LEASH, facing: 0 };
 
-                    this.#enlist(id, { people: fort.realm, weapon: round ? patrolArms : guardArms, square, name: round ? "patrol" : "vanguard", record: { fort: fort.id, squad: name }, ...orders });
+                    this.#enlist(id, { people: fort.realm, weapon: round ? patrolArms : guardArms, square, name: round ? w`patrol` : w`vanguard`, record: { fort: fort.id, squad: name }, ...orders });
                     out.ids[name].push(id);
                     enlisted.push(id);
                 }
@@ -11186,7 +11187,7 @@ export class Host {
                 const each = `${id}/barracks-${stamp}-${k}`;
                 const square = free(post.square);
 
-                this.#enlist(each, { people: town.owner, weapon: k % 2 ? patrolArms : guardArms, square, name: k ? "guardsman" : "captain", record: { town: id, barracks: true, share: 1 }, map: map.id, patrol: [square], leash: BARRACKS_NEAR.leash, facing: post.facing, ...(k ? {} : strong) });
+                this.#enlist(each, { people: town.owner, weapon: k % 2 ? patrolArms : guardArms, square, name: k ? w`guardsman` : w`captain`, record: { town: id, barracks: true, share: 1 }, map: map.id, patrol: [square], leash: BARRACKS_NEAR.leash, facing: post.facing, ...(k ? {} : strong) });
                 ids.push(each);
             }
         } catch {
@@ -11584,7 +11585,7 @@ export class Host {
     #worksGuard(works, { id, weapon, orders: { round, leash, facing } }, square) {
         const orders = round ? { patrol: round, leash } : { patrol: [square], leash, facing };
 
-        this.#enlist(id, { people: works.owner, weapon, square, name: round ? "patrol" : "guard", record: { works: works.id }, ...orders });
+        this.#enlist(id, { people: works.owner, weapon, square, name: round ? w`patrol` : w`guard`, record: { works: works.id }, ...orders });
     }
 
     // A works' fallen guards relieved (RELIEF_MS after the last was taken away), as many as its
@@ -11731,14 +11732,14 @@ export class Host {
                 const id = `${camp.id}/sentry-${k}`;
                 const square = free(post.at);
 
-                this.#enlist(id, { people: camp.realm, weapon: k % 2 ? patrolArms : guardArms, square, name: "sentry", record: { camp: camp.id, share }, patrol: [square], leash: LEASH + 4, facing: post.facing });
+                this.#enlist(id, { people: camp.realm, weapon: k % 2 ? patrolArms : guardArms, square, name: w`sentry`, record: { camp: camp.id, share }, patrol: [square], leash: LEASH + 4, facing: post.facing });
                 ids.push(id);
             }
 
             if (scout) {
                 const round = Array.from({ length: CAMP_NEAR.rounds }, (_, k) => free([fire[0] + CAMP_NEAR.scout * sin((2 * Math.PI * k) / CAMP_NEAR.rounds), fire[1] + CAMP_NEAR.scout * cos((2 * Math.PI * k) / CAMP_NEAR.rounds)]));
 
-                this.#enlist(`${camp.id}/scout`, { people: camp.realm, weapon: patrolArms, square: round[0], name: "scout", record: { camp: camp.id, share }, patrol: round, leash: LEASH + 4 });
+                this.#enlist(`${camp.id}/scout`, { people: camp.realm, weapon: patrolArms, square: round[0], name: w`scout`, record: { camp: camp.id, share }, patrol: round, leash: LEASH + 4 });
                 ids.push(`${camp.id}/scout`);
             }
         } catch {
@@ -13932,7 +13933,7 @@ export class Host {
             return;
         }
 
-        const map = readPlan(id, `${building.name}: a sealed room`, VAULT.rows, { ground: floor.ground });
+        const map = readPlan(id, w`${building.name}: a sealed room`, VAULT.rows, { ground: floor.ground });
 
         Object.assign(map, {
             origin: vaultOrigin(vault.n),
@@ -14671,12 +14672,12 @@ export class Host {
                     kind: "beasts",
                     title: THREADS[thread.id].title,
                     key: `thread:${thread.id}`,
-                    from: { id: post.id, name: post.name, title: post.title || "Guild receptionist", town: town.id, townName: town.name, post: "guild" },
+                    from: { id: post.id, name: post.name, title: post.title || w`Guild receptionist`, town: town.id, townName: town.name, post: "guild" },
                     given: this.war.turn,
                     state: "open",
                     count: 0,
-                    target: { wild: true, need, level: 1, near: { town: null, name: "where the trail leads", at: [...thread.at], reach: HUNTING.reach } },
-                    text: `${threadWords(def.word, { town: town.name, way })} ${need} of them, within ${HUNTING.reach} m of there.`,
+                    target: { wild: true, need, level: 1, near: { town: null, name: w`where the trail leads`, at: [...thread.at], reach: HUNTING.reach } },
+                    text: w`${threadWords(def.word, { town: town.name, way })} ${w`${need} of them, within ${HUNTING.reach} m of there.`}##sentence, sentence`,
                     until: untilOf(this.war.turn, turns, town.at, thread.at),
                     reward: { standing: 0, gold: reward.gold + reward.each.gold * need, merit: reward.merit },
                     thread: { id: thread.id, step: thread.step },
@@ -14939,7 +14940,7 @@ export class Host {
 
         const facing = this.random.next() * Math.PI * 2;
         const [{ name }] = namePeople([{ sex }], seed);
-        const one = { id: `${id}/${kind}`, local: kind, title: kind === "pedlar" ? "Pedlar" : "Hunter", role: kind, look: kind, talk: kind === "pedlar" ? "pedlar" : "woundedHunter", ...(kind === "pedlar" ? { shop: "pedlar" } : {}), sex, seed, name, people: "human", map: "town", square, facing, routine: { order: "cycle", wait: [6000, 12000], stops: [{ square, facing }] }, stranger: id };
+        const one = { id: `${id}/${kind}`, local: kind, title: kind === "pedlar" ? w`Pedlar` : w`Hunter`, role: kind, look: kind, talk: kind === "pedlar" ? "pedlar" : "woundedHunter", ...(kind === "pedlar" ? { shop: "pedlar" } : {}), sex, seed, name, people: "human", map: "town", square, facing, routine: { order: "cycle", wait: [6000, 12000], stops: [{ square, facing }] }, stranger: id };
 
         if (!this.#addFolk(one, null)) {
             return null;
@@ -15488,7 +15489,7 @@ export class Host {
             Object.assign(lying, member.role === "bait" || member.role === "lure" ? { lying: true } : { hidden: true });
 
             if (member.role === "lure") {
-                Object.assign(lying, { neutral: true, name: "Wounded traveller", hp: Math.max(1, Math.round(lying.maxHp * 0.4)) });
+                Object.assign(lying, { neutral: true, name: w`Wounded traveller`, hp: Math.max(1, Math.round(lying.maxHp * 0.4)) });
             }
 
             ids.push(one);
@@ -16745,7 +16746,7 @@ export class Host {
             for (let k = 0; k <= ENVOY.escort; k++) {
                 const id = k ? `${envoy.id}/escort-${k}` : `${envoy.id}/envoy`;
 
-                this.#enlist(id, { people: envoy.realm, weapon: k ? (k % 2 ? patrolArms : guardArms) : "staff", square: free(envoy.at), name: k ? "escort" : "envoy", record: { envoy: envoy.id, share: 0, part: k ? "escort" : "envoy" }, patrol: [free(met.mark)] });
+                this.#enlist(id, { people: envoy.realm, weapon: k ? (k % 2 ? patrolArms : guardArms) : "staff", square: free(envoy.at), name: k ? w`escort` : w`envoy`, record: { envoy: envoy.id, share: 0, part: k ? "escort" : "envoy" }, patrol: [free(met.mark)] });
                 ids.push(id);
             }
         } catch {
@@ -17061,7 +17062,7 @@ export class Host {
     #calledBy(one) {
         const byname = bynameOf(one.record);
 
-        return `${one.called ?? one.name}${byname ? `, ${byname}` : ""}`;
+        return byname ? w`${one.called ?? one.name}, ${byname}##a name, a byname` : `${one.called ?? one.name}`;
     }
 
     // A hired warrior's shield (NPC_SHIELDS: a captain's, at their calling's mastery), or none
@@ -19076,7 +19077,7 @@ export class Host {
         this.battle.add({
             id,
             kind: "beast",
-            name: risen ? `Risen ${spec.name.toLowerCase()}` : spec.name,
+            name: risen ? w`Risen ${spec.name.toLowerCase()}` : spec.name,
             weapon: spec.weapon,
             team: player.realm,
             square: free,
@@ -20743,7 +20744,7 @@ export class Host {
         if (to) {
             const keep = !guild && to.kind === "capital";
 
-            request.back = { town: to.id, townName: to.name, post: guild ? "guild" : keep ? "keep" : "hall", name: guild ? "the guild" : keep ? "the steward" : "the reeve" };
+            request.back = { town: to.id, townName: to.name, post: guild ? "guild" : keep ? "keep" : "hall", name: guild ? w`the guild` : keep ? w`the steward` : w`the reeve` };
             this.#event("request", { id: player.id, change: "sent", request: structuredClone(request) });
         }
     }
@@ -21160,7 +21161,7 @@ export class Host {
         const record = {
             id: `${id}/${kind}`,
             local: kind,
-            title: briefing ? mission.from.title : "Messenger",
+            title: briefing ? mission.from.title : w`Messenger`,
             role: kind,
             look: briefing ? "commander" : "messenger",
             talk: kind,
@@ -21581,7 +21582,7 @@ export class Host {
         const against = mission.kind === "reserve" ? war.force(mission.target.against) : null;
         const objective = mission.kind === "attack" ? (war.town(mission.target.objective) ?? war.workAt(mission.target.objective) ?? war.camp(mission.target.objective) ?? war.fort?.(mission.target.objective)) : null;
         const general = against ? this.#generalOf(against.id, `${mission.from.title} ${mission.from.name}`) : null;
-        const enemy = { realm: mission.target.enemy, size: against?.size ?? objective?.garrison ?? objective?.guard ?? null, commander: general ? `${general.title} ${general.name}` : null, engines: 0 };
+        const enemy = { realm: mission.target.enemy, size: against?.size ?? objective?.garrison ?? objective?.guard ?? null, commander: general ? w`${general.title} ${general.name}##a title, a name` : null, engines: 0 };
         const seed = [...`${mission.id}:${player.id}:briefing`].reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) | 0, this.world.seed ?? 1) >>> 0;
 
         mission.briefing = { ...briefingOf({ mission, enemy, ours: { size: ours?.size ?? null }, seed }), heard: false };
@@ -21983,7 +21984,7 @@ export class Host {
         const one = building.kind === "keep" ? building.folk.find(({ role }) => role === "ruler") : null;
 
         if (one && building.place === "site") {
-            one.title = `${one.sex === "f" ? "Lady" : "Lord"} of ${building.name}`;
+            one.title = one.sex === "f" ? w`Lady of ${building.name}` : w`Lord of ${building.name}`;
 
             return;
         }
@@ -22001,7 +22002,7 @@ export class Host {
         if (realm?.seat === town.id) {
             Object.assign(one, { name: realm.leader.name, title: realm.leader.title, sex: realm.leader.woman ? "f" : "m", people: realm.race ?? town.owner });
         } else {
-            Object.assign(one, { name: one.born.name, title: `Governor of ${town.name}`, sex: one.born.sex, people: realm?.race ?? town.owner ?? one.born.people });
+            Object.assign(one, { name: one.born.name, title: w`Governor of ${town.name}`, sex: one.born.sex, people: realm?.race ?? town.owner ?? one.born.people });
         }
     }
 
