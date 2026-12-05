@@ -8,6 +8,7 @@
 // formation moves (battle.js `formation`); every number in metres. Pure data and arithmetic.
 
 import { cos, sin } from "./exact.js";
+import { w } from "./words.js";
 
 /**
  * Each role in a line of battle: how far from its place it goes after an enemy (`leash`: the
@@ -15,11 +16,11 @@ import { cos, sin } from "./exact.js";
  * as far as they reach; the healers keep back).
  */
 export const ROLES = Object.freeze({
-    front: Object.freeze({ label: "Shield line", leash: 10 }),
-    heavy: Object.freeze({ label: "Two-handers", leash: 12 }),
-    archer: Object.freeze({ label: "Archers", leash: 15 }),
-    caster: Object.freeze({ label: "Casters", leash: 16 }),
-    healer: Object.freeze({ label: "Healers", leash: 5 }),
+    front: Object.freeze({ label: w`Shield line`, leash: 10 }),
+    heavy: Object.freeze({ label: w`Two-handers`, leash: 12 }),
+    archer: Object.freeze({ label: w`Archers`, leash: 15 }),
+    caster: Object.freeze({ label: w`Casters`, leash: 16 }),
+    healer: Object.freeze({ label: w`Healers`, leash: 5 }),
 });
 
 // What each weapon makes its soldier in a line (weapons.js): a sword or cleaver and its shield the

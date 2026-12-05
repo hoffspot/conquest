@@ -53,6 +53,7 @@ import { buildingOutline, fenceOutlines, propOutlines } from "./setpieces/standi
 import { generateWorld } from "./world.js";
 import { BIOME, BIOMES, CELL, CELLS, CHUNK, CHUNKS, planWorld, RACES, startFor, WORLD_SIZE } from "./worldplan/plan.js";
 import { cos, hypot, sin } from "./exact.js";
+import { w } from "./words.js";
 
 export { CHUNK, CHUNKS, WORLD_SIZE };
 
@@ -375,7 +376,7 @@ export class Overworld {
      */
     constructor({ plan, stamp, start }) {
         this.id = "town";
-        this.name = "The world";
+        this.name = w`The world`;
         this.width = WORLD_SIZE;
         this.height = WORLD_SIZE;
         this.origin = MAP_ORIGINS.town;

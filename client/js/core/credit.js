@@ -6,6 +6,8 @@
 // An ordinary foe pays everyone with a tag on it in full. A leader pays by how much of a hand
 // each had, a medal: gold, silver or bronze (CREDIT).
 
+import { w } from "./words.js";
+
 /**
  * The medals, the best first: each with the least weight in the ledger that earns it, as a share
  * of the foe's hit points (`hp`) or of a fair share of them (`share`: the hit points split evenly
@@ -62,7 +64,12 @@ export function creditOf(tags, { hp, leader = false, away = null } = {}) {
 
 /** What a player's told of the medal they earned on a leader brought down (`name`: what it was, as in "the wolf"). */
 export function medalWords(medal, name) {
-    const share = { gold: "its spoils in full", silver: "most of its spoils", bronze: "a share of its spoils" }[medal];
-
-    return share ? `A ${medal} medal for bringing down the ${name}: ${share} for you.` : "";
+    // (Each medal's sentence whole, for another language to say: core/words.js)
+    return medal === "gold"
+        ? w`A gold medal for bringing down the ${name}: its spoils in full for you.`
+        : medal === "silver"
+          ? w`A silver medal for bringing down the ${name}: most of its spoils for you.`
+          : medal === "bronze"
+            ? w`A bronze medal for bringing down the ${name}: a share of its spoils for you.`
+            : "";
 }

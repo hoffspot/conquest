@@ -5,6 +5,8 @@
 // round wherever their heartland falls), so elves always live in their old forests and the cat
 // folk on their savannah, however the lands are arranged.
 
+import { w } from "../words.js";
+
 /**
  * The peoples, in the order their territories are numbered (territory k + 1 is RACES[k]), their
  * names (all of them, and one of them):
@@ -18,8 +20,8 @@
 export const RACES = Object.freeze([
     {
         id: "human",
-        name: "Humans",
-        one: "a human",
+        name: w`Humans`,
+        one: w`a human`,
         climate: { temperature: 0.55, moisture: 0.55 },
         lands: { dry: "heath", mid: "farmland", wet: "woods", hills: "meadow" },
         names: {
@@ -31,8 +33,8 @@ export const RACES = Object.freeze([
     },
     {
         id: "elf",
-        name: "Elves",
-        one: "an elf",
+        name: w`Elves`,
+        one: w`an elf`,
         climate: { temperature: 0.55, moisture: 0.8 },
         lands: { dry: "meadow", mid: "elfwood", wet: "elfwood", hills: "elfwood" },
         names: {
@@ -44,8 +46,8 @@ export const RACES = Object.freeze([
     },
     {
         id: "darkElf",
-        name: "Dark elves",
-        one: "a dark elf",
+        name: w`Dark elves`,
+        one: w`a dark elf`,
         climate: { temperature: 0.4, moisture: 0.7 },
         lands: { dry: "heath", mid: "darkwood", wet: "darkwood", hills: "darkwood" },
         names: {
@@ -57,8 +59,8 @@ export const RACES = Object.freeze([
     },
     {
         id: "cat",
-        name: "Cat folk",
-        one: "one of the cat folk",
+        name: w`Cat folk`,
+        one: w`one of the cat folk`,
         climate: { temperature: 0.82, moisture: 0.3 },
         lands: { dry: "savannah", mid: "savannah", wet: "savannah", hills: "savannah" },
         names: {
@@ -70,8 +72,8 @@ export const RACES = Object.freeze([
     },
     {
         id: "lizard",
-        name: "Lizard folk",
-        one: "one of the lizard folk",
+        name: w`Lizard folk`,
+        one: w`one of the lizard folk`,
         climate: { temperature: 0.85, moisture: 0.85 },
         lands: { dry: "jungle", mid: "jungle", wet: "marsh", hills: "jungle" },
         names: {
@@ -83,8 +85,8 @@ export const RACES = Object.freeze([
     },
     {
         id: "orc",
-        name: "Orcs",
-        one: "an orc",
+        name: w`Orcs`,
+        one: w`an orc`,
         climate: { temperature: 0.6, moisture: 0.12 },
         lands: { dry: "badlands", mid: "badlands", wet: "heath", hills: "volcanic" },
         names: {
@@ -133,14 +135,14 @@ export const BIOME = Object.freeze(Object.fromEntries(BIOMES.map(({ id }, k) => 
  * by how far they are from where the player started.
  */
 export const FACTIONS = Object.freeze([
-    { id: "bandits", name: "Bandits", biomes: ["farmland", "meadow", "woods", "heath"], near: "roads" },
-    { id: "wolves", name: "Wolf pack", biomes: ["woods", "tundra", "heath", "elfwood"] },
-    { id: "goblins", name: "Goblins", biomes: ["heath", "mountain", "badlands", "woods"], near: "caves" },
-    { id: "spiders", name: "Giant spiders", biomes: ["darkwood", "jungle"] },
-    { id: "undead", name: "Restless dead", biomes: ["marsh", "heath", "tundra"], near: "ruins" },
-    { id: "trolls", name: "Trolls", biomes: ["mountain", "snow", "tundra"] },
-    { id: "raiders", name: "Raiders", biomes: ["badlands", "savannah", "volcanic"] },
-    { id: "cultists", name: "Cultists", biomes: ["marsh", "jungle", "darkwood", "volcanic"], near: "ruins" },
+    { id: "bandits", name: w`Bandits`, biomes: ["farmland", "meadow", "woods", "heath"], near: "roads" },
+    { id: "wolves", name: w`Wolf pack`, biomes: ["woods", "tundra", "heath", "elfwood"] },
+    { id: "goblins", name: w`Goblins`, biomes: ["heath", "mountain", "badlands", "woods"], near: "caves" },
+    { id: "spiders", name: w`Giant spiders`, biomes: ["darkwood", "jungle"] },
+    { id: "undead", name: w`Restless dead`, biomes: ["marsh", "heath", "tundra"], near: "ruins" },
+    { id: "trolls", name: w`Trolls`, biomes: ["mountain", "snow", "tundra"] },
+    { id: "raiders", name: w`Raiders`, biomes: ["badlands", "savannah", "volcanic"] },
+    { id: "cultists", name: w`Cultists`, biomes: ["marsh", "jungle", "darkwood", "volcanic"], near: "ruins" },
 ]);
 
 /**
