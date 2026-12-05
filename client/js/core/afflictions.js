@@ -6,6 +6,8 @@
 // afflict, cure), each on whoever has it: { kind, until, next (when it next hurts), damage (each
 // time), by (who did it), look (how it shows: a web, roots, frost; else as its kind) }.
 
+import { w } from "./words.js";
+
 /**
  * Each affliction: what it's called, what it is, how long it lasts (ms), how often it hurts
  * (`every`, ms) and how much (hit points each time, at the first tier: times the power of
@@ -14,22 +16,22 @@
  * the thing (an ITEMS id) that ends it.
  */
 export const AFFLICTIONS = Object.freeze({
-    poison: { label: "Poisoned", about: "Venom in the blood: it hurts every moment or two, a while.", ms: 9000, every: 1500, damage: 1, cure: "antidote" },
+    poison: { label: w`Poisoned`, about: w`Venom in the blood: it hurts every moment or two, a while.`, ms: 9000, every: 1500, damage: 1, cure: "antidote" },
     // (A black widow's: three times poison's hurt and more, longer, the cramps it brings slowing
     // them by a quarter; the same draught cures it)
-    venom: { label: "Envenomed", about: "A black widow's venom: it burns and cramps, hurting every moment and slowing you by a quarter, a while.", ms: 12000, every: 1200, damage: 2, speed: 0.75, cure: "antidote" },
-    disease: { label: "Diseased", about: "A sickness: it hurts now and then, and the breath's slow to come back.", ms: 45000, every: 5000, damage: 1, recovery: 0.4, cure: "cureDisease" },
+    venom: { label: w`Envenomed`, about: w`A black widow's venom: it burns and cramps, hurting every moment and slowing you by a quarter, a while.`, ms: 12000, every: 1200, damage: 2, speed: 0.75, cure: "antidote" },
+    disease: { label: w`Diseased`, about: w`A sickness: it hurts now and then, and the breath's slow to come back.`, ms: 45000, every: 5000, damage: 1, recovery: 0.4, cure: "cureDisease" },
     // (Caught at a bordello: diseased an hour, and as the wild's sickness the breath's slow to
     // come back; but it doesn't hurt, as an hour of that would be the end of anyone. The same
     // draught cures it)
-    pox: { label: "Diseased", about: "Something caught at a bordello: the breath's slow to come back, an hour.", ms: 60 * 60000, recovery: 0.4, cure: "cureDisease" },
-    wither: { label: "Withered", about: "A curse drawing the life out: it hurts, and healing takes only half as well.", ms: 20000, every: 2500, damage: 1, healing: 0.5, cure: "invigorate" },
-    burn: { label: "Burning", about: "Aflame: it hurts fast, till it's out.", ms: 4000, every: 800, damage: 1, cure: "burnSalve" },
-    bleed: { label: "Bleeding", about: "A deep wound, bleeding: it hurts every couple of moments.", ms: 10000, every: 2000, damage: 1, cure: "bandage" },
-    slow: { label: "Slowed", about: "Held back: moving at half the pace.", ms: 5000, speed: 0.5, cure: "quickening" },
+    pox: { label: w`Diseased`, about: w`Something caught at a bordello: the breath's slow to come back, an hour.`, ms: 60 * 60000, recovery: 0.4, cure: "cureDisease" },
+    wither: { label: w`Withered`, about: w`A curse drawing the life out: it hurts, and healing takes only half as well.`, ms: 20000, every: 2500, damage: 1, healing: 0.5, cure: "invigorate" },
+    burn: { label: w`Burning`, about: w`Aflame: it hurts fast, till it's out.`, ms: 4000, every: 800, damage: 1, cure: "burnSalve" },
+    bleed: { label: w`Bleeding`, about: w`A deep wound, bleeding: it hurts every couple of moments.`, ms: 10000, every: 2000, damage: 1, cure: "bandage" },
+    slow: { label: w`Slowed`, about: w`Held back: moving at half the pace.`, ms: 5000, speed: 0.5, cure: "quickening" },
     // (Fear, the spell's: running blindly away from whoever cast it, and nothing else. No draught
     // for it: Embolden ends it)
-    fear: { label: "Afraid", about: "Terrified: running blindly away.", ms: 10000, flee: true },
+    fear: { label: w`Afraid`, about: w`Terrified: running blindly away.`, ms: 10000, flee: true },
 });
 
 /**
@@ -37,12 +39,12 @@ export const AFFLICTIONS = Object.freeze({
  * once. What each's called and costs (gold), and what it cures.
  */
 export const CURES = Object.freeze({
-    antidote: { label: "Cure poison draught", cure: "poison", price: 12 },
-    cureDisease: { label: "Cure disease draught", cure: "disease", price: 18 },
-    invigorate: { label: "Invigorating draught", cure: "wither", price: 22 },
-    burnSalve: { label: "Burn salve", cure: "burn", price: 8 },
-    bandage: { label: "Bandage", cure: "bleed", price: 5 },
-    quickening: { label: "Quickening draught", cure: "slow", price: 10 },
+    antidote: { label: w`Cure poison draught`, cure: "poison", price: 12 },
+    cureDisease: { label: w`Cure disease draught`, cure: "disease", price: 18 },
+    invigorate: { label: w`Invigorating draught`, cure: "wither", price: 22 },
+    burnSalve: { label: w`Burn salve`, cure: "burn", price: 8 },
+    bandage: { label: w`Bandage`, cure: "bleed", price: 5 },
+    quickening: { label: w`Quickening draught`, cure: "slow", price: 10 },
 });
 
 /**

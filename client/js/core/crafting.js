@@ -24,6 +24,7 @@ import { FAMILIES, INGREDIENTS, MAKE_STRENGTH, ON_BLOW, RANGES } from "./materia
 import { bound, isJunk, ITEMS, priceOf, QUALITIES, rollBoost } from "./progress.js";
 import { CAPITAL_BEST, CRAFT_FEE, CRAFTERS, RECIPES, SALVAGE } from "./recipes.js";
 import { SPOILS } from "./spoils.js";
+import { w } from "./words.js";
 
 /**
  * What the host says, refusing to make something or to break it down (core/host.js REFUSALS takes
@@ -32,14 +33,14 @@ import { SPOILS } from "./spoils.js";
  * down. Each a reason never given before, for nothing else.
  */
 export const CRAFT_REFUSALS = Object.freeze({
-    uncrafted: "That isn't made here.",
-    unfit: "That isn't what it's made of.",
-    unworked: "That's finer work than is done here: a master's.",
-    lacking: "You haven't all it takes.",
-    craftChanged: "That's changed since you looked: look again.",
-    unsalvaged: "That isn't broken down here.",
-    salvageNone: "None of your junk is broken down here.",
-    salvageChanged: "Your junk's changed since you looked: look again.",
+    uncrafted: w`That isn't made here.`,
+    unfit: w`That isn't what it's made of.`,
+    unworked: w`That's finer work than is done here: a master's.`,
+    lacking: w`You haven't all it takes.`,
+    craftChanged: w`That's changed since you looked: look again.`,
+    unsalvaged: w`That isn't broken down here.`,
+    salvageNone: w`None of your junk is broken down here.`,
+    salvageChanged: w`Your junk's changed since you looked: look again.`,
 });
 
 // The makes, the commonest first, and where one comes among them
@@ -163,7 +164,10 @@ export function nameOf(base, using) {
     const { slots, noun } = RECIPES[base];
     const essence = slots.findIndex(({ kind }) => kind === "essence");
 
-    return [ingredient(using[0])?.word, ingredient(using[essence])?.word, noun].filter(Boolean).join(" ");
+    // (Its material's word, its essence's and what it is, as many of them as there are, one name)
+    const [first, second, third] = [ingredient(using[0])?.word, ingredient(using[essence])?.word, noun].filter(Boolean);
+
+    return third ? w`${first} ${second} ${third}##a made thing: its material, its essence, what it is` : second ? w`${first} ${second}##a made thing: its material, what it is` : (first ?? "");
 }
 
 /** The effect a legendary weapon made of these lets loose (core/legendary.js EFFECTS id): its essence's family's, or with none its main material's (materials.js FAMILIES `legend`). */
