@@ -22,7 +22,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const client = path.join(root, "client");
 
 /** The pages whose own words are said in the player's language (paths from client/). */
-export const PAGES = Object.freeze(["index.html"]);
+export const PAGES = Object.freeze(["index.html", "privacy.html", "rules.html"]);
 
 /** The folders of code whose words are (paths from client/), and those in them that aren't. */
 export const CODE = Object.freeze(["js/main.js", "js/app", "js/core", "js/world", "js/audio", "js/beasts", "js/characters"]);

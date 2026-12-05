@@ -7,11 +7,11 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { filled, known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, TIDIED, tr, w, worded } from "../client/js/core/words.js";
 import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence } from "../client/js/app/pagewords.js";
-import { addressWithout, languageFor } from "../client/js/app/language.js";
+import { addressWithout, languageFor, languageLink, WORDED_PAGES } from "../client/js/app/language.js";
 import { MANIFEST } from "../client/js/app/manifest.js";
 import { SETTINGS_DEFAULTS } from "../client/js/app/save.js";
 import { CODE, codeKeys, gameKeys, heldTo, NOT_WORDED, PAGES, readPage, TAGS, wordsOf, wrongWith } from "../scripts/words.js";
-import { languageFiles, languagesLine } from "../scripts/build-manifest.js";
+import { languageFiles, languagesLine, policyLine, policyPages } from "../scripts/build-manifest.js";
 
 const others = Object.keys(LANGUAGES).filter((code) => code !== "en");
 
@@ -398,9 +398,57 @@ describe("Every language (client/js/i18n)", () => {
         const keys = await gameKeys();
 
         assert.deepEqual(Object.keys(keys).filter((file) => file.endsWith(".html")), [...PAGES]);
+        assert.deepEqual([...PAGES], ["index.html", "privacy.html", "rules.html"]);
+        assert.ok(keys["privacy.html"].length > 40 && keys["rules.html"].length > 15);
         assert.ok(keys["index.html"].length > 400);
         assert.ok(CODE.includes("js/core") && CODE.includes("js/main.js"));
         assert.ok(NOT_WORDED.every((file) => !Object.hasOwn(keys, file)));
+    });
+
+    test("the privacy and rules pages read their language as the game's page does, before their module, and only its file of their words: which says all they and their module do", async () => {
+        const files = await languageFiles();
+        const keys = await gameKeys();
+        const theirs = [...new Set(["privacy.html", "rules.html", "js/app/policy-page.js"].flatMap((file) => keys[file]))];
+        const line = await policyLine();
+
+        assert.equal(line, `const POLICY_FILES = ${JSON.stringify(Object.fromEntries(others.map((code) => [code, [`js/i18n/${code}/policy.js`]])))};`);
+        assert.ok(others.every((code) => files[code].includes(`js/i18n/${code}/policy.js`)), "the game's page reads it too: the rules a player agrees to are said there (main.js PUBLIC_RULES)");
+        assert.deepEqual((await policyPages()).map(([name]) => name), ["privacy.html", "rules.html"]);
+
+        for (const [name, built] of await policyPages()) {
+            const page = await readFile(new URL(`../client/${name}`, import.meta.url), "utf8");
+
+            assert.equal(page, built, `${name}: npm run build:manifest`);
+            assert.ok(page.includes(line), name);
+            assert.ok(page.indexOf("const POLICY_FILES") < page.indexOf("<script type=\"module\" src=\"js/app/policy-page.js\">"), "read before the page's module");
+            assert.match(page, /chosen \?\?= JSON\.parse\(localStorage\.getItem\("pellagos\.settings"\) \?\? "\{\}"\)\?\.language;/, "the setting the game keeps");
+        }
+
+        for (const code of others) {
+            const before = [globalThis.PELLAGOS_WORDS, globalThis.PELLAGOS_LANGUAGE];
+
+            try {
+                globalThis.PELLAGOS_WORDS = {};
+                await import(`${new URL(`../client/js/i18n/${code}/policy.js`, import.meta.url).href}?theirs=${code}`);
+                assert.deepEqual(Object.keys(globalThis.PELLAGOS_WORDS).sort(), [...theirs].sort(), `${code}: policy.js says the pages' keys, and nothing else`);
+            } finally {
+                [globalThis.PELLAGOS_WORDS, globalThis.PELLAGOS_LANGUAGE] = before;
+            }
+        }
+
+        const module = await readFile(new URL("../client/js/app/policy-page.js", import.meta.url), "utf8");
+
+        assert.ok(module.indexOf("wordPage();") > 0 && module.indexOf("wordPage();") < module.indexOf("document.querySelector(\"#contact\")"), "said before the page is read");
+    });
+
+    test("a link from one of the game's pages to another keeps the language that came by the address; any other link, or none asked, is left", () => {
+        assert.deepEqual([...WORDED_PAGES], ["./", "privacy.html", "rules.html"]);
+        assert.equal(languageLink("rules.html", "https://pellagos.example/play/privacy.html?lang=ja"), "rules.html?lang=ja");
+        assert.equal(languageLink("./", "https://pellagos.example/play/rules.html?lang=es"), "./?lang=es");
+        assert.equal(languageLink("privacy.html", "https://pellagos.example/play/?seed=4&lang=xx"), "privacy.html?lang=xx");
+        assert.equal(languageLink("privacy.html", "https://pellagos.example/play/"), "privacy.html", "the setting's language needs nothing said");
+        assert.equal(languageLink("https://db-ip.com", "https://pellagos.example/play/?lang=ja"), "https://db-ip.com");
+        assert.equal(languageLink("sound-studio.html", "https://pellagos.example/play/?lang=ja"), "sound-studio.html");
     });
 
     for (const code of others) {

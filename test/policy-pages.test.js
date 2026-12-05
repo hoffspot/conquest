@@ -77,6 +77,32 @@ describe("the rules page (client/rules.html)", () => {
     });
 });
 
+describe("the two pages in the player's language (docs/LANGUAGES.md)", () => {
+    it("each names itself to its module, which says its title and description in the language: the same words as the page's own", async () => {
+        const module = await read("js/app/policy-page.js");
+
+        for (const name of ["privacy", "rules"]) {
+            const page = await read(`${name}.html`);
+            const [, title] = page.match(/<title>(.+)<\/title>/);
+            const [, description] = page.match(/<meta name="description" content="(.+)">/);
+
+            assert.match(page, new RegExp(`<html lang="en" data-page="${name}">`));
+            assert.match(module, new RegExp(`\\n    ${name}: \\[t\`${title}\`, t\`${description}\`\\],\\n`), name);
+        }
+    });
+
+    it("the rules a player agrees to are a language's to say from the rules page's own words, and said in the game with tr", async () => {
+        const main = await read("js/main.js");
+        const { gameKeys } = await import("../scripts/words.js");
+        const rules = (await gameKeys())["rules.html"];
+        const agreed = [...main.slice(main.indexOf("const PUBLIC_RULES = ["), main.indexOf("];", main.indexOf("const PUBLIC_RULES = ["))).matchAll(/^\s+"(.+)",$/gm)].map(([, rule]) => rule);
+
+        assert.equal(agreed.length, 5);
+        assert.ok(agreed.every((rule) => rules.includes(rule)));
+        assert.match(main, /PUBLIC_RULES\.map\(\(rule\) => Object\.assign\(document\.createElement\("li"\), \{ textContent: tr\(rule\) \}\)\)/);
+    });
+});
+
 describe("how to reach whoever runs a server (the `contact` setting)", () => {
     it("is said in /status once it's set, served with the pages, and needed before public worlds", async () => {
         const root = await mkdtemp(path.join(os.tmpdir(), "pellagos-pages-"));
