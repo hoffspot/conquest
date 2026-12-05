@@ -5,7 +5,7 @@
 import { afterEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, tr, w, worded } from "../client/js/core/words.js";
+import { filled, known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, tr, w, worded } from "../client/js/core/words.js";
 import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence } from "../client/js/app/pagewords.js";
 import { addressWithout, languageFor } from "../client/js/app/language.js";
 import { MANIFEST } from "../client/js/app/manifest.js";
@@ -99,6 +99,31 @@ describe("A sentence said (core/words.js)", () => {
         assert.equal(t`The ${"the giant rat is slain!"} is slain!`, "¡Ha caído: the giant rat is slain!!", "a sentence with slots is never found so");
         assert.equal(t`The ${"Ashford"} is slain!`, "¡Ha caído: Ashford!");
         assert.equal(tr("read"), "read", "only in a slot: a whole sentence is said as it's keyed");
+    });
+
+    test("a line with named places, filled: English always; tr says the line in the language and fills it with the same, each said so too", () => {
+        assert.equal(filled("Well met, {player}. {name} keeps {place}; ask {other}.", { player: "Fen", name: "Ada", place: "the forge" }), "Well met, Fen. Ada keeps the forge; ask {other}.");
+
+        setWords("es", { "Well met, {player}. {name} keeps {place}.": "Bienhallado, {player}. {place} es cosa de {name}.", "the forge": "la forja" });
+
+        const line = filled("Well met, {player}. {name} keeps {place}.", { player: "Fen", name: "Ada", place: "the forge" });
+
+        assert.equal(line, "Well met, Fen. Ada keeps the forge.");
+        assert.equal(tr(line), "Bienhallado, Fen. la forja es cosa de Ada.");
+        assert.equal(tr(filled("Not listed, {player}: {place}.", { player: "Fen", place: "the forge" })), "Not listed, Fen: la forja.");
+    });
+
+    test("words with no slot are their own key: w keeps nothing for them, so a table of a thousand names lets nothing else go", () => {
+        setWords("es", { "Giant rat": "Rata gigante" });
+
+        const first = w`first ${1}`;
+
+        for (let at = 0; at < REMEMBERED * 3; at++) {
+            w`Giant rat`;
+        }
+
+        assert.equal(known(first), true);
+        assert.equal(tr(w`Giant rat`), "Rata gigante");
     });
 
     test("things listed: \"a, b and c\" in English; as the language lists them otherwise, each thing's own words said so; listOf English always, for tr", () => {

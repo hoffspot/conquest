@@ -10,6 +10,8 @@
 //    by the page, says it in the player's language, its slots' own words said so too. The
 //    core's way (client/js/core): what a host makes, keeps and sends is the same whatever
 //    language its player reads, so nothing here may use t.
+//  - filled("Well met, {player}.", { player }): a line with named places, filled: English and
+//    remembered as w's are (the core's talk, cries and threads).
 //  - listOf(items): "a, b and c", English and remembered as w's are (the core's); listed(items)
 //    is the same said in the player's language, now (the page's).
 //  - t`Key##of the keyboard`: the same words meant otherwise are told apart by what follows
@@ -40,6 +42,8 @@ let marked = false;
 // What w made: its English → [key, values] (a list: [LIST, items])
 const made = new Map();
 const LIST = Symbol("list");
+const FILLED = Symbol("filled");
+const PLACES = /\{([A-Za-z]\w*)\}/g;
 let lists = null;
 let smalls = null;
 
@@ -97,6 +101,12 @@ function say(key, values) {
         lists ??= marked ? null : new Intl.ListFormat(language, { style: "long", type: "conjunction" });
 
         return lists ? lists.format(values.map(slot)) : listEnglish(values.map(slot));
+    }
+
+    if (key === FILLED) {
+        const [line, names] = values;
+
+        return unmarked(line).replace(PLACES, (whole, name) => (names[name] === undefined || names[name] === null ? whole : slot(names[name])));
     }
 
     const said = Object.hasOwn(words, key) ? words[key] : bare(key);
@@ -168,9 +178,28 @@ function remember(text, key, values) {
     return text;
 }
 
-/** English, remembered for tr (the core's): w`The ${people} have declared war`. */
+/**
+ * English, remembered for tr (the core's): w`The ${people} have declared war`. (Words with no
+ * slot, a table's "Giant rat", are their own key: nothing's kept for them, unless they're told
+ * apart from the same words meant otherwise.)
+ */
 export function w(strings, ...values) {
-    return remember(english(strings, values), words === null ? null : keyOf(strings), values);
+    if (words === null || (strings.length === 1 && !strings[0].includes(TOLD_APART))) {
+        return english(strings, values);
+    }
+
+    return remember(english(strings, values), keyOf(strings), values);
+}
+
+/**
+ * A line with named places in it filled in, "Well met, {player}." (the core's: talk, cries,
+ * threads): English, remembered for tr, which says the line in the player's language and fills
+ * it with the same, each said so too. A place `names` hasn't is left as it's written.
+ */
+export function filled(text, names) {
+    const line = String(text);
+
+    return remember(line.replace(PLACES, (whole, name) => names[name] ?? whole), FILLED, [line, names]);
 }
 
 /** Things listed, "a, b and c": English, remembered for tr (the core's). */
