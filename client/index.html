@@ -35,7 +35,7 @@
                     "three/addons/utils/BufferGeometryUtils.js": "./vendor/three-r186/addons/utils/BufferGeometryUtils.js?h=aba9507c8d",
                     "three/addons/utils/SkeletonUtils.js": "./vendor/three-r186/addons/utils/SkeletonUtils.js?h=6c660e1682",
                     "three/addons/utils/WorkerPool.js": "./vendor/three-r186/addons/utils/WorkerPool.js?h=d46dc565a8",
-                    "./js/app/assets.js": "./js/app/assets.js?h=3769961682",
+                    "./js/app/assets.js": "./js/app/assets.js?h=083c82ef33",
                     "./js/app/backdrop.js": "./js/app/backdrop.js?h=c9aa55b56c",
                     "./js/app/battlemap.js": "./js/app/battlemap.js?h=bac5886777",
                     "./js/app/beacon.js": "./js/app/beacon.js?h=dbd2eeccb5",
@@ -294,7 +294,7 @@
                     "./js/core/portals.js": "./js/core/portals.js?h=e05e814777",
                     "./js/core/prismatic.js": "./js/core/prismatic.js?h=6f6e67827f",
                     "./js/core/probe.js": "./js/core/probe.js?h=4dacb55d64",
-                    "./js/core/progress.js": "./js/core/progress.js?h=eb1fb11da0",
+                    "./js/core/progress.js": "./js/core/progress.js?h=ea45399d0c",
                     "./js/core/quickchat.js": "./js/core/quickchat.js?h=a8ee2c5c8a",
                     "./js/core/random.js": "./js/core/random.js?h=916ec0468e",
                     "./js/core/rare.js": "./js/core/rare.js?h=dea6eed6b3",
@@ -559,7 +559,7 @@
         </script>
         <link rel="modulepreload" href="js/app/language.js?h=24d29eaf93">
         <link rel="modulepreload" href="js/core/words.js?h=b92357a290">
-        <link rel="modulepreload" href="js/app/assets.js?h=3769961682">
+        <link rel="modulepreload" href="js/app/assets.js?h=083c82ef33">
         <link rel="modulepreload" href="js/app/shadowing.js?h=3b441bc05e">
         <link rel="modulepreload" href="js/core/blinkers.js?h=a0fe987cd1">
         <link rel="modulepreload" href="js/app/backdrop.js?h=c9aa55b56c">
@@ -614,7 +614,7 @@
         <link rel="modulepreload" href="js/core/caches.js?h=84ace0817f">
         <link rel="modulepreload" href="js/core/creatures.js?h=b137c6cfca">
         <link rel="modulepreload" href="js/core/places.js?h=976133fa3f">
-        <link rel="modulepreload" href="js/core/progress.js?h=eb1fb11da0">
+        <link rel="modulepreload" href="js/core/progress.js?h=ea45399d0c">
         <link rel="modulepreload" href="js/core/treasure.js?h=101ecc81e2">
         <link rel="modulepreload" href="js/core/materials.js?h=cd9991692b">
         <link rel="modulepreload" href="js/core/war/peoples.js?h=63fe13929c">
@@ -680,7 +680,7 @@
         <!-- The game's language (js/core/words.js; docs/LANGUAGES.md): the one chosen (Game options; kept with the settings), or ?lang= for this once. Its words are read here, before any of the game's modules, so they're there for whatever a module words as it's read. English reads nothing. A language's files are asked for by name each time the page starts (the service worker keeps the last it had, for when there's no network): they're no part of what everyone downloads. Their names are written by scripts/build-manifest.js -->
         <script>
             (() => {
-                const LANGUAGE_FILES = {"es":["js/i18n/es/core-01.js","js/i18n/es/core-02.js","js/i18n/es/core-03.js","js/i18n/es/core-04.js","js/i18n/es/core-05.js","js/i18n/es/core-06.js","js/i18n/es/core-07.js","js/i18n/es/core-08.js","js/i18n/es/core-09.js","js/i18n/es/core-10.js","js/i18n/es/drawn.js","js/i18n/es/fix-a.js","js/i18n/es/fix-b.js","js/i18n/es/fix-c.js","js/i18n/es/game1.js","js/i18n/es/game2.js","js/i18n/es/main.js","js/i18n/es/numbers.js","js/i18n/es/page.js","js/i18n/es/panels.js","js/i18n/es/policy.js","js/i18n/es/screens.js"],"ja":["js/i18n/ja/core-01.js","js/i18n/ja/core-02.js","js/i18n/ja/core-03.js","js/i18n/ja/core-04.js","js/i18n/ja/core-05.js","js/i18n/ja/core-06.js","js/i18n/ja/core-07.js","js/i18n/ja/core-08.js","js/i18n/ja/core-09.js","js/i18n/ja/core-10.js","js/i18n/ja/drawn.js","js/i18n/ja/fix-a.js","js/i18n/ja/fix-b.js","js/i18n/ja/fix-c.js","js/i18n/ja/game1.js","js/i18n/ja/game2.js","js/i18n/ja/main.js","js/i18n/ja/numbers.js","js/i18n/ja/page.js","js/i18n/ja/panels.js","js/i18n/ja/policy.js","js/i18n/ja/screens.js"]};
+                const LANGUAGE_FILES = {"es":["js/i18n/es/core-01.js","js/i18n/es/core-02.js","js/i18n/es/core-03.js","js/i18n/es/core-04.js","js/i18n/es/core-05.js","js/i18n/es/core-06.js","js/i18n/es/core-07.js","js/i18n/es/core-08.js","js/i18n/es/core-09.js","js/i18n/es/core-10.js","js/i18n/es/drawn.js","js/i18n/es/fix-a.js","js/i18n/es/fix-b.js","js/i18n/es/fix-c.js","js/i18n/es/game1.js","js/i18n/es/game2.js","js/i18n/es/main.js","js/i18n/es/numbers.js","js/i18n/es/page.js","js/i18n/es/panels.js","js/i18n/es/policy.js","js/i18n/es/screens.js","js/i18n/es/sweep.js"],"ja":["js/i18n/ja/core-01.js","js/i18n/ja/core-02.js","js/i18n/ja/core-03.js","js/i18n/ja/core-04.js","js/i18n/ja/core-05.js","js/i18n/ja/core-06.js","js/i18n/ja/core-07.js","js/i18n/ja/core-08.js","js/i18n/ja/core-09.js","js/i18n/ja/core-10.js","js/i18n/ja/drawn.js","js/i18n/ja/fix-a.js","js/i18n/ja/fix-b.js","js/i18n/ja/fix-c.js","js/i18n/ja/game1.js","js/i18n/ja/game2.js","js/i18n/ja/main.js","js/i18n/ja/numbers.js","js/i18n/ja/page.js","js/i18n/ja/panels.js","js/i18n/ja/policy.js","js/i18n/ja/screens.js","js/i18n/ja/sweep.js"]};
                 let chosen = new URLSearchParams(location.search).get("lang");
 
                 try {

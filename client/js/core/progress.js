@@ -57,15 +57,15 @@ export const RANKS = Object.freeze([
  * off what's bought, and on what's sold), persuade (M4, M7), followers (M9).
  */
 export const TREES = Object.freeze({
-    blade: { name: w`Blade`, grows: "landing blows up close", fighting: true, bonus: { melee: [0, 0.1, 0.2, 0.3, 0.45, 0.6], hp: [0, 0, 0, 10, 15, 20] }, abilities: { 2: "powerStrike" } },
-    marksman: { name: w`Marksman`, grows: "landing shots from afar", fighting: true, bonus: { ranged: [0, 0.1, 0.2, 0.3, 0.45, 0.6] }, abilities: { 2: "aimedShot" } },
-    hexes: { name: w`Hexes`, grows: "stunning your foes", fighting: true, bonus: { stun: [0, 0.15, 0.3, 0.5, 0.75, 1] }, abilities: { 2: "hold" } },
-    endurance: { name: w`Endurance`, grows: "taking blows and running hard", fighting: false, bonus: { hp: [0, 5, 10, 20, 30, 40], stamina: [0, 5, 10, 20, 30, 40], armor: [0, 0, 0.03, 0.05, 0.08, 0.1] }, abilities: { 2: "taunt", 3: "warCry" } },
-    evasion: { name: w`Evasion`, grows: "fighting with the body and slipping blows", fighting: false, bonus: { dodge: [0.05, 0.09, 0.13, 0.17, 0.21, 0.25] }, abilities: { 2: "slipAway" } },
-    shield: { name: w`Shield`, grows: "blocking blows with a shield", fighting: false, bonus: { block: [0.1, 0.18, 0.26, 0.34, 0.42, 0.5] }, abilities: { 2: "shieldBash" } },
-    trade: { name: w`Trade`, grows: "buying and selling", fighting: false, bonus: { haggle: [0, 0.05, 0.1, 0.15, 0.2, 0.25] }, abilities: {} },
-    talk: { name: w`Talk`, grows: "talking with people", fighting: false, bonus: { persuade: [0, 0.1, 0.2, 0.3, 0.45, 0.6] }, abilities: {} },
-    command: { name: w`Command`, grows: "leading your followers", fighting: false, bonus: { followers: [0, 1, 2, 3, 4, 6] }, abilities: {} },
+    blade: { name: w`Blade`, grows: w`landing blows up close`, fighting: true, bonus: { melee: [0, 0.1, 0.2, 0.3, 0.45, 0.6], hp: [0, 0, 0, 10, 15, 20] }, abilities: { 2: "powerStrike" } },
+    marksman: { name: w`Marksman`, grows: w`landing shots from afar`, fighting: true, bonus: { ranged: [0, 0.1, 0.2, 0.3, 0.45, 0.6] }, abilities: { 2: "aimedShot" } },
+    hexes: { name: w`Hexes`, grows: w`stunning your foes`, fighting: true, bonus: { stun: [0, 0.15, 0.3, 0.5, 0.75, 1] }, abilities: { 2: "hold" } },
+    endurance: { name: w`Endurance`, grows: w`taking blows and running hard`, fighting: false, bonus: { hp: [0, 5, 10, 20, 30, 40], stamina: [0, 5, 10, 20, 30, 40], armor: [0, 0, 0.03, 0.05, 0.08, 0.1] }, abilities: { 2: "taunt", 3: "warCry" } },
+    evasion: { name: w`Evasion`, grows: w`fighting with the body and slipping blows`, fighting: false, bonus: { dodge: [0.05, 0.09, 0.13, 0.17, 0.21, 0.25] }, abilities: { 2: "slipAway" } },
+    shield: { name: w`Shield`, grows: w`blocking blows with a shield`, fighting: false, bonus: { block: [0.1, 0.18, 0.26, 0.34, 0.42, 0.5] }, abilities: { 2: "shieldBash" } },
+    trade: { name: w`Trade`, grows: w`buying and selling`, fighting: false, bonus: { haggle: [0, 0.05, 0.1, 0.15, 0.2, 0.25] }, abilities: {} },
+    talk: { name: w`Talk`, grows: w`talking with people`, fighting: false, bonus: { persuade: [0, 0.1, 0.2, 0.3, 0.45, 0.6] }, abilities: {} },
+    command: { name: w`Command`, grows: w`leading your followers`, fighting: false, bonus: { followers: [0, 1, 2, 3, 4, 6] }, abilities: {} },
 });
 
 /**
