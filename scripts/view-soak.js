@@ -49,6 +49,10 @@ export const VIEW_SOAK = Object.freeze({
     // The least of the world's steps, from a player's first frame to their last, that a frame
     // must have come for (the rest held back for a link that fell behind: core/viewfeed.js LAG)
     frames: 0.5,
+    // One told to wait as they come in (too many from the one address in a minute) waits this
+    // long (ms) and asks again, this many times at the most
+    wait: 2000,
+    waits: 90,
 });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -72,7 +76,22 @@ async function playViews({ port, world, key, players, fights }) {
     for (const { name, race, seed } of players) {
         const servers = new KnownServers(memory());
         const client = new ServerClient(servers.remember(addressOf(`127.0.0.1:${port}`)), { servers, secure: false });
-        const entered = await client.enter({ world, key });
+        // (All from the one address, which the server lets ask after it only so often a minute
+        // (api.js STATUS_PER_MINUTE): one told to wait does, as a game would, and asks again)
+        let entered = null;
+
+        for (let tries = 0; !entered; tries++) {
+            try {
+                entered = await client.enter({ world, key });
+            } catch (error) {
+                if (error?.error !== "wait" || tries >= VIEW_SOAK.waits) {
+                    throw error;
+                }
+
+                await new Promise((resolve) => setTimeout(resolve, VIEW_SOAK.wait));
+            }
+        }
+
         const one = { name, race, closed: null, dropped: false, lost: 0, bot: null };
         // (The link a game's, and its hello a replicated game's: said by it. What comes back is
         // the bot's to take, not a game's)
