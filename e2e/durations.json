@@ -62,6 +62,7 @@
     "downloads.spec.js › carries on a file part-downloaded when the page's loaded again from where it got to, and lets go of its parts once it's all here": 9.3,
     "downloads.spec.js › downloads a file a part at a time, checks it and keeps it, has it from there the next time, and says so in debug mode": 11.1,
     "dungeon-map.spec.js › cooks up a dungeon for a seed and theme and draws each level, and another theme or seed": 0.5,
+    "language.spec.js › a game played in Spanish: what the game's code words as it runs is said in Spanish too, a number in its sentence where Spanish wants it; the pack opened, its words Spanish": 20,
     "language.spec.js › in English nothing's read and nothing's changed: no language's words, the page as it's written, and no choice of language till they're offered": 3,
     "language.spec.js › the browser finds the page's words just as the tests' reading of the page does, and the marked language marks every one of them": 4,
     "language.spec.js › the page read in Japanese by its address: its words said in Japanese before anything's shown, a sentence's own elements kept and put where Japanese wants them; then Spanish chosen at the title, kept, and the page started again in it": 8,

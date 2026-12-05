@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "./fixtures.js";
+import { expect, playing, test } from "./fixtures.js";
 
 // The game read in another language (client/js/core/words.js, app/language.js;
 // docs/LANGUAGES.md): the page's own words said in it as the page starts, the language chosen at
@@ -90,4 +90,23 @@ test("the browser finds the page's words just as the tests' reading of the page 
     await expect(page.locator("#newbutton")).toHaveText("⟦New character⟧");
     await expect(page.locator("#titlename")).toHaveText("Pellagos");
     expect(await page.evaluate(() => document.querySelector("#homescreendevice").parentElement.textContent.replace(/\s+/g, " ").trim())).toMatch(/^⟦Your saves are kept\. .* they're kept\.⟧$/);
+});
+
+test("a game played in Spanish: what the game's code words as it runs is said in Spanish too, a number in its sentence where Spanish wants it; the pack opened, its words Spanish", async ({ page }) => {
+    await playing(page, "/?play&seed=12&lang=es");
+
+    const words = await page.evaluate(() => globalThis.PELLAGOS_WORDS);
+    const gold = await page.evaluate(() => window.pellagos.game.progress.gold);
+
+    // The HUD's purse: a template of the code's (app/hud.js), its slot filled
+    expect(words["{0} gold"]).not.toBe("{0} gold");
+    await expect(page.locator("#hud")).toContainText(words["{0} gold"].replace("{0}", String(gold)));
+
+    // The pack (app/pack.js), opened by its button
+    await page.locator("#packbutton").click();
+    await expect(page.locator("section.pack")).toBeVisible();
+    await expect(page.locator("section.pack .pack-title")).toHaveText(words.Pack);
+    await expect(page.locator("section.pack")).toContainText(words.Skills);
+    expect([words.Pack, words.Skills]).not.toEqual(["Pack", "Skills"]);
+    expect(await page.locator("section.pack").innerText()).not.toMatch(/\bSkills\b|\bPack\b/);
 });
