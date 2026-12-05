@@ -21,6 +21,7 @@
 // comes up on the other side. The world outside is drawn a chunk at a time round the player
 // (world/chunks3d.js), as they go.
 
+import { listed, t, tr } from "../core/words.js";
 import * as THREE from "three";
 import { ATTACKS, DRAWS, FALL_LANDS, REACTIONS } from "../characters/actions.js";
 import { Character } from "../characters/character.js";
@@ -303,11 +304,11 @@ const WARNINGS = Object.freeze({
 // How a wary beast's minded, said to a player who knows its kind (its page in their bestiary at
 // MINDS_KNOWN or past: core/bestiary.js), once for each pack and mood
 const MINDS = Object.freeze({
-    warn: (name) => `The ${name}'s hackles are up: it'll come at you if you come on, or stay. Back away.`,
-    stalk: (name) => `The ${name}'s watching you, keeping its distance: waiting for you to weaken.`,
-    watch: (name) => `The ${name} watches you warily, keeping off.`,
-    avoid: (name) => `The ${name} wants nothing to do with you.`,
-    curious: (name) => `The ${name}'s curious about you. Feed it, and it may follow you.`,
+    warn: (name) => t`The ${name}'s hackles are up: it'll come at you if you come on, or stay. Back away.`,
+    stalk: (name) => t`The ${name}'s watching you, keeping its distance: waiting for you to weaken.`,
+    watch: (name) => t`The ${name} watches you warily, keeping off.`,
+    avoid: (name) => t`The ${name} wants nothing to do with you.`,
+    curious: (name) => t`The ${name}'s curious about you. Feed it, and it may follow you.`,
 });
 const MINDS_KNOWN = 2;
 
@@ -315,23 +316,23 @@ const MINDS_KNOWN = 2;
 // what's heard (synth.js), and what's seen there (effects.js BURSTS: at one of those lying in
 // wait, or over its heart in the trees, `over`)
 const TELLS = Object.freeze({
-    glint: Object.freeze({ said: "Steel glints in the brush ahead. Someone's waiting there.", sound: "steelGlint", burst: "sparks" }),
-    twig: Object.freeze({ said: "A twig snaps in the brush ahead. Something's waiting there.", sound: "twigSnap", burst: "leaves" }),
-    quiet: Object.freeze({ said: "The birds burst from the trees ahead, and go quiet.", sound: "birdsFlush", burst: "birds", over: true }),
-    earth: Object.freeze({ said: "The earth ahead's been turned, not long since, and a cold hush hangs over it.", sound: null, burst: null }),
-    webs: Object.freeze({ said: "Fresh webs strung across the way ahead, and nothing moving.", sound: null, burst: null }),
-    mark: Object.freeze({ said: "Their sleeve bears a mark you've seen on cultists' robes.", sound: null, burst: null }),
+    glint: Object.freeze({ said: t`Steel glints in the brush ahead. Someone's waiting there.`, sound: "steelGlint", burst: "sparks" }),
+    twig: Object.freeze({ said: t`A twig snaps in the brush ahead. Something's waiting there.`, sound: "twigSnap", burst: "leaves" }),
+    quiet: Object.freeze({ said: t`The birds burst from the trees ahead, and go quiet.`, sound: "birdsFlush", burst: "birds", over: true }),
+    earth: Object.freeze({ said: t`The earth ahead's been turned, not long since, and a cold hush hangs over it.`, sound: null, burst: null }),
+    webs: Object.freeze({ said: t`Fresh webs strung across the way ahead, and nothing moving.`, sound: null, burst: null }),
+    mark: Object.freeze({ said: t`Their sleeve bears a mark you've seen on cultists' robes.`, sound: null, burst: null }),
 });
 
 // An ambush sprung, as it's said (by its style), and caught out; how near it a player is told it
 // (metres)
 const SPRUNG = Object.freeze({
-    bandits: "Ambush! Outlaws, ahead and behind!",
-    goblins: "Ambush! Goblins in the brush!",
-    wolves: "Ambush! The pack comes in from the sides!",
-    dead: "The dead rise from the earth round you!",
-    spiders: "Spiders! All round you!",
-    cultists: "It's a trap! Cultists!",
+    bandits: t`Ambush! Outlaws, ahead and behind!`,
+    goblins: t`Ambush! Goblins in the brush!`,
+    wolves: t`Ambush! The pack comes in from the sides!`,
+    dead: t`The dead rise from the earth round you!`,
+    spiders: t`Spiders! All round you!`,
+    cultists: t`It's a trap! Cultists!`,
 });
 const AMBUSH_TOLD = 60;
 
@@ -436,7 +437,7 @@ const PAD_PICK_MS = 120;
 const PAD_REACH = Object.freeze({ talk: 5, foe: 10, thing: 5, portal: 8 });
 
 // What Cross does to each kind of thing in front of the player, said beside it
-const PAD_WORDS = Object.freeze({ talk: "Talk", trade: "Trade", attack: "Fight", drop: "Pick up", door: "Go through", portal: "The portal", strongroom: "Your stash", table: "The war table", lectern: "Read", sign: "Read", shrine: "Pray" });
+const PAD_WORDS = Object.freeze({ talk: t`Talk`, trade: t`Trade`, attack: t`Fight`, drop: t`Pick up`, door: t`Go through`, portal: t`The portal`, strongroom: t`Your stash`, table: t`The war table`, lectern: t`Read`, sign: t`Read`, shrine: t`Pray` });
 
 // A dungeon's level's camera set by the player (#dungeonPose), theirs till they put it back:
 // looking down more steeply than `over` degrees it's over the level's roof, the rock cut away
@@ -575,7 +576,7 @@ const FADE_IN = 0.45;
 
 // What the wait at a fixed scene's way in says it's doing (app/readying.js): getting its art
 // ready, a castle's worth, so it's never walked half drawn
-const SCENERY_NOTE = "Getting the castle ready, so you don't walk into it half drawn.";
+const SCENERY_NOTE = t`Getting the castle ready, so you don't walk into it half drawn.`;
 
 // How long the screen takes to come up from black after a sleep (s)
 const SLEEP_FADE = 2.4;
@@ -638,13 +639,13 @@ const WAITING_AFTER = 2000;
 
 // What's shown while playing together isn't going as it should (Game #together)
 const TOGETHER = Object.freeze({
-    lost: "Your connection dropped. Reconnecting…",
-    hosting: "Your world's link to the others dropped. Reconnecting…",
-    away: "The host's connection dropped. Waiting for them…",
+    lost: t`Your connection dropped. Reconnecting…`,
+    hosting: t`Your world's link to the others dropped. Reconnecting…`,
+    away: t`The host's connection dropped. Waiting for them…`,
     // (Stopped, by why: core/netplay.js PAUSES; by someone named, "Bryn has paused the game.")
-    paused: { host: "The host has paused the game.", away: "The host's game is in the background: the world waits for them.", restarting: "The server's restarting: you'll be taken back in as soon as it's up.", still: "The game's paused." },
-    behind: "Catching up with the world…",
-    waiting: "Waiting for the host…",
+    paused: { host: t`The host has paused the game.`, away: t`The host's game is in the background: the world waits for them.`, restarting: t`The server's restarting: you'll be taken back in as soon as it's up.`, still: t`The game's paused.` },
+    behind: t`Catching up with the world…`,
+    waiting: t`Waiting for the host…`,
 });
 
 // How far away (metres, either way) anyone's drawn out in the world: another player far off, and
@@ -845,82 +846,84 @@ const GAZE_EYES = 0.935;
 
 // Passing for one of a people's soldiers (core/host.js "disguise" events), in words
 const DISGUISES = Object.freeze({
-    on: (people) => `In their uniform, you pass for one of the ${people} soldiers.`,
-    off: () => "Out of their uniform, you're yourself again.",
-    seen: (people) => `One of the ${people} soldiers sees through your disguise!`,
-    known: (people) => `You've shown yourself for what you are: the ${people} soldiers know you now.`,
+    on: (people) => t`In their uniform, you pass for one of the ${people} soldiers.`,
+    off: () => t`Out of their uniform, you're yourself again.`,
+    seen: (people) => t`One of the ${people} soldiers sees through your disguise!`,
+    known: (people) => t`You've shown yourself for what you are: the ${people} soldiers know you now.`,
 });
 
 // The first time a fight leaves the character something (#once, kept with the character), what's
 // to be done about it, short enough to read at a glance; never said again. How long it's shown (s)
-const SPOILS_HINT = "Tap it to take it all, or turn on Auto-snag in Game options, Gameplay.";
+const SPOILS_HINT = t`Tap it to take it all, or turn on Auto-snag in Game options, Gameplay.`;
 const SPOILS_TOLD = 5;
 
 // Some of a thing, in words: "a healing draught", "3 healing draughts"
 function thingsOf({ id, quality, count = 1 }) {
     const name = itemLabel({ id, quality }).toLowerCase();
 
-    return count > 1 ? `${count} ${name.endsWith("s") ? name : `${name}s`}` : `${/^[aeiou]/.test(name) ? "an" : "a"} ${name}`;
+    return count > 1 ? t`${count} ${name.endsWith("s") ? name : `${name}s`}` : /^[aeiou]/.test(name) ? t`an ${name}` : t`a ${name}`;
 }
 
 // What a request's reward is, in words: its gold, and any tome besides ("your name in the rolls", for nothing)
-const rewardOf = ({ gold, tome }) => [gold ? `${gold} gold` : null, tome ? `the Tome of ${SPELLS[tome].label}` : null].filter(Boolean).join(", and ") || "your name in the rolls";
+const rewardOf = ({ gold, tome }) => (gold && tome ? t`${gold} gold, and the Tome of ${SPELLS[tome].label}` : gold ? t`${gold} gold` : tome ? t`the Tome of ${SPELLS[tome].label}` : t`your name in the rolls`);
 
 /** What a thing in the pack or a shop is, in words: what it does (and, gear, how well made it is). */
 export function aboutOf({ id, quality, bonuses, level = 1 }) {
     const { use, slot, part = false, price, tome } = ITEMS[id];
-    const worth = part ? ` The adventurers' guild pays ${price} gold for it.` : "";
+    const worth = part ? t`The adventurers' guild pays ${price} gold for it.` : "";
 
     if (tome && ITEMS[id].opens) {
         const school = SCHOOLS[ITEMS[id].opens].label;
 
-        return `Read it to learn ${SPELLS[tome].label} at once, opening the school of ${school}: its other spells come as it grows. ${SPELLS[tome].about} (sold at any adventurers' guild)`;
+        return t`Read it to learn ${SPELLS[tome].label} at once, opening the school of ${school}: its other spells come as it grows. ${SPELLS[tome].about} (sold at any adventurers' guild)`;
     }
 
     if (tome) {
-        return `Read it to learn ${SPELLS[tome].label} at once: ${SPELLS[tome].about} (${SPELLS[tome].tome}; the adventurers' guild buys tomes)`;
+        return t`Read it to learn ${SPELLS[tome].label} at once: ${SPELLS[tome].about} (${SPELLS[tome].tome}; the adventurers' guild buys tomes)`;
     }
 
     if (use?.cure) {
         const { label, about } = AFFLICTIONS[use.cure];
 
-        return `Cures what's ${label.toLowerCase()} at once. (${about})`;
+        return t`Cures what's ${label.toLowerCase()} at once. (${about})`;
     }
 
     // (Anything else used that says what it does, in its own words: a boon, a spell's scroll, a
     // ward's or a spell's draught, a bomb...)
     if (use && ITEMS[id].about) {
-        return `${ITEMS[id].about}${worth}`;
+        return worth ? t`${ITEMS[id].about} ${worth}` : tr(ITEMS[id].about);
     }
 
     if (use?.heal || use?.stamina) {
-        return `${use.heal ? `Heals ${use.heal} hit points.` : "Fills your stamina."}${worth}`;
+        const does = use.heal ? t`Heals ${use.heal} hit points.` : t`Fills your stamina.`;
+
+        return worth ? t`${does} ${worth}` : does;
     }
 
     // (An ingredient, a creature's part or a crafter's material: what it is, core/materials.js
     // INGREDIENTS; its card says what it's for and where it's from, app/craftinfo.js)
     if (INGREDIENTS[id]) {
-        return `${INGREDIENTS[id].about}${worth}`;
+        return worth ? t`${INGREDIENTS[id].about} ${worth}` : tr(INGREDIENTS[id].about);
     }
 
     if (part) {
-        return worth.trim();
+        return worth;
     }
 
     // (A charm: what it's for, and how much, as well made as it is, with what was rolled on it)
     if (ITEMS[id].charm) {
-        return `${ITEMS[id].about.replace(/\.$/, "")} (${charmWords({ id, quality, bonuses, level }).join(", ")}). Carried in the pack: the strongest of each kind counts.`;
+        return t`${tr(ITEMS[id].about).replace(/\.$/, "")} (${charmWords({ id, quality, bonuses, level }).join(", ")}). Carried in the pack: the strongest of each kind counts.`;
     }
 
     // (Gear: what it does is told piece by piece, app/gearinfo.js; here, what it gives worn, or
     // if nothing yet (a ring before its bonuses are rolled), what kind of thing it is)
     if (slot === "mainHand") {
-        return "A weapon.";
+        return t`A weapon.`;
     }
 
     const gives = GEAR[id] ? gearWords({ id, quality, bonuses, level }) : [];
 
-    return gives.length ? `${gives.join(", ")}.` : `${GEAR[id] ? kindOf(id) : "Worn"}.`;
+    return gives.length ? t`${gives.join(", ")}.` : GEAR[id] ? t`${kindOf(id)}.` : t`Worn.`;
 }
 
 // What lingers on someone after some blows (core/afflictions.js), as it shows: rising off them
@@ -958,13 +961,13 @@ const BLOW_LOOKS = Object.freeze({
 
 // Slowed, as it was done: webbed, rooted, chilled (each drawn, and each its own icon and words)
 const HELD = Object.freeze({
-    web: { icon: "webbed", label: "Webbed: slowed", on: "You're caught in a web!", drawn: "web", bursts: ["webbed"] },
-    roots: { icon: "rooted", label: "Rooted: slowed", on: "Roots hold you fast!", drawn: "roots", bursts: [] },
-    frost: { icon: "chilled", label: "Chilled: slowed", on: "You're chilled to the bone!", drawn: "frost", bursts: ["frost"], tint: [0.03, 0.07, 0.14] },
+    web: { icon: "webbed", label: t`Webbed: slowed`, on: t`You're caught in a web!`, drawn: "web", bursts: ["webbed"] },
+    roots: { icon: "rooted", label: t`Rooted: slowed`, on: t`Roots hold you fast!`, drawn: "roots", bursts: [] },
+    frost: { icon: "chilled", label: t`Chilled: slowed`, on: t`You're chilled to the bone!`, drawn: "frost", bursts: ["frost"], tint: [0.03, 0.07, 0.14] },
 });
 
 // What the player's told when something takes hold of them
-const TAKEN = Object.freeze({ poison: "You're poisoned!", venom: "A black widow's venom burns in your veins!", disease: "You've caught a sickness!", pox: "You've caught something upstairs: you're diseased!", wither: "A curse withers you!", burn: "You're on fire!", bleed: "You're bleeding!", slow: "You're slowed!", fear: "You're terrified!" });
+const TAKEN = Object.freeze({ poison: t`You're poisoned!`, venom: t`A black widow's venom burns in your veins!`, disease: t`You've caught a sickness!`, pox: t`You've caught something upstairs: you're diseased!`, wither: t`A curse withers you!`, burn: t`You're on fire!`, bleed: t`You're bleeding!`, slow: t`You're slowed!`, fear: t`You're terrified!` });
 
 // The icon, words and what's drawn for what's lingering on someone (its kind, and look)
 function ailmentOf(kind, look = null) {
@@ -973,7 +976,7 @@ function ailmentOf(kind, look = null) {
 
     return {
         icon: held?.icon ?? icons[kind],
-        label: held?.label ?? AFFLICTIONS[kind]?.label ?? kind,
+        label: held?.label ?? tr(AFFLICTIONS[kind]?.label) ?? kind,
         on: held?.on ?? TAKEN[kind],
         drawn: held?.drawn ?? AILING[kind]?.drawn ?? null,
         bursts: held ? [...AILING[kind].bursts, ...held.bursts] : AILING[kind]?.bursts ?? [],
@@ -1189,7 +1192,7 @@ const SHAKE_DIES = 4;
 const CRIER = /^crier:/;
 
 // A horse's coat as it's told (core/mounts.js COATS)
-const COAT_WORDS = Object.freeze({ bay: "bay", gray: "grey", dapple: "dapple-grey", palomino: "palomino", white: "white" });
+const COAT_WORDS = Object.freeze({ bay: t`bay`, gray: t`grey`, dapple: t`dapple-grey`, palomino: t`palomino`, white: t`white` });
 
 // How near the player the war's news happens (metres, out in the world) to be told them there and
 // then, in a message box; further off, a town's crier cries it (#crierOf: news.js newsSince)
@@ -1212,7 +1215,7 @@ const HORNS = Object.freeze({ far: 450, again: 2.2, answer: 4.6, charge: 1.2, th
 const calledBy = (one) => {
     const byname = bynameOf(one.record ?? {});
 
-    return `${one.called ?? one.name}${byname ? `, ${byname}` : ""}`;
+    return byname ? t`${one.called ?? one.name}, ${byname}` : `${one.called ?? one.name}`;
 };
 
 // How seldom a hired adventurer says each kind of word over their head (#bark: game s), and how
@@ -1223,16 +1226,16 @@ const BARK_GAP = 6;
 // How often the player's told one of their own's drawn a foe off them, at most (seconds)
 const DRAWN_OFF_EVERY = 30;
 
-const UNIT_TOLD = Object.freeze({ follow: "follows you.", wait: "waits here.", assist: "goes for your target.", guard: "guards you.", fallback: "falls back to you.", hold: "holds fire.", free: "fights at will.", cover: "covers you." });
+const UNIT_TOLD = Object.freeze({ follow: t`follows you.`, wait: t`waits here.`, assist: t`goes for your target.`, guard: t`guards you.`, fallback: t`falls back to you.`, hold: t`holds fire.`, free: t`fights at will.`, cover: t`covers you.` });
 
 // Why another of the player's party wasn't given a request they shared (host.js #unshared), as told
 const SHARE_SKIPPED = Object.freeze({
-    has: "has it already",
-    full: "carries all they can",
-    unregistered: "isn't signed up at a guild",
-    guildRank: "isn't of the guild rank it's for",
-    stranger: "isn't of your people",
-    rank: "isn't of the rank it's for",
+    has: t`has it already`,
+    full: t`carries all they can`,
+    unregistered: t`isn't signed up at a guild`,
+    guildRank: t`isn't of the guild rank it's for`,
+    stranger: t`isn't of your people`,
+    rank: t`isn't of the rank it's for`,
 });
 
 /**
@@ -1240,7 +1243,7 @@ const SHARE_SKIPPED = Object.freeze({
  * (#battleTurn), at most one every `every` seconds (but a commander falling, and their own job,
  * trophy and reward, always); what each of a side's bodies is called (its `parts`).
  */
-const BATTLE_TOLD = Object.freeze({ near: 160, every: 2.5, parts: Object.freeze({ left: "left", centre: "centre", right: "right", reserve: "reserve", vanguard: "household" }) });
+const BATTLE_TOLD = Object.freeze({ near: 160, every: 2.5, parts: Object.freeze({ left: t`left`, centre: t`centre`, right: t`right`, reserve: t`reserve`, vanguard: t`household` }) });
 
 // How far off the wild's hunters are heard in a build-up after a long calm (metres: core/director.js
 // PACING's `from`, and more)
@@ -1254,18 +1257,18 @@ const DRUMS_AGAIN = 2;
 // upon (`seen`), what it's called in being told to hold on it (`it`, `pronoun`), and what spilled
 // under it (`spilled`)
 const OBSTACLE_WORDS = Object.freeze({
-    tree: { seen: "A fallen tree lies across the way ahead. Go round it, or hold on it to clear it.", it: "the fallen tree", pronoun: "it", spilled: "Under the tree, a cart's load, crushed long ago." },
-    rocks: { seen: "Rocks have come down across the way ahead. Go round them, or hold on them to clear them.", it: "the rocks", pronoun: "them", spilled: "Under the rocks, a cart's load, buried long ago." },
+    tree: { seen: t`A fallen tree lies across the way ahead. Go round it, or hold on it to clear it.`, it: t`the fallen tree`, pronoun: t`it`, spilled: t`Under the tree, a cart's load, crushed long ago.` },
+    rocks: { seen: t`Rocks have come down across the way ahead. Go round them, or hold on them to clear them.`, it: t`the rocks`, pronoun: t`them`, spilled: t`Under the rocks, a cart's load, buried long ago.` },
 });
 
 // What the strangers met out in the wilds say over their heads (core/director.js STRANGERS): hungry
 // bandits' chief hailing the player, paid, and refused (or walked away from); a wounded hunter
 // healed
 const STRANGER_LINES = Object.freeze({
-    hail: ["Hold there, friend!", "That's far enough!", "Not so fast, traveller."],
-    paid: ["Pleasure doing business.", "On your way, then."],
-    fight: ["Then we'll take it off you!", "Wrong answer. Get them, lads!", "Have it your way!"],
-    tended: ["Bless you. That's better.", "Ah... I can stand. Thank you, friend.", "Gods, that's better. I owe you."],
+    hail: [t`Hold there, friend!`, t`That's far enough!`, t`Not so fast, traveller.`],
+    paid: [t`Pleasure doing business.`, t`On your way, then.`],
+    fight: [t`Then we'll take it off you!`, t`Wrong answer. Get them, lads!`, t`Have it your way!`],
+    tended: [t`Bless you. That's better.`, t`Ah... I can stand. Thank you, friend.`, t`Gods, that's better. I owe you.`],
 });
 
 // How many of the places the player's heard tell of and found since the journal keeps (the last)
@@ -1282,7 +1285,7 @@ const STILL = new Set(["fort", "stakes", "tear", "altar"]);
 function riftCry(crier, rift) {
     const far = Math.hypot(rift.at[0] - crier.x, rift.at[1] - crier.y);
 
-    return `A hell rift's torn open to the ${compass([crier.x, crier.y], rift.at)}, ${(far / 1000).toFixed(1)} km off! Close it, for pity's sake!`;
+    return t`A hell rift's torn open to the ${compass([crier.x, crier.y], rift.at)}, ${(far / 1000).toFixed(1)} km off! Close it, for pity's sake!`;
 }
 
 // How red the sky's made in a hell rift's land (as a great fire spell makes it: view.js setOmen),
@@ -1303,7 +1306,7 @@ const GROUNDS = Object.freeze({
 
 // What the player's told of a spell of theirs lasting on them wearing off, or being called off
 // (Invisibility: they've been seen), by the spell
-const WORN_OFF = Object.freeze({ invisibility: "You're seen again." });
+const WORN_OFF = Object.freeze({ invisibility: t`You're seen again.` });
 
 const _focus = new THREE.Vector3();
 const _gazeAt = new THREE.Vector3();
@@ -2588,7 +2591,7 @@ export class Game {
         // The town's trees, for hearing their leaves (and the world's, as it's drawn)
         this.townTrees = treesOf(world).map(({ x, y }) => ({ x, z: y }));
         this.sound?.setTrees(this.townTrees);
-        report("Laying the land");
+        report(t`Laying the land`);
 
         if (outside) {
             // The world round where the player starts (or carries on), a chunk at a time (then
@@ -2624,7 +2627,7 @@ export class Game {
                     const drawn = Math.min(this.chunks.drawn.size, chunks);
 
                     done = landed + drawn;
-                    report(`Laying the land (${drawn} of ${chunks})`);
+                    report(t`Laying the land (${drawn} of ${chunks})`);
                     await new Promise((resolve) => setTimeout(resolve, 0));
                 }
             });
@@ -2635,7 +2638,7 @@ export class Game {
             view.scene.add(this.ground);
         }
 
-        step("Building the town");
+        step(t`Building the town`);
         await time("atlas", () => atlas);
 
         // (The town built of the house kit if it's read soon enough; else built again once it is)
@@ -2654,7 +2657,7 @@ export class Game {
             woodland: this.chunks?.woodland ?? null,
             onProgress: (count) => {
                 done = built + count;
-                report(count < world.town.pieces.length ? `Building the town (${count} of ${world.town.pieces.length})` : `Planting trees (${count - world.town.pieces.length} of ${world.trees.length})`);
+                report(count < world.town.pieces.length ? t`Building the town (${count} of ${world.town.pieces.length})` : t`Planting trees (${count - world.town.pieces.length} of ${world.trees.length})`);
             },
         }));
         view.scene.add(this.town.object);
@@ -2677,7 +2680,7 @@ export class Game {
 
         // Inside the tavern, each floor put away until the player goes in; and its doors and stairs
         for (const map of floors) {
-            step(`Furnishing ${map.name}`);
+            step(t`Furnishing ${map.name}`);
 
             const interior = await time(map.id, () => buildInterior(map));
 
@@ -2733,7 +2736,7 @@ export class Game {
             this.flyers = new Flyers({ landAt: (x, z) => overworld.biomeAt(x, z), groundAt: this.groundOf("town"), lairs: () => this.#lairsAloft(), prepare: (object) => view.prepare(object) });
             view.scene.add(this.flyers.object);
         }
-        step(`Dressing ${this.hero.name}`);
+        step(t`Dressing ${this.hero.name}`);
 
         // Everyone in the world as the host has them: the player (and anyone else playing), the
         // orc, and the tavern's folk going about their business (no one fights them). Each built a
@@ -2779,9 +2782,9 @@ export class Game {
             }
 
             if (actor.kind === "folk") {
-                step(`Filling the tavern (${++filled} of ${folk.length})`);
+                step(t`Filling the tavern (${++filled} of ${folk.length})`);
             } else if (actor.id !== this.me) {
-                step(actor.kind === "player" ? `Dressing ${actor.name}` : `Waking the ${actor.name.toLowerCase()}`);
+                step(actor.kind === "player" ? t`Dressing ${actor.name}` : t`Waking the ${actor.name.toLowerCase()}`);
             }
 
             await time(actor.id === this.me ? "hero" : actor.id, () => allWaiting(this.#dressing(actor), { label: `dressing ${actor.kind} ${actor.wild?.creature ?? actor.id}` }));
@@ -2790,7 +2793,7 @@ export class Game {
         // (Starting in the tavern: its folk there to see from the first)
         this.#ready(world.interiors?.of(this.battle.actor(this.me).map)?.key, { now: true });
 
-        step("Getting ready to draw");
+        step(t`Getting ready to draw`);
 
         this.effects = new Effects(view.scene);
         this.contacts = new ContactShadows();
@@ -2860,7 +2863,7 @@ export class Game {
         const mustered = done;
         const muster = (made) => {
             done = mustered + Math.min(made, figures);
-            report(figures ? `Mustering the soldiers (${Math.min(made, figures)} of ${figures})` : "Mustering the soldiers");
+            report(figures ? t`Mustering the soldiers (${Math.min(made, figures)} of ${figures})` : t`Mustering the soldiers`);
         };
 
         await time("figures", () => this.#figuresFirst(muster));
@@ -2883,7 +2886,7 @@ export class Game {
                 this.#bakeFloors(building);
             }
         }
-        step("Drawing the map");
+        step(t`Drawing the map`);
 
         this.minimap = await time("minimap", () => new Minimap(this.hud.map, world, { onTap: (tap) => this.mapTap(tap), onHold: () => this.onWorldMap() }));
         this.minimap.show(this.minimapShown ?? true);
@@ -3027,7 +3030,7 @@ export class Game {
         // on: any come while it loaded drawn at once)
         this.marshalClock = 0;
         done = steps;
-        report("Ready");
+        report(t`Ready`);
 
         this.timings = timings;
 
@@ -4733,7 +4736,7 @@ export class Game {
         } else if (remote?.paused) {
             const { why, by } = remote.paused;
 
-            status = why === "host" && by ? `${by} has paused the game.` : (TOGETHER.paused[why] ?? TOGETHER.paused.still);
+            status = why === "host" && by ? t`${by} has paused the game.` : (TOGETHER.paused[why] ?? TOGETHER.paused.still);
         } else if (remote?.farBehind) {
             status = TOGETHER.behind;
         } else if (remote && now - this.steppedAt > WAITING_AFTER) {
