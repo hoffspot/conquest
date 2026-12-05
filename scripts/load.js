@@ -217,6 +217,11 @@ export const LOAD = Object.freeze({
     stagger: 2000,
     enterEvery: 2000,
     within: 8,
+    // (And `settled` ms after the last party's come to its door, everyone who's going in is in:
+    // the steps from then to the run's end are what the inside maps' share is read from, the
+    // plan's 4-13, every `sample` ms of them counted for who's on an inside map)
+    settled: 10000,
+    sample: 1000,
     // A turn of the war (warturn): the steps of this long before it and after its save (ms) are
     // what its two steps are read beside
     round: 1000,
@@ -546,7 +551,7 @@ const kindOf = (text) => (text.startsWith('{"kind":"') ? text.slice(9, text.inde
  * only says so ({ schema, run, built: false, reason }). `lateOver` (ms) is how long a step is
  * late from (LOAD.tick: only a test, which can't make a step slow, asks for another).
  */
-export async function load({ seed = 2, players: count = 8, layout = "spread", activity: asked = "walk", seconds = LOAD.seconds, eventAt = LOAD.eventAt, turns = 0, burst = LOAD.storm, whole = false, cold = false, unforeseen = false, undelved = false, leave = "none", sudden = false, astir = false, peopled = false, lateOver = LOAD.tick, log = () => {} } = {}) {
+export async function load({ seed = 2, players: count = 8, layout = "spread", activity: asked = "walk", seconds = LOAD.seconds, eventAt = LOAD.eventAt, turns = 0, burst = LOAD.storm, whole = false, cold = false, unforeseen = false, undelved = false, held = false, leave = "none", sudden = false, astir = false, peopled = false, lateOver = LOAD.tick, log = () => {} } = {}) {
     // (What's played: one activity, or several together, named with commas between as they were asked for)
     const unbuilt = String(asked)
         .split(",")
@@ -560,7 +565,7 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
     const playing = activitiesOf(asked);
     const does = (one) => playing.includes(one);
     const activity = playing.join(",");
-    const run = { seed, players: count, layout, activity, seconds, whole, leave, sudden, node: process.version, platform: process.platform, arch: process.arch, cpus: os.cpus().length };
+    const run = { seed, players: count, layout, activity, seconds, whole, leave, sudden, ...(held ? { held: true } : {}), node: process.version, platform: process.platform, arch: process.arch, cpus: os.cpus().length };
 
     if (!Number.isInteger(count) || count < 1 || !Number.isFinite(seconds) || seconds <= 0) {
         throw new Error("--players takes a whole number of players, --seconds how long to play");
@@ -568,6 +573,10 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
 
     if (!LOAD.leaves.includes(leave) || (leave !== "none" && (does("joinstorm") || does("dungeons")))) {
         throw new Error(`--leave takes ${LOAD.leaves.join(", ")}; a join storm has everyone gone before it begins, and the dungeons' parties stay`);
+    }
+
+    if (held && !does("dungeons")) {
+        throw new Error("--held is of the dungeons' parties: held at their doors, never sent in (--activity dungeons)");
     }
 
     if (!Number.isInteger(turns) || turns < 0 || !Number.isInteger(eventAt / STEP_MS) || eventAt < 0 || !Number.isInteger(burst / STEP_MS) || burst < 0) {
@@ -981,6 +990,9 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
               })
             : null;
     const delved = { inside: new Uint8Array(0), most: 0, entered: 0, longest: null, floors: 0 };
+    // (The steps once everyone's in, or held: from which step, what the passes had taken by
+    // then, and who's on an inside map, counted every LOAD.sample: all of them, and the players)
+    const steady = { from: delving ? Math.ceil((eventAt + delving.length * LOAD.stagger + LOAD.settled) / STEP_MS) : -1, passes: null, samples: 0, characters: 0, most: 0, players: 0 };
     const coming = (door, step) => door.came >= 0 && step - door.came < LOAD.stagger / STEP_MS;
 
     for (const door of delving ?? []) {
@@ -1117,7 +1129,8 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
                 // looked for the whole way there as it heard it, baking every tile and making
                 // every chunk between: minutes. The plan's 1-25)
                 if (me.map === "town") {
-                    if (building.made && building.door && step >= (peer.asksAt ?? 0)) {
+                    // (--held: stood at their door, and never asking: the same run with no one inside)
+                    if (!held && building.made && building.door && step >= (peer.asksAt ?? 0)) {
                         saying.push([peer, peer.command({ type: "enter", link: building.door.id })]);
                         peer.asksAt = step + LOAD.enterEvery / STEP_MS;
                     }
@@ -1220,6 +1233,10 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
     delved.inside = new Uint8Array(delving ? steps : 0);
 
     for (let step = 0; step < steps; step++) {
+        if (step === steady.from) {
+            steady.passes = new Map([...probes.passes].map(([name, { ms }]) => [name, ms]));
+        }
+
         // (Dungeons and buildings: a party come to its door, stood there as they were stood
         // where they waited, untimed: finding the way there isn't what's measured)
         for (const door of delving ?? []) {
@@ -1395,6 +1412,19 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
 
             delved.inside[step] = Math.min(255, inside);
             delved.most = Math.max(delved.most, inside);
+
+            if (step >= steady.from && (step - steady.from) % (LOAD.sample / STEP_MS) === 0) {
+                let characters = 0;
+
+                for (const actor of host.battle.actors) {
+                    characters += !actor.dead && actor.map !== "town" ? 1 : 0;
+                }
+
+                steady.samples++;
+                steady.characters += characters;
+                steady.most = Math.max(steady.most, characters);
+                steady.players += inside;
+            }
 
             // (The longest step with anyone inside, and the pass that took most of it)
             if (inside && (!delved.longest || wall[step] > wall[delved.longest.step])) {
@@ -1667,7 +1697,29 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
             },
         };
 
-        if (!delved.entered) {
+        // (And the steps once everyone's in, or held at their doors: the whole step, the battle's
+        // step and each of its parts, and the look round, each a mean for a step; and who was
+        // on an inside map through them. What two runs are compared by: insideShareOf)
+        const since = steady.passes ? steps - steady.from : 0;
+        const spent = (name) => (since ? ((measured.passes[name]?.ms ?? 0) - (steady.passes.get(name) ?? 0)) / since : 0);
+        const fighting = Object.keys(measured.passes).filter((name) => name === "battle" || name.startsWith("battle."));
+
+        report.dungeons.settled = {
+            from: since ? steady.from * STEP_MS : -1,
+            steps: since,
+            wall: spreadOf(since ? wall.subarray(steady.from) : []),
+            battle: round(fighting.reduce((sum, name) => sum + spent(name), 0), 4),
+            lookAround: round(spent("lookAround"), 4),
+            parts: Object.fromEntries(fighting.filter((name) => name !== "battle").map((name) => [name.slice("battle.".length), round(spent(name), 4)])),
+            characters: { mean: round(steady.samples ? steady.characters / steady.samples : 0, 1), most: steady.most },
+            players: round(steady.samples ? steady.players / steady.samples : 0, 1),
+        };
+
+        if (held) {
+            if (delved.entered) {
+                problems.push(`${delved.entered} of the ${count} got in by a door, though held at theirs`);
+            }
+        } else if (!delved.entered) {
             problems.push("no one got in by a door");
         } else if (delved.entered < count) {
             problems.push(`${count - delved.entered} of the ${count} never got in by their door`);
@@ -1922,6 +1974,7 @@ export const ACTIVITY_SCHEMAS = Object.freeze({
         inside: { most: "number", end: "number", fallen: "number" },
         before: { count: "number", wall: SPREAD, cpu: SPREAD },
         steps: { count: "number", wall: SPREAD, cpu: SPREAD, over: "number", longest: { at: "number", wall: "number", cpu: "number", pass: "string", ms: "number" } },
+        settled: { from: "number", steps: "number", wall: SPREAD, battle: "number", lookAround: "number", parts: ["number"], characters: { mean: "number", most: "number" }, players: "number" },
     },
 });
 
@@ -2293,16 +2346,123 @@ export async function gate({ seconds = GATE.seconds, baseline = null, play, log 
     };
 }
 
+/**
+ * The players the inside maps' share is measured at (the plan's 4-13), and how long each of its
+ * three runs is played (seconds: the steps once everyone's in are what's read, LOAD.settled
+ * after the last party's come to its door).
+ */
+export const INSIDE = Object.freeze({ players: [8, 25, 100], seconds: 120 });
+
+/**
+ * What the characters on inside maps cost a step (generated/multiplayer_scaling_plan.md 4-13):
+ * the same seeded `dungeons` run with its parties sent in (`sent`: its report) and with them
+ * held at their doors (`held`), and the held one played again (`again`), which says how far two
+ * runs of the same thing differ on this machine. Read from each run's steps once everyone's in
+ * (its `dungeons.settled`). The probes time the step by what it does, not by map, and the
+ * battle steps every character of every map in one order: so the share is what's left when
+ * the run with no one inside is taken from the run with them in.
+ *
+ * { run ({ seed, players, seconds }), steps, characters (on inside maps with the parties in:
+ * { mean, most }), players (of them, the players: a mean), outside (on inside maps with them
+ * held, a mean: the buildings' own folk), rows: [{ part ("step", "battle", "lookAround", or
+ * one of the battle's, "battle.search"), sent, held (ms a step, each a mean), difference (sent
+ * less held), noise (how far the two held runs differ), seen (the difference is more than
+ * that) }], share (the whole step's difference as a share of the step with them in; null if it
+ * isn't seen), problems }.
+ *
+ * What it's the share of: the parties being inside, them and all that wakes and fights for
+ * them. Those on inside maps with the parties held (a made dungeon's sleepers, a building's own
+ * folk: `outside`) are in both runs, so what they cost isn't in it.
+ */
+export function insideShareOf(sent, held, again) {
+    const [a, b, c] = [sent, held, again].map((report) => report?.dungeons?.settled ?? null);
+    const problems = [];
+
+    for (const [name, report] of [["with the parties sent in", sent], ["with them held", held], ["with them held, again", again]]) {
+        if (!report?.dungeons?.settled?.steps) {
+            problems.push(`the run ${name} was over before everyone was in: it has no steps to read`);
+        }
+
+        for (const problem of report?.problems ?? []) {
+            problems.push(`the run ${name}: ${problem}`);
+        }
+    }
+
+    if (problems.length && (!a?.steps || !b?.steps || !c?.steps)) {
+        return { run: { seed: sent?.run?.seed ?? null, players: sent?.run?.players ?? null, seconds: sent?.run?.seconds ?? null }, steps: 0, characters: { mean: 0, most: 0 }, players: 0, outside: 0, rows: [], share: null, problems };
+    }
+
+    const row = (part, of) => {
+        const difference = of(a) - of(b);
+        const noise = Math.abs(of(b) - of(c));
+
+        return { part, sent: round(of(a), 4), held: round(of(b), 4), difference: round(difference, 4), noise: round(noise, 4), seen: Math.abs(difference) > noise };
+    };
+    const parts = [...new Set([a, b, c].flatMap((one) => Object.keys(one.parts)))].sort();
+    const rows = [row("step", (one) => one.wall.mean), row("battle", (one) => one.battle), row("lookAround", (one) => one.lookAround), ...parts.map((part) => row(`battle.${part}`, (one) => one.parts[part] ?? 0))];
+    return {
+        run: { seed: sent.run.seed, players: sent.run.players, seconds: sent.run.seconds },
+        steps: Math.min(a.steps, b.steps, c.steps),
+        characters: a.characters,
+        players: a.players,
+        outside: b.characters.mean,
+        rows,
+        share: rows[0].seen && a.wall.mean > 0 ? round(rows[0].difference / a.wall.mean, 4) : null,
+        problems,
+    };
+}
+
+/** What insideShareOf found, in words: a line of what was played, a table of the parts, and what it comes to. */
+export function insideShareWords(found) {
+    const ms = (value) => `${value < 0 ? "−" : ""}${Math.abs(value).toFixed(3)}`;
+
+    if (!found.rows.length) {
+        return [`Inside maps' share at ${found.run.players} players: not measured.`, ...found.problems.map((problem) => `  ${problem}`)];
+    }
+
+    const [step] = found.rows;
+
+    return [
+        `Inside maps' share at ${found.run.players} players (seed ${found.run.seed}, ${found.steps} steps once everyone's in): ${found.characters.mean} characters on inside maps (${found.players} of them players; ${found.characters.most} at most), against ${found.outside} with the parties held at their doors (a made dungeon's sleepers and the buildings' own folk: in both runs, so not in the share).`,
+        "",
+        "| Part | Parties in, ms a step | Held at their doors | Difference | Run to run | |",
+        "|---|---|---|---|---|---|",
+        ...found.rows.filter((row) => row.part === "step" || row.sent >= 0.001 || row.held >= 0.001).map((row) => `| ${row.part === "step" ? "The whole step" : row.part === "battle" ? "The battle's step" : row.part === "lookAround" ? "The look round" : `\`${row.part}\``} | ${ms(row.sent)} | ${ms(row.held)} | ${ms(row.difference)} | ${ms(row.noise)} | ${row.seen ? "" : "too small to see"} |`),
+        "",
+        step.seen
+            ? `The characters on inside maps take ${ms(step.difference)} ms of a step's ${ms(step.sent)}: ${(found.share * 100).toFixed(1)}% of it. Two runs of the same thing differ by ${ms(step.noise)} ms here.`
+            : `The share is too small to see: the step differs by ${ms(step.difference)} ms with the parties in, and two runs of the same thing differ by ${ms(step.noise)} ms here.`,
+        ...found.problems.map((problem) => `Problem: ${problem}`),
+    ];
+}
+
+/**
+ * The inside maps' share measured (the plan's 4-13): the three runs played (`play`: (options,
+ * name) → a report; main's plays each in a process of its own), and what insideShareOf makes
+ * of them.
+ */
+export async function insideShare({ seed = 2, players = 8, seconds = INSIDE.seconds, play, log = () => {} } = {}) {
+    const options = { seed, players, layout: "spread", activity: "dungeons", seconds };
+    const reports = [];
+
+    for (const [name, held, saying] of [["sent", false, "the parties sent in"], ["held", true, "the parties held at their doors"], ["held-again", true, "held again, for how far two runs differ"]]) {
+        log(`${players} players, ${saying}...`);
+        reports.push(await play({ ...options, held }, `inside-${players}-seed-${seed}-${name}`));
+    }
+
+    return { schema: LOAD.schema, machine: { node: reports[0].run.node, platform: reports[0].run.platform, arch: reports[0].run.arch, cpus: reports[0].run.cpus }, ...insideShareOf(...reports) };
+}
+
 // One run of the gate's, in a process of its own (a world of 100 holds a gigabyte and more, and
 // what Recast holds isn't given back while a process lives): its report, read back from where
 // the run wrote it
 function playApart(options, file) {
-    const given = ["--seed", options.seed, "--players", options.players, "--layout", options.layout, "--activity", options.activity, "--seconds", options.seconds, "--out", file, "--json"].map(String);
+    const given = ["--seed", options.seed, "--players", options.players, "--layout", options.layout, "--activity", options.activity, "--seconds", options.seconds, ...(options.held ? ["--held"] : []), "--out", file, "--json"].map(String);
 
     return new Promise((resolve, reject) => {
         execFile(process.execPath, [fileURLToPath(import.meta.url), ...given], { maxBuffer: 2 ** 28 }, (error, _out, said) => {
             if (error) {
-                reject(new Error(`A run of the gate's couldn't be made (${given.join(" ")}): ${String(said).trim() || error.message}`));
+                reject(new Error(`A run couldn't be made (${given.join(" ")}): ${String(said).trim() || error.message}`));
             } else {
                 readFile(file, "utf8").then((text) => resolve(JSON.parse(text)), reject);
             }
@@ -2326,6 +2486,8 @@ async function main() {
             cold: { type: "boolean", default: false },
             unforeseen: { type: "boolean", default: false },
             undelved: { type: "boolean", default: false },
+            held: { type: "boolean", default: false },
+            "inside-share": { type: "boolean", default: false },
             leave: { type: "string", default: "none" },
             sudden: { type: "boolean", default: false },
             astir: { type: "boolean", default: false },
@@ -2364,8 +2526,37 @@ async function main() {
         return;
     }
 
+    // (--inside-share: what the characters on inside maps cost a step, at the players given or
+    // at each of INSIDE.players: three runs for each, every one in a process of its own)
+    if (values["inside-share"]) {
+        const given = (name) => process.argv.includes(`--${name}`) || process.argv.some((one) => one.startsWith(`--${name}=`));
+        const out = path.resolve(values.out === REPORT ? path.join(path.dirname(REPORT), "inside-share.json") : values.out);
+        const folder = path.join(path.dirname(out), "inside-share");
+        const found = [];
+
+        try {
+            await mkdir(folder, { recursive: true });
+
+            for (const players of given("players") ? [Number(values.players)] : INSIDE.players) {
+                found.push(await insideShare({ seed: Number(values.seed), players, seconds: given("seconds") ? Number(values.seconds) : INSIDE.seconds, play: (options, name) => playApart(options, path.join(folder, `${name}.json`)), log: values.json ? () => {} : console.log }));
+            }
+        } catch (error) {
+            console.error(error.message);
+            process.exit(1);
+        }
+
+        await writeFile(out, JSON.stringify(found, null, 2));
+        console.log(values.json ? JSON.stringify(found, null, 2) : found.flatMap((one) => ["", ...insideShareWords(one)]).join("\n"));
+
+        if (found.some((one) => one.problems.length)) {
+            process.exitCode = 1;
+        }
+
+        return;
+    }
+
     try {
-        report = await load({ seed: Number(values.seed), players: Number(values.players), layout: values.layout, activity: values.activity, seconds: Number(values.seconds), whole: values.whole, cold: values.cold, unforeseen: values.unforeseen, undelved: values.undelved, leave: values.leave, sudden: values.sudden, astir: values.astir, peopled: values.peopled, turns: Number(values.turns), log: values.json ? () => {} : console.log });
+        report = await load({ seed: Number(values.seed), players: Number(values.players), layout: values.layout, activity: values.activity, seconds: Number(values.seconds), whole: values.whole, cold: values.cold, unforeseen: values.unforeseen, undelved: values.undelved, held: values.held, leave: values.leave, sudden: values.sudden, astir: values.astir, peopled: values.peopled, turns: Number(values.turns), log: values.json ? () => {} : console.log });
     } catch (error) {
         console.error(error.message);
         process.exit(1);
