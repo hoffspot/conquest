@@ -1014,7 +1014,7 @@ in: nobody can ask a new trade, and whoever tries is told *Trading between playe
 this world.* A trade already under way goes on to its end, and shops aren't changed. It's the
 way to stop trades in one world while something about them is looked into, without taking the
 world offline. (The command goes to every copy as `{ type: "trade", with, held: "off" }`,
-refused alike as `tradingOff`: core/netplay.js Session `tradesOff`; `NET_VERSION` 265.)
+refused alike as `tradingOff`: core/netplay.js Session `tradesOff`; `NET_VERSION` 265 then.)
 
 ## How it keeps up
 
@@ -1263,13 +1263,16 @@ What they say:
   pass's time together, and it grows faster than the players do: 0.11 ms for each player's
   frame at 25, 0.12 at 50, 0.20 at 100, as each comes to know of more. At 100 in six towns it's
   20 ms of a step's 50, and the world fell behind its clock on this machine.
-- **And at 100 the frames themselves went wrong.** Every 4.5 s each player was sent a frame of
-  about 125 KB, which none could read: a section of a frame says its length in 16 bits
-  (`core/view.js` `encodeFrame`), and one of them had outgrown that. A frame that can't be read
-  loses whoever it introduced, so each mirror was then told of characters it had never met,
-  thousands of times. Nothing of it at 25 or 50. That's a fault to put right before any world
-  takes that many (it's looked into next), and it means the 100's numbers above are of a feed
-  that was sending more than it should.
+- **And at 100 the frames themselves went wrong, which is put right.** Every 4.5 s each player
+  was sent a frame of about 125 KB, which none could read: a section of a frame says its
+  length in 16 bits (`core/view.js` `SECTION_MOST`), and the world's summary held every battle
+  under way as one entry, 94 to 122 KB of it with a hundred fighting, told again whole
+  whenever any changed. A frame that can't be read loses whoever it introduced, so each mirror
+  was then told of characters it had never met, thousands of times. Nothing of it at 25 or 50.
+  Each battle is an entry of its own now and nothing longer than a section holds goes into a
+  frame (docs/WAR.md, *The view feed*). Soaked again at 100: no frame unread and no mirror
+  told what couldn't be so, 31 KB a second made for each where it was 41. The feed's own time
+  is as it was (22 ms a step): the battles weren't what it costs.
 
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
@@ -1471,7 +1474,7 @@ being built for worlds of more than 8 (generated/multiplayer_scaling_plan.md). I
   step, checksum or save changes: it's there to learn what the views would cost before any
   player depends on them. Its cost shows in the world's metrics: the pass `flush.views`
   (`world_pass_seconds_total`) and the work `views.frames`, `views.bytes`, `views.records`,
-  `views.known`, `views.events`, `views.dropped`, `views.enters`, `views.sent` and `views.summary`
+  `views.known`, `views.events`, `views.dropped`, `views.enters`, `views.sent`, `views.summary` and `views.oversize`
   (`world_work_total`). `npm run soak:server -- --replication dark` measures it.
   A game that asks is also sent its own player's frames beside lockstep, as bytes on its play
   socket, to hold to its own copy (a shadow: docs/WAR.md, *The shadow*; `views.sent` counts

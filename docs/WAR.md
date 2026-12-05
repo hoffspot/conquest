@@ -4247,7 +4247,15 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     anew; a player's own part since `3-29`, below). The war gains its camps and depots, the places cleared, its latest news
     (`SUMMARY.news`: 60 events, from the start of a turn, each told once by its turn and
     place in it) and the battles on that aren't an invasion's: five new parts, so
-    `VIEW_VERSION` is 3. The director's props within 512 m of the hero go into the world's
+    `VIEW_VERSION` is 3. (Those battles are each an entry of their own, by its id, in the
+    part `engagements`, since `NET_VERSION` 266: one that changes is told again and the rest
+    aren't. They were all one entry of a part `battles`, a name not to be used again, told
+    again whole whenever any changed; with a hundred players fighting that entry passed
+    64 KB, more than a frame's section can say the length of in its two bytes, and no one
+    could read the frame it was in or meet whoever that frame brought in. Nothing of the
+    summary longer than a section holds is put in a frame now: it's let go of and counted,
+    `ViewFeed.oversize` and the work `views.oversize`, as is any section that would be,
+    `core/view.js` `SECTION_MOST`; a soak fails on either.) The director's props within 512 m of the hero go into the world's
     own tables by their ids: what's on the ground (a dungeon's chests among them), caches,
     finds, strangers, obstacles, treasures, ambushes, and the campfires. A campfire's place
     is its fire's and an ambush's its heart's, so they're told of only when near, where
