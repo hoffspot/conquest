@@ -310,7 +310,7 @@ async function load() {
         sound: settings.sound,
         volumes: { effects: settings.effectsVolume, environment: settings.environmentVolume, music: settings.musicVolume },
         fetch: loader.loadFile,
-        onProgress: (label) => step(label, label.startsWith("Unpacking") ? 0.3 : 0.15),
+        onProgress: (label, long = false) => step(label, long ? 0.3 : 0.15),
     });
     state.hud = new hud.Hud($("#hud"));
     // (Whether the picture's edges are smoothed: as the quality it was made at has them, till the
@@ -2664,7 +2664,7 @@ $("#buildback").addEventListener("click", () => {
 function askOrders(what, actions) {
     const menu = $("#warordersmenu");
 
-    $("#warorderstitle").textContent = what ? (what.type === "town" ? what.name : what.told.split(/[,:]/)[0]) : t`Here`;
+    $("#warorderstitle").textContent = what ? (what.type === "town" ? what.name : what.told.split(/[,:、：]/)[0]) : t`Here`;
     $("#warordersnote").textContent = what?.told ?? t`Open ground.`;
     menu.replaceChildren(
         ...actions.map((action, k) => {
@@ -3170,7 +3170,7 @@ async function throughChoice(choice) {
     }
 
     if (choice.own) {
-        return { broker: { name: choice.name.replace(/ \(this game's own server\)$/, ""), address: choice.address, at: choice.at, own: true }, name: choice.name };
+        return { broker: { name: choice.called ?? choice.name, address: choice.address, at: choice.at, own: true }, name: choice.name };
     }
 
     const record = state.servers.get(choice.key);

@@ -45,6 +45,9 @@ const COMPASS = [t`east`, t`south-east`, t`south`, t`south-west`, t`west`, t`nor
 // Things told one after another with commas between, "a, b, c": the commas the language's own
 const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}`) : "");
 
+/** What bearing() says of somewhere nearer than `near`: "here", in the player's language. */
+export const HERE = t`here`;
+
 /** Which way, and how far, somewhere is from a point: "1.2 km north-east"; "here", nearer than `near` metres. */
 export function bearing(from, to, near = 60) {
     if (!from || !to) {
@@ -55,12 +58,21 @@ export function bearing(from, to, near = 60) {
     const distance = Math.hypot(dx, dy);
 
     if (distance < near) {
-        return t`here`;
+        return HERE;
     }
 
     const way = COMPASS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
 
     return t`${distance < 1000 ? `${Math.round(distance / 10) * 10} m` : `${(distance / 1000).toFixed(1)} km`} ${way}`;
+}
+
+/** Which way alone somewhere is from a point ("north-east"), or null for none or "here". */
+export function wayTo(from, to, near = 60) {
+    if (!from || !to || Math.hypot(to[0] - from[0], to[1] - from[1]) < near) {
+        return null;
+    }
+
+    return COMPASS[(Math.round(Math.atan2(to[1] - from[1], to[0] - from[0]) / (Math.PI / 4)) + 8) % 8];
 }
 
 const STATES = Object.freeze({ done: t`Done`, failed: t`Failed`, abandoned: t`Given up`, void: t`Came to nothing` });
@@ -493,8 +505,8 @@ export class JournalPanel {
             const told = element("ul", "journal-list legends");
 
             told.append(
-                ...legends.notes.map(({ title, state, words, where, thread = null }) => {
-                    const row = element("li", `journal-trail${state === "Overcome" ? " tracked" : ""}`);
+                ...legends.notes.map(({ title, state, overcome = false, words, where, thread = null }) => {
+                    const row = element("li", `journal-trail${overcome ? " tracked" : ""}`);
                     const head = element("div", "journal-request-head");
 
                     head.append(element("span", "journal-request-title", tr(title)), element("span", "journal-request-from", tr(state)));

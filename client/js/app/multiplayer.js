@@ -40,7 +40,7 @@ export function relayChoices({ given = null, page = null, pageRelay = null, serv
     }
 
     if (page) {
-        choices.push({ key: "page", name: t`${page.name} (this game's own server)`, kind: "broker", address: page.address, at: page.at, own: true, usable: true, why: "" });
+        choices.push({ key: "page", name: t`${page.name} (this game's own server)`, called: page.name, kind: "broker", address: page.address, at: page.at, own: true, usable: true, why: "" });
     }
 
     if (pageRelay) {

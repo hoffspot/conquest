@@ -197,7 +197,7 @@ import { Readying } from "./readying.js";
 import { FatePanel, fateWords } from "./fate.js";
 import { PLATE_SIZE, plateScale } from "./hud.js";
 import { itemPicture } from "./icons.js";
-import { JournalPanel, bearing, keepMessage, regardOf } from "./journal.js";
+import { HERE, JournalPanel, bearing, keepMessage, regardOf, wayTo } from "./journal.js";
 import { ReaderPanel } from "./reader.js";
 import { Journey } from "./journey.js";
 import { SpellbookPanel } from "./spellbook.js";
@@ -8199,7 +8199,7 @@ export class Game {
 
         const [ox, oz] = this.originOf("town");
         const heard = new THREE.Vector3(ox + at[0], this.#groundOn("town", at[0], at[1]), oz + at[1]);
-        const which = bearing(this.#whereAmI(), at)?.replace(/^[\d.]+ k?m /, "") ?? t`out there`;
+        const which = wayTo(this.#whereAmI(), at) ?? bearing(this.#whereAmI(), at) ?? t`out there`;
         const drums = CREATURES[creature]?.hands || !this.sound?.voice?.(creature, "call", heard, { far: PACE_HEARD });
 
         if (drums) {
@@ -9164,7 +9164,7 @@ export class Game {
         this.sound?.play("pinSet");
 
         if (who !== this.me) {
-            this.hud.message(where === "here" ? t`${name} pings the map, right here.` : where ? t`${name} pings the map, ${where}.` : t`${name} pings the map.`, 3);
+            this.hud.message(where === HERE ? t`${name} pings the map, right here.` : where ? t`${name} pings the map, ${where}.` : t`${name} pings the map.`, 3);
         }
 
         this.onPing();
@@ -9531,7 +9531,7 @@ export class Game {
         }
 
         const where = bearing(this.#whereAmI(), [x, z]);
-        const far = where && where !== "here";
+        const far = where && where !== HERE;
 
         this.markers = markers;
         this.onMarkers(this.markerView());
@@ -9795,7 +9795,7 @@ export class Game {
         const one = places.length === 1 ? this.#placeOf(places[0]) : null;
         const where = one ? bearing(this.#whereAmI(), one.at) : null;
 
-        this.hud.message(one ? (where && where !== "here" ? t`From up here you can see ${this.#placeCalled(places[0])}, ${where}: it's on your map.` : t`From up here you can see ${this.#placeCalled(places[0])}: it's on your map.`) : t`From up here you can see ${places.length} places: they're on your map.`, 4);
+        this.hud.message(one ? (where && where !== HERE ? t`From up here you can see ${this.#placeCalled(places[0])}, ${where}: it's on your map.` : t`From up here you can see ${this.#placeCalled(places[0])}: it's on your map.`) : t`From up here you can see ${places.length} places: they're on your map.`, 4);
         this.sound?.play("quill");
     }
 
@@ -13707,7 +13707,7 @@ export class Game {
 
         const way = bearing(this.#outside(me), this.#outside(actor));
 
-        return way === "here" ? (actor.map === me.map ? t`${place} · Near you` : place) : t`${place} · ${way}`;
+        return way === HERE ? (actor.map === me.map ? t`${place} · Near you` : place) : t`${place} · ${way}`;
     }
 
     /** Whether the player's accepting duels (Game options): the host told when it changes. */
@@ -13967,7 +13967,7 @@ export class Game {
         const where = bearing(this.#whereAmI(), found.trail.home.at);
 
         if (tracked) {
-            this.hud.message(where === "here" ? t`${name} sign: ${what}. You've tracked it home: ${home}, close by. It's marked on your map.` : t`${name} sign: ${what}. You've tracked it home: ${home}, ${where}. It's marked on your map.`, 5);
+            this.hud.message(where === HERE ? t`${name} sign: ${what}. You've tracked it home: ${home}, close by. It's marked on your map.` : t`${name} sign: ${what}. You've tracked it home: ${home}, ${where}. It's marked on your map.`, 5);
             this.sound?.play("pinSet");
         } else if (again || this.explored.tracked.has(found.trail.home.id)) {
             const known = this.explored.tracked.has(found.trail.home.id);
@@ -15103,7 +15103,7 @@ export class Game {
         const met = [...(this.worldview.legends?.done ?? [])]
             .filter(({ how }) => how === "done")
             .reverse()
-            .map(({ card, by, at: where, map }) => ({ title: titleOf(card), state: "Overcome", words: by.length ? (cardOf(card)?.kind === "unique" ? t`Overcome by ${listed(by)}: it won't come again.` : t`Overcome by ${listed(by)}.`) : t`Overcome.`, where: at && where && (map ?? "town") === "town" ? bearing(at, where) : "" }));
+            .map(({ card, by, at: where, map }) => ({ title: titleOf(card), state: t`Overcome`, overcome: true, words: by.length ? (cardOf(card)?.kind === "unique" ? t`Overcome by ${listed(by)}: it won't come again.` : t`Overcome by ${listed(by)}.`) : t`Overcome.`, where: at && where && (map ?? "town") === "town" ? bearing(at, where) : "" }));
         const uniques = (this.progress.legends?.uniques ?? []).map((id) => UNIQUES[id]).filter(Boolean).map(({ name, about }) => ({ name, about }));
         // (The world's threads: what's next of each, and where, theirs to give up; those they've
         // given up, who'll take them back on it and where; those at an end, that they are)
@@ -15615,7 +15615,7 @@ export class Game {
             const def = ITEMS[stack.id];
             const label = itemLabel(stack);
 
-            return { ...stack, label, about: aboutOf(stack), use: def.use ? (def.tome || def.scroll || def.map ? "Read" : def.oil ? "Apply" : def.bomb || def.bait ? "Throw" : def.whistle ? "Blow" : stack.id === "meal" || def.food ? "Eat" : "Drink") : null, aimed: Boolean(def.use?.cast || def.use?.bomb || def.use?.bait), toss: Boolean(def.food), equip: def.slot ? (def.slot === "mainHand" ? t`Wield` : t`Wear`) : null, takes: def.slot ?? null, price: priceOf(stack, { haggle, selling: true }), wanted: !bound(stack) && (!this.shopping || buys(this.shopping.shop, stack.id)), bound: bound(stack), junkable: junkable(stack), info: def.slot || def.charm ? describe(stack, progress, stashed ? { label, haggle, outside: true } : { index, label, haggle }) : INGREDIENTS[stack.id] ? this.#ingredientCard(stack.id) : null, giveTo: bound(stack) || stashed ? [] : this.#wearers(stack), salvage: crafter && !stashed ? salvageInfo(stack, crafter, { capital, count: 1 }) : null };
+            return { ...stack, label, about: aboutOf(stack), use: def.use ? (def.tome || def.scroll || def.map ? t`Read` : def.oil ? t`Apply` : def.bomb || def.bait ? t`Throw` : def.whistle ? t`Blow` : stack.id === "meal" || def.food ? t`Eat` : t`Drink`) : null, read: Boolean(def.use && (def.tome || def.scroll || def.map)), aimed: Boolean(def.use?.cast || def.use?.bomb || def.use?.bait), toss: Boolean(def.food), equip: def.slot ? (def.slot === "mainHand" ? t`Wield` : t`Wear`) : null, takes: def.slot ?? null, price: priceOf(stack, { haggle, selling: true }), wanted: !bound(stack) && (!this.shopping || buys(this.shopping.shop, stack.id)), bound: bound(stack), junkable: junkable(stack), info: def.slot || def.charm ? describe(stack, progress, stashed ? { label, haggle, outside: true } : { index, label, haggle }) : INGREDIENTS[stack.id] ? this.#ingredientCard(stack.id) : null, giveTo: bound(stack) || stashed ? [] : this.#wearers(stack), salvage: crafter && !stashed ? salvageInfo(stack, crafter, { capital, count: 1 }) : null };
         };
         const pack = progress.pack.map((stack, index) => entry(stack, index));
         // (The stash, open at its chest: each tab bought and how full it is, those still to buy,

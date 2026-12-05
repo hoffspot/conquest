@@ -2014,7 +2014,7 @@ export class PackPanel {
         }
 
         // (A tome's read, not put on a wheel; a spell's scroll can be, to read at an enemy)
-        if (stack.use && (stack.use !== "Read" || stack.aimed) && !trading) {
+        if (stack.use && (!stack.read || stack.aimed) && !trading) {
             actions.push({ key: "onWheel", label: t`Put on a wheel` });
         }
 
