@@ -217,8 +217,11 @@ function tidied(text) {
 // A sentence that reached here as plain English: kept in a save, sent by another's game, or
 // made so long ago it's no longer remembered. It's said all the same if it fits a sentence the
 // language lists: its slots are read back out of it, and each said in its turn. Only sentences
-// with enough of their own words to be told by (FITTED) are tried, the longest first.
+// with enough of their own words to be told by (FITTED) are tried, the longest first; one told
+// apart by what it means ("The Red {0}##a tavern's name", "{0} Castle##...") needs fewer
+// (FITTED_MEANT): the code said what it is.
 const FITTED = 8;
+const FITTED_MEANT = 4;
 const FITS_KEPT = 4000;
 let fits = null;
 const fitted = new Map();
@@ -236,7 +239,7 @@ function fitsOf() {
 
         const own = parts.filter((_, at) => at % 2 === 0).join("");
 
-        if (own.replace(/\s/g, "").length < FITTED) {
+        if (own.replace(/\s/g, "").length < (key.includes(TOLD_APART) ? FITTED_MEANT : FITTED)) {
             continue;
         }
 

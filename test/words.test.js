@@ -484,3 +484,15 @@ test("words told apart with no slot are kept for good: a table made once is said
         setWords("en", null);
     }
 });
+
+test("a short name told apart by what it means is still said when it comes back as plain English: a tavern's sign from a save", () => {
+    setWords("es", { "The Red {0}##a tavern's name": "{0} Escarlata", "Lantern": "Farol", "{0} gold": "{0} de oro" });
+
+    try {
+        assert.equal(tr("The Red Lantern"), "Farol Escarlata");
+        // (One with as few words of its own and nothing to say what it means isn't tried)
+        assert.equal(tr("Seven gold"), "Seven gold");
+    } finally {
+        setWords("en", null);
+    }
+});
