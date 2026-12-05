@@ -2393,9 +2393,17 @@ describe("a trade kept whole (the scaling plan's 6D-3; server/world-worker.js, s
         await server.registry.entries.get(made.world).thread.thread.terminate();
         await until(() => server.registry.lifeOf(made.world).life === "stored", "stored again");
 
+        // (And stopped before her hero's file was written, as it can be: the trade's in the
+        // database at once, its files after. She's listed all the same, her file made sure of
+        // as she asks, not missing till the world's next opened)
+        const file = path.join(work, "worlds", made.world, "heroes", ada.player, "1.json");
+
+        await rm(file, { force: true });
+
         const again = (await server.call("POST", "/enter", { body: { world: made.world, key: made.playerKey, ticket: ada.ticket } })).json;
 
         assert.deepEqual(again.heroes.map((hero) => hero.name), ["Ada"]);
+        assert.equal(JSON.parse(await readFile(file, "utf8")).character.progress.gold, 15, "(as the database had her, till the world's opened and its ledger undone)");
 
         const back = await play(server, made.world, again.session, { hero: 1 });
 
