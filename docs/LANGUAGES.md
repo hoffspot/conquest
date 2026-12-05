@@ -8,7 +8,11 @@ part's said in each, they aren't offered to choose from (`client/js/app/language
 `LANGUAGES_OFFERED`): a language is read only by the page's address, `?lang=es` or `?lang=ja`,
 which also shows the choice of language on the title and in Game options. What's said in each so
 far: the page's own words (`client/index.html`: the title, the menus, Game options, the guides and
-About). What the game's code words as it runs is still English.
+About), and what the page's code words as it runs (`client/js/main.js`, `client/js/app`: the
+screens, the HUD, the panels, the banners). Still English: what comes from the core
+(`client/js/core`: the names of things and creatures, what's refused and why, the lore, talk, news
+and requests), which shows as English words inside sentences otherwise said; the letters drawn on
+signs; the privacy and rules pages; and the server's own page and the labs, which stay English.
 
 ## How it works
 
@@ -21,9 +25,12 @@ About). What the game's code words as it runs is still English.
   language's words are there for anything worded as a module's read, and English reads nothing
   more than it did. Choosing another language starts the page again in it (from the title; a game
   under way plays on in the language it began in).
-- **A language's files are part of the release**: named by hash in the page
-  (`const LANGUAGE_FILES`, written by `npm run build:manifest`), kept by the service worker and
-  brought by an update with the rest of the code.
+- **Only the language a player reads is downloaded.** A language's files are named in the page
+  (`const LANGUAGE_FILES`, written by `npm run build:manifest`) and asked for by name each time
+  the page starts in that language. They're no part of what everyone downloads before the game
+  starts, nor of a release's kept files: the service worker keeps the copy it last had, for
+  when there's no network (`client/sw.js`, `networkFirst`). A language's file a release behind
+  only leaves the newest sentences in English till it's fetched again.
 - **The page's own words** (`client/js/app/pagewords.js`, `client/js/app/language.js`
   `wordPage`) are found without marking anything: each run of words, each title, label, hint
   and picture's words, and each *sentence*, an element with words and only inline elements in
@@ -41,6 +48,14 @@ About). What the game's code words as it runs is still English.
     core's way.
   - `listed(items)` lists things as the player's language does ("a, b and c"; "a, b y c";
     "a、b、c"), now; `listOf(items)` is the core's, English and remembered for `tr`.
+  - **The same words, meant otherwise.** One English word can be two things in another
+    language: "Key" is the map's key and a keyboard's. What follows `##` at a template's end
+    tells them apart: ``t`Key##of the keyboard` `` is "Key" in English, and a key of its own,
+    `Key##of the keyboard`, for a language. So too the joiners: `{0} {1}##distance, way` is
+    "120 m north", and Japanese says it `{1}に{0}`.
+  - **A slot's words are found whatever their capitals.** Where the code sets a name in small
+    letters to put it in a sentence ("the giant rat", from "Giant rat"), or begins one with a
+    capital, the language's words for it as it was are found and set the same way.
   - `tr(text)` says a sentence made with `w`, or any whole sentence a language lists; a name, a
     number or words already said are left as they are.
 - **The core is English, always.** What a host makes, keeps in a save and sends to others is
@@ -58,6 +73,15 @@ About). What the game's code words as it runs is still English.
   ``count === 1 ? t`1 file` : t`${count} files` ``: a language can't say half a word. Not a
   sentence put together from parts either: each part's order and endings are another language's
   to choose.
+- **Never test what's been worded.** A sentence said in the player's language can't be
+  compared with English, cut by a pattern, or used as a key or a class: carry what's meant
+  beside it (a flag, an id) and test that. `bearing()`'s "here" is `HERE`; a pack's "Read" is
+  its `read`.
+- **A list is the language's to join**: `listed(items)` for "a, b and c"; a joiner template
+  for any other (``t`${all}, ${each}##a list, by commas` ``), never `join(", ")`.
+- **What's kept or sent stays English**, and is said where it's shown: a world's default name, a
+  request's words. What a player's told (the banner, the journal's Messages) is kept as it was
+  said, in the language it was said in.
 - Words in `client/index.html` need nothing: they're found. Keep a sentence's inline elements
   inline (`INLINE`, `pagewords.js`), so it's keyed whole.
 - Then say it in every language: `npm run words` lists what each lacks, and

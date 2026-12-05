@@ -24,6 +24,7 @@ import { Avatar } from "../world/avatar.js";
 import { bakeStudio } from "../world/environment.js";
 import { Progress } from "../core/progress.js";
 import { Steps, WAITING } from "../core/steps.js";
+import { listed, t, tr } from "../core/words.js";
 import { guardOf, heroEquipment } from "./game.js";
 import { cleanName, defaultHero, HERO_PEOPLES, heroOfPeople, IRIS_COLOURS, randomHero, suggestName, tonesOf } from "./heroes.js";
 
@@ -264,11 +265,20 @@ export function weaponNumbers(weapon, boots = false) {
     return armsOf(weapon, boots).map((attack) => {
         const { kind, reach } = attack;
         const { damage: [least, most], interval } = attack.either?.[0] ?? attack;
-        const where = kind === "melee" ? "up close" : `${reach} m`;
-        const how = attack.either ? " (kicks or the weapon)" : boots && attack.id === "kick" && weapon !== "boots" ? " (kicks)" : "";
+        const close = kind === "melee";
+        const damage = range(least, most);
+        const rate = (1000 / interval).toFixed(1);
 
-        return `${range(least, most)} damage ${where}${how}${attack.either ? "" : ` · ${(1000 / interval).toFixed(1)} a second`}`;
-    }).join("; ");
+        if (attack.either) {
+            return close ? t`${damage} damage up close (kicks or the weapon)` : t`${damage} damage ${reach} m (kicks or the weapon)`;
+        }
+
+        if (boots && attack.id === "kick" && weapon !== "boots") {
+            return close ? t`${damage} damage up close (kicks) · ${rate} a second` : t`${damage} damage ${reach} m (kicks) · ${rate} a second`;
+        }
+
+        return close ? t`${damage} damage up close · ${rate} a second` : t`${damage} damage ${reach} m · ${rate} a second`;
+    }).reduce((said, next) => (said === null ? next : t`${said}; ${next}`), null) ?? "";
 }
 
 export class Creator {
@@ -821,9 +831,9 @@ export class Creator {
         const tabs = this.root.querySelector("#createtabs");
         const panels = this.root.querySelector("#createpanels");
         const list = [
-            ["body", "Body", () => this.#bodyTab()],
-            ["face", "Face", () => this.#faceTab()],
-            ["colours", "Colours & hair", () => this.#coloursTab()],
+            ["body", t`Body`, () => this.#bodyTab()],
+            ["face", t`Face`, () => this.#faceTab()],
+            ["colours", t`Colours & hair`, () => this.#coloursTab()],
         ];
 
         this.refreshers = [];
@@ -893,7 +903,7 @@ export class Creator {
 
         const next = this.root.querySelector("#createnext");
 
-        next.textContent = step === "name" ? "Begin" : step === "look" ? "Next: weapon" : "Next: name";
+        next.textContent = step === "name" ? t`Begin` : step === "look" ? t`Next: weapon` : t`Next: name`;
         this.root.querySelector("#randombutton").hidden = step !== "look";
         this.avatar?.actions.setGuard(step !== "look");
 
@@ -971,9 +981,14 @@ export class Creator {
         const name = cleanName(this.hero.name);
         const weapon = WEAPONS[this.hero.weapon].label.toLowerCase();
         const kit = heroEquipment(this.hero.weapon, new Progress({}, this.hero).worn()).map((id) => EQUIPMENT[id].label.toLowerCase());
-        const armed = this.hero.weapon === "boots" ? "spiked boots" : this.hero.boots ? `a ${weapon} and spiked boots` : `a ${weapon}`;
+        const worn = listed(kit);
+        const summary = this.hero.weapon === "boots"
+            ? t`${name}, with spiked boots. You'll wake in the market square of Pellagos in a ${worn}.`
+            : this.hero.boots
+                ? t`${name}, with a ${weapon} and spiked boots. You'll wake in the market square of Pellagos in a ${worn}.`
+                : t`${name}, with a ${weapon}. You'll wake in the market square of Pellagos in a ${worn}.`;
 
-        this.root.querySelector("#namesummary").textContent = name ? `${name}, with ${armed}. You'll wake in the market square of Pellagos in a ${kit.slice(0, -1).join(", ")} and ${kit.at(-1)}.` : "Every hero needs a name.";
+        this.root.querySelector("#namesummary").textContent = name ? summary : t`Every hero needs a name.`;
         this.root.querySelector("#createnext").disabled = this.step === "name" && !name;
     }
 
@@ -1010,7 +1025,7 @@ export class Creator {
 
     #swatches(label, colours, { get, set }) {
         const buttons = Object.entries(colours).map(([name, value]) => element("button", {
-            type: "button", role: "radio", title: title(name), "aria-label": title(name), style: `background:${value}`, "data-value": value,
+            type: "button", role: "radio", title: tr(title(name)), "aria-label": tr(title(name)), style: `background:${value}`, "data-value": value,
             onclick: () => {
                 set(value);
                 show();
@@ -1097,24 +1112,24 @@ export class Creator {
     }
 
     #bodyTab() {
-        const gender = (value) => (value < 0.35 ? "Female" : value > 0.65 ? "Male" : "Between");
+        const gender = (value) => (value < 0.35 ? t`Female` : value > 0.65 ? t`Male` : t`Between`);
         const peoples = Object.fromEntries(HERO_PEOPLES.map(({ id, label }) => [id, { label }]));
 
         return [
-            this.#choices("People", peoples, { get: () => this.hero.race ?? "human", set: (race) => this.#choosePeople(race) }),
-            element("div", { class: "group" }, element("h3", {}, "Build"),
-                this.#macro("gender", "Body", { format: gender }),
-                this.#macro("muscle", "Muscle"),
-                this.#macro("weight", "Weight"),
-                this.#macro("height", "Height", { format: () => `${Math.round((this.avatar?.character.height ?? 1.7) * 100)} cm` }),
-                this.#macro("bust", "Bust", { enabled: () => this.hero.shape.macro.gender < 0.9 })),
-            element("div", { class: "group" }, element("h3", {}, "Heritage"), this.#heritage("african", "African"), this.#heritage("asian", "Asian"), this.#heritage("caucasian", "European")),
-            element("div", { class: "group" }, element("h3", {}, "Physique"), ...this.#details("body")),
+            this.#choices(t`People`, peoples, { get: () => this.hero.race ?? "human", set: (race) => this.#choosePeople(race) }),
+            element("div", { class: "group" }, element("h3", {}, t`Build`),
+                this.#macro("gender", t`Body##a slider, from a man's build to a woman's`, { format: gender }),
+                this.#macro("muscle", t`Muscle`),
+                this.#macro("weight", t`Weight`),
+                this.#macro("height", t`Height`, { format: () => `${Math.round((this.avatar?.character.height ?? 1.7) * 100)} cm` }),
+                this.#macro("bust", t`Bust`, { enabled: () => this.hero.shape.macro.gender < 0.9 })),
+            element("div", { class: "group" }, element("h3", {}, t`Heritage`), this.#heritage("african", t`African`), this.#heritage("asian", t`Asian`), this.#heritage("caucasian", t`European`)),
+            element("div", { class: "group" }, element("h3", {}, t`Physique`), ...this.#details("body")),
         ];
     }
 
     #faceTab() {
-        return [element("div", { class: "group" }, element("h3", {}, "Face"), ...this.#details("face"))];
+        return [element("div", { class: "group" }, element("h3", {}, t`Face`), ...this.#details("face"))];
     }
 
     #coloursTab() {
@@ -1128,11 +1143,11 @@ export class Creator {
         const skin = (key, label) => this.#slider(label, look("skin", key));
 
         return [
-            element("div", { class: "group" }, element("h3", {}, "Skin"), this.#swatches("Tone", tonesOf(this.hero.race), look("skin", "tone")), skin("blush", "Redness"), skin("freckles", "Freckles")),
-            element("div", { class: "group" }, element("h3", {}, "Eyes"), this.#swatches("Colour", IRIS_COLOURS, look("eyes", "iris"))),
-            element("div", { class: "group" }, element("h3", {}, "Hair"), this.#swatches("Colour", HAIR_COLOURS, look("hair", "colour")), skin("brows", "Brows")),
-            this.#choices("Hairstyle", HAIRSTYLES, look("hair", "style")),
-            this.#choices("Beard", BEARDS, look("hair", "beard")),
+            element("div", { class: "group" }, element("h3", {}, t`Skin`), this.#swatches(t`Tone`, tonesOf(this.hero.race), look("skin", "tone")), skin("blush", t`Redness`), skin("freckles", t`Freckles`)),
+            element("div", { class: "group" }, element("h3", {}, t`Eyes`), this.#swatches(t`Colour`, IRIS_COLOURS, look("eyes", "iris"))),
+            element("div", { class: "group" }, element("h3", {}, t`Hair`), this.#swatches(t`Colour`, HAIR_COLOURS, look("hair", "colour")), skin("brows", t`Brows`)),
+            this.#choices(t`Hairstyle`, HAIRSTYLES, look("hair", "style")),
+            this.#choices(t`Beard`, BEARDS, look("hair", "beard")),
         ];
     }
 
@@ -1150,9 +1165,9 @@ export class Creator {
                     show();
                 },
             },
-            element("span", { class: "label" }, weapon.label),
-            element("span", { class: "kind" }, weapon.school),
-            element("span", { class: "about" }, weapon.about),
+            element("span", { class: "label" }, tr(weapon.label)),
+            element("span", { class: "kind" }, tr(weapon.school)),
+            element("span", { class: "about" }, tr(weapon.about)),
             element("span", { class: "numbers" }, weaponNumbers(id)));
         });
         // Spiked boots with any other weapon: kicking too
@@ -1165,9 +1180,9 @@ export class Creator {
                 show();
             },
         },
-        element("span", { class: "label" }, "And spiked boots"),
-        element("span", { class: "kind" }, "Kicks"),
-        element("span", { class: "about" }, "Kick as well as fight with your weapon: up close, each blow is a kick or the weapon at random, both doing the damage halfway between the two. With a bow, wand or grimoire, you kick whoever's next to you."),
+        element("span", { class: "label" }, t`And spiked boots`),
+        element("span", { class: "kind" }, t`Kicks`),
+        element("span", { class: "about" }, t`Kick as well as fight with your weapon: up close, each blow is a kick or the weapon at random, both doing the damage halfway between the two. With a bow, wand or grimoire, you kick whoever's next to you.`),
         numbers);
         const show = () => {
             for (const card of cards) {

@@ -33,6 +33,7 @@ import { markersOf } from "../core/markers.js";
 import { ELEMENT_TOMES } from "../core/spells.js";
 import { MESSAGES_KEPT } from "./journal.js";
 import { decode, encode } from "../core/wire.js";
+import { t } from "../core/words.js";
 
 const ROSTER_KEY = "pellagos.characters";
 const WORLDS_KEY = "pellagos.worlds";
@@ -1166,18 +1167,18 @@ export function forwardExport(exported) {
     const from = exported?.saveVersion;
 
     if (exported?.kind !== SOLO_KIND || !Number.isInteger(exported.version) || !Number.isInteger(from) || from < 1 || !isObject(exported.save)) {
-        throw new ExportError("It isn't a character the game kept.");
+        throw new ExportError(t`It isn't a character the game kept.`);
     }
 
     if (exported.version > SOLO_VERSION || from > SAVE_VERSION) {
-        throw new ExportError("It was kept by a newer version of the game: bring it in there, or once this one's updated.", { newer: true });
+        throw new ExportError(t`It was kept by a newer version of the game: bring it in there, or once this one's updated.`, { newer: true });
     }
 
     let forward = structuredClone(exported);
 
     for (let at = from; at < SAVE_VERSION; at++) {
         if (!SAVE_STEPS[at]) {
-            throw new ExportError(`It was kept by a version of the game this one can't bring forward (save version ${at}).`);
+            throw new ExportError(t`It was kept by a version of the game this one can't bring forward (save version ${at}).`);
         }
 
         forward = SAVE_STEPS[at](forward);
@@ -1369,7 +1370,7 @@ export function clearSave() {
  * every one; and what each is called.
  */
 export const OTHERS_IN_FULL = Object.freeze(["auto", 4, 8, 16, "all"]);
-export const OTHERS_IN_FULL_NAMES = Object.freeze({ auto: "Automatic", 4: "4", 8: "8", 16: "16", all: "All" });
+export const OTHERS_IN_FULL_NAMES = Object.freeze({ auto: t`Automatic`, 4: "4", 8: "8", 16: "16", all: t`All` });
 
 /**
  * How many of the other players are drawn in full, as `settings` have it: what's chosen there,

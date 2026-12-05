@@ -16,6 +16,8 @@
 // action that had it lets it go (setKey: `taken`, to say so). The menu's key goes for every scope
 // (Escape, as it comes: it also closes a panel, stops a talk and puts a wheel away).
 
+import { t } from "../core/words.js";
+
 /**
  * Where an action's done: in the world, talking, reading a book, with the Pack open (its keys
  * before the world's: J marks a thing as junk there, and opens the Journal anywhere else), or
@@ -25,13 +27,13 @@ export const SCOPES = Object.freeze(["world", "talk", "reading", "pack", "any"])
 
 /** The page's groups of actions, in order, and what each is called. */
 export const GROUPS = Object.freeze([
-    Object.freeze({ id: "moving", name: "Moving" }),
-    Object.freeze({ id: "camera", name: "The camera" }),
-    Object.freeze({ id: "fighting", name: "Doing and fighting" }),
-    Object.freeze({ id: "bar", name: "The Action Bar" }),
-    Object.freeze({ id: "panels", name: "Panels and the menu" }),
-    Object.freeze({ id: "talk", name: "Talking" }),
-    Object.freeze({ id: "reading", name: "Reading a book" }),
+    Object.freeze({ id: "moving", name: t`Moving` }),
+    Object.freeze({ id: "camera", name: t`The camera` }),
+    Object.freeze({ id: "fighting", name: t`Doing and fighting` }),
+    Object.freeze({ id: "bar", name: t`The Action Bar` }),
+    Object.freeze({ id: "panels", name: t`Panels and the menu` }),
+    Object.freeze({ id: "talk", name: t`Talking` }),
+    Object.freeze({ id: "reading", name: t`Reading a book` }),
 ]);
 
 const action = (id, name, group, keys, { scope = "world", held = false } = {}) => Object.freeze({ id, name, group, scope, held, keys: Object.freeze([keys[0] ?? null, keys[1] ?? null]) });
@@ -43,40 +45,40 @@ const action = (id, name, group, keys, { scope = "world", held = false } = {}) =
  * pressed. An action a controller does too has the same id as its (app/gamepad.js ACTIONS).
  */
 export const KEY_ACTIONS = Object.freeze([
-    action("forward", "Forward", "moving", ["KeyW", "ArrowUp"], { held: true }),
-    action("back", "Back", "moving", ["KeyS", "ArrowDown"], { held: true }),
-    action("left", "Left", "moving", ["KeyA", "ArrowLeft"], { held: true }),
-    action("right", "Right", "moving", ["KeyD", "ArrowRight"], { held: true }),
-    action("walk", "Walk, not run (a key held; a controller's button switches)", "moving", ["Shift"], { held: true }),
-    action("turnLeft", "Turn the camera left (held)", "camera", ["KeyQ"], { held: true }),
-    action("turnRight", "Turn the camera right (held)", "camera", ["KeyE"], { held: true }),
-    action("recentre", "The camera behind you", "camera", ["KeyR"]),
-    action("zoomIn", "Zoom in", "camera", ["Equal", "NumpadAdd"]),
-    action("zoomOut", "Zoom out", "camera", ["Minus", "NumpadSubtract"]),
-    action("do", "Do it: talk, open, pick up, fight", "fighting", ["KeyF"]),
-    action("stop", "Stop", "fighting", ["KeyC"]),
-    action("unlock", "Let go of the foe", "fighting", ["KeyV"]),
-    action("nextFoe", "The next foe, nearest first", "fighting", ["Tab"]),
-    action("lastFoe", "The last foe, nearest first", "fighting", ["Shift+Tab"]),
-    action("nextListed", "The next foe in the enemies list", "fighting", ["KeyX"]),
-    action("lastListed", "The last foe in the enemies list", "fighting", ["KeyZ"]),
-    action("selfWheel", "Your own wheel (held)", "fighting", ["KeyG"]),
-    action("theirWheel", "Their wheel: a foe's or a follower's (held)", "fighting", ["KeyT"]),
-    ...[1, 2, 3, 4, 5, 6].map((slot) => action(`slot${slot}`, `Action Bar slot ${slot}`, "bar", [`Digit${slot}`, `Numpad${slot}`])),
-    action("swapBar", "Swap Action Bars 1 and 2", "bar", ["Backquote"]),
-    action("pack", "The Pack", "panels", ["KeyI"]),
-    action("journal", "The Journal", "panels", ["KeyJ"]),
-    action("spellbook", "The Spellbook", "panels", ["KeyB"]),
-    action("party", "The Party panel", "panels", ["KeyP"]),
-    action("chat", "The party's chat", "panels", ["Enter"]),
-    action("readyCheck", "A ready check of your party (its leader)", "panels", ["KeyY"]),
-    action("junk", "Mark as junk, or not (in the Pack: what's pointed at or chosen)", "panels", ["KeyJ"], { scope: "pack" }),
-    action("map", "The world map", "panels", ["KeyM"]),
-    action("panels", "The ring of panels (held)", "panels", ["KeyO"]),
-    action("menu", "The menu, or back out of what's open", "panels", ["Escape"], { scope: "any" }),
-    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((line) => action(`say${line}`, `Say line ${line}`, "talk", [`Digit${line}`, `Numpad${line}`], { scope: "talk" })),
-    action("pageBack", "The page before", "reading", ["ArrowLeft"], { scope: "reading" }),
-    action("pageOn", "The next page", "reading", ["ArrowRight"], { scope: "reading" }),
+    action("forward", t`Forward`, "moving", ["KeyW", "ArrowUp"], { held: true }),
+    action("back", t`Back##moving backward`, "moving", ["KeyS", "ArrowDown"], { held: true }),
+    action("left", t`Left`, "moving", ["KeyA", "ArrowLeft"], { held: true }),
+    action("right", t`Right`, "moving", ["KeyD", "ArrowRight"], { held: true }),
+    action("walk", t`Walk, not run (a key held; a controller's button switches)`, "moving", ["Shift"], { held: true }),
+    action("turnLeft", t`Turn the camera left (held)`, "camera", ["KeyQ"], { held: true }),
+    action("turnRight", t`Turn the camera right (held)`, "camera", ["KeyE"], { held: true }),
+    action("recentre", t`The camera behind you`, "camera", ["KeyR"]),
+    action("zoomIn", t`Zoom in`, "camera", ["Equal", "NumpadAdd"]),
+    action("zoomOut", t`Zoom out`, "camera", ["Minus", "NumpadSubtract"]),
+    action("do", t`Do it: talk, open, pick up, fight`, "fighting", ["KeyF"]),
+    action("stop", t`Stop`, "fighting", ["KeyC"]),
+    action("unlock", t`Let go of the foe`, "fighting", ["KeyV"]),
+    action("nextFoe", t`The next foe, nearest first`, "fighting", ["Tab"]),
+    action("lastFoe", t`The last foe, nearest first`, "fighting", ["Shift+Tab"]),
+    action("nextListed", t`The next foe in the enemies list`, "fighting", ["KeyX"]),
+    action("lastListed", t`The last foe in the enemies list`, "fighting", ["KeyZ"]),
+    action("selfWheel", t`Your own wheel (held)`, "fighting", ["KeyG"]),
+    action("theirWheel", t`Their wheel: a foe's or a follower's (held)`, "fighting", ["KeyT"]),
+    ...[1, 2, 3, 4, 5, 6].map((slot) => action(`slot${slot}`, t`Action Bar slot ${slot}`, "bar", [`Digit${slot}`, `Numpad${slot}`])),
+    action("swapBar", t`Swap Action Bars 1 and 2`, "bar", ["Backquote"]),
+    action("pack", t`The Pack`, "panels", ["KeyI"]),
+    action("journal", t`The Journal`, "panels", ["KeyJ"]),
+    action("spellbook", t`The Spellbook`, "panels", ["KeyB"]),
+    action("party", t`The Party panel`, "panels", ["KeyP"]),
+    action("chat", t`The party's chat`, "panels", ["Enter"]),
+    action("readyCheck", t`A ready check of your party (its leader)`, "panels", ["KeyY"]),
+    action("junk", t`Mark as junk, or not (in the Pack: what's pointed at or chosen)`, "panels", ["KeyJ"], { scope: "pack" }),
+    action("map", t`The world map`, "panels", ["KeyM"]),
+    action("panels", t`The ring of panels (held)`, "panels", ["KeyO"]),
+    action("menu", t`The menu, or back out of what's open`, "panels", ["Escape"], { scope: "any" }),
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((line) => action(`say${line}`, t`Say line ${line}`, "talk", [`Digit${line}`, `Numpad${line}`], { scope: "talk" })),
+    action("pageBack", t`The page before`, "reading", ["ArrowLeft"], { scope: "reading" }),
+    action("pageOn", t`The next page`, "reading", ["ArrowRight"], { scope: "reading" }),
 ]);
 
 const BY_ID = new Map(KEY_ACTIONS.map((one) => [one.id, one]));
@@ -286,14 +288,14 @@ const SHOWN = Object.freeze({
     NumpadDivide: "Num /",
     NumpadDecimal: "Num .",
     NumpadEnter: "Num Enter",
-    Mouse1: "Middle click",
-    Mouse2: "Right click",
-    Mouse3: "Mouse back",
-    Mouse4: "Mouse forward",
+    Mouse1: t`Middle click`,
+    Mouse2: t`Right click`,
+    Mouse3: t`Mouse back`,
+    Mouse4: t`Mouse forward`,
 });
 
 /**
- * A key as it's shown: "Shift+Tab", "W", "↑", "Right click". `layout` (a Map from codes to what the
+ * A key as it's shown: "Shift+Tab", "W", "↑", t`Right click`. `layout` (a Map from codes to what the
  * keyboard in hand prints there, as navigator.keyboard.getLayoutMap() gives it) names a letter or
  * mark as that keyboard does; without it, as an English one does. None, an empty string.
  */
@@ -329,7 +331,7 @@ export function keyWords(key, layout = null) {
 export function actionKeyWords(keys, id, layout = null) {
     const shown = (keys[id] ?? []).filter(Boolean).map((key) => keyWords(key, layout));
 
-    return shown.length ? shown.join(" or ") : "none";
+    return shown.length > 1 ? t`${shown[0]} or ${shown[1]}` : shown.length ? shown[0] : t`none##no key`;
 }
 
 /** An action by its id. */

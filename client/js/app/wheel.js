@@ -32,6 +32,7 @@ import { givable, UNIT_ABILITIES } from "../core/followers.js";
 import { ITEMS } from "../core/progress.js";
 import { knowsABuff, knowsACure } from "../core/smartcast.js";
 import { RENAMED, SCHOOLS, SPELLS } from "../core/spells.js";
+import { t, tr } from "../core/words.js";
 import { ICONS, ITEM_ICONS, useDefs } from "./icons.js";
 
 /** The directions, clockwise from the top, and where each slice's middle points (radians). */
@@ -69,27 +70,27 @@ const ON = Object.freeze({ enemy: "enemy", any: "any", friend: "friend" });
  */
 export const ACTIONS = Object.freeze({
     ...Object.fromEntries(Object.entries(SPELLS).map(([id, { label, target }]) => [id, { label, spell: id, learnt: id, on: ON[target] ?? "self" }])),
-    cure: { label: "Cure", smart: "cure", knows: knowsACure, on: "friend" },
-    buffAll: { label: "Buff all", smart: "buffAll", knows: knowsABuff, on: "self" },
-    powerStrike: { label: "Power strike", ability: "powerStrike", learnt: "powerStrike", on: "enemy" },
-    aimedShot: { label: "Aimed shot", ability: "aimedShot", learnt: "aimedShot", on: "enemy" },
-    shieldBash: { label: "Shield bash", ability: "shieldBash", learnt: "shieldBash", on: "enemy" },
-    taunt: { label: "Taunt", ability: "taunt", learnt: "taunt", on: "enemy" },
-    warCry: { label: "War cry", ability: "warCry", learnt: "warCry", on: "self" },
-    slipAway: { label: "Slip away", ability: "slipAway", learnt: "slipAway", on: "self" },
-    attack: { label: "Attack", order: "engage", on: "enemy" },
-    fight: { label: "Fight", order: "engage", on: "provoke" },
-    camp: { label: "Make camp", order: "camp", on: "self" },
+    cure: { label: t`Cure`, smart: "cure", knows: knowsACure, on: "friend" },
+    buffAll: { label: t`Buff all`, smart: "buffAll", knows: knowsABuff, on: "self" },
+    powerStrike: { label: t`Power strike`, ability: "powerStrike", learnt: "powerStrike", on: "enemy" },
+    aimedShot: { label: t`Aimed shot`, ability: "aimedShot", learnt: "aimedShot", on: "enemy" },
+    shieldBash: { label: t`Shield bash`, ability: "shieldBash", learnt: "shieldBash", on: "enemy" },
+    taunt: { label: t`Taunt`, ability: "taunt", learnt: "taunt", on: "enemy" },
+    warCry: { label: t`War cry`, ability: "warCry", learnt: "warCry", on: "self" },
+    slipAway: { label: t`Slip away`, ability: "slipAway", learnt: "slipAway", on: "self" },
+    attack: { label: t`Attack`, order: "engage", on: "enemy" },
+    fight: { label: t`Fight`, order: "engage", on: "provoke" },
+    camp: { label: t`Make camp`, order: "camp", on: "self" },
     // (What one of the player's own is told, on the wheel held on them: core/host.js #orderUnit)
-    "unit:assist": { label: "My target", listed: "Attack my target", unit: "assist", on: "unit" },
-    "unit:follow": { label: "Follow me", unit: "follow", on: "unit" },
-    "unit:wait": { label: "Wait here", unit: "wait", on: "unit" },
-    "unit:guard": { label: "Guard me", unit: "guard", on: "unit" },
-    "unit:fallback": { label: "Fall back", unit: "fallback", on: "unit" },
-    "unit:stance": { label: "Hold fire", listed: "Hold fire / At will", unit: "stance", on: "unit" },
-    "unit:cover": { label: "Cover me", unit: "cover", on: "unit" },
-    "unit:ability": { label: "Their ability", listed: "Their own ability", unit: "ability", on: "unit" },
-    "unit:dismiss": { label: "Dismiss", unit: "dismiss", on: "unit" },
+    "unit:assist": { label: t`My target`, listed: t`Attack my target`, unit: "assist", on: "unit" },
+    "unit:follow": { label: t`Follow me`, unit: "follow", on: "unit" },
+    "unit:wait": { label: t`Wait here`, unit: "wait", on: "unit" },
+    "unit:guard": { label: t`Guard me`, unit: "guard", on: "unit" },
+    "unit:fallback": { label: t`Fall back`, unit: "fallback", on: "unit" },
+    "unit:stance": { label: t`Hold fire`, listed: t`Hold fire / At will`, unit: "stance", on: "unit" },
+    "unit:cover": { label: t`Cover me`, unit: "cover", on: "unit" },
+    "unit:ability": { label: t`Their ability`, listed: t`Their own ability`, unit: "ability", on: "unit" },
+    "unit:dismiss": { label: t`Dismiss`, unit: "dismiss", on: "unit" },
     ...Object.fromEntries(Object.entries(EMOTES).map(([name, { label }]) => [`emote:${name}`, { label, emote: name, on: "self" }])),
 });
 
@@ -100,7 +101,7 @@ const goesOn = (action, wheel) => action?.on === wheel || (action?.on === "any" 
 export const forFriends = (spell) => ["any", "friend"].includes(SPELLS[spell]?.target);
 
 /** The things to use a wheel shows by a shorter name than their own (core/progress.js ITEMS). */
-const SHORT = { potion: "Draught", meal: "Meal", ale: "Ale", scrollOfSafety: "Safety", goblinBomb: "Bomb", meatBait: "Meat", feedBag: "Feed", mountWhistle: "Whistle" };
+const SHORT = { potion: t`Draught`, meal: t`Meal`, ale: t`Ale`, scrollOfSafety: t`Safety`, goblinBomb: t`Bomb`, meatBait: t`Meat`, feedBag: t`Feed`, mountWhistle: t`Whistle` };
 
 /**
  * What's in a slice (an ACTIONS key, or "item:" and a thing to use): { label, spell, ability,
@@ -338,16 +339,16 @@ export function assignable(wheel, { learnt = [], carries = [] } = {}) {
  * kind can go in any slot it could before.
  */
 export const ROLES = Object.freeze([
-    ["enemy", "On an enemy"],
-    ["heals", "Heals"],
-    ["buffs", "Buffs"],
-    ["cures", "Cures"],
-    ["summons", "Summons"],
-    ["travel", "Travel"],
-    ["abilities", "Abilities"],
-    ["orders", "Orders"],
-    ["emotes", "Emotes"],
-    ["items", "Items"],
+    ["enemy", t`On an enemy`],
+    ["heals", t`Heals`],
+    ["buffs", t`Buffs`],
+    ["cures", t`Cures`],
+    ["summons", t`Summons`],
+    ["travel", t`Travel`],
+    ["abilities", t`Abilities`],
+    ["orders", t`Orders`],
+    ["emotes", t`Emotes`],
+    ["items", t`Items`],
 ]);
 
 // The spell a thing to use casts (a scroll's), or an action's own
@@ -389,7 +390,7 @@ export function rolesOf(key) {
 }
 
 // Whom each kind of spell's cast on, as a picker says (core/spells.js target)
-const WHOM = Object.freeze({ enemy: "On an enemy", any: "Anyone", friend: "You or a friend", self: "On yourself", corpse: "On a body", summon: "Called to your side", place: "To a place" });
+const WHOM = Object.freeze({ enemy: t`On an enemy`, any: t`Anyone`, friend: t`You or a friend`, self: t`On yourself`, corpse: t`On a body`, summon: t`Called to your side`, place: t`To a place` });
 
 /** Whom an action's used on (or what it is), as a picker says under its name. */
 export function whomFor(key) {
@@ -401,22 +402,22 @@ export function whomFor(key) {
     }
 
     if (action.smart === "cure") {
-        return "You or a friend";
+        return t`You or a friend`;
     }
 
     if (action.emote) {
-        return "An emote";
+        return t`An emote`;
     }
 
     if (action.unit) {
-        return "Your followers";
+        return t`Your followers`;
     }
 
     if (action.order === "camp") {
-        return "Where you are";
+        return t`Where you are`;
     }
 
-    return TRAVELS.includes(spell?.id) ? WHOM.place : spell ? WHOM[spell.target] : action.on === "enemy" ? "On an enemy" : "On yourself";
+    return TRAVELS.includes(spell?.id) ? WHOM.place : spell ? WHOM[spell.target] : action.on === "enemy" ? t`On an enemy` : t`On yourself`;
 }
 
 /**
@@ -602,7 +603,7 @@ export function drawWheel({ slots, side = 0, flip = false, counts = {}, looks = 
 
         if (action || flips) {
             svg.push(`<g class="icon" transform="translate(${ix.toFixed(1)} ${(iy - 6 * scale).toFixed(1)}) scale(${(ICON_SCALE * scale).toFixed(3)})">${flips ? ICONS.flip : action.icon}</g>`);
-            svg.push(`<text class="label" ${place(21)}>${flips ? `Wheel ${side ? 1 : 2}` : action.label}</text>`);
+            svg.push(`<text class="label" ${place(21)}>${flips ? t`Wheel ${side ? 1 : 2}` : tr(action.label)}</text>`);
         }
 
         if (action?.item) {

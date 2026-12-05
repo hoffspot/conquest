@@ -21,6 +21,7 @@
 // comes up on the other side. The world outside is drawn a chunk at a time round the player
 // (world/chunks3d.js), as they go.
 
+import { listed, t, tr } from "../core/words.js";
 import * as THREE from "three";
 import { ATTACKS, DRAWS, FALL_LANDS, REACTIONS } from "../characters/actions.js";
 import { Character } from "../characters/character.js";
@@ -196,7 +197,7 @@ import { Readying } from "./readying.js";
 import { FatePanel, fateWords } from "./fate.js";
 import { PLATE_SIZE, plateScale } from "./hud.js";
 import { itemPicture } from "./icons.js";
-import { JournalPanel, bearing, keepMessage, regardOf } from "./journal.js";
+import { HERE, JournalPanel, bearing, keepMessage, regardOf, wayTo } from "./journal.js";
 import { ReaderPanel } from "./reader.js";
 import { Journey } from "./journey.js";
 import { SpellbookPanel } from "./spellbook.js";
@@ -303,11 +304,11 @@ const WARNINGS = Object.freeze({
 // How a wary beast's minded, said to a player who knows its kind (its page in their bestiary at
 // MINDS_KNOWN or past: core/bestiary.js), once for each pack and mood
 const MINDS = Object.freeze({
-    warn: (name) => `The ${name}'s hackles are up: it'll come at you if you come on, or stay. Back away.`,
-    stalk: (name) => `The ${name}'s watching you, keeping its distance: waiting for you to weaken.`,
-    watch: (name) => `The ${name} watches you warily, keeping off.`,
-    avoid: (name) => `The ${name} wants nothing to do with you.`,
-    curious: (name) => `The ${name}'s curious about you. Feed it, and it may follow you.`,
+    warn: (name) => t`The ${name}'s hackles are up: it'll come at you if you come on, or stay. Back away.`,
+    stalk: (name) => t`The ${name}'s watching you, keeping its distance: waiting for you to weaken.`,
+    watch: (name) => t`The ${name} watches you warily, keeping off.`,
+    avoid: (name) => t`The ${name} wants nothing to do with you.`,
+    curious: (name) => t`The ${name}'s curious about you. Feed it, and it may follow you.`,
 });
 const MINDS_KNOWN = 2;
 
@@ -315,23 +316,23 @@ const MINDS_KNOWN = 2;
 // what's heard (synth.js), and what's seen there (effects.js BURSTS: at one of those lying in
 // wait, or over its heart in the trees, `over`)
 const TELLS = Object.freeze({
-    glint: Object.freeze({ said: "Steel glints in the brush ahead. Someone's waiting there.", sound: "steelGlint", burst: "sparks" }),
-    twig: Object.freeze({ said: "A twig snaps in the brush ahead. Something's waiting there.", sound: "twigSnap", burst: "leaves" }),
-    quiet: Object.freeze({ said: "The birds burst from the trees ahead, and go quiet.", sound: "birdsFlush", burst: "birds", over: true }),
-    earth: Object.freeze({ said: "The earth ahead's been turned, not long since, and a cold hush hangs over it.", sound: null, burst: null }),
-    webs: Object.freeze({ said: "Fresh webs strung across the way ahead, and nothing moving.", sound: null, burst: null }),
-    mark: Object.freeze({ said: "Their sleeve bears a mark you've seen on cultists' robes.", sound: null, burst: null }),
+    glint: Object.freeze({ said: t`Steel glints in the brush ahead. Someone's waiting there.`, sound: "steelGlint", burst: "sparks" }),
+    twig: Object.freeze({ said: t`A twig snaps in the brush ahead. Something's waiting there.`, sound: "twigSnap", burst: "leaves" }),
+    quiet: Object.freeze({ said: t`The birds burst from the trees ahead, and go quiet.`, sound: "birdsFlush", burst: "birds", over: true }),
+    earth: Object.freeze({ said: t`The earth ahead's been turned, not long since, and a cold hush hangs over it.`, sound: null, burst: null }),
+    webs: Object.freeze({ said: t`Fresh webs strung across the way ahead, and nothing moving.`, sound: null, burst: null }),
+    mark: Object.freeze({ said: t`Their sleeve bears a mark you've seen on cultists' robes.`, sound: null, burst: null }),
 });
 
 // An ambush sprung, as it's said (by its style), and caught out; how near it a player is told it
 // (metres)
 const SPRUNG = Object.freeze({
-    bandits: "Ambush! Outlaws, ahead and behind!",
-    goblins: "Ambush! Goblins in the brush!",
-    wolves: "Ambush! The pack comes in from the sides!",
-    dead: "The dead rise from the earth round you!",
-    spiders: "Spiders! All round you!",
-    cultists: "It's a trap! Cultists!",
+    bandits: t`Ambush! Outlaws, ahead and behind!`,
+    goblins: t`Ambush! Goblins in the brush!`,
+    wolves: t`Ambush! The pack comes in from the sides!`,
+    dead: t`The dead rise from the earth round you!`,
+    spiders: t`Spiders! All round you!`,
+    cultists: t`It's a trap! Cultists!`,
 });
 const AMBUSH_TOLD = 60;
 
@@ -436,7 +437,7 @@ const PAD_PICK_MS = 120;
 const PAD_REACH = Object.freeze({ talk: 5, foe: 10, thing: 5, portal: 8 });
 
 // What Cross does to each kind of thing in front of the player, said beside it
-const PAD_WORDS = Object.freeze({ talk: "Talk", trade: "Trade", attack: "Fight", drop: "Pick up", door: "Go through", portal: "The portal", strongroom: "Your stash", table: "The war table", lectern: "Read", sign: "Read", shrine: "Pray" });
+const PAD_WORDS = Object.freeze({ talk: t`Talk`, trade: t`Trade`, attack: t`Fight`, drop: t`Pick up`, door: t`Go through`, portal: t`The portal`, strongroom: t`Your stash`, table: t`The war table`, lectern: t`Read`, sign: t`Read`, shrine: t`Pray` });
 
 // A dungeon's level's camera set by the player (#dungeonPose), theirs till they put it back:
 // looking down more steeply than `over` degrees it's over the level's roof, the rock cut away
@@ -575,7 +576,7 @@ const FADE_IN = 0.45;
 
 // What the wait at a fixed scene's way in says it's doing (app/readying.js): getting its art
 // ready, a castle's worth, so it's never walked half drawn
-const SCENERY_NOTE = "Getting the castle ready, so you don't walk into it half drawn.";
+const SCENERY_NOTE = t`Getting the castle ready, so you don't walk into it half drawn.`;
 
 // How long the screen takes to come up from black after a sleep (s)
 const SLEEP_FADE = 2.4;
@@ -638,13 +639,13 @@ const WAITING_AFTER = 2000;
 
 // What's shown while playing together isn't going as it should (Game #together)
 const TOGETHER = Object.freeze({
-    lost: "Your connection dropped. Reconnecting…",
-    hosting: "Your world's link to the others dropped. Reconnecting…",
-    away: "The host's connection dropped. Waiting for them…",
+    lost: t`Your connection dropped. Reconnecting…`,
+    hosting: t`Your world's link to the others dropped. Reconnecting…`,
+    away: t`The host's connection dropped. Waiting for them…`,
     // (Stopped, by why: core/netplay.js PAUSES; by someone named, "Bryn has paused the game.")
-    paused: { host: "The host has paused the game.", away: "The host's game is in the background: the world waits for them.", restarting: "The server's restarting: you'll be taken back in as soon as it's up.", still: "The game's paused." },
-    behind: "Catching up with the world…",
-    waiting: "Waiting for the host…",
+    paused: { host: t`The host has paused the game.`, away: t`The host's game is in the background: the world waits for them.`, restarting: t`The server's restarting: you'll be taken back in as soon as it's up.`, still: t`The game's paused.` },
+    behind: t`Catching up with the world…`,
+    waiting: t`Waiting for the host…`,
 });
 
 // How far away (metres, either way) anyone's drawn out in the world: another player far off, and
@@ -845,82 +846,92 @@ const GAZE_EYES = 0.935;
 
 // Passing for one of a people's soldiers (core/host.js "disguise" events), in words
 const DISGUISES = Object.freeze({
-    on: (people) => `In their uniform, you pass for one of the ${people} soldiers.`,
-    off: () => "Out of their uniform, you're yourself again.",
-    seen: (people) => `One of the ${people} soldiers sees through your disguise!`,
-    known: (people) => `You've shown yourself for what you are: the ${people} soldiers know you now.`,
+    on: (people) => t`In their uniform, you pass for one of the ${people} soldiers.`,
+    off: () => t`Out of their uniform, you're yourself again.`,
+    seen: (people) => t`One of the ${people} soldiers sees through your disguise!`,
+    known: (people) => t`You've shown yourself for what you are: the ${people} soldiers know you now.`,
 });
 
 // The first time a fight leaves the character something (#once, kept with the character), what's
 // to be done about it, short enough to read at a glance; never said again. How long it's shown (s)
-const SPOILS_HINT = "Tap it to take it all, or turn on Auto-snag in Game options, Gameplay.";
+const SPOILS_HINT = t`Tap it to take it all, or turn on Auto-snag in Game options, Gameplay.`;
 const SPOILS_TOLD = 5;
+
+// Things told one after another with commas between, "a, b, c": the commas the language's own
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
+// The same with "and" between, "a and b and c"; with "; " between; and whole sentences, one after
+// another
+const ands = (items) => (items.length ? items.reduce((all, each) => t`${all} and ${each}`) : "");
+const semicolons = (items) => (items.length ? items.reduce((all, each) => t`${all}; ${each}`) : "");
+const sentences = (items) => (items.length ? items.reduce((all, each) => t`${all} ${each}##sentence, sentence`) : "");
 
 // Some of a thing, in words: "a healing draught", "3 healing draughts"
 function thingsOf({ id, quality, count = 1 }) {
     const name = itemLabel({ id, quality }).toLowerCase();
 
-    return count > 1 ? `${count} ${name.endsWith("s") ? name : `${name}s`}` : `${/^[aeiou]/.test(name) ? "an" : "a"} ${name}`;
+    return count > 1 ? t`${count} ${name.endsWith("s") ? name : `${name}s`}##how many, things` : /^[aeiou]/.test(name) ? t`an ${name}` : t`a ${name}`;
 }
 
 // What a request's reward is, in words: its gold, and any tome besides ("your name in the rolls", for nothing)
-const rewardOf = ({ gold, tome }) => [gold ? `${gold} gold` : null, tome ? `the Tome of ${SPELLS[tome].label}` : null].filter(Boolean).join(", and ") || "your name in the rolls";
+const rewardOf = ({ gold, tome }) => (gold && tome ? t`${gold} gold, and the Tome of ${SPELLS[tome].label}` : gold ? t`${gold} gold` : tome ? t`the Tome of ${SPELLS[tome].label}` : t`your name in the rolls`);
 
 /** What a thing in the pack or a shop is, in words: what it does (and, gear, how well made it is). */
 export function aboutOf({ id, quality, bonuses, level = 1 }) {
     const { use, slot, part = false, price, tome } = ITEMS[id];
-    const worth = part ? ` The adventurers' guild pays ${price} gold for it.` : "";
+    const worth = part ? t`The adventurers' guild pays ${price} gold for it.` : "";
 
     if (tome && ITEMS[id].opens) {
         const school = SCHOOLS[ITEMS[id].opens].label;
 
-        return `Read it to learn ${SPELLS[tome].label} at once, opening the school of ${school}: its other spells come as it grows. ${SPELLS[tome].about} (sold at any adventurers' guild)`;
+        return t`Read it to learn ${SPELLS[tome].label} at once, opening the school of ${school}: its other spells come as it grows. ${SPELLS[tome].about} (sold at any adventurers' guild)`;
     }
 
     if (tome) {
-        return `Read it to learn ${SPELLS[tome].label} at once: ${SPELLS[tome].about} (${SPELLS[tome].tome}; the adventurers' guild buys tomes)`;
+        return t`Read it to learn ${SPELLS[tome].label} at once: ${SPELLS[tome].about} (${SPELLS[tome].tome}; the adventurers' guild buys tomes)`;
     }
 
     if (use?.cure) {
         const { label, about } = AFFLICTIONS[use.cure];
 
-        return `Cures what's ${label.toLowerCase()} at once. (${about})`;
+        return t`Cures what's ${label.toLowerCase()} at once. (${about})`;
     }
 
     // (Anything else used that says what it does, in its own words: a boon, a spell's scroll, a
     // ward's or a spell's draught, a bomb...)
     if (use && ITEMS[id].about) {
-        return `${ITEMS[id].about}${worth}`;
+        return worth ? t`${ITEMS[id].about} ${worth}##sentence, sentence` : tr(ITEMS[id].about);
     }
 
     if (use?.heal || use?.stamina) {
-        return `${use.heal ? `Heals ${use.heal} hit points.` : "Fills your stamina."}${worth}`;
+        const does = use.heal ? t`Heals ${use.heal} hit points.` : t`Fills your stamina.`;
+
+        return worth ? t`${does} ${worth}##sentence, sentence` : does;
     }
 
     // (An ingredient, a creature's part or a crafter's material: what it is, core/materials.js
     // INGREDIENTS; its card says what it's for and where it's from, app/craftinfo.js)
     if (INGREDIENTS[id]) {
-        return `${INGREDIENTS[id].about}${worth}`;
+        return worth ? t`${INGREDIENTS[id].about} ${worth}##sentence, sentence` : tr(INGREDIENTS[id].about);
     }
 
     if (part) {
-        return worth.trim();
+        return worth;
     }
 
     // (A charm: what it's for, and how much, as well made as it is, with what was rolled on it)
     if (ITEMS[id].charm) {
-        return `${ITEMS[id].about.replace(/\.$/, "")} (${charmWords({ id, quality, bonuses, level }).join(", ")}). Carried in the pack: the strongest of each kind counts.`;
+        return t`${tr(ITEMS[id].about).replace(/\.$/, "")} (${commas(charmWords({ id, quality, bonuses, level }))}). Carried in the pack: the strongest of each kind counts.`;
     }
 
     // (Gear: what it does is told piece by piece, app/gearinfo.js; here, what it gives worn, or
     // if nothing yet (a ring before its bonuses are rolled), what kind of thing it is)
     if (slot === "mainHand") {
-        return "A weapon.";
+        return t`A weapon.`;
     }
 
     const gives = GEAR[id] ? gearWords({ id, quality, bonuses, level }) : [];
 
-    return gives.length ? `${gives.join(", ")}.` : `${GEAR[id] ? kindOf(id) : "Worn"}.`;
+    return gives.length ? t`${commas(gives)}.` : GEAR[id] ? t`${kindOf(id)}.` : t`Worn.`;
 }
 
 // What lingers on someone after some blows (core/afflictions.js), as it shows: rising off them
@@ -958,13 +969,13 @@ const BLOW_LOOKS = Object.freeze({
 
 // Slowed, as it was done: webbed, rooted, chilled (each drawn, and each its own icon and words)
 const HELD = Object.freeze({
-    web: { icon: "webbed", label: "Webbed: slowed", on: "You're caught in a web!", drawn: "web", bursts: ["webbed"] },
-    roots: { icon: "rooted", label: "Rooted: slowed", on: "Roots hold you fast!", drawn: "roots", bursts: [] },
-    frost: { icon: "chilled", label: "Chilled: slowed", on: "You're chilled to the bone!", drawn: "frost", bursts: ["frost"], tint: [0.03, 0.07, 0.14] },
+    web: { icon: "webbed", label: t`Webbed: slowed`, on: t`You're caught in a web!`, drawn: "web", bursts: ["webbed"] },
+    roots: { icon: "rooted", label: t`Rooted: slowed`, on: t`Roots hold you fast!`, drawn: "roots", bursts: [] },
+    frost: { icon: "chilled", label: t`Chilled: slowed`, on: t`You're chilled to the bone!`, drawn: "frost", bursts: ["frost"], tint: [0.03, 0.07, 0.14] },
 });
 
 // What the player's told when something takes hold of them
-const TAKEN = Object.freeze({ poison: "You're poisoned!", venom: "A black widow's venom burns in your veins!", disease: "You've caught a sickness!", pox: "You've caught something upstairs: you're diseased!", wither: "A curse withers you!", burn: "You're on fire!", bleed: "You're bleeding!", slow: "You're slowed!", fear: "You're terrified!" });
+const TAKEN = Object.freeze({ poison: t`You're poisoned!`, venom: t`A black widow's venom burns in your veins!`, disease: t`You've caught a sickness!`, pox: t`You've caught something upstairs: you're diseased!`, wither: t`A curse withers you!`, burn: t`You're on fire!`, bleed: t`You're bleeding!`, slow: t`You're slowed!`, fear: t`You're terrified!` });
 
 // The icon, words and what's drawn for what's lingering on someone (its kind, and look)
 function ailmentOf(kind, look = null) {
@@ -973,7 +984,7 @@ function ailmentOf(kind, look = null) {
 
     return {
         icon: held?.icon ?? icons[kind],
-        label: held?.label ?? AFFLICTIONS[kind]?.label ?? kind,
+        label: held?.label ?? tr(AFFLICTIONS[kind]?.label) ?? kind,
         on: held?.on ?? TAKEN[kind],
         drawn: held?.drawn ?? AILING[kind]?.drawn ?? null,
         bursts: held ? [...AILING[kind].bursts, ...held.bursts] : AILING[kind]?.bursts ?? [],
@@ -1189,7 +1200,7 @@ const SHAKE_DIES = 4;
 const CRIER = /^crier:/;
 
 // A horse's coat as it's told (core/mounts.js COATS)
-const COAT_WORDS = Object.freeze({ bay: "bay", gray: "grey", dapple: "dapple-grey", palomino: "palomino", white: "white" });
+const COAT_WORDS = Object.freeze({ bay: t`bay`, gray: t`grey`, dapple: t`dapple-grey`, palomino: t`palomino`, white: t`white` });
 
 // How near the player the war's news happens (metres, out in the world) to be told them there and
 // then, in a message box; further off, a town's crier cries it (#crierOf: news.js newsSince)
@@ -1212,7 +1223,7 @@ const HORNS = Object.freeze({ far: 450, again: 2.2, answer: 4.6, charge: 1.2, th
 const calledBy = (one) => {
     const byname = bynameOf(one.record ?? {});
 
-    return `${one.called ?? one.name}${byname ? `, ${byname}` : ""}`;
+    return byname ? t`${one.called ?? one.name}, ${byname}##name, byname` : `${one.called ?? one.name}`;
 };
 
 // How seldom a hired adventurer says each kind of word over their head (#bark: game s), and how
@@ -1223,16 +1234,28 @@ const BARK_GAP = 6;
 // How often the player's told one of their own's drawn a foe off them, at most (seconds)
 const DRAWN_OFF_EVERY = 30;
 
-const UNIT_TOLD = Object.freeze({ follow: "follows you.", wait: "waits here.", assist: "goes for your target.", guard: "guards you.", fallback: "falls back to you.", hold: "holds fire.", free: "fights at will.", cover: "covers you." });
+// What's told of one of the player's own taking an order, by the order: a whole sentence of them,
+// by name
+const UNIT_TOLD = Object.freeze({
+    follow: (name) => t`${name} follows you.`,
+    wait: (name) => t`${name} waits here.`,
+    assist: (name) => t`${name} goes for your target.`,
+    guard: (name) => t`${name} guards you.`,
+    fallback: (name) => t`${name} falls back to you.`,
+    hold: (name) => t`${name} holds fire.`,
+    free: (name) => t`${name} fights at will.`,
+    cover: (name) => t`${name} covers you.`,
+});
 
 // Why another of the player's party wasn't given a request they shared (host.js #unshared), as told
+// of them by name
 const SHARE_SKIPPED = Object.freeze({
-    has: "has it already",
-    full: "carries all they can",
-    unregistered: "isn't signed up at a guild",
-    guildRank: "isn't of the guild rank it's for",
-    stranger: "isn't of your people",
-    rank: "isn't of the rank it's for",
+    has: (name) => t`${name} has it already.`,
+    full: (name) => t`${name} carries all they can.`,
+    unregistered: (name) => t`${name} isn't signed up at a guild.`,
+    guildRank: (name) => t`${name} isn't of the guild rank it's for.`,
+    stranger: (name) => t`${name} isn't of your people.`,
+    rank: (name) => t`${name} isn't of the rank it's for.`,
 });
 
 /**
@@ -1240,7 +1263,7 @@ const SHARE_SKIPPED = Object.freeze({
  * (#battleTurn), at most one every `every` seconds (but a commander falling, and their own job,
  * trophy and reward, always); what each of a side's bodies is called (its `parts`).
  */
-const BATTLE_TOLD = Object.freeze({ near: 160, every: 2.5, parts: Object.freeze({ left: "left", centre: "centre", right: "right", reserve: "reserve", vanguard: "household" }) });
+const BATTLE_TOLD = Object.freeze({ near: 160, every: 2.5, parts: Object.freeze({ left: t`left`, centre: t`centre`, right: t`right`, reserve: t`reserve`, vanguard: t`household` }) });
 
 // How far off the wild's hunters are heard in a build-up after a long calm (metres: core/director.js
 // PACING's `from`, and more)
@@ -1251,21 +1274,21 @@ const PACE_HEARD = 160;
 const DRUMS_AGAIN = 2;
 
 // What's said of what's across the way (core/director.js OBSTACLES), by its kind: when it's come
-// upon (`seen`), what it's called in being told to hold on it (`it`, `pronoun`), and what spilled
-// under it (`spilled`)
+// upon (`seen`), being told to hold on it to clear it (`hold`), and what spilled under it
+// (`spilled`)
 const OBSTACLE_WORDS = Object.freeze({
-    tree: { seen: "A fallen tree lies across the way ahead. Go round it, or hold on it to clear it.", it: "the fallen tree", pronoun: "it", spilled: "Under the tree, a cart's load, crushed long ago." },
-    rocks: { seen: "Rocks have come down across the way ahead. Go round them, or hold on them to clear them.", it: "the rocks", pronoun: "them", spilled: "Under the rocks, a cart's load, buried long ago." },
+    tree: { seen: t`A fallen tree lies across the way ahead. Go round it, or hold on it to clear it.`, hold: t`Hold on the fallen tree to clear it, or go round.`, spilled: t`Under the tree, a cart's load, crushed long ago.` },
+    rocks: { seen: t`Rocks have come down across the way ahead. Go round them, or hold on them to clear them.`, hold: t`Hold on the rocks to clear them, or go round.`, spilled: t`Under the rocks, a cart's load, buried long ago.` },
 });
 
 // What the strangers met out in the wilds say over their heads (core/director.js STRANGERS): hungry
 // bandits' chief hailing the player, paid, and refused (or walked away from); a wounded hunter
 // healed
 const STRANGER_LINES = Object.freeze({
-    hail: ["Hold there, friend!", "That's far enough!", "Not so fast, traveller."],
-    paid: ["Pleasure doing business.", "On your way, then."],
-    fight: ["Then we'll take it off you!", "Wrong answer. Get them, lads!", "Have it your way!"],
-    tended: ["Bless you. That's better.", "Ah... I can stand. Thank you, friend.", "Gods, that's better. I owe you."],
+    hail: [t`Hold there, friend!`, t`That's far enough!`, t`Not so fast, traveller.`],
+    paid: [t`Pleasure doing business.`, t`On your way, then.`],
+    fight: [t`Then we'll take it off you!`, t`Wrong answer. Get them, lads!`, t`Have it your way!`],
+    tended: [t`Bless you. That's better.`, t`Ah... I can stand. Thank you, friend.`, t`Gods, that's better. I owe you.`],
 });
 
 // How many of the places the player's heard tell of and found since the journal keeps (the last)
@@ -1282,7 +1305,7 @@ const STILL = new Set(["fort", "stakes", "tear", "altar"]);
 function riftCry(crier, rift) {
     const far = Math.hypot(rift.at[0] - crier.x, rift.at[1] - crier.y);
 
-    return `A hell rift's torn open to the ${compass([crier.x, crier.y], rift.at)}, ${(far / 1000).toFixed(1)} km off! Close it, for pity's sake!`;
+    return t`A hell rift's torn open to the ${compass([crier.x, crier.y], rift.at)}, ${(far / 1000).toFixed(1)} km off! Close it, for pity's sake!`;
 }
 
 // How red the sky's made in a hell rift's land (as a great fire spell makes it: view.js setOmen),
@@ -1303,7 +1326,7 @@ const GROUNDS = Object.freeze({
 
 // What the player's told of a spell of theirs lasting on them wearing off, or being called off
 // (Invisibility: they've been seen), by the spell
-const WORN_OFF = Object.freeze({ invisibility: "You're seen again." });
+const WORN_OFF = Object.freeze({ invisibility: t`You're seen again.` });
 
 const _focus = new THREE.Vector3();
 const _gazeAt = new THREE.Vector3();
@@ -2588,7 +2611,7 @@ export class Game {
         // The town's trees, for hearing their leaves (and the world's, as it's drawn)
         this.townTrees = treesOf(world).map(({ x, y }) => ({ x, z: y }));
         this.sound?.setTrees(this.townTrees);
-        report("Laying the land");
+        report(t`Laying the land`);
 
         if (outside) {
             // The world round where the player starts (or carries on), a chunk at a time (then
@@ -2624,7 +2647,7 @@ export class Game {
                     const drawn = Math.min(this.chunks.drawn.size, chunks);
 
                     done = landed + drawn;
-                    report(`Laying the land (${drawn} of ${chunks})`);
+                    report(t`Laying the land (${drawn} of ${chunks})`);
                     await new Promise((resolve) => setTimeout(resolve, 0));
                 }
             });
@@ -2635,7 +2658,7 @@ export class Game {
             view.scene.add(this.ground);
         }
 
-        step("Building the town");
+        step(t`Building the town`);
         await time("atlas", () => atlas);
 
         // (The town built of the house kit if it's read soon enough; else built again once it is)
@@ -2654,7 +2677,7 @@ export class Game {
             woodland: this.chunks?.woodland ?? null,
             onProgress: (count) => {
                 done = built + count;
-                report(count < world.town.pieces.length ? `Building the town (${count} of ${world.town.pieces.length})` : `Planting trees (${count - world.town.pieces.length} of ${world.trees.length})`);
+                report(count < world.town.pieces.length ? t`Building the town (${count} of ${world.town.pieces.length})` : t`Planting trees (${count - world.town.pieces.length} of ${world.trees.length})`);
             },
         }));
         view.scene.add(this.town.object);
@@ -2677,7 +2700,7 @@ export class Game {
 
         // Inside the tavern, each floor put away until the player goes in; and its doors and stairs
         for (const map of floors) {
-            step(`Furnishing ${map.name}`);
+            step(t`Furnishing ${map.name}`);
 
             const interior = await time(map.id, () => buildInterior(map));
 
@@ -2733,7 +2756,7 @@ export class Game {
             this.flyers = new Flyers({ landAt: (x, z) => overworld.biomeAt(x, z), groundAt: this.groundOf("town"), lairs: () => this.#lairsAloft(), prepare: (object) => view.prepare(object) });
             view.scene.add(this.flyers.object);
         }
-        step(`Dressing ${this.hero.name}`);
+        step(t`Dressing ${this.hero.name}`);
 
         // Everyone in the world as the host has them: the player (and anyone else playing), the
         // orc, and the tavern's folk going about their business (no one fights them). Each built a
@@ -2779,9 +2802,9 @@ export class Game {
             }
 
             if (actor.kind === "folk") {
-                step(`Filling the tavern (${++filled} of ${folk.length})`);
+                step(t`Filling the tavern (${++filled} of ${folk.length})`);
             } else if (actor.id !== this.me) {
-                step(actor.kind === "player" ? `Dressing ${actor.name}` : `Waking the ${actor.name.toLowerCase()}`);
+                step(actor.kind === "player" ? t`Dressing ${actor.name}` : t`Waking the ${actor.name.toLowerCase()}`);
             }
 
             await time(actor.id === this.me ? "hero" : actor.id, () => allWaiting(this.#dressing(actor), { label: `dressing ${actor.kind} ${actor.wild?.creature ?? actor.id}` }));
@@ -2790,7 +2813,7 @@ export class Game {
         // (Starting in the tavern: its folk there to see from the first)
         this.#ready(world.interiors?.of(this.battle.actor(this.me).map)?.key, { now: true });
 
-        step("Getting ready to draw");
+        step(t`Getting ready to draw`);
 
         this.effects = new Effects(view.scene);
         this.contacts = new ContactShadows();
@@ -2860,7 +2883,7 @@ export class Game {
         const mustered = done;
         const muster = (made) => {
             done = mustered + Math.min(made, figures);
-            report(figures ? `Mustering the soldiers (${Math.min(made, figures)} of ${figures})` : "Mustering the soldiers");
+            report(figures ? t`Mustering the soldiers (${Math.min(made, figures)} of ${figures})` : t`Mustering the soldiers`);
         };
 
         await time("figures", () => this.#figuresFirst(muster));
@@ -2883,7 +2906,7 @@ export class Game {
                 this.#bakeFloors(building);
             }
         }
-        step("Drawing the map");
+        step(t`Drawing the map`);
 
         this.minimap = await time("minimap", () => new Minimap(this.hud.map, world, { onTap: (tap) => this.mapTap(tap), onHold: () => this.onWorldMap() }));
         this.minimap.show(this.minimapShown ?? true);
@@ -3027,7 +3050,7 @@ export class Game {
         // on: any come while it loaded drawn at once)
         this.marshalClock = 0;
         done = steps;
-        report("Ready");
+        report(t`Ready`);
 
         this.timings = timings;
 
@@ -4733,7 +4756,7 @@ export class Game {
         } else if (remote?.paused) {
             const { why, by } = remote.paused;
 
-            status = why === "host" && by ? `${by} has paused the game.` : (TOGETHER.paused[why] ?? TOGETHER.paused.still);
+            status = why === "host" && by ? t`${by} has paused the game.` : (TOGETHER.paused[why] ?? TOGETHER.paused.still);
         } else if (remote?.farBehind) {
             status = TOGETHER.behind;
         } else if (remote && now - this.steppedAt > WAITING_AFTER) {
@@ -7612,7 +7635,7 @@ export class Game {
             // (A dungeon's boss by its title, "the" in it already: the Broodmother, the Dread Wraith)
             const named = /^the /i.test(actor.name) ? actor.name.slice(4) : actor.name;
 
-            this.hud.message(`The ${named} takes to the air, out of reach of blows!`, 2.5);
+            this.hud.message(t`The ${named} takes to the air, out of reach of blows!`, 2.5);
         }
     }
 
@@ -7729,7 +7752,7 @@ export class Game {
             }
 
             if (id === this.me) {
-                hud.message("Thrown off your feet!", 1.2);
+                hud.message(t`Thrown off your feet!`, 1.2);
             }
         }
     }
@@ -7747,7 +7770,7 @@ export class Game {
             return;
         }
 
-        this.hud.message(`${actor.name[0].toUpperCase()}${actor.name.slice(1)} ${event.told}`, event.enraged ? 4 : 3);
+        this.hud.message(t`${`${actor.name[0].toUpperCase()}${actor.name.slice(1)}`} ${event.told}##a creature's name, what it does`, event.enraged ? 4 : 3);
     }
 
     #telegraphed(event) {
@@ -8163,7 +8186,7 @@ export class Game {
         for (const cache of this.worldview.caches.values()) {
             if (!cache.treasure && !this.cachesSeen.has(cache.id) && !cache.opened && Math.hypot(me.x - cache.at[0], me.y - cache.at[1]) <= CACHE_SEEN) {
                 this.cachesSeen.add(cache.id);
-                this.hud.message(`An adventurer's cache, and ${CACHE_BANDS[cache.band]?.name ?? "brigands"} keeping it. Put them all down to open it.`, 4);
+                this.hud.message(t`An adventurer's cache, and ${CACHE_BANDS[cache.band]?.name ?? t`brigands`} keeping it. Put them all down to open it.`, 4);
             }
         }
     }
@@ -8174,39 +8197,39 @@ export class Game {
     // said which way; and as they come, said
     #paced({ change, creature, at }) {
         if (change === "quiet") {
-            this.hud.message("The wild grows quiet round you, for a while.", 3);
+            this.hud.message(t`The wild grows quiet round you, for a while.`, 3);
 
             return;
         }
 
         // (An ambush laid ahead in a build-up's stead: the only tell, the quiet, core/ambush.js)
         if (change === "silent") {
-            this.hud.message("The wild's gone quiet round you. Too quiet.", 3.5);
+            this.hud.message(t`The wild's gone quiet round you. Too quiet.`, 3.5);
 
             return;
         }
 
-        const name = CREATURES[creature]?.name?.toLowerCase() ?? "something";
+        const name = tr(CREATURES[creature]?.name)?.toLowerCase() ?? t`something`;
 
         if (change === "hunt") {
-            this.hud.message(CREATURES[creature]?.hands ? "Here they come!" : "They're on you!", 2.5);
+            this.hud.message(CREATURES[creature]?.hands ? t`Here they come!` : t`They're on you!`, 2.5);
 
             return;
         }
 
         const [ox, oz] = this.originOf("town");
         const heard = new THREE.Vector3(ox + at[0], this.#groundOn("town", at[0], at[1]), oz + at[1]);
-        const which = bearing(this.#whereAmI(), at)?.replace(/^[\d.]+ k?m /, "") ?? "out there";
+        const which = wayTo(this.#whereAmI(), at) ?? bearing(this.#whereAmI(), at) ?? t`out there`;
         const drums = CREATURES[creature]?.hands || !this.sound?.voice?.(creature, "call", heard, { far: PACE_HEARD });
 
         if (drums) {
             // (Beaten twice over, as they come on)
             this.sound?.play("warDrums", { at: heard, far: PACE_HEARD });
             this.sound?.play("warDrums", { at: heard, far: PACE_HEARD, delay: DRUMS_AGAIN });
-            this.hud.message(`Drums, somewhere off to the ${which}. They're coming this way.`, 4);
+            this.hud.message(t`Drums, somewhere off to the ${which}. They're coming this way.`, 4);
         } else {
             this.sound?.voice?.(creature, "call", heard.clone().add(new THREE.Vector3(6, 0, -4)), { far: PACE_HEARD, delay: 1.3 });
-            this.hud.message(`A ${name} calls, somewhere off to the ${which}, and others answer.`, 4);
+            this.hud.message(t`A ${name} calls, somewhere off to the ${which}, and others answer.`, 4);
         }
     }
 
@@ -8228,7 +8251,7 @@ export class Game {
 
         this.memory.heard = [...(this.memory.heard ?? []), { id, town: town.id, turn: this.worldview.war?.turn ?? 0, ...(hunter ? { hunter: true } : { note: true }) }];
         this.#keepTalks();
-        this.hud.message(hunter ? `${hunter} tells you of ${this.#placeCalled(id) ?? "somewhere"} near ${town.name}. It's in your journal, and on your map.` : `In their hand, a note: it tells of ${this.#placeCalled(id) ?? "somewhere"} near ${town.name}. It's in your journal, and on your map.`, 4.5);
+        this.hud.message(hunter ? t`${hunter} tells you of ${this.#placeCalled(id) ?? t`somewhere`} near ${town.name}. It's in your journal, and on your map.` : t`In their hand, a note: it tells of ${this.#placeCalled(id) ?? t`somewhere`} near ${town.name}. It's in your journal, and on your map.`, 4.5);
         this.sound?.play("quill", { delay: 0.6 });
     }
 
@@ -8246,7 +8269,7 @@ export class Game {
                 this.findsSeen.add(find.id);
 
                 if (!find.searched) {
-                    this.hud.message(find.kind === "remains" ? "The remains of an adventurer who fell out here long ago. Search them: they may have left something." : "An old campsite: a ring of stones, the ashes long cold. A good place to make camp: safe from the wild, and you'd wake well rested.", 4);
+                    this.hud.message(find.kind === "remains" ? t`The remains of an adventurer who fell out here long ago. Search them: they may have left something.` : t`An old campsite: a ring of stones, the ashes long cold. A good place to make camp: safe from the wild, and you'd wake well rested.`, 4);
                 }
             }
         }
@@ -8269,9 +8292,9 @@ export class Game {
                 this.strangersSeen.add(stranger.id);
 
                 if (stranger.kind === "pedlar") {
-                    this.hud.message("A pedlar, resting by the way with their pack: they'll have odds and ends to sell.", 3.5);
+                    this.hud.message(t`A pedlar, resting by the way with their pack: they'll have odds and ends to sell.`, 3.5);
                 } else if (!stranger.tended && !stranger.off) {
-                    this.hud.message("Someone's down ahead, hurt: a hunter, by the look of them. Talk to them: they may need help.", 3.5);
+                    this.hud.message(t`Someone's down ahead, hurt: a hunter, by the look of them. Talk to them: they may need help.`, 3.5);
                 }
             }
         }
@@ -8287,7 +8310,7 @@ export class Game {
     #orderSaid({ change, id, player, players = [], words }) {
         if (change === "fallen" || change === "tolls") {
             if (change === "tolls" || players.includes(this.me)) {
-                this.hud.message(words, 7);
+                this.hud.message(tr(words), 7);
 
                 // (The church bell's recording, deeper: one low note close by, struck by no one; or
                 // three strokes far off, softer)
@@ -8300,7 +8323,7 @@ export class Game {
         }
 
         if (id && this.battle.actor(id) && words) {
-            this.hud.say(id, words, 1 + bubbleSeconds(words));
+            this.hud.say(id, tr(words), 1 + bubbleSeconds(words));
         }
 
         if (player !== this.me) {
@@ -8309,9 +8332,9 @@ export class Game {
 
         if (change === "warn" && !this.orderTold) {
             this.orderTold = true;
-            this.hud.message("The Order of the Bell holds Bellhaven. They'll let you be, unless you strike one of them or go into their keep.", 5);
+            this.hud.message(t`The Order of the Bell holds Bellhaven. They'll let you be, unless you strike one of them or go into their keep.`, 5);
         } else if (change === "crossed") {
-            this.hud.message("You've crossed the Order of the Bell: its brothers will set on you and your party wherever they hold.", 5);
+            this.hud.message(t`You've crossed the Order of the Bell: its brothers will set on you and your party wherever they hold.`, 5);
             this.sound?.play("townHorn");
         }
     }
@@ -8354,7 +8377,7 @@ export class Game {
 
         if (change === "hail" && event.id === this.me) {
             say(STRANGER_LINES.hail);
-            this.hud.message("Bandits bar your way, hungry: they want food or gold to let you by. Talk to them, or walk away and fight.", 4);
+            this.hud.message(t`Bandits bar your way, hungry: they want food or gold to let you by. Talk to them, or walk away and fight.`, 4);
         } else if (change === "paid" && event.id === this.me) {
             say(STRANGER_LINES.paid);
         } else if (change === "fight") {
@@ -8367,11 +8390,11 @@ export class Game {
             }
 
             if (event.id === this.me) {
-                this.hud.message("The bandits draw their blades!", 2.5);
+                this.hud.message(t`The bandits draw their blades!`, 2.5);
             }
         } else if (change === "tended" && event.by === this.me) {
             const hunter = this.battle.actor(event.id);
-            const name = hunter?.name?.split(" ")[0] ?? "The hunter";
+            const name = hunter?.name?.split(" ")[0] ?? t`The hunter`;
 
             if (hunter) {
                 const words = STRANGER_LINES.tended[Math.floor(Math.random() * STRANGER_LINES.tended.length)];
@@ -8382,7 +8405,7 @@ export class Game {
             if (event.place) {
                 this.#noteFound(event.place, { hunter: name });
             } else {
-                this.hud.message(`${name} thanks you. There's nowhere round here you've not found already, they say, but they'll not forget it.`, 3.5);
+                this.hud.message(t`${name} thanks you. There's nowhere round here you've not found already, they say, but they'll not forget it.`, 3.5);
             }
         }
     }
@@ -8519,7 +8542,7 @@ export class Game {
         this.#command({ type: "clear", obstacle: id }, (result) => {
             if (!result.ok) {
                 this.toClear = null;
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.8);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.8);
                 this.sound?.play("denied");
             }
         });
@@ -8565,7 +8588,7 @@ export class Game {
         }
 
         if (change === "left" && event.id === this.me && event.tired) {
-            this.hud.message(REFUSALS.tired, 2.5);
+            this.hud.message(tr(REFUSALS.tired), 2.5);
             this.toClear = null;
 
             return;
@@ -8573,7 +8596,7 @@ export class Game {
 
         if (change === "cleared" && event.by.includes(this.me)) {
             this.toClear = null;
-            this.hud.message(event.turned === "brigands" ? "It was a trap! Brigands burst out of cover!" : event.turned === "spilled" ? `${OBSTACLE_WORDS[event.kind].spilled} Your share's at your feet: tap it to take it.` : "The way's clear.", 3.5);
+            this.hud.message(event.turned === "brigands" ? t`It was a trap! Brigands burst out of cover!` : event.turned === "spilled" ? t`${OBSTACLE_WORDS[event.kind].spilled} Your share's at your feet: tap it to take it.` : t`The way's clear.`, 3.5);
 
             if (event.turned === "spilled") {
                 this.sound?.play("coinPickup");
@@ -8607,7 +8630,7 @@ export class Game {
             return [];
         }
 
-        return [...finds.values()].filter(({ id }) => this.findsSeen.has(id)).map(({ id, kind, at: [x, z], searched }) => ({ id, kind, x, z, rim: searched ? PLACE_RIMS.cleared : null, about: searched ? `${ICON_NAMES[kind]}: searched` : ICON_NAMES[kind] }));
+        return [...finds.values()].filter(({ id }) => this.findsSeen.has(id)).map(({ id, kind, at: [x, z], searched }) => ({ id, kind, x, z, rim: searched ? PLACE_RIMS.cleared : null, about: searched ? t`${ICON_NAMES[kind]}: searched` : tr(ICON_NAMES[kind]) }));
     }
 
     /**
@@ -8641,7 +8664,7 @@ export class Game {
                 const [x, z] = sites?.set.get(works.id)?.heart ?? works.at;
                 const stance = works.held ? "held" : mine && war.friendly(mine, works.owner) ? "own" : mine && war.hostile(mine, works.owner) ? "enemy" : "other";
 
-                return { id: works.id, kind: WORKS_ICONS[works.kind], x, z, rim: WORKS_RIMS[stance], about: `The ${works.name} ${works.kind}: ${stance === "held" ? "held by brigands" : this.#whose(works.owner, stance)}` };
+                return { id: works.id, kind: WORKS_ICONS[works.kind], x, z, rim: WORKS_RIMS[stance], about: stance === "held" ? t`The ${works.name} ${works.kind}: held by brigands` : t`The ${works.name} ${works.kind}: ${this.#whose(works.owner, stance)}` };
             });
         }
 
@@ -8701,7 +8724,7 @@ export class Game {
             kept.icons = war.forts.map((fort) => {
                 const stance = mine && war.friendly(mine, fort.realm) ? "own" : mine && war.hostile(mine, fort.realm) ? "enemy" : "other";
 
-                return { id: fort.id, kind: FORT_ICONS[fort.kind], x: fort.at[0], z: fort.at[1], rim: WORKS_RIMS[stance], own: stance === "own", about: `${ICON_NAMES[FORT_ICONS[fort.kind]]}: ${this.#whose(fort.realm, stance)}` };
+                return { id: fort.id, kind: FORT_ICONS[fort.kind], x: fort.at[0], z: fort.at[1], rim: WORKS_RIMS[stance], own: stance === "own", about: t`${ICON_NAMES[FORT_ICONS[fort.kind]]}: ${this.#whose(fort.realm, stance)}##a place, whose it is` };
             });
         }
 
@@ -8713,9 +8736,9 @@ export class Game {
     // yours", or "the Cats'"
     #whose(realm, stance) {
         const people = peopleOf(realm);
-        const theirs = `the ${people}${people.endsWith("s") ? "'" : "'s"}`;
+        const plural = people.endsWith("s");
 
-        return realm === this.self?.realm ? "your people's" : stance === "own" ? `${theirs}, your allies'` : stance === "enemy" ? `${theirs}, at war with yours` : theirs;
+        return realm === this.self?.realm ? t`your people's` : stance === "own" ? (plural ? t`the ${people}', your allies'` : t`the ${people}'s, your allies'`) : stance === "enemy" ? (plural ? t`the ${people}', at war with yours` : t`the ${people}'s, at war with yours`) : plural ? t`the ${people}'` : t`the ${people}'s`;
     }
 
     // A works won near the player, or by their people (host.js #worksFell): said
@@ -8732,14 +8755,10 @@ export class Game {
             return;
         }
 
-        const name = `the ${works.name} ${works.kind}`;
-
         if (how === "seized") {
-            this.hud.message(ours ? `${name[0].toUpperCase()}${name.slice(1)} is ours: the ${peopleOf(by)} hold it now.` : `The ${peopleOf(by)} have seized ${name}.`, 4);
+            this.hud.message(ours ? t`The ${works.name} ${works.kind} is ours: the ${peopleOf(by)} hold it now.` : t`The ${peopleOf(by)} have seized the ${works.name} ${works.kind}.`, 4);
         } else {
-            const whose = peopleOf(owner).endsWith("s") ? `${peopleOf(owner)}'` : `${peopleOf(owner)}'s`;
-
-            this.hud.message(`${name[0].toUpperCase()}${name.slice(1)} is cleared of its brigands, and the ${whose} again.`, 4);
+            this.hud.message(peopleOf(owner).endsWith("s") ? t`The ${works.name} ${works.kind} is cleared of its brigands, and the ${peopleOf(owner)}' again.` : t`The ${works.name} ${works.kind} is cleared of its brigands, and the ${peopleOf(owner)}'s again.`, 4);
         }
 
         this.sound?.play("wake");
@@ -8758,11 +8777,11 @@ export class Game {
 
         const stage = STAGES[this.worldview.war.stage];
         const said = {
-            taken: `${town.name} is taken! The last of its garrison put to the sword, the ${peopleOf(by)} hold it now.`,
-            garrison: `${town.name}'s barracks is cleared. The town's the ${peopleOf(by)}' once the rest of its garrison is put down too.`,
-            leaders: `${town.name}'s barracks is cleared, and the last of its garrison with it. Now its ruler and the captain of its guard, at its keep.`,
-            peace: `${town.name}'s barracks is cleared, but the ${peopleOf(by)} aren't at war with the ${peopleOf(people)}: it isn't theirs to take.`,
-            age: `${town.name}'s barracks is cleared, but no ${town.kind} is taken in ${stage.name.replace(/^An? /, "the ").toLowerCase()}. Its garrison will be back.`,
+            taken: t`${town.name} is taken! The last of its garrison put to the sword, the ${peopleOf(by)} hold it now.`,
+            garrison: t`${town.name}'s barracks is cleared. The town's the ${peopleOf(by)}' once the rest of its garrison is put down too.`,
+            leaders: t`${town.name}'s barracks is cleared, and the last of its garrison with it. Now its ruler and the captain of its guard, at its keep.`,
+            peace: t`${town.name}'s barracks is cleared, but the ${peopleOf(by)} aren't at war with the ${peopleOf(people)}: it isn't theirs to take.`,
+            age: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in ${stage.name.replace(/^An? /, "the ").toLowerCase()}. Its garrison will be back.`,
         }[how];
 
         if (said) {
@@ -8784,7 +8803,7 @@ export class Game {
             return;
         }
 
-        this.hud.message(people === this.self?.realm ? `${town.name}'s garrison is down! ${title} ${ruler} and the captain of the guard make their last stand at the keep, their household guard before them.` : `${town.name}'s garrison is down. ${title} ${ruler} and the captain of the guard make their last stand at its keep: put them down, and it's ours.`, 5);
+        this.hud.message(people === this.self?.realm ? t`${town.name}'s garrison is down! ${title} ${ruler} and the captain of the guard make their last stand at the keep, their household guard before them.` : t`${town.name}'s garrison is down. ${title} ${ruler} and the captain of the guard make their last stand at its keep: put them down, and it's ours.`, 5);
         this.sound?.play("newsHeard");
     }
 
@@ -8802,7 +8821,7 @@ export class Game {
         // (A seat: given back to its people, to rule from under their conquerors)
         const seat = town.owner === people && this.worldview.war.realm(people)?.seat === id;
 
-        this.hud.message(seat ? `${town.name} has fallen! Its ruler and the captain of its guard put to the sword, the ${peopleOf(people)} serve the ${peopleOf(by)} now.` : `${town.name} is taken! The last of its garrison put to the sword, the ${peopleOf(by)} hold it now.`, 5);
+        this.hud.message(seat ? t`${town.name} has fallen! Its ruler and the captain of its guard put to the sword, the ${peopleOf(people)} serve the ${peopleOf(by)} now.` : t`${town.name} is taken! The last of its garrison put to the sword, the ${peopleOf(by)} hold it now.`, 5);
         this.sound?.play("wake");
     }
 
@@ -8812,7 +8831,7 @@ export class Game {
      * ("legend", "thread"), x, z (metres), about }]; gone as each ends, or its step's done.
      */
     rareIcons() {
-        const seen = [...this.raresSeen.values()].filter(({ map }) => map === "town").map(({ n, card, at: [x, z] }) => ({ id: `rare-${n}`, kind: "legend", x, z, about: `${cardOf(card)?.title ?? "Something rare"}: seen here` }));
+        const seen = [...this.raresSeen.values()].filter(({ map }) => map === "town").map(({ n, card, at: [x, z] }) => ({ id: `rare-${n}`, kind: "legend", x, z, about: t`${cardOf(card)?.title ?? t`Something rare`}: seen here` }));
         // (And where the world's threads lead next, theirs to go to: core/rare.js `place` steps, a
         // fight's, a way in to go in by or a master to strike down in there, and a card's kept at a
         // site marked on the maps, `mark`: the Orc King's war camp;
@@ -8822,7 +8841,7 @@ export class Game {
             .filter(([id]) => !legends.gaveUp?.(id, this.me))
             .map(([id, thread]) => ({ id, thread, def: legends.stepOf(id), fell: (thread.fell ?? []).includes(this.me) }))
             .filter(({ thread, def, fell }) => thread.place && (["place", "lock", "fight", "enter", "slay"].includes(def?.kind) || def?.mark || (def?.kind === "card" && fell)))
-            .map(({ id, thread: { place: [x, z] }, def, fell }) => ({ id: `thread-${id}`, kind: "thread", x, z, about: `${THREADS[id]?.title ?? "A thread"}: ${def?.kind === "card" && fell ? "where you fell to it" : "where it leads"}` }));
+            .map(({ id, thread: { place: [x, z] }, def, fell }) => ({ id: `thread-${id}`, kind: "thread", x, z, about: def?.kind === "card" && fell ? t`${THREADS[id]?.title ?? t`A thread`}: where you fell to it` : t`${THREADS[id]?.title ?? t`A thread`}: where it leads` }));
 
         return [...seen, ...threads];
     }
@@ -8838,7 +8857,7 @@ export class Game {
             return [];
         }
 
-        return [...caches.values()].filter(({ id }) => this.cachesSeen.has(id)).map(({ id, at: [x, z], opened }) => ({ id, kind: "cache", x, z, rim: opened ? PLACE_RIMS.cleared : null, about: opened ? `${ICON_NAMES.cache}: opened` : ICON_NAMES.cache }));
+        return [...caches.values()].filter(({ id }) => this.cachesSeen.has(id)).map(({ id, at: [x, z], opened }) => ({ id, kind: "cache", x, z, rim: opened ? PLACE_RIMS.cleared : null, about: opened ? t`${ICON_NAMES.cache}: opened` : tr(ICON_NAMES.cache) }));
     }
 
     /**
@@ -8867,7 +8886,7 @@ export class Game {
         if (landmarks.of !== explored || landmarks.version !== explored.version) {
             const buildings = this.world.interiors?.buildings;
 
-            landmarks.icons = [...explored.entered].map((key) => buildings?.get(key)).filter((building) => building?.at).map(({ kind, at, name }) => ({ kind, x: at[0], z: at[1], about: name && ICON_NAMES[kind] ? `${name} (${ICON_NAMES[kind].toLowerCase()})` : (name ?? null) }));
+            landmarks.icons = [...explored.entered].map((key) => buildings?.get(key)).filter((building) => building?.at).map(({ kind, at, name }) => ({ kind, x: at[0], z: at[1], about: name && ICON_NAMES[kind] ? t`${name} (${ICON_NAMES[kind].toLowerCase()})##a place's name, its kind` : (name ?? null) }));
             landmarks.of = explored;
             landmarks.version = explored.version;
         }
@@ -8895,9 +8914,9 @@ export class Game {
             return;
         }
 
-        const name = place.name ?? `the ${place.kind}`;
+        const name = place.name ?? t`the ${place.kind}##a kind of place`;
 
-        this.hud.message(holder === "dead" ? `The dead of ${name} are laid to rest, for now.` : `${name[0].toUpperCase()}${name.slice(1)} is cleared of its outlaws, for now.`, 4);
+        this.hud.message(holder === "dead" ? t`The dead of ${name} are laid to rest, for now.` : t`${`${name[0].toUpperCase()}${name.slice(1)}`} is cleared of its outlaws, for now.`, 4);
         this.sound?.play("wake");
     }
 
@@ -8910,13 +8929,13 @@ export class Game {
         const me = this.battle.actor(this.me);
         const building = this.world.interiors?.buildings.get(`site:${site}`);
         const within = me && building?.maps.includes(me.map);
-        const called = name ? `${name[0].toUpperCase()}${name.slice(1)}` : "The dungeon";
+        const called = name ? `${name[0].toUpperCase()}${name.slice(1)}` : t`The dungeon`;
 
         if (change === "rite") {
             const at = this.world.plan?.sites.find((each) => each.id === site)?.at;
 
             if (me?.map === "town" && at && Math.hypot(me.x - at[0], me.y - at[1]) < RITE_HEARD) {
-                this.hud.message("The last of the cult falls, and their rite is broken: the portal stands open till daybreak.", 4);
+                this.hud.message(t`The last of the cult falls, and their rite is broken: the portal stands open till daybreak.`, 4);
                 this.sound?.play("wake");
             }
 
@@ -8932,24 +8951,24 @@ export class Game {
         const Boss = boss ? `${boss[0].toUpperCase()}${boss.slice(1)}` : null;
 
         if (change === "boss") {
-            this.hud.message(`${Boss ? `${Boss} is` : "Its master is"} slain, and the hoard it kept lies unlocked.${hell ? " The way out beyond it opens." : ""}`, 4);
+            this.hud.message(Boss ? (hell ? t`${Boss} is slain, and the hoard it kept lies unlocked. The way out beyond it opens.` : t`${Boss} is slain, and the hoard it kept lies unlocked.`) : hell ? t`Its master is slain, and the hoard it kept lies unlocked. The way out beyond it opens.` : t`Its master is slain, and the hoard it kept lies unlocked.`, 4);
             this.sound?.play("wake");
         } else if (change === "floor") {
             // (A keep's floor's warden: its stair up, core/dungeons/themes.js `rises`; a hell's
             // master, its portal down; a wild dungeon's floor's boss, its stairs down and its chest)
             const theme = THEMES[building?.theme];
-            const way = theme?.rises ? "the stair up is open" : theme?.portals ? "the portal down is open" : "the way down is open, its chest unlocked";
+            const slain = theme?.rises ? (Boss ? t`${Boss} is slain, and the stair up is open.` : t`This level's master is slain, and the stair up is open.`) : theme?.portals ? (Boss ? t`${Boss} is slain, and the portal down is open.` : t`This level's master is slain, and the portal down is open.`) : Boss ? t`${Boss} is slain, and the way down is open, its chest unlocked.` : t`This level's master is slain, and the way down is open, its chest unlocked.`;
 
-            this.hud.message(`${Boss ? `${Boss} is` : "This level's master is"} slain, and ${way}.`, 4);
+            this.hud.message(slain, 4);
             this.sound?.play("wake");
         } else if (change === "arenaShut") {
             // (A boss's arena's way in shut behind those in it: host.js #arenaWatch)
-            this.hud.message(me.map === event.map ? `The way out shuts behind you: ${Boss ?? "its master"} must fall, or you.` : `The way into ${Boss ?? "its master"}'s lair shuts while the fight goes on beyond it.`, 4);
+            this.hud.message(me.map === event.map ? (Boss ? t`The way out shuts behind you: ${Boss} must fall, or you.` : t`The way out shuts behind you: its master must fall, or you.`) : Boss ? t`The way into ${Boss}'s lair shuts while the fight goes on beyond it.` : t`The way into its master's lair shuts while the fight goes on beyond it.`, 4);
             this.sound?.play("doorHeavy");
         } else if (change === "arenaLost") {
-            this.hud.message(`${Boss ?? "Its master"} stands. Its lair's way in opens again: all as it was, for another try.`, 4);
+            this.hud.message(Boss ? t`${Boss} stands. Its lair's way in opens again: all as it was, for another try.` : t`Its master stands. Its lair's way in opens again: all as it was, for another try.`, 4);
         } else if (change === "cleared") {
-            this.hud.message(`${called} is cleared. Something new will stir in it once everyone's left.`, 4);
+            this.hud.message(t`${called} is cleared. Something new will stir in it once everyone's left.`, 4);
         }
     }
 
@@ -8972,7 +8991,9 @@ export class Game {
             known.icons = plan.sites.filter(({ kind }) => kind === "dungeon").map((site) => {
                 const [x, z] = sites ? sites.placedAt(site) : site.at;
 
-                return { id: site.id, kind: "dungeon", x, z, rim: null, about: site.name ? `${site.name} (dungeon)` : ICON_NAMES.dungeon };
+                const called = site.name ? t`${site.name} (dungeon)` : tr(ICON_NAMES.dungeon);
+
+                return { id: site.id, kind: "dungeon", x, z, rim: null, about: called, called };
             });
             known.placed = sites?.set.size ?? 0;
         }
@@ -8985,7 +9006,7 @@ export class Game {
 
             if (cleared !== (icon.rim !== null)) {
                 icon.rim = cleared ? PLACE_RIMS.cleared : null;
-                icon.about = `${icon.about.replace(/: cleared.*$/, "")}${cleared ? ": cleared, till something new stirs in it" : ""}`;
+                icon.about = cleared ? t`${icon.called}: cleared, till something new stirs in it` : icon.called;
             }
         }
 
@@ -9028,11 +9049,11 @@ export class Game {
                 // (Where it stands once it's set down, or pitched; its plan's spot till then)
                 const [x, z] = site && sites ? sites.placedAt(site) : camp && overworld?.campPlacedAt ? overworld.campPlacedAt(camp) : place.at;
                 const holder = holderOf(plan, place, war.places[place.id], war.turn);
-                const held = { friendly: place.race ? `held by the ${peopleOf(place.race)}` : "held by its people", bandits: "held by outlaws", dead: "held by the dead", beast: "a great beast's" }[holder];
+                const held = { friendly: place.race ? t`held by the ${peopleOf(place.race)}` : t`held by its people`, bandits: t`held by outlaws`, dead: t`held by the dead`, beast: t`a great beast's` }[holder];
                 // (Its name, and what it is if the name doesn't say: "Thornbury Abbey", "Gorthak (camp)")
-                const called = place.name ? (place.name.toLowerCase().includes(place.kind) ? place.name : `${place.name} (${place.kind})`) : `${place.kind[0].toUpperCase()}${place.kind.slice(1)}`;
+                const called = place.name ? (place.name.toLowerCase().includes(place.kind) ? place.name : t`${place.name} (${place.kind})##a place's name, its kind`) : tr(`${place.kind[0].toUpperCase()}${place.kind.slice(1)}`);
 
-                return { id: place.id, kind: place.icon, x, z, holder, rim: holder ? PLACE_RIMS[holder] : null, about: held ? `${called}: ${held}` : called };
+                return { id: place.id, kind: place.icon, x, z, holder, rim: holder ? PLACE_RIMS[holder] : null, about: held ? t`${called}: ${held}##a place, whose it is` : called };
             });
             known.key = key;
         }
@@ -9120,7 +9141,7 @@ export class Game {
             const [x, z] = far && far.map !== "town" ? (far.out ?? [far.x, far.y]) : this.#outside(actor);
             const name = far?.inside ?? this.world.maps?.[actor.map]?.name ?? this.world.interiors?.of(actor.map)?.name ?? null;
 
-            return [{ id, name: this.worldview.players.get(id)?.hero.name ?? actor.name ?? "", colour: party.members.includes(id) ? partyColour(party.members, id) : SQUAD_COLOUR, ...(party.members.includes(id) ? {} : { ally: true }), x, z, map: actor.map, inside: actor.map === "town" ? null : name ? `in ${name.replace(/^The /, "the ")}` : "indoors", dead: Boolean(actor.dead) }];
+            return [{ id, name: this.worldview.players.get(id)?.hero.name ?? actor.name ?? "", colour: party.members.includes(id) ? partyColour(party.members, id) : SQUAD_COLOUR, ...(party.members.includes(id) ? {} : { ally: true }), x, z, map: actor.map, inside: actor.map === "town" ? null : name ? t`in ${name.replace(/^The /, "the ")}##a place indoors` : t`indoors`, dead: Boolean(actor.dead) }];
         });
     }
 
@@ -9145,7 +9166,7 @@ export class Game {
         this.pingedAt = this.clock;
         this.#command({ type: "party", do: "ping", at: [x, z] }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
                 this.sound?.play("denied");
             }
         });
@@ -9163,7 +9184,7 @@ export class Game {
         this.sound?.play("pinSet");
 
         if (who !== this.me) {
-            this.hud.message(`${name} pings the map${where === "here" ? ", right here" : where ? `, ${where}` : ""}.`, 3);
+            this.hud.message(where === HERE ? t`${name} pings the map, right here.` : where ? t`${name} pings the map, ${where}.` : t`${name} pings the map.`, 3);
         }
 
         this.onPing();
@@ -9263,7 +9284,7 @@ export class Game {
                 const way = compass(tracks.points[0], tracks.points.at(-1));
 
                 this.freshSeen.add(tracks.id);
-                this.hud.message(tracks.spoor ? threadWords(tracks.spoor, { way }) : `Tracks: the ${CREATURES[tracks.creature]?.name?.toLowerCase() ?? "creature"}'s. They lead off to the ${way}.`, 4.5);
+                this.hud.message(tracks.spoor ? tr(threadWords(tracks.spoor, { way })) : t`Tracks: the ${tr(CREATURES[tracks.creature]?.name)?.toLowerCase() ?? t`creature`}'s. They lead off to the ${way}.`, 4.5);
             }
         }
 
@@ -9271,10 +9292,10 @@ export class Game {
             if (!this.freshSeen.has(tracks.id) && tracks.points.some(([x, y]) => Math.hypot(x - me.x, y - me.y) <= FRESH.seen)) {
                 this.freshSeen.add(tracks.id);
 
-                const name = CREATURES[tracks.creature]?.name?.toLowerCase() ?? "something";
+                const name = tr(CREATURES[tracks.creature]?.name)?.toLowerCase() ?? t`something`;
                 const way = compass(tracks.points[0], tracks.points.at(-1));
 
-                this.hud.message(`Fresh tracks, not long made: ${/^[aeiou]/.test(name) ? "an" : "a"} ${name}'s, and not alone. They lead off to the ${way}: they're on your minimap.`, 4.5);
+                this.hud.message(/^[aeiou]/.test(name) ? t`Fresh tracks, not long made: an ${name}'s, and not alone. They lead off to the ${way}: they're on your minimap.` : t`Fresh tracks, not long made: a ${name}'s, and not alone. They lead off to the ${way}: they're on your minimap.`, 4.5);
             }
         }
     }
@@ -9438,7 +9459,7 @@ export class Game {
         this.sound?.play(reached ? "pinSet" : "tap");
 
         if (reached) {
-            this.hud.message("You've reached your pin.", 3);
+            this.hud.message(t`You've reached your pin.`, 3);
         }
     }
 
@@ -9501,7 +9522,7 @@ export class Game {
 
         this.#command({ type: "party", do: "mark", at: [marker.x, marker.z], icon: marker.icon, words: marker.words }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
                 this.sound?.play("denied");
             }
         });
@@ -9514,10 +9535,8 @@ export class Game {
     // they've room for it (MARKERS.most), and said (which way it is); their own, said to be shared;
     // and the world map told, to show it
     #markShared({ who, name, at: [x, z], icon, words }) {
-        const said = `(${MARKER_NAMES[icon]}${words ? `: "${words}"` : ""})`;
-
         if (who === this.me) {
-            this.hud.message("Shared with your party: it's on their maps now.", 3);
+            this.hud.message(t`Shared with your party: it's on their maps now.`, 3);
             this.sound?.play("tap");
 
             return;
@@ -9526,16 +9545,17 @@ export class Game {
         const markers = withMarker(this.markers, { at: [x, z], icon, words, from: name });
 
         if (!markers) {
-            this.hud.message(`${name} shares a marker with you ${said}, but you've ${MARKERS.most} already: take one away to keep the next.`, 4);
+            this.hud.message(words ? t`${name} shares a marker with you (${MARKER_NAMES[icon]}: "${words}"), but you've ${MARKERS.most} already: take one away to keep the next.` : t`${name} shares a marker with you (${MARKER_NAMES[icon]}), but you've ${MARKERS.most} already: take one away to keep the next.`, 4);
 
             return;
         }
 
         const where = bearing(this.#whereAmI(), [x, z]);
+        const far = where && where !== HERE;
 
         this.markers = markers;
         this.onMarkers(this.markerView());
-        this.hud.message(`${name} shares a marker with you ${said}${where && where !== "here" ? `, ${where}` : ""}. It's on your map.`, 4);
+        this.hud.message(words ? (far ? t`${name} shares a marker with you (${MARKER_NAMES[icon]}: "${words}"), ${where}. It's on your map.` : t`${name} shares a marker with you (${MARKER_NAMES[icon]}: "${words}"). It's on your map.`) : far ? t`${name} shares a marker with you (${MARKER_NAMES[icon]}), ${where}. It's on your map.` : t`${name} shares a marker with you (${MARKER_NAMES[icon]}). It's on your map.`, 4);
         this.sound?.play("pinSet");
         this.onPing();
     }
@@ -9595,7 +9615,7 @@ export class Game {
                 }
             } else if (this.journey.ended) {
                 if (this.journey.ended === "blocked") {
-                    this.hud.message("The way there's blocked: you stop.", 3);
+                    this.hud.message(t`The way there's blocked: you stop.`, 3);
                 }
 
                 this.journey = null;
@@ -9758,12 +9778,12 @@ export class Game {
         const war = this.worldview.war;
 
         // (And the war missions carried: where what each is about is now, core/missions.js)
-        const missions = (this.standing.missions ?? []).filter(({ state, target }) => state === "open" && target?.at).map(({ title, target }) => ({ x: target.at[0], z: target.at[1], label: title, war: true }));
+        const missions = (this.standing.missions ?? []).filter(({ state, target }) => state === "open" && target?.at).map(({ title, target }) => ({ x: target.at[0], z: target.at[1], label: tr(title), war: true }));
 
         return this.standing.requests
             .map((request) => ({ request, where: whereTo(request, war) }))
             .filter(({ where }) => where.at)
-            .map(({ request, where }) => ({ x: where.at[0], z: where.at[1], label: request.title }))
+            .map(({ request, where }) => ({ x: where.at[0], z: where.at[1], label: tr(request.title) }))
             .concat(missions);
     }
 
@@ -9780,12 +9800,12 @@ export class Game {
         // (Coming into a party, what each had found before: the land they'd been over, and the
         // places, on the map too: core/host.js #pool)
         if (pooled) {
-            this.hud.message(`${name}'s map is yours too: ${places.length ? `${what ?? `${places.length} places`} and ` : ""}the land they've been over.`, 4);
+            this.hud.message(!places.length ? t`${name}'s map is yours too: the land they've been over.` : what ? t`${name}'s map is yours too: ${what} and the land they've been over.` : t`${name}'s map is yours too: ${places.length} places and the land they've been over.`, 4);
 
             return;
         }
 
-        this.hud.message(what ? `${name} found ${what}: it's on your map.` : `${name} found ${places.length} places: they're on your map.`, 3.5);
+        this.hud.message(what ? t`${name} found ${what}: it's on your map.` : t`${name} found ${places.length} places: they're on your map.`, 3.5);
     }
 
     // The places worth finding the player's seen from high ground (core/sighting.js; the nearest
@@ -9795,7 +9815,7 @@ export class Game {
         const one = places.length === 1 ? this.#placeOf(places[0]) : null;
         const where = one ? bearing(this.#whereAmI(), one.at) : null;
 
-        this.hud.message(one ? `From up here you can see ${this.#placeCalled(places[0])}${where && where !== "here" ? `, ${where}` : ""}: it's on your map.` : `From up here you can see ${places.length} places: they're on your map.`, 4);
+        this.hud.message(one ? (where && where !== HERE ? t`From up here you can see ${this.#placeCalled(places[0])}, ${where}: it's on your map.` : t`From up here you can see ${this.#placeCalled(places[0])}: it's on your map.`) : t`From up here you can see ${places.length} places: they're on your map.`, 4);
         this.sound?.play("quill");
     }
 
@@ -9811,7 +9831,7 @@ export class Game {
     #placeCalled(id) {
         const one = this.#placeOf(id);
 
-        return one?.name ?? (one ? `${/^[aeiou]/.test(one.kind) ? "an" : "a"} ${one.kind}` : null);
+        return one?.name ?? (one ? (/^[aeiou]/.test(one.kind) ? t`an ${one.kind}` : t`a ${one.kind}`) : null);
     }
 
     // Who the player was told to fight, or else is locked on (and is still alive), or null
@@ -9978,7 +9998,7 @@ export class Game {
                 const by = live ? battle.actor(taunted.by) : null;
 
                 this.tauntsShown.set(id, { left, by: live ? taunted.by : null });
-                this.hud.taunt(id, left, taunted?.by === this.me ? "you" : (by?.name ?? ""));
+                this.hud.taunt(id, left, taunted?.by === this.me ? t`you` : (by?.name ?? ""));
             }
         }
     }
@@ -10061,7 +10081,7 @@ export class Game {
         }
 
         if (!ring.length) {
-            this.hud.message("No foe in sight", 1.2);
+            this.hud.message(t`No foe in sight`, 1.2);
             this.sound?.play("denied");
 
             return;
@@ -10623,7 +10643,7 @@ export class Game {
         // core/rare.js threadTalk)
         const asker = folk.find(({ id }) => id === npc.id) ?? npc;
         const asked = building && npc.role ? this.#threadAsked(asker, this.#townOf(building), folk.filter((each) => each.map === npc.map && !told.hired(each.id)), building.kind === "guild") : null;
-        const tree = asked ? threadTalk(own, asked, (text) => text.replace(/\{way\}/g, asked.way ?? "near").replace(/\{place\}/g, asked.place ?? "the village")) : own;
+        const tree = asked ? threadTalk(own, asked, (text) => text.replace(/\{way\}/g, asked.way ?? t`near`).replace(/\{place\}/g, asked.place ?? t`the village`)) : own;
 
         this.#tradeOver(npc);
 
@@ -10633,7 +10653,7 @@ export class Game {
         const out = !building ? this.worldview.folk.get(npc.id) : null;
         // (An official's words, and what they ask and do; or a crier's, his news)
         const official = this.#officialOf(npc, building, names) ?? this.#crierOf(npc, out, names);
-        const title = soldier?.title ?? folk.find(({ id }) => id === npc.id)?.title ?? out?.title ?? (stranger?.kind === "bandits" ? "Outlaw" : null) ?? ROLES[npc.role]?.title ?? "";
+        const title = soldier?.title ?? folk.find(({ id }) => id === npc.id)?.title ?? out?.title ?? (stranger?.kind === "bandits" ? t`Outlaw` : null) ?? ROLES[npc.role]?.title ?? "";
         Object.assign(names, Object.fromEntries(folk.map(({ id, local = id, name }) => [local, name.split(" ")[0]])));
 
         const upstairs = building?.tavern?.storeys > 1 ? building.tavern.upstairs : null;
@@ -10646,7 +10666,7 @@ export class Game {
 
         if (building?.patron) {
             names.patron = GODS[building.patron].name;
-            names.patronTitle = GODS[building.patron].title;
+            names.patronTitle = tr(GODS[building.patron].title);
         }
 
         const heardAt = building ?? (out ? { place: out.place === this.world.start?.id ? "home" : out.place } : null);
@@ -10673,7 +10693,7 @@ export class Game {
             Object.assign(names, { mending: asked?.name ?? "", recallPrice: String(asked?.price ?? 0), menders: String(all.length) });
 
             for (let k = 0; k < MENDERS_LISTED; k++) {
-                names[`mender${k}`] = all[k] ? `${all[k].name} (${all[k].price} gold)` : "";
+                names[`mender${k}`] = all[k] ? t`${all[k].name} (${all[k].price} gold)` : "";
             }
         };
         // (A stablemaster's: what a horse costs, and bringing back the first of theirs fallen, as
@@ -10683,14 +10703,14 @@ export class Game {
         if (hire) {
             names.hirePrice = String(hire.price);
             names.hireLevel = String(hire.level);
-            names.renown = RENOWN.traits[hire.renowned]?.label ?? "";
-            names.fullWhy = this.worldview.mendingOf(this.me).length ? "Those of yours mending count too, mind: send for them, or let them go, at any guild's desk." : "Let one go first, or learn to lead more.";
+            names.renown = tr(RENOWN.traits[hire.renowned]?.label) ?? "";
+            names.fullWhy = this.worldview.mendingOf(this.me).length ? t`Those of yours mending count too, mind: send for them, or let them go, at any guild's desk.` : t`Let one go first, or learn to lead more.`;
         }
 
         if (following) {
             const trust = trustOf(following.record.together);
 
-            Object.assign(names, { level: String(following.level), kills: String(following.record.kills), wounds: String(following.wounds), trustWords: ["You keep paying, I keep swinging.", "You're all right, you know.", "I'd follow you a long way.", "I'd follow you anywhere."][trust] });
+            Object.assign(names, { level: String(following.level), kills: String(following.record.kills), wounds: String(following.wounds), trustWords: [t`You keep paying, I keep swinging.`, t`You're all right, you know.`, t`I'd follow you a long way.`, t`I'd follow you anywhere.`][trust] });
         }
 
         mended();
@@ -10713,7 +10733,7 @@ export class Game {
         if (stock?.special) {
             const special = atLevel(stock.special, levelOf(this.worldview.mightFor(this.me)));
 
-            names.special = itemLabel(special).toLowerCase();
+            names.special = tr(itemLabel(special)).toLowerCase();
             names.specialPrice = String(shopPrice(special, stock.shop, { haggle: this.progress.bonuses().haggle, special: true, times: told.times }));
         }
 
@@ -10842,7 +10862,7 @@ export class Game {
                     }
 
                     if (!result.ok) {
-                        this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                        this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
                         this.sound?.play(result.reason === "gold" ? "buyDenied" : "denied");
                     } else if (effect.price || effect.pay || effect.toll === "gold" || effect.stable) {
                         this.hud.setGold(this.progress.gold);
@@ -10899,7 +10919,7 @@ export class Game {
         let heard = 0;
 
         return {
-            words: { newsCount: newsCount(told.length), news: "", hearsay: "" },
+            words: { newsCount: tr(newsCount(told.length)), news: "", hearsay: "" },
             check: (condition) => ("news" in condition ? (heard < told.length) === condition.news : "rolled" in condition ? rolled === condition.rolled : hearsay.check(condition)),
             handles: (effect) => Boolean(effect.hear),
             effect: (effect) => {
@@ -10912,7 +10932,7 @@ export class Game {
                 const cried = told.slice(heard, heard + CRY.page);
 
                 heard += cried.length;
-                names.news = cried.map(({ words }) => words).join(" ");
+                names.news = sentences(cried.map(({ words }) => tr(words)));
 
                 if (cried.length) {
                     memory.news = cried.at(-1).after;
@@ -10950,7 +10970,7 @@ export class Game {
                 }
 
                 told++;
-                names.hearsay = rumourWord(plan, place, town);
+                names.hearsay = tr(rumourWord(plan, place, town));
                 this.memory.heard = [...heard(), { id: place.id, town: town.id, turn: this.worldview.war?.turn ?? 0 }];
                 this.#keepTalks();
                 this.sound?.play("quill");
@@ -11025,7 +11045,7 @@ export class Game {
             if (call) {
                 const [opening, words] = call.lines;
 
-                this.hud.say(nearest.one.id, `${opening}\n${words}`, 1 + bubbleSeconds(words));
+                this.hud.say(nearest.one.id, `${tr(opening)}\n${tr(words)}`, 1 + bubbleSeconds(words));
                 this.#rest({ id: nearest.one.id, role: "crier", rest: 0 }, avatar);
             }
 
@@ -11107,9 +11127,7 @@ export class Game {
                 }
 
                 if (near) {
-                    const spared = event.spared.includes(this.me) ? " This time they'll leave you be, unless you strike one. Next time, they won't." : "";
-
-                    this.hud.message(behemoth ? `${band.label} comes on the ${event.way} road! ${event.name} calls every able hand to its defence.` : `${band.label} on the ${event.way} road! ${event.name} calls every able hand to its defence.${spared}`, 6);
+                    this.hud.message(behemoth ? t`${band.label} comes on the ${event.way} road! ${event.name} calls every able hand to its defence.` : event.spared.includes(this.me) ? t`${band.label} on the ${event.way} road! ${event.name} calls every able hand to its defence. This time they'll leave you be, unless you strike one. Next time, they won't.` : t`${band.label} on the ${event.way} road! ${event.name} calls every able hand to its defence.`, 6);
                     this.#invasionCry(event.place, criesOf(event.band, event.way)[0]);
                 }
 
@@ -11123,7 +11141,7 @@ export class Game {
                 }
 
                 if (near) {
-                    this.hud.message(behemoth ? `${band.label} is slain before ${event.name}!` : last ? `The ${band.many} are cut down to the last before ${event.name}!` : `The ${band.many} are beaten back from ${event.name}!`, 4);
+                    this.hud.message(behemoth ? t`${band.label} is slain before ${event.name}!` : last ? t`The ${band.many} are cut down to the last before ${event.name}!` : t`The ${band.many} are beaten back from ${event.name}!`, 4);
                     this.#invasionCry(event.place, thanksOf(event.band));
                 }
 
@@ -11138,7 +11156,7 @@ export class Game {
                 this.fell = behemoth ? event.place : null;
 
                 if (near) {
-                    this.hud.message(behemoth ? `${event.name}'s soldiers have fallen. The Behemoth goes back the way it came.` : `${event.name}'s soldiers have fallen. The ${band.many} go back the way they came.`, 4);
+                    this.hud.message(behemoth ? t`${event.name}'s soldiers have fallen. The Behemoth goes back the way it came.` : t`${event.name}'s soldiers have fallen. The ${band.many} go back the way they came.`, 4);
                 }
 
                 break;
@@ -11147,9 +11165,9 @@ export class Game {
                     break;
                 }
 
-                const got = [`${event.gold} gold`, ...(event.merit ? [`${event.merit} merit with the guilds`] : []), ...(event.thanks ? [`${event.thanks} standing`] : [])];
+                const got = commas([t`${event.gold} gold`, ...(event.merit ? [t`${event.merit} merit with the guilds`] : []), ...(event.thanks ? [t`${event.thanks} standing`] : [])]);
                 // (The Behemoth's: for the wounds they dealt it, a share of its strength)
-                const felled = behemoth ? `${Math.max(1, Math.round((event.felled / Math.max(1, event.of)) * 100))}% of its strength` : `${event.felled} ${event.felled === 1 ? "raider" : band.many}`;
+                const felled = behemoth ? t`${Math.max(1, Math.round((event.felled / Math.max(1, event.of)) * 100))}% of its strength` : event.felled === 1 ? t`${event.felled} raider` : t`${event.felled} ${band.many}##how many, raiders`;
 
                 this.hud.setGold(this.progress.gold);
                 this.onProgress(this.progress);
@@ -11157,15 +11175,15 @@ export class Game {
                 this.sound?.play("coins");
 
                 if (!event.big) {
-                    this.hud.message(behemoth ? `${event.name} thanks you for the wounds you dealt the Behemoth, ${felled}: ${got.join(", ")}.` : `${event.name} thanks you for the ${felled} you felled: ${got.join(", ")}.`, 7);
+                    this.hud.message(behemoth ? t`${event.name} thanks you for the wounds you dealt the Behemoth, ${felled}: ${got}.` : t`${event.name} thanks you for the ${felled} you felled: ${got}.`, 7);
                     break;
                 }
 
                 // (A good share of them: the lord's own thanks, the town's horn blown for it)
-                const piece = itemLabel(event.piece).toLowerCase();
-                const given = `their own purse, ${/^[aeiou]/.test(piece) ? "an" : "a"} ${piece} from the armoury, and ${got.join(", ")}`;
+                const piece = tr(itemLabel(event.piece)).toLowerCase();
+                const given = /^[aeiou]/.test(piece) ? t`their own purse, an ${piece} from the armoury, and ${got}` : t`their own purse, a ${piece} from the armoury, and ${got}`;
 
-                this.hud.choose(behemoth ? `The lord of ${event.name} thanks you, who dealt the Behemoth of the Rift ${felled}: ${given}.` : `The lord of ${event.name} thanks you, who felled ${felled} of the ${event.of} who came: ${given}.`, [{ label: "With thanks", value: true }], () => {}, { cancel: null, seconds: HORNS.thanks });
+                this.hud.choose(behemoth ? t`The lord of ${event.name} thanks you, who dealt the Behemoth of the Rift ${felled}: ${given}.` : t`The lord of ${event.name} thanks you, who felled ${felled} of the ${event.of} who came: ${given}.`, [{ label: t`With thanks`, value: true }], () => {}, { cancel: null, seconds: HORNS.thanks });
                 this.sound?.play("townHorn", { delay: 0.4 });
                 break;
             }
@@ -11185,10 +11203,10 @@ export class Game {
         if (event.change === "alight" && here) {
             const count = event.pieces.length;
 
-            this.hud.message(this.fell === event.place ? `${event.name}'s soldiers have fallen. The Behemoth goes back the way it came. ${burntWords(count)}` : burntCry(count, event.way), 6);
+            this.hud.message(this.fell === event.place ? t`${event.name}'s soldiers have fallen. The Behemoth goes back the way it came. ${burntWords(count)}` : tr(burntCry(count, event.way)), 6);
             this.#invasionCry(event.place, burntCry(count, event.way), { alarm: false });
         } else if (event.change === "rebuilt" && here) {
-            this.hud.message(rebuiltWords(event.name), 4);
+            this.hud.message(tr(rebuiltWords(event.name)), 4);
         }
 
         this.fell = null;
@@ -11220,25 +11238,23 @@ export class Game {
         switch (event.change) {
             case "job":
                 if (event.player === this.me) {
-                    const part = event.part === "centre" ? "the centre" : `the ${BATTLE_TOLD.parts[event.part] ?? event.part} flank`;
-
-                    say(`${event.by}: "${event.kind === "banner" ? "Bring down their standard-bearer!" : `Hold ${part}!`}"`, 6);
+                    say(event.kind === "banner" ? t`${event.by}: "Bring down their standard-bearer!"` : event.part === "centre" ? t`${event.by}: "Hold the centre!"` : t`${event.by}: "Hold the ${BATTLE_TOLD.parts[event.part] ?? event.part} flank!"`, 6);
                     this.sound?.play("newsHeard");
                 }
 
                 return;
             case "jobDone":
                 if (event.player === this.me) {
-                    const got = [`${event.gold} gold`, ...(event.merit ? [`${event.merit} merit with the guilds`] : []), ...(event.thanks ? [`${event.thanks} standing`] : [])];
+                    const got = commas([t`${event.gold} gold`, ...(event.merit ? [t`${event.merit} merit with the guilds`] : []), ...(event.thanks ? [t`${event.thanks} standing`] : [])]);
 
-                    say(`${event.kind === "banner" ? "Their standard-bearer is down" : "You held your ground"}, as you were bid: ${got.join(", ")}.`, 6);
+                    say(event.kind === "banner" ? t`Their standard-bearer is down, as you were bid: ${got}.` : t`You held your ground, as you were bid: ${got}.`, 6);
                     this.sound?.play("newsHeard");
                 }
 
                 return;
             case "trophy":
                 if (event.player === this.me) {
-                    say(`You felled ${event.name}! A bounty of ${event.gold} gold${event.merit ? `, ${event.merit} merit with the guilds` : ""}, and a trophy: ${itemLabel(event.piece).toLowerCase()}.`, 7);
+                    say(event.merit ? t`You felled ${event.name}! A bounty of ${event.gold} gold, ${event.merit} merit with the guilds, and a trophy: ${tr(itemLabel(event.piece)).toLowerCase()}.` : t`You felled ${event.name}! A bounty of ${event.gold} gold, and a trophy: ${tr(itemLabel(event.piece)).toLowerCase()}.`, 7);
                     this.sound?.play("newsHeard");
                 }
 
@@ -11260,7 +11276,7 @@ export class Game {
         const people = side?.people ?? (event.storm ? (this.worldview?.war?.force(event.side)?.realm ?? null) : null);
         const hostile = one ? this.battle.hostile(one, me) : people ? Boolean(this.worldview?.war?.hostile(people, this.self?.realm)) : true;
         const invasion = event.invasion ? this.worldview.invasions.find(({ id }) => id === event.invasion) : null;
-        const whose = invasion && side ? (side.key === "invaders" ? `the ${bandOf(invasion.band).many}'` : `${invasion.name}'s`) : `the ${ADJECTIVES[people] ?? people ?? "enemy"}`;
+        const whose = invasion && side ? (side.key === "invaders" ? t`the ${bandOf(invasion.band).many}'` : t`${invasion.name}'s##whose, by name`) : t`the ${ADJECTIVES[people] ?? people ?? t`enemy`}##whose, by a people's adjective`;
         const Whose = `${whose[0].toUpperCase()}${whose.slice(1)}`;
         const part = BATTLE_TOLD.parts[event.part] ?? event.part;
         const horn = hostile ? "warHorn" : "townHorn";
@@ -11278,47 +11294,47 @@ export class Game {
                 // (An invasion's horns its own: #invasion)
                 if (!event.invasion && event.anchors?.every(Boolean)) {
                     event.anchors.forEach((at, k) => this.#invasionHorn(k ? "townHorn" : "warHorn", at, k ? HORNS.charge : 0));
-                    told("The lines charge!");
+                    told(t`The lines charge!`);
                 }
 
                 break;
             case "commit":
                 this.#invasionHorn(horn, event.to);
                 this.#invasionHorn(horn, event.to, HORNS.again);
-                told(event.part === "vanguard" && event.commander ? `${this.battle.actor(event.commander)?.name ?? Whose} leads their household in!` : `${Whose} reserve goes in!`);
+                told(event.part === "vanguard" && event.commander ? t`${this.battle.actor(event.commander)?.name ?? Whose} leads their household in!` : t`${Whose} reserve goes in!`);
                 break;
             case "commanderFell":
                 this.battleTold = now + BATTLE_TOLD.every;
-                say(`${event.name || "Their commander"} has fallen! ${Whose} lines are leaderless!`, 5);
+                say(t`${event.name || t`Their commander`} has fallen! ${Whose} lines are leaderless!`, 5);
                 break;
             case "bannerFell":
-                told(`${Whose} standard has fallen!`);
+                told(t`${Whose} standard has fallen!`);
                 break;
             case "break":
-                told(`${Whose} ${part} breaks and runs!`);
+                told(t`${Whose} ${part} breaks and runs!`);
                 break;
             case "flank":
-                told(`${Whose} ${part} wheels onto their flank!`);
+                told(t`${Whose} ${part} wheels onto their flank!`);
                 break;
             case "breach":
                 this.#invasionHorn(horn, event.to);
                 this.#invasionHorn(horn, event.to, HORNS.again);
-                told(event.by === "pour" ? `${Whose} ${part} pours through the gap in their line!` : event.part === "vanguard" && event.commander ? `${this.battle.actor(event.commander)?.name ?? Whose} leads their household through the gap!` : `${Whose} reserve goes through the gap!`);
+                told(event.by === "pour" ? t`${Whose} ${part} pours through the gap in their line!` : event.part === "vanguard" && event.commander ? t`${this.battle.actor(event.commander)?.name ?? Whose} leads their household through the gap!` : t`${Whose} reserve goes through the gap!`);
                 break;
             case "rear":
-                told(`${Whose} ${part} falls on their ${BATTLE_TOLD.parts[event.on] ?? event.on} from behind!`);
+                told(t`${Whose} ${part} falls on their ${BATTLE_TOLD.parts[event.on] ?? event.on} from behind!`);
                 break;
             case "reinforce":
-                told(`${Whose} ${part} comes up beside the ${BATTLE_TOLD.parts[event.beside] ?? event.beside}!`);
+                told(t`${Whose} ${part} comes up beside the ${BATTLE_TOLD.parts[event.beside] ?? event.beside}!`);
                 break;
             case "fallBack":
-                told(`${Whose} archers fall back!`);
+                told(t`${Whose} archers fall back!`);
                 break;
             case "falter":
-                told(`${Whose} ${part} falls back!`);
+                told(t`${Whose} ${part} falls back!`);
                 break;
             case "rally":
-                told(`${Whose} ${part} comes on again!`);
+                told(t`${Whose} ${part} comes on again!`);
                 break;
             default:
                 break;
@@ -11353,7 +11369,7 @@ export class Game {
             return;
         }
 
-        this.hud.say(crier.id, alarm ? `${ALARM}\n${words}` : words, 1 + bubbleSeconds(words));
+        this.hud.say(crier.id, alarm ? `${tr(ALARM)}\n${tr(words)}` : tr(words), 1 + bubbleSeconds(words));
         this.crierCalls ??= new Map();
         this.crierCalls.set(crier.id, { ...this.crierCalls.get(crier.id), next: this.clock * 1000 + CALLING.every[0] });
 
@@ -11388,7 +11404,7 @@ export class Game {
 
         const said = heard.length ? heard : [ruler];
 
-        return { rumour1: said[0], rumour2: said[1] ?? said[0], rumour3: said[2] ?? said[0], rumourRuler: ruler ?? said[0] };
+        return { rumour1: tr(said[0]), rumour2: tr(said[1] ?? said[0]), rumour3: tr(said[2] ?? said[0]), rumourRuler: tr(ruler ?? said[0]) };
     }
 
     // What's said of the nearest hell's cult where the player's talking (core/cultword.js), as
@@ -11406,7 +11422,7 @@ export class Game {
             return {};
         }
 
-        return { hellRumour: cultWord(near, place.name, this.talkVariety.next(`hellRumour:${near.band}`, cultWays(near.band))) };
+        return { hellRumour: tr(cultWord(near, place.name, this.talkVariety.next(`hellRumour:${near.band}`, cultWays(near.band)))) };
     }
 
     // The nearest hell's cult heard of where the player's talking (#cultWords'), written in their
@@ -11456,7 +11472,7 @@ export class Game {
         const next = STANDINGS[rank + 1];
         const seat = war.town(war.realm(liege)?.seat)?.at ?? town.at;
         const enemies = war.enemiesOf(liege);
-        const people = (id) => ({ id, name: `the ${peopleOf(id)}` });
+        const people = (id) => ({ id, name: t`the ${peopleOf(id)}##a people` });
         const options = {
             march: war.towns
                 .filter((each) => enemies.includes(war.liege(each.owner)))
@@ -11467,7 +11483,7 @@ export class Game {
             war: war.realms.filter((realm) => realm.alive && !realm.overlord && realm.id !== liege && war.relation(liege, realm.id) === "neutral").slice(0, 3).map(({ id }) => people(id)),
         };
         const sayings = describeLeader(leader, rulers.id).map(({ saying }) => saying);
-        const foes = war.enemiesOf(war.liege(town.owner)).map((id) => `the ${peopleOf(id)}`);
+        const foes = war.enemiesOf(war.liege(town.owner)).map((id) => t`the ${peopleOf(id)}##a people`);
 
         // (Serving another people: how near they are to rising, and whether the player's word, as
         // it weighs by their rank, would be enough: docs/WAR.md M10)
@@ -11479,16 +11495,16 @@ export class Game {
 
         const words = {
             town: town.name,
-            holder: `the ${peopleOf(town.owner)}`,
-            ruler: `${leader.title} ${leader.name}`,
-            age: STAGES[war.stage].name.toLowerCase(),
-            foes: foes.length ? foes.join(" and ") : "no one, for now",
-            rank: standing.title(),
-            standingNext: next ? `Another ${next.points - standing.points} and you'd be ${next.title}: ${next.opens.charAt(0).toLowerCase()}${next.opens.slice(1)}` : "There's none higher.",
-            traits: sayings.length ? `They say ${leader.title} ${leader.name} is ${sayings.slice(0, 2).join(", and ")}.` : `${leader.title} ${leader.name}? Hard to read. As steady as their people, they say.`,
+            holder: t`the ${peopleOf(town.owner)}##a people`,
+            ruler: t`${leader.title} ${leader.name}##title, name`,
+            age: tr(STAGES[war.stage].name).toLowerCase(),
+            foes: foes.length ? ands(foes) : t`no one, for now`,
+            rank: tr(standing.title()),
+            standingNext: next ? t`Another ${next.points - standing.points} and you'd be ${next.title}: ${`${tr(next.opens).charAt(0).toLowerCase()}${tr(next.opens).slice(1)}`}` : t`There's none higher.`,
+            traits: sayings.length ? t`They say ${leader.title} ${leader.name} is ${sayings.slice(0, 2).map((saying) => tr(saying)).reduce((all, each) => t`${all}, and ${each}##two things said of a ruler`)}.` : t`${leader.title} ${leader.name}? Hard to read. As steady as their people, they say.`,
             ...Object.fromEntries(Object.entries(options).flatMap(([kind, list]) => list.map(({ name }, k) => [`${kind}${k + 1}`, name]))),
-            oppressor: oppressor ? `the ${peopleOf(oppressor)}` : "no one",
-            unrest: `the people are ${Math.round((unrest / RISING.ready) * 100)}% of the way to rising`,
+            oppressor: oppressor ? t`the ${peopleOf(oppressor)}##a people` : t`no one`,
+            unrest: t`the people are ${Math.round((unrest / RISING.ready) * 100)}% of the way to rising`,
         };
 
         const holds = {
@@ -11516,15 +11532,15 @@ export class Game {
             if (effect.work === "ask") {
                 state.offer = result.ok ? result.request : null;
                 state.board = result.ok ? (result.board ?? [result.request]) : [];
-                names.offer = state.offer?.text ?? "";
+                names.offer = tr(state.offer?.text) ?? "";
                 names.reward = state.offer ? rewardOf(state.offer.reward) : "";
 
                 // (Each of a guild's notices: what it asks in a few words, in full, and what it pays)
                 for (let k = 0; k < BOARD_SIZE; k++) {
                     const notice = state.board[k];
 
-                    names[`brief${k + 1}`] = notice ? briefOf(notice) : "";
-                    names[`offer${k + 1}`] = notice?.text ?? "";
+                    names[`brief${k + 1}`] = notice ? tr(briefOf(notice)) : "";
+                    names[`offer${k + 1}`] = tr(notice?.text) ?? "";
                     names[`reward${k + 1}`] = notice ? rewardOf(notice.reward) : "";
                 }
             } else if (effect.work === "accept") {
@@ -11532,25 +11548,27 @@ export class Game {
                 state.board = result.ok ? state.board.filter((notice) => objectiveOf(notice) !== objectiveOf(result.request)) : state.board;
 
                 if (!result.ok) {
-                    this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                    this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
                 }
             } else if (effect.report) {
                 const handed = result.ok ? (result.reported ?? []) : [];
                 const paid = handed.reduce((sum, { reward }) => sum + reward.gold, 0);
                 const first = handed[0];
+                const done = !first ? "" : first.kind === "message" ? t`A letter from ${first.from.townName}? I'll see it read.` : first.kind === "courier" ? t`The package from ${first.from.townName}! Seal unbroken, too.` : first.kind === "tithe" ? t`The treasury thanks you.` : first.kind === "survey" ? t`Seen it with your own eyes? Good. That's one less tale.` : t`Done, and well done.`;
+                const all = handed.length > 1 ? t`${done} And the rest besides.` : done;
 
                 state.reported = result.ok;
-                names.reported = !first ? "" : `${first.kind === "message" ? `A letter from ${first.from.townName}? I'll see it read.` : first.kind === "courier" ? `The package from ${first.from.townName}! Seal unbroken, too.` : first.kind === "tithe" ? "The treasury thanks you." : first.kind === "survey" ? "Seen it with your own eyes? Good. That's one less tale." : "Done, and well done."}${handed.length > 1 ? " And the rest besides." : ""}${paid ? ` ${paid} gold, for your trouble.` : ""}`;
+                names.reported = !first ? "" : paid ? t`${all} ${paid} gold, for your trouble.` : all;
             } else if (effect.guild) {
                 if (!result.ok) {
-                    this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                    this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
                 }
             } else if (effect.armoury) {
-                names.gift = result.ok && result.item ? `From the armoury, for your rank: ${itemLabel(result.item).toLowerCase()}. Wear it well.` : (REFUSALS[result.reason] ?? "There's nothing for you.");
+                names.gift = result.ok && result.item ? t`From the armoury, for your rank: ${tr(itemLabel(result.item)).toLowerCase()}. Wear it well.` : (tr(REFUSALS[result.reason]) ?? t`There's nothing for you.`);
             } else if (kind) {
-                const said = { march: `So be it. We march on ${chosen?.name} when we can.`, peace: `Peace with ${chosen?.name}... Very well. An envoy will go, when one can be spared.`, war: `${chosen?.name}? Yes. They've had it coming.`, rise: `Then it's today. Send word to every town: we're done serving ${words.oppressor}!` };
+                const said = { march: t`So be it. We march on ${chosen?.name} when we can.`, peace: t`Peace with ${chosen?.name}... Very well. An envoy will go, when one can be spared.`, war: t`${chosen?.name}? Yes. They've had it coming.`, rise: t`Then it's today. Send word to every town: we're done serving ${words.oppressor}!` };
 
-                names.counsel = result.ok ? said[kind] : "No. That cannot be.";
+                names.counsel = result.ok ? said[kind] : t`No. That cannot be.`;
             }
 
             this.hud.setGold(this.progress.gold);
@@ -11583,7 +11601,7 @@ export class Game {
             effect: (effect) => {
                 // (The council's plans: the building screen opened, and what's counselled there sent)
                 if (effect.plans) {
-                    names.planned = "Take your time. Show me which.";
+                    names.planned = t`Take your time. Show me which.`;
                     this.#openPlans(npc, names);
 
                     return;
@@ -11617,10 +11635,10 @@ export class Game {
                     const plan = view.plans.find((each) => each.key === key);
 
                     this.#command({ type: "effect", effect: { counsel: { build: key } } }, (result) => {
-                        names.planned = result.ok ? `${plan.name}. So be it: it's the next we build, as soon as the stores allow.` : "No. That cannot be.";
+                        names.planned = result.ok ? t`${plan.name}. So be it: it's the next we build, as soon as the stores allow.` : t`No. That cannot be.`;
 
                         if (!result.ok) {
-                            this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                            this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
                         }
 
                         if (this.talking?.id === npc.id) {
@@ -11643,20 +11661,20 @@ export class Game {
         const realm = war?.realm(war.liege(npc.team));
         const mine = this.self.realm;
         const relation = war?.relation(mine, npc.team);
-        const foes = war ? war.enemiesOf(war.liege(npc.team)).map((id) => `the ${peopleOf(id)}`) : [];
+        const foes = war ? war.enemiesOf(war.liege(npc.team)).map((id) => t`the ${peopleOf(id)}##a people`) : [];
         const stance = npc.team === mine || relation === "vassal" || relation === "overlord" ? "own" : relation === "allied" ? "allied" : "neutral";
 
         const met = soldier?.envoy ? this.worldview.envoys.get(soldier.envoy) : null;
 
         return {
-            title: met ? (soldier.part === "envoy" ? `Envoy to the ${peopleOf(met.to)}` : `Escort to the envoy to the ${peopleOf(met.to)}`) : town ? `Of the guard of ${town.name}` : "",
+            title: met ? (soldier.part === "envoy" ? t`Envoy to the ${peopleOf(met.to)}` : t`Escort to the envoy to the ${peopleOf(met.to)}`) : town ? t`Of the guard of ${town.name}` : "",
             stance,
             names: {
-                town: town?.name ?? "this place",
-                holder: `the ${peopleOf(npc.team)}`,
-                ruler: realm ? `${realm.leader.title} ${realm.leader.name}` : "our ruler",
-                age: war ? STAGES[war.stage].name.toLowerCase() : "peace",
-                foes: foes.length ? foes.join(" and ") : "no one, for now",
+                town: town?.name ?? t`this place`,
+                holder: t`the ${peopleOf(npc.team)}##a people`,
+                ruler: realm ? t`${realm.leader.title} ${realm.leader.name}##title, name` : t`our ruler`,
+                age: war ? tr(STAGES[war.stage].name).toLowerCase() : t`peace`,
+                foes: foes.length ? (foes.length <= 2 ? listed(foes) : ands(foes)) : t`no one, for now`,
             },
         };
     }
@@ -12054,7 +12072,7 @@ export class Game {
         }
 
         if (act === "beckon" && target === this.me && !this.talking) {
-            this.hud.message(`${actor.name.split(" ")[0]} beckons you over`, 2.5);
+            this.hud.message(t`${actor.name.split(" ")[0]} beckons you over`, 2.5);
         }
     }
 
@@ -12167,7 +12185,7 @@ export class Game {
         }
 
         if (id === this.me) {
-            const said = change === "reading" ? "You read the Scroll of Safety…" : why === "nowhere" ? "The scroll's light fades: there's nowhere for it to take you." : null;
+            const said = change === "reading" ? t`You read the Scroll of Safety…` : why === "nowhere" ? t`The scroll's light fades: there's nowhere for it to take you.` : null;
 
             if (said) {
                 this.hud.message(said, change === "reading" ? ms / 1000 : 3);
@@ -12235,17 +12253,19 @@ export class Game {
 
         // (Woken at sunrise or sunset: whichever the time's nearer)
         const morning = timeOfDay(elapsedOf(this.worldview.war)) < (DAY.rises + DAY.sets) / 2;
-        const who = mine ? "You sleep" : `${this.battle.actor(id)?.name ?? "Your host"} sleeps`;
-        const how = where === "camp" ? " by the fire" : "";
+        const camped = where === "camp";
+        const sleeper = this.battle.actor(id)?.name ?? t`Your host`;
+        const slept = mine ? (camped ? t`You sleep by the fire` : t`You sleep`) : camped ? t`${sleeper} sleeps by the fire` : t`${sleeper} sleeps`;
 
         // (As long as was chosen, making camp: so many hours, till sundown or the morning)
         const hours = until?.hours;
-        const long = hours ? ` for ${hours} hour${hours === 1 ? "" : "s"}` : ` till ${until === "sundown" ? "sundown" : until === "morning" || morning ? "the sun's up" : "evening"}`;
+        const minutes = Math.round(passed / 60000);
+        const long = hours ? (hours === 1 ? t`${slept} for ${hours} hour, ${minutes} minutes gone.` : t`${slept} for ${hours} hours, ${minutes} minutes gone.`) : until === "sundown" ? t`${slept} till sundown, ${minutes} minutes gone.` : until === "morning" || morning ? t`${slept} till the sun's up, ${minutes} minutes gone.` : t`${slept} till evening, ${minutes} minutes gone.`;
 
         // (Others in the world: mended, and no time passed, core/host.js REST)
         const others = this.worldview.players.size > 1;
 
-        this.hud.message(passed ? `${who}${how}${long}, ${Math.round(passed / 60000)} minutes gone.` : others ? `You rest${how}, and you're mended. Time doesn't pass while others are in the world.` : `You rest${how}.`, others ? 5 : 3.5);
+        this.hud.message(passed ? long : others ? (camped ? t`You rest by the fire, and you're mended. Time doesn't pass while others are in the world.` : t`You rest, and you're mended. Time doesn't pass while others are in the world.`) : camped ? t`You rest by the fire.` : t`You rest.`, others ? 5 : 3.5);
         this.onWar?.(this.worldview.war, this.worldview.legends);
     }
 
@@ -12257,7 +12277,7 @@ export class Game {
         this.hud.setAway(id, shown);
 
         if (shown && id === this.me) {
-            this.hud.message(id === HOST_PLAYER ? "You're marked away (AFK) till you do something." : `You're marked away (AFK) till you do something. After ${Math.round((this.worldview.rules?.afk?.out ?? AFK.out) / 60000)} minutes away you'll be sent out of the world.`, 5);
+            this.hud.message(id === HOST_PLAYER ? t`You're marked away (AFK) till you do something.` : t`You're marked away (AFK) till you do something. After ${Math.round((this.worldview.rules?.afk?.out ?? AFK.out) / 60000)} minutes away you'll be sent out of the world.`, 5);
         }
     }
 
@@ -12550,13 +12570,15 @@ export class Game {
         const name = CREATURES[creature]?.name ?? creature;
 
         if (to >= MASTERED) {
-            this.hud.message(`${name}: mastered. You know where to strike it now, ${Math.round((RESEARCH.edge - 1) * 100)}% harder. The adventurers' guild pays you ${gold} gold for your notes${merit ? `, and ${merit} merit on your card` : ""}.`, 5);
+            const harder = Math.round((RESEARCH.edge - 1) * 100);
+
+            this.hud.message(merit ? t`${name}: mastered. You know where to strike it now, ${harder}% harder. The adventurers' guild pays you ${gold} gold for your notes, and ${merit} merit on your card.` : t`${name}: mastered. You know where to strike it now, ${harder}% harder. The adventurers' guild pays you ${gold} gold for your notes.`, 5);
             this.sound?.play("levelUp");
             this.sound?.play("coins", { delay: 0.4 });
             this.hud.setGold(this.progress.gold);
             this.onStanding(this.standing);
         } else {
-            this.hud.message(to === 1 ? `New in your bestiary: ${name}. (J for your journal.)` : `Your bestiary: ${name}, ${RESEARCH.levels[to - 1].name.toLowerCase()} now.`, 3);
+            this.hud.message(to === 1 ? t`New in your bestiary: ${name}. (J for your journal.)` : t`Your bestiary: ${name}, ${tr(RESEARCH.levels[to - 1].name).toLowerCase()} now.`, 3);
             this.sound?.play("quill");
         }
 
@@ -12582,27 +12604,27 @@ export class Game {
         const actor = this.battle.actor(this.me);
 
         if (event.type === "rank") {
-            const ability = event.ability ? ` You can use ${ABILITIES[event.ability].label.toLowerCase()} now: put it on an action wheel (Game options, Action Wheel and Bar).` : "";
+            const tree = TREES[event.tree].name;
 
-            this.hud.message(`${TREES[event.tree].name}: ${event.title}!${ability}`, ability ? 5 : 3);
+            this.hud.message(event.ability ? t`${tree}: ${event.title}! You can use ${tr(ABILITIES[event.ability].label).toLowerCase()} now: put it on an action wheel (Game options, Action Wheel and Bar).` : t`${tree}: ${event.title}!`, event.ability ? 5 : 3);
             this.sound?.play("levelUp");
         } else if (event.type === "loot") {
             // (What a felled soldier or the town's orc had on them, straight into the pack: rising
             // over the player as what's picked up does, not said across the screen; kept for the
             // journal all the same)
-            const things = [event.gold ? `${event.gold} gold` : null, ...event.items.map((item) => itemLabel(item).toLowerCase())].filter(Boolean);
+            const things = [event.gold ? t`${event.gold} gold` : null, ...event.items.map((item) => tr(itemLabel(item)).toLowerCase())].filter(Boolean);
 
-            this.#gained(things, `You find ${things.join(", ")}.`);
+            this.#gained(things, t`You find ${commas(things)}.`);
             this.sound?.play(event.gold ? "coins" : "pickup");
         } else if (event.type === "picked" && event.bundle) {
-            const things = [event.bundle.gold ? `${event.bundle.gold} gold` : null, ...event.bundle.items.map(thingsOf)].filter(Boolean);
+            const things = [event.bundle.gold ? t`${event.bundle.gold} gold` : null, ...event.bundle.items.map(thingsOf)].filter(Boolean);
 
             // (Over the player as it's taken, not a message across the screen; but what there was
             // no room for, said)
-            this.#gained(things, `You take ${things.join(", ")}.`);
+            this.#gained(things, t`You take ${commas(things)}.`);
 
             if (event.full) {
-                this.hud.message("There's no room in your pack for the rest: it's still there.", 2.5);
+                this.hud.message(t`There's no room in your pack for the rest: it's still there.`, 2.5);
             }
 
             this.sound?.play(event.bundle.gold ? "coinPickup" : "pickup");
@@ -12612,15 +12634,15 @@ export class Game {
                 this.sound?.play("chestClose", { delay: 0.35 });
             }
         } else if (event.type === "picked") {
-            this.#gained([thingsOf(event.item)], `You pick up ${thingsOf(event.item)}.`);
+            this.#gained([thingsOf(event.item)], t`You pick up ${thingsOf(event.item)}.`);
             this.sound?.play("pickup");
         } else if (event.type === "spoils" && event.given) {
-            this.hud.message("There's no room in your pack: it's at your feet. Tap the sack to take it.", 3);
+            this.hud.message(t`There's no room in your pack: it's at your feet. Tap the sack to take it.`, 3);
             this.sound?.play("drop");
         } else if (event.type === "spoils" && event.creature === "convoy") {
             // (Told the first time something's left for the character, never again: #once)
             if (this.#once("spoils")) {
-                this.hud.message(`Your share of the convoy's gold lies where it fell. ${SPOILS_HINT}`, SPOILS_TOLD);
+                this.hud.message(t`Your share of the convoy's gold lies where it fell. ${SPOILS_HINT}`, SPOILS_TOLD);
             }
 
             this.sound?.play("coins");
@@ -12628,7 +12650,7 @@ export class Game {
             // (One of a dungeon's fallen searched, or a fallen adventurer's out in the wilds: what's
             // left on them, a share for each player near; and now and then a note in their hand of
             // somewhere near, heard tell of: #noteFound)
-            this.hud.message(event.find ? "You search the remains of the fallen adventurer: what was left on them is at your feet. Tap it to take it." : "You search the remains of one who fell here: what was left on them is at your feet. Tap it to take it.", 3);
+            this.hud.message(event.find ? t`You search the remains of the fallen adventurer: what was left on them is at your feet. Tap it to take it.` : t`You search the remains of one who fell here: what was left on them is at your feet. Tap it to take it.`, 3);
             this.sound?.play("pickup");
 
             if (event.note) {
@@ -12638,7 +12660,7 @@ export class Game {
             // (The dead's, an old relic of theirs in it, named; an adventurer's cache: its lock
             // turned, and its lid up)
             // (A dungeon's boss's hoard: a share of it for each player in the dungeon)
-            this.hud.message(event.treasure ? (event.away ? "The treasure's dug up: your share waits where it was buried." : "You dig up the treasure: your share of it lies before you. Tap it to take it.") : event.relic ? `The chest's open, and in your share an old relic of theirs: the ${event.relic}. Tap it to take it.` : event.cache ? (event.away ? "The adventurer's cache is open: your share waits at its mark." : "The adventurer's cache is open, your share in it: tap it to take it.") : event.hoard ? (event.lesser ? "The hoard is open, but you've had this dungeon's hoard today: its gold alone is your share. Tap it to take it." : "The hoard is open, and your share of it lies before you: tap it to take it.") : "The chest's open, your share in it: tap it to take it.", event.relic || event.hoard ? 4 : 3);
+            this.hud.message(event.treasure ? (event.away ? t`The treasure's dug up: your share waits where it was buried.` : t`You dig up the treasure: your share of it lies before you. Tap it to take it.`) : event.relic ? t`The chest's open, and in your share an old relic of theirs: the ${event.relic}. Tap it to take it.` : event.cache ? (event.away ? t`The adventurer's cache is open: your share waits at its mark.` : t`The adventurer's cache is open, your share in it: tap it to take it.`) : event.hoard ? (event.lesser ? t`The hoard is open, but you've had this dungeon's hoard today: its gold alone is your share. Tap it to take it.` : t`The hoard is open, and your share of it lies before you: tap it to take it.`) : t`The chest's open, your share in it: tap it to take it.`, event.relic || event.hoard ? 4 : 3);
             // (A treasure dug up isn't locked: its lid's just lifted)
             if (!event.treasure) {
                 this.sound?.play("lockpick");
@@ -12647,11 +12669,11 @@ export class Game {
             this.sound?.play("chestOpen", { delay: event.treasure ? 0 : 0.45 });
         } else if (event.type === "spoils") {
             if (this.#once("spoils")) {
-                this.hud.message(`The ${CREATURES[event.creature]?.name.toLowerCase() ?? "creature"} dropped something. ${SPOILS_HINT}`, SPOILS_TOLD);
+                this.hud.message(t`The ${tr(CREATURES[event.creature]?.name)?.toLowerCase() ?? t`creature`} dropped something. ${SPOILS_HINT}`, SPOILS_TOLD);
             } else if (event.medal) {
                 // (A leader brought down in a world where loot's by tags: the medal the player's
                 // hand in it earned, core/credit.js CREDIT)
-                this.hud.message(medalWords(event.medal, CREATURES[event.creature]?.name.toLowerCase() ?? "creature"), 3.5);
+                this.hud.message(tr(medalWords(event.medal, CREATURES[event.creature]?.name.toLowerCase() ?? "creature")), 3.5);
             }
 
             this.sound?.play("drop");
@@ -12664,27 +12686,35 @@ export class Game {
         } else if (event.type === "junkSold") {
             // (All the junk a shop buys sold at once: core/host.js #sellJunk; what it won't buy
             // still junk, for a shop that will)
-            const left = event.left ? ` ${event.left === 1 ? "One thing they won't buy is" : `${event.left} things they won't buy are`} still marked as junk: the adventurers' guild buys everything.` : "";
+            const sold = event.count === 1 ? t`You sell your junk: one thing for ${event.price} gold.` : t`You sell your junk: ${event.count} things for ${event.price} gold.`;
+            const left = !event.left ? "" : event.left === 1 ? t`One thing they won't buy is still marked as junk: the adventurers' guild buys everything.` : t`${event.left} things they won't buy are still marked as junk: the adventurers' guild buys everything.`;
 
-            this.hud.message(`You sell your junk: ${event.count === 1 ? "one thing" : `${event.count} things`} for ${event.price} gold.${left}`, left ? 4 : 2.5);
+            this.hud.message(left ? t`${sold} ${left}##sentence, sentence` : sold, left ? 4 : 2.5);
             this.sound?.play("coins");
         } else if (event.type === "crafted") {
             // (A piece made at a crafter's, at once: core/host.js #craft. The anvil rung, and the
             // work quenched, as a smith at their forge is heard)
-            this.hud.message(`Made for you: ${itemLabel(event.item)}, for ${event.fee} gold. It's in your pack.`, 3);
+            this.hud.message(t`Made for you: ${itemLabel(event.item)}, for ${event.fee} gold. It's in your pack.`, 3);
             this.sound?.play("anvil");
             this.sound?.play("hiss", { delay: 0.55 });
         } else if (event.type === "brokenDown") {
             // (Gear broken down at a crafter's, one stack or all the junk: core/host.js #salvage,
             // #salvageJunk; what comes back heard knocked out of it)
             const pieces = event.items.reduce((sum, { count }) => sum + count, 0);
-            const went = event.junk ? `your junk, ${pieces === 1 ? "one thing" : `${pieces} things`}` : event.items.map(thingsOf).join(", ");
+            const went = commas(event.items.map(thingsOf));
+            const back = yieldsSaid(event.yields);
+            const one = event.yields.length === 1 && event.yields[0].count === 1;
+            const said = event.junk
+                ? pieces === 1
+                    ? (one ? t`You break down your junk, one thing: back comes ${back}.` : t`You break down your junk, one thing: back come ${back}.`)
+                    : one ? t`You break down your junk, ${pieces} things: back comes ${back}.` : t`You break down your junk, ${pieces} things: back come ${back}.`
+                : one ? t`You break down ${went}: back comes ${back}.` : t`You break down ${went}: back come ${back}.`;
 
-            this.hud.message(`You break down ${went}: back ${event.yields.length === 1 && event.yields[0].count === 1 ? "comes" : "come"} ${yieldsSaid(event.yields)}.`, 3);
+            this.hud.message(said, 3);
             this.sound?.play("crush");
         } else if (event.type === "used" && event.on) {
             // (Given to one of their own: core/host.js #handOver)
-            this.hud.message(`You give ${this.battle.actor(event.on)?.name ?? "them"} ${itemLabel(event.item).toLowerCase()}.`, 1.6);
+            this.hud.message(t`You give ${this.battle.actor(event.on)?.name ?? t`them##someone whose name isn't known`} ${tr(itemLabel(event.item)).toLowerCase()}.`, 1.6);
             this.sound?.play(useSound(event.item.id) ?? "tap");
         } else if (event.type === "used" && event.thrown) {
             // (Meat carved from a beast thrown to one, as bait: core/wary.js)
@@ -12717,7 +12747,7 @@ export class Game {
         }
 
         if (event.do === "buy") {
-            this.hud.message(`Tab ${event.tab + 1} of your stash is yours.`, 2.5);
+            this.hud.message(t`Tab ${event.tab + 1} of your stash is yours.`, 2.5);
             this.sound?.play("coins");
 
             if (this.strongroom) {
@@ -12883,12 +12913,13 @@ export class Game {
     #guildWords() {
         const card = this.guildCard();
         const next = card?.next;
+        const opens = next ? tr(next.opens) : "";
 
         return {
-            guildRank: card?.title ?? "No",
-            guildNext: !card ? "" : next ? `${card.to - card.merit} more merit and you're ${next.title}: ${next.opens.charAt(0).toLowerCase()}${next.opens.slice(1)}` : "Mithril! I've never stamped a Mithril card before. Can I... can I touch it?",
+            guildRank: card?.title ?? t`No`,
+            guildNext: !card ? "" : next ? t`${card.to - card.merit} more merit and you're ${next.title}: ${`${opens.charAt(0).toLowerCase()}${opens.slice(1)}`}` : t`Mithril! I've never stamped a Mithril card before. Can I... can I touch it?`,
             // (What their rank takes off the portals' fares: core/portals.js)
-            portalShare: !card ? "Register first, and they're yours to use too!" : card.rank === 0 ? "You're Copper, so it's the full fare for now, I'm afraid. Every rank takes a fifth off!" : fareOff(card.rank) >= 1 ? "And you're Mithril, so you don't pay a copper. Not one!" : `You're ${card.title}, so that's ${Math.round(fareOff(card.rank) * 100)}% off for you!`,
+            portalShare: !card ? t`Register first, and they're yours to use too!` : card.rank === 0 ? t`You're Copper, so it's the full fare for now, I'm afraid. Every rank takes a fifth off!` : fareOff(card.rank) >= 1 ? t`And you're Mithril, so you don't pay a copper. Not one!` : t`You're ${card.title}, so that's ${Math.round(fareOff(card.rank) * 100)}% off for you!`,
         };
     }
 
@@ -12913,26 +12944,28 @@ export class Game {
 
         if (event.type === "request") {
             const { change, request } = event;
-            const back = `Back to ${handInAt(request).name} in ${handInAt(request).townName}.`;
+            const back = t`Back to ${handInAt(request).name} in ${handInAt(request).townName}.`;
+            const gold = event.reward?.gold;
+            const tome = event.reward?.tome ? SPELLS[event.reward.tome].label : null;
             const told = {
-                taken: `New request: ${request.title}. (J for your journal.)`,
-                shared: `${event.by} shared a request with you: ${request.title}. (J for your journal.)`,
-                count: `${request.title}: ${request.count} of ${request.target.need}.`,
-                ready: request.kind === "scout" || request.kind === "survey" ? `You've seen enough. ${back}` : `${request.title}: done. ${back}`,
+                taken: t`New request: ${request.title}. (J for your journal.)`,
+                shared: t`${event.by} shared a request with you: ${request.title}. (J for your journal.)`,
+                count: t`${request.title}: ${request.count} of ${request.target.need}.`,
+                ready: request.kind === "scout" || request.kind === "survey" ? t`You've seen enough. ${back}` : t`${request.title}: done. ${back}`,
                 there: {
-                    escort: `You've found ${request.target.name}. Stay with them to the end of the road.`,
-                    convoy: `You've found ${request.target.name}. Stay with it to the end of the road.`,
-                    rout: `You've found the camp outside ${request.target.name}. Bring its soldiers down.`,
-                    camp: `You've found the camp outside ${request.target.name}. Bring its soldiers down.`,
-                    retake: `You're at the ${request.target.name}. Bring down whoever holds it.`,
-                    seize: `You're at the ${request.target.name}. Bring down whoever holds it.`,
-                    take: `You're at ${request.target.name}. Get into its ${request.target.quarters ?? "barracks"}, and put down its guardsmen and their captain.`,
-                }[request.kind] ?? `You're here to hold ${request.target.name}. Stay till they're gone.`,
-                done: `${request.title}: done.${event.reward?.gold ? ` ${event.reward.gold} gold.` : ""}${event.reward?.tome ? ` And the Tome of ${SPELLS[event.reward.tome].label}.` : ""}`,
-                failed: `${request.title}: failed. ${request.from.post === "guild" ? "The guild marks it on your card." : "Your standing suffers."}`,
-                void: `${request.title}: it's come to nothing.`,
-                sent: `${request.from.townName} is lost to us. ${request.title}: tell ${handInAt(request).name} in ${handInAt(request).townName} instead.`,
-                abandoned: `${request.title}: given up.`,
+                    escort: t`You've found ${request.target.name}. Stay with them to the end of the road.`,
+                    convoy: t`You've found ${request.target.name}. Stay with it to the end of the road.`,
+                    rout: t`You've found the camp outside ${request.target.name}. Bring its soldiers down.`,
+                    camp: t`You've found the camp outside ${request.target.name}. Bring its soldiers down.`,
+                    retake: t`You're at the ${request.target.name}. Bring down whoever holds it.`,
+                    seize: t`You're at the ${request.target.name}. Bring down whoever holds it.`,
+                    take: t`You're at ${request.target.name}. Get into its ${request.target.quarters ?? t`barracks`}, and put down its guardsmen and their captain.`,
+                }[request.kind] ?? t`You're here to hold ${request.target.name}. Stay till they're gone.`,
+                done: gold ? (tome ? t`${request.title}: done. ${gold} gold. And the Tome of ${tome}.` : t`${request.title}: done. ${gold} gold.`) : tome ? t`${request.title}: done. And the Tome of ${tome}.` : t`${request.title}: done.`,
+                failed: request.from.post === "guild" ? t`${request.title}: failed. The guild marks it on your card.` : t`${request.title}: failed. Your standing suffers.`,
+                void: t`${request.title}: it's come to nothing.`,
+                sent: t`${request.from.townName} is lost to us. ${request.title}: tell ${handInAt(request).name} in ${handInAt(request).townName} instead.`,
+                abandoned: t`${request.title}: given up.`,
             }[change];
 
             if (told) {
@@ -12946,12 +12979,12 @@ export class Game {
                 this.sound?.play(cue);
             }
         } else if (event.type === "standing") {
-            this.hud.message(`You're ${/^[AEIOU]/.test(event.title) ? "an" : "a"} ${event.title} of your people now. ${STANDINGS[event.rank].opens}`, 4);
+            this.hud.message(/^[AEIOU]/.test(event.title) ? t`You're an ${event.title} of your people now. ${STANDINGS[event.rank].opens}` : t`You're a ${event.title} of your people now. ${STANDINGS[event.rank].opens}`, 4);
             this.sound?.play("levelUp");
         } else if (event.type === "guild") {
             // (Signed up at a guild, their card written; or a new rank in them: what the guilds
             // give at it)
-            this.hud.message(event.change === "registered" ? `An adventurer of the guilds, ${event.title} rank: your card's good at every branch.` : `${event.title} rank in the Adventurers' Guild! ${GUILD_RANKS[event.rank].opens}`, 4);
+            this.hud.message(event.change === "registered" ? t`An adventurer of the guilds, ${event.title} rank: your card's good at every branch.` : t`${event.title} rank in the Adventurers' Guild! ${GUILD_RANKS[event.rank].opens}`, 4);
             this.sound?.play(event.change === "registered" ? "quill" : "levelUp");
         }
 
@@ -13055,11 +13088,11 @@ export class Game {
                 const tier = progress.tierOf(id);
                 // (An element not yet open: its first spell from its tome, bought at the guild)
                 const opened = progress.opened(id);
-                const tome = opened ? null : { label: `Tome of ${SPELLS[tiers[0]].label}`, price: ELEMENT_TOME_PRICE };
+                const tome = opened ? null : { label: t`Tome of ${SPELLS[tiers[0]].label}`, price: ELEMENT_TOME_PRICE };
 
-                return { id, label, tier, last: tiers.length, xp: has, from, to, next: to === null ? null : SPELLS[tiers[tier]].label, opened, tome, spells: tiers.map((spell, k) => spellOf(spell, tome && k === 0 ? { from: `the ${tome.label}` } : { at: `${xp[k]} ${label}` })) };
+                return { id, label, tier, last: tiers.length, xp: has, from, to, next: to === null ? null : SPELLS[tiers[tier]].label, opened, tome, spells: tiers.map((spell, k) => spellOf(spell, tome && k === 0 ? { from: t`the ${tome.label}##a book` } : { at: t`${xp[k]} ${label}##so much experience, in which skill` })) };
             }),
-            hexes: ["stun", "hold"].map((id) => spellOf(id, { at: "Hexes: Adept" })),
+            hexes: ["stun", "hold"].map((id) => spellOf(id, { at: t`Hexes: Adept` })),
             tomes: progress.spells.filter((id) => SPELLS[id]?.tome).map((id) => {
                 const grows = SPELLS[id].grows;
                 const level = grows ? progress.levelOf(id) : null;
@@ -13191,7 +13224,7 @@ export class Game {
         }
 
         // (A direct message by whom it's with: the one it's to, or from)
-        const line = dm ? { name: mine ? toName : name, text, mine, dm, with: mine ? to : from } : { name: mine ? "You" : name, text, mine, ...(area ? { area: true } : shout ? { shout: true } : squad ? { squad: true } : {}) };
+        const line = dm ? { name: mine ? toName : name, text, mine, dm, with: mine ? to : from } : { name: mine ? t`You##this one of the players is you` : name, text, mine, ...(area ? { area: true } : shout ? { shout: true } : squad ? { squad: true } : {}) };
 
         // (Its speaker in Nanny Mode, or the one a message of the player's went to: the icon by their name)
         if (this.nannied.has(dm && mine ? to : from)) {
@@ -13211,7 +13244,7 @@ export class Game {
 
         // (And a moment on screen, just above the Action Bar, unless the chat's open to read)
         if (this.chatOnScreen && !reading) {
-            this.hud.chatLine({ who: dm ? `${mine ? "To" : "From"} ${line.name}` : squad ? (mine ? "You, to the squad" : `${line.name}, to the squad`) : area ? (mine ? "You, to the area" : `${line.name}, to the area`) : shout ? (mine ? "You shout" : `${line.name} shouts`) : line.name, text, mine, dm: Boolean(dm) });
+            this.hud.chatLine({ who: dm ? (mine ? t`To ${line.name}` : t`From ${line.name}`) : squad ? (mine ? t`You, to the squad` : t`${line.name}, to the squad`) : area ? (mine ? t`You, to the area` : t`${line.name}, to the area`) : shout ? (mine ? t`You shout` : t`${line.name} shouts`) : line.name, text, mine, dm: Boolean(dm) });
         }
     }
 
@@ -13327,7 +13360,7 @@ export class Game {
         const refused = !party ? "unpartied" : party.leader !== this.me ? "leader" : null;
 
         if (refused) {
-            this.hud.message(refused === "leader" ? "Only your party's leader can call a ready check." : REFUSALS.unpartied, 1.8);
+            this.hud.message(refused === "leader" ? t`Only your party's leader can call a ready check.` : tr(REFUSALS.unpartied), 1.8);
             this.sound?.play("denied");
 
             return;
@@ -13365,22 +13398,22 @@ export class Game {
                     members: members.map((id) => ({ id, name: nameOf(id), me: id === this.me })),
                     seconds,
                     countdowns: READY.countdowns,
-                    onCountdown: (length) => this.#command({ type: "party", do: "countdown", seconds: length }, (result) => !result.ok && this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6)),
+                    onCountdown: (length) => this.#command({ type: "party", do: "countdown", seconds: length }, (result) => !result.ok && this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6)),
                     onClose: () => (this.readyPanel = null),
                 });
                 this.readyPanel.update(this.readyMarks);
             } else {
                 this.readyPrompt = this.hud.choose(
-                    `${event.name} asks: are you ready?`,
+                    t`${event.name} asks: are you ready?`,
                     [
-                        { label: "Ready", value: true },
-                        { label: "Not ready", value: false },
+                        { label: t`Ready`, value: true },
+                        { label: t`Not ready`, value: false },
                     ],
                     (answer) => {
                         this.readyPrompt = null;
 
                         if (typeof answer === "boolean") {
-                            this.#command({ type: "party", do: "ready", answer }, (result) => !result.ok && this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6));
+                            this.#command({ type: "party", do: "ready", answer }, (result) => !result.ok && this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6));
                         }
                     },
                     { cancel: null, seconds },
@@ -13397,8 +13430,8 @@ export class Game {
 
             const unready = Object.entries(event.answers)
                 .filter(([, said]) => said !== "ready")
-                .map(([id, said]) => `${nameOf(id)}${said === "none" ? " (no answer)" : ""}`);
-            const said = event.all ? "Everyone's ready!" : `Not ready: ${unready.join(", ")}.`;
+                .map(([id, said]) => (said === "none" ? t`${nameOf(id)} (no answer)` : nameOf(id)));
+            const said = event.all ? t`Everyone's ready!` : t`Not ready: ${commas(unready)}.`;
 
             this.hud.message(said, 3);
             this.#chatLine({ name: "", text: said, system: true });
@@ -13412,7 +13445,7 @@ export class Game {
 
             this.readyPanel?.withdraw();
             this.hud.countdown(seconds);
-            this.#chatLine({ name: "", text: `${event.name} counts down from ${event.seconds}.`, system: true });
+            this.#chatLine({ name: "", text: t`${event.name} counts down from ${event.seconds}.`, system: true });
             this.#chatShown();
 
             for (let k = 0; k < seconds; k++) {
@@ -13538,7 +13571,7 @@ export class Game {
     // A typed line of the player's kept from some it was for: they're kept to the quick chat's
     // phrases (core/netplay.js Session `restricted`)
     #missed(count) {
-        this.hud.message(`${count === 1 ? "One player wasn't" : `${count} players weren't`} sent that: they take the quick phrases only.`, 3);
+        this.hud.message(count === 1 ? t`One player wasn't sent that: they take the quick phrases only.` : t`${count} players weren't sent that: they take the quick phrases only.`, 3);
     }
 
     /**
@@ -13558,7 +13591,7 @@ export class Game {
 
     // How a report of the player's went (core/netplay.js REPORT_REFUSED)
     #reported({ ok, reason = "" } = {}) {
-        this.hud.message(ok ? "Reported. Whoever runs this world will look at it." : (REFUSALS[reason] ?? "That wasn't reported."), 2.4);
+        this.hud.message(ok ? t`Reported. Whoever runs this world will look at it.` : (tr(REFUSALS[reason]) ?? t`That wasn't reported.`), 2.4);
 
         if (!ok) {
             this.sound?.play("denied");
@@ -13569,7 +13602,7 @@ export class Game {
     // nothing; to one not taking direct messages, whose they are: `name`)
     #unsaid(reason, { name = "" } = {}) {
         if (reason !== "empty") {
-            this.hud.message(reason === "closed" && name ? `${name} isn't taking direct messages.` : (REFUSALS[reason] ?? "That wasn't said."), 1.8);
+            this.hud.message(reason === "closed" && name ? t`${name} isn't taking direct messages.` : (tr(REFUSALS[reason]) ?? t`That wasn't said.`), 1.8);
             this.sound?.play("denied");
         }
     }
@@ -13634,7 +13667,7 @@ export class Game {
                     id,
                     name: player.hero.name,
                     me: id === this.me,
-                    title: `${player.standing?.title?.() ?? STANDINGS[0].title}${player.realm ? ` of the ${peopleOf(player.realm)}` : ""}`,
+                    title: player.realm ? t`${player.standing?.title?.() ?? STANDINGS[0].title} of the ${peopleOf(player.realm)}` : tr(player.standing?.title?.() ?? STANDINGS[0].title),
                     where: hidden ? "" : this.#whereWords(actor, me),
                     // (Near enough to be under Nearby: on the player's map, within PLAYERS_PAGE.near)
                     near: id !== this.me && !hidden && Boolean(actor && me && actor.map === me.map && Math.hypot(actor.x - me.x, actor.y - me.y) <= PLAYERS_PAGE.near),
@@ -13681,11 +13714,11 @@ export class Game {
                 }
             }
 
-            place = nearest ? `At ${nearest.name}` : "Out in the wilds";
+            place = nearest ? t`At ${nearest.name}` : t`Out in the wilds`;
         } else {
             const name = this.world.maps?.[actor.map]?.name ?? this.world.interiors?.of(actor.map)?.name ?? null;
 
-            place = name ? `In ${name.replace(/^The /, "the ")}` : "Indoors";
+            place = name ? t`In ${name.replace(/^The /, "the ")}` : t`Indoors`;
         }
 
         if (!me || actor === me) {
@@ -13694,7 +13727,7 @@ export class Game {
 
         const way = bearing(this.#outside(me), this.#outside(actor));
 
-        return way === "here" ? (actor.map === me.map ? `${place} · Near you` : place) : `${place} · ${way}`;
+        return way === HERE ? (actor.map === me.map ? t`${place} · Near you` : place) : t`${place} · ${way}`;
     }
 
     /** Whether the player's accepting duels (Game options): the host told when it changes. */
@@ -13731,7 +13764,7 @@ export class Game {
     #duelOrder(what, who) {
         this.#command({ type: "duel", do: what, who }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 2.4);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 2.4);
                 this.sound?.play("denied");
             } else {
                 this.sound?.play("tap");
@@ -13754,10 +13787,10 @@ export class Game {
                 if (!this.isBlocked(event.from)) {
                     this.sound?.play("wake");
                     this.duelPrompt = hud.choose(
-                        `${event.name} challenges you to a duel.`,
+                        t`${event.name} challenges you to a duel.`,
                         [
-                            { label: "Accept", value: "accept" },
-                            { label: "Decline", value: "decline" },
+                            { label: t`Accept`, value: "accept" },
+                            { label: t`Decline`, value: "decline" },
                         ],
                         (answer) => {
                             this.duelPrompt = null;
@@ -13766,7 +13799,7 @@ export class Game {
                                 this.#duelOrder(answer);
                             }
                         },
-                        { cancel: "Ignore", seconds: Math.max(1, (event.until - this.battle.time) / 1000) },
+                        { cancel: t`Ignore`, seconds: Math.max(1, (event.until - this.battle.time) / 1000) },
                     );
                 }
 
@@ -13776,25 +13809,25 @@ export class Game {
                 this.duelPrompt = null;
                 break;
             case "sent":
-                hud.message(`You challenge ${event.name} to a duel.`, 2.4);
+                hud.message(t`You challenge ${event.name} to a duel.`, 2.4);
                 break;
             case "declined":
-                hud.message(`${event.name} declines your duel.`, 3);
+                hud.message(t`${event.name} declines your duel.`, 3);
                 break;
             case "unanswered":
-                hud.message(`${event.name} didn't answer your challenge.`, 3);
+                hud.message(t`${event.name} didn't answer your challenge.`, 3);
                 break;
             case "begun":
-                hud.message(`Your duel with ${event.name} begins. Yield from the Players tab.`, 4);
+                hud.message(t`Your duel with ${event.name} begins. Yield from the Players tab.`, 4);
                 break;
             case "over":
                 hud.message(
                     {
-                        yielded: event.winner === this.me ? `${event.name} yields: the duel is yours.` : `You yield the duel to ${event.name}.`,
-                        fell: event.winner === this.me ? `${event.name} is down: the duel is yours.` : `You're down: the duel is ${event.name}'s.`,
-                        apart: `Your duel with ${event.name} is over: you're too far apart.`,
-                        left: `Your duel with ${event.name} is over: they've left.`,
-                    }[event.why] ?? `Your duel with ${event.name} is over.`,
+                        yielded: event.winner === this.me ? t`${event.name} yields: the duel is yours.` : t`You yield the duel to ${event.name}.`,
+                        fell: event.winner === this.me ? t`${event.name} is down: the duel is yours.` : t`You're down: the duel is ${event.name}'s.`,
+                        apart: t`Your duel with ${event.name} is over: you're too far apart.`,
+                        left: t`Your duel with ${event.name} is over: they've left.`,
+                    }[event.why] ?? t`Your duel with ${event.name} is over.`,
                     4,
                 );
                 break;
@@ -13813,7 +13846,7 @@ export class Game {
     #squadOrder(what, rest = {}) {
         this.#command({ type: "squad", do: what, ...rest }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.8);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.8);
                 this.sound?.play("denied");
             } else {
                 this.sound?.play("tap");
@@ -13841,7 +13874,7 @@ export class Game {
         const muster = view.players.size > 1 && !view.squadFor?.(this.me) ? (view.gatheringFor?.(this.me) ?? null) : null;
 
         if (muster && muster.at !== this.musterSaid) {
-            this.hud.message(`A muster gathers ${musterWords(muster)}: ${view.partyFor(this.me)?.leader === this.me ? "join it from the party menu" : "a party's leader can join it from the party menu"}.`, 5);
+            this.hud.message(view.partyFor(this.me)?.leader === this.me ? t`A muster gathers ${musterWords(muster)}: join it from the party menu.` : t`A muster gathers ${musterWords(muster)}: a party's leader can join it from the party menu.`, 5);
             this.sound?.play("chatHeard");
 
             if (this.partyPanel?.open) {
@@ -13887,7 +13920,7 @@ export class Game {
     #partyOrder(what, who) {
         this.#command({ type: "party", do: what, who }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
                 this.sound?.play("denied");
             } else {
                 this.sound?.play("tap");
@@ -13909,8 +13942,8 @@ export class Game {
     #treasureEvent(event) {
         const reader = event.id ?? event.owner;
         const ours = reader === this.me || this.worldview.fellows(this.me).includes(reader);
-        const name = this.worldview.players.get(reader)?.hero.name ?? "Someone";
-        const map = itemLabel({ id: "treasureMap", quality: event.grade ?? this.worldview.treasures.get(event.treasure)?.grade ?? "common" });
+        const name = this.worldview.players.get(reader)?.hero.name ?? t`Someone`;
+        const map = tr(itemLabel({ id: "treasureMap", quality: event.grade ?? this.worldview.treasures.get(event.treasure)?.grade ?? "common" }));
 
         if (!ours) {
             return;
@@ -13920,20 +13953,20 @@ export class Game {
             const at = this.#whereAmI();
             const where = at ? bearing(at, event.centre) : "";
 
-            this.hud.message(reader === this.me ? `The ${map.toLowerCase()} shows somewhere ${where}: it's marked on your world map, and your party's. Search the circle.` : `${name}'s ${map.toLowerCase()}: where it leads is marked on your world map. Search the circle.`, 4);
+            this.hud.message(reader === this.me ? t`The ${map.toLowerCase()} shows somewhere ${where}: it's marked on your world map, and your party's. Search the circle.` : t`${name}'s ${map.toLowerCase()}: where it leads is marked on your world map. Search the circle.`, 4);
             this.sound?.play("quill");
         } else if (event.change === "roused") {
             const treasure = this.worldview.treasures.get(event.treasure);
             const me = this.battle.actor(this.me);
-            const keepers = CACHE_BANDS[treasure?.band]?.name ?? "brigands";
+            const keepers = CACHE_BANDS[treasure?.band]?.name ?? t`brigands`;
 
             if (treasure && me && Math.hypot(me.x - treasure.centre[0], me.y - treasure.centre[1]) <= treasure.radius + TREASURE.rouse * 2) {
-                this.hud.message(`Whoever buried it left ${keepers} keeping it. Put them all down to dig it up.`, 4);
+                this.hud.message(t`Whoever buried it left ${keepers} keeping it. Put them all down to dig it up.`, 4);
             }
         } else if (event.change === "found" && !event.shared.includes(this.me)) {
-            this.hud.message(`${event.owner === this.me ? "Your" : `${name}'s`} treasure's been dug up, without you.`, 3);
+            this.hud.message(event.owner === this.me ? t`Your treasure's been dug up, without you.` : t`${name}'s treasure's been dug up, without you.`, 3);
         } else if (event.change === "abandoned" && reader === this.me) {
-            this.hud.message("You give up the hunt: its circle's gone from your maps.", 3);
+            this.hud.message(t`You give up the hunt: its circle's gone from your maps.`, 3);
         }
     }
 
@@ -13948,22 +13981,24 @@ export class Game {
             return;
         }
 
-        const name = CREATURES[creature]?.name ?? "Something";
-        const what = BESTIARY_LORE[creature]?.sign ?? "the marks of something passing";
+        const name = CREATURES[creature]?.name ?? t`Something`;
+        const what = BESTIARY_LORE[creature]?.sign ?? t`the marks of something passing`;
         const home = homeWords(found.trail.home);
         const where = bearing(this.#whereAmI(), found.trail.home.at);
 
         if (tracked) {
-            this.hud.message(`${name} sign: ${what}. You've tracked it home: ${home}, ${where === "here" ? "close by" : where}. It's marked on your map.`, 5);
+            this.hud.message(where === HERE ? t`${name} sign: ${what}. You've tracked it home: ${home}, close by. It's marked on your map.` : t`${name} sign: ${what}. You've tracked it home: ${home}, ${where}. It's marked on your map.`, 5);
             this.sound?.play("pinSet");
         } else if (again || this.explored.tracked.has(found.trail.home.id)) {
-            this.hud.message(`${name} sign${again ? ", read before" : `: ${what}`}. The trail runs ${way} from here, toward ${home}${this.explored.tracked.has(found.trail.home.id) ? ", which you've tracked" : ""}.`, 3.5);
+            const known = this.explored.tracked.has(found.trail.home.id);
+
+            this.hud.message(again ? (known ? t`${name} sign, read before. The trail runs ${way} from here, toward ${home}, which you've tracked.` : t`${name} sign, read before. The trail runs ${way} from here, toward ${home}.`) : t`${name} sign: ${what}. The trail runs ${way} from here, toward ${home}, which you've tracked.`, 3.5);
 
             if (!again) {
                 this.sound?.play("quill");
             }
         } else {
-            this.hud.message(`${name} sign: ${what}. The trail runs ${way} from here, toward ${home} (${read} of ${TRAILS.tracked} signs read).`, 5);
+            this.hud.message(t`${name} sign: ${what}. The trail runs ${way} from here, toward ${home} (${read} of ${TRAILS.tracked} signs read).`, 5);
             this.sound?.play("quill");
         }
 
@@ -13984,7 +14019,7 @@ export class Game {
         const place = hint && plan ? rumouredBy(plan, hint) : null;
         const avatar = this.avatars.get(this.me);
 
-        this.hud.message(`You kneel at the shrine of ${godWords(god)}. ${label}: ${does}, for half an hour.${place ? ` And as you rise, ${PANTHEON[god].name} shows you something not far off: it's written in your journal.` : ""}`, 6);
+        this.hud.message(place ? t`You kneel at the shrine of ${godWords(god)}. ${label}: ${does}, for half an hour. And as you rise, ${PANTHEON[god].name} shows you something not far off: it's written in your journal.` : t`You kneel at the shrine of ${godWords(god)}. ${label}: ${does}, for half an hour.`, 6);
         this.sound?.play("healed");
 
         if (avatar) {
@@ -14009,20 +14044,20 @@ export class Game {
         const said = [];
 
         if (first) {
-            said.push(`These stones are Lunara's roads: this ring wakes under the ${PHASES[phase]}. It's in your journal.`);
+            said.push(t`These stones are Lunara's roads: this ring wakes under the ${PHASES[phase]}. It's in your journal.`);
             this.sound?.play("quill");
         }
 
         if (night && tonight === NEW_MOON) {
-            said.push("The stones are cold and still: under the new moon the rings sleep.");
+            said.push(t`The stones are cold and still: under the new moon the rings sleep.`);
         } else if (night && tonight === FULL_MOON) {
-            said.push("The full moon wakes every ring: choose one you've stood in, and the stones carry you there.");
+            said.push(t`The full moon wakes every ring: choose one you've stood in, and the stones carry you there.`);
         } else if (!night && !first) {
-            said.push(`The stones are quiet by day. This ring wakes under the ${PHASES[phase]}.`);
+            said.push(t`The stones are quiet by day. This ring wakes under the ${PHASES[phase]}.`);
         }
 
         if (said.length) {
-            this.hud.message(said.join(" "), 5);
+            this.hud.message(said.length > 1 ? t`${said[0]} ${said[1]}##sentence, sentence` : said[0], 5);
         }
 
         this.#explored();
@@ -14052,7 +14087,7 @@ export class Game {
 
         const rings = ringsOf(plan)
             .filter(({ site }) => this.explored.rings.has(site.id))
-            .map((ring) => ({ id: ring.site.id, name: ringName(plan, ring).replace(/^the s/, "The s"), x: ring.at[0], z: ring.at[1], metres: Math.hypot(ring.at[0] - from.at[0], ring.at[1] - from.at[1]), fare: 0, here: ring === from, icon: "stones", note: PHASES[ring.phase] }));
+            .map((ring) => ({ id: ring.site.id, name: ringName(plan, ring).replace(/^the s/, "The s"), x: ring.at[0], z: ring.at[1], metres: Math.hypot(ring.at[0] - from.at[0], ring.at[1] - from.at[1]), fare: 0, here: ring === from, icon: "stones", note: tr(PHASES[ring.phase]) }));
 
         this.onWorldMap({
             travel: {
@@ -14061,11 +14096,11 @@ export class Game {
                 rank: "",
                 off: 0,
                 moon: true,
-                title: "The moon roads",
+                title: t`The moon roads`,
                 choose: (to) =>
                     this.#command({ type: "moonroad", to }, (result) => {
                         if (!result?.ok) {
-                            this.hud.message(REFUSALS[result?.reason] ?? REFUSALS.command, 3);
+                            this.hud.message(tr(REFUSALS[result?.reason] ?? REFUSALS.command), 3);
                         }
                     }),
             },
@@ -14085,10 +14120,10 @@ export class Game {
         }
 
         if (change === "woken") {
-            this.hud.message(`In ${ringName(this.world.plan, ring)}, ${title}, Lunara's guardian, stands silver in the full moon's light. It keeps a relic of moonsilver.`, 5);
+            this.hud.message(t`In ${ringName(this.world.plan, ring)}, ${title}, Lunara's guardian, stands silver in the full moon's light. It keeps a relic of moonsilver.`, 5);
             this.sound?.play("wake");
         } else if (change === "fallen") {
-            this.hud.message("Lunara's guardian falls, and its moonsilver is there to take on the flat stone.", 4);
+            this.hud.message(t`Lunara's guardian falls, and its moonsilver is there to take on the flat stone.`, 4);
         }
     }
 
@@ -14131,12 +14166,12 @@ export class Game {
 
         const own = event.party !== undefined && event.party === this.worldview.partyFor(this.me)?.id;
         const words = {
-            joined: own ? "Your party's in the squad." : `${event.name || "Another"}'s party has joined the squad.`,
-            left: own ? "Your party's left the squad." : "A party's left the squad.",
-            removed: own ? "Your party's been put out of the squad." : "A party's been put out of the squad.",
-            disbanded: event.ended !== undefined ? "The muster's over: its parties go their own ways." : event.party === undefined ? "The squad's disbanded." : own ? "Your party's no more: it's out of the squad." : "A party of the squad is no more.",
-            leader: own ? "Your party leads the squad now." : "Another party leads the squad now.",
-            asked: `${event.name || "A party"}'s party asks to join your squad: let them in, or not, in the party menu.`,
+            joined: own ? t`Your party's in the squad.` : event.name ? t`${event.name}'s party has joined the squad.` : t`Another's party has joined the squad.`,
+            left: own ? t`Your party's left the squad.` : t`A party's left the squad.`,
+            removed: own ? t`Your party's been put out of the squad.` : t`A party's been put out of the squad.`,
+            disbanded: event.ended !== undefined ? t`The muster's over: its parties go their own ways.` : event.party === undefined ? t`The squad's disbanded.` : own ? t`Your party's no more: it's out of the squad.` : t`A party of the squad is no more.`,
+            leader: own ? t`Your party leads the squad now.` : t`Another party leads the squad now.`,
+            asked: event.name ? t`${event.name}'s party asks to join your squad: let them in, or not, in the party menu.` : t`A party's party asks to join your squad: let them in, or not, in the party menu.`,
         }[event.change];
 
         if (words) {
@@ -14162,7 +14197,7 @@ export class Game {
 
         // (Their party's asking to come into a squad: asked, or said no to)
         if (event.change === "squadAsked" || event.change === "squadRefused") {
-            this.hud.message(event.change === "squadAsked" ? "Your party's asked to join the squad: its leader's to say." : "The squad's leader has said no.", 3);
+            this.hud.message(event.change === "squadAsked" ? t`Your party's asked to join the squad: its leader's to say.` : t`The squad's leader has said no.`, 3);
 
             if (this.partyPanel?.open) {
                 this.#showParty();
@@ -14184,18 +14219,18 @@ export class Game {
             return;
         }
 
-        const name = event.name || this.worldview.players.get(event.who)?.hero.name || "They";
+        const name = event.name || this.worldview.players.get(event.who)?.hero.name || t`They`;
         const mine = event.who === this.me;
-        const leader = this.worldview.players.get(this.worldview.partyFor(this.me)?.leader)?.hero.name ?? "their";
+        const leader = this.worldview.players.get(this.worldview.partyFor(this.me)?.leader)?.hero.name ?? t`their##a party's leader whose name isn't known`;
         const said = {
-            sent: `You ask ${name} to join your party.`,
-            declined: `${name} says no to your party.`,
-            unanswered: `${name} doesn't answer.`,
-            joined: mine ? `You join ${leader}'s party.` : `${name} joins the party.`,
-            left: mine ? "You leave the party." : `${name} leaves the party.`,
-            removed: mine ? "You're put out of the party." : `${name} is put out of the party.`,
-            leader: mine ? "You lead the party now." : `${name} leads the party now.`,
-            disbanded: "The party's no more: no one's left in it with you.",
+            sent: t`You ask ${name} to join your party.`,
+            declined: t`${name} says no to your party.`,
+            unanswered: t`${name} doesn't answer.`,
+            joined: mine ? t`You join ${leader}'s party.` : t`${name} joins the party.`,
+            left: mine ? t`You leave the party.` : t`${name} leaves the party.`,
+            removed: mine ? t`You're put out of the party.` : t`${name} is put out of the party.`,
+            leader: mine ? t`You lead the party now.` : t`${name} leads the party now.`,
+            disbanded: t`The party's no more: no one's left in it with you.`,
         }[event.change];
 
         // (The party's comings and goings in its chat too, among what's said)
@@ -14208,10 +14243,10 @@ export class Game {
         if (event.change === "invited" && !this.refuseInvites && !this.isBlocked(event.from)) {
             this.sound?.play("wake");
             this.invitePrompt = this.hud.choose(
-                `${event.name} asks you to join their party.`,
+                t`${event.name} asks you to join their party.`,
                 [
-                    { label: "Accept", value: "accept" },
-                    { label: "Decline", value: "decline" },
+                    { label: t`Accept`, value: "accept" },
+                    { label: t`Decline`, value: "decline" },
                 ],
                 (answer) => {
                     this.invitePrompt = null;
@@ -14221,7 +14256,7 @@ export class Game {
                         this.#partyOrder(answer);
                     }
                 },
-                { cancel: "Ignore", seconds: Math.max(1, (event.until - this.battle.time) / 1000) },
+                { cancel: t`Ignore`, seconds: Math.max(1, (event.until - this.battle.time) / 1000) },
             );
         } else if (event.change === "lapsed") {
             this.invitePrompt?.withdraw();
@@ -14490,9 +14525,9 @@ export class Game {
         this.sound?.play("tap");
 
         if (id && id !== was) {
-            this.hud.message(`Your heals and wards go to ${this.battle.actor(id)?.name ?? "them"}.`, 1.6);
+            this.hud.message(t`Your heals and wards go to ${this.battle.actor(id)?.name ?? t`them##someone whose name isn't known`}.`, 1.6);
         } else if (!id && was) {
-            this.hud.message("Your heals and wards are your own again.", 1.6);
+            this.hud.message(t`Your heals and wards are your own again.`, 1.6);
         }
 
         if (this.partyPanel?.open) {
@@ -14505,20 +14540,20 @@ export class Game {
     // gone for good, a hired adventurer back at their guild
     #orderUnit(id, order, { sure = false } = {}) {
         if (order === "dismiss" && !sure && this.onAskDismiss) {
-            const name = this.battle.actor(id)?.name ?? "them";
+            const name = this.battle.actor(id)?.name ?? t`them##someone whose name isn't known`;
             const called = Boolean(this.worldview.companions?.has(id));
 
-            this.onAskDismiss({ name, note: called ? `${name} will be gone for good, its time with you over.` : `${name} will leave your party and go back to the guild where you found them, to be hired again there, by you or anyone.`, go: () => this.#orderUnit(id, "dismiss", { sure: true }) });
+            this.onAskDismiss({ name, note: called ? t`${name} will be gone for good, its time with you over.` : t`${name} will leave your party and go back to the guild where you found them, to be hired again there, by you or anyone.`, go: () => this.#orderUnit(id, "dismiss", { sure: true }) });
 
             return;
         }
 
         this.#command({ type: "order", unit: id, order }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.4);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.4);
                 this.sound?.play("denied");
             } else if (UNIT_TOLD[order]) {
-                this.hud.message(`${this.battle.actor(id)?.name ?? "They"} ${UNIT_TOLD[order]}`, 1.4);
+                this.hud.message(UNIT_TOLD[order](this.battle.actor(id)?.name ?? t`They`), 1.4);
             }
 
             if (this.partyPanel?.open) {
@@ -14535,9 +14570,12 @@ export class Game {
         const actor = this.battle.actor(id);
         const next = one.level >= MERCENARY.most ? null : LEVEL_XP[one.level + 1];
         const trust = trustOf(one.record.together);
-        const picks = TRUST_PICKS.slice(0, trust).map((pair, rank) => ({ rank, picks: pair.map(({ id: pick, label, about }) => ({ id: pick, label, about, chosen: one.picks.includes(pick) })) }));
-        const piece = (item) => (item ? `${itemLabel(item)}${(item.level ?? 1) > 1 ? ` (level ${item.level})` : ""}` : null);
         const { kills, falls, rises, best, earned } = one.record;
+        const picks = TRUST_PICKS.slice(0, trust).map((pair, rank) => ({ rank, picks: pair.map(({ id: pick, label, about }) => ({ id: pick, label, about, chosen: one.picks.includes(pick) })) }));
+        const piece = (item) => (item ? ((item.level ?? 1) > 1 ? t`${itemLabel(item)} (level ${item.level})` : tr(itemLabel(item))) : null);
+        const beast = best ? tr(best.name).toLowerCase() : "";
+        const felled = best ? (kills === 1 ? t`Brought down ${kills} foe, the mightiest a ${beast}` : t`Brought down ${kills} foes, the mightiest a ${beast}`) : kills === 1 ? t`Brought down ${kills} foe` : t`Brought down ${kills} foes`;
+        const downed = falls === 1 ? t`knocked down ${falls} time, up again ${rises}` : t`knocked down ${falls} times, up again ${rises}`;
         const gift = VETERAN_GIFTS[one.calling];
         const knack = KNACKS[one.calling];
         const mastery = MASTERY[one.calling];
@@ -14557,15 +14595,15 @@ export class Game {
             picks,
             choose: picks.some((rank) => !rank.picks.some(({ chosen }) => chosen)),
             gear: [
-                { slot: "mainHand", label: "Weapon", piece: piece(one.gear.mainHand) },
-                { slot: "body", label: "Armour", piece: piece(one.gear.body) },
+                { slot: "mainHand", label: t`Weapon`, piece: piece(one.gear.mainHand) },
+                { slot: "body", label: t`Armour`, piece: piece(one.gear.body) },
             ],
-            record: `Brought down ${kills} foe${kills === 1 ? "" : "s"}${best ? `, the mightiest a ${best.name.toLowerCase()}` : ""}; knocked down ${falls} time${falls === 1 ? "" : "s"}, up again ${rises}; earned ${earned} gold.`,
-            gift: gift ? (one.level >= MERCENARY.gift ? `${gift.label}: ${gift.about}` : `At level ${MERCENARY.gift}, ${gift.label.toLowerCase()} for you: ${gift.about}`) : null,
-            knack: knack ? (one.level >= knack.level ? `${knack.label}: ${knack.about}` : `At level ${knack.level}, ${knack.label.toLowerCase()}: ${knack.about}`) : null,
-            mastery: mastery && one.level >= MERCENARY.mastery ? `${mastery.label}: ${mastery.about}` : null,
-            renowned: renown ? `Renowned: ${renown.label}. ${renown.about}` : null,
-            renownedName: renown ? "Renowned" : null,
+            record: t`${felled}; ${downed}; earned ${earned} gold.`,
+            gift: gift ? (one.level >= MERCENARY.gift ? t`${gift.label}: ${gift.about}##a name, what's said of it` : t`At level ${MERCENARY.gift}, ${tr(gift.label).toLowerCase()} for you: ${gift.about}`) : null,
+            knack: knack ? (one.level >= knack.level ? t`${knack.label}: ${knack.about}##a name, what's said of it` : t`At level ${knack.level}, ${tr(knack.label).toLowerCase()}: ${knack.about}`) : null,
+            mastery: mastery && one.level >= MERCENARY.mastery ? t`${mastery.label}: ${mastery.about}##a name, what's said of it` : null,
+            renowned: renown ? t`Renowned: ${renown.label}. ${renown.about}` : null,
+            renownedName: renown ? t`Renowned` : null,
         };
     }
 
@@ -14574,7 +14612,7 @@ export class Game {
     #mercCommand(command) {
         this.#command(command, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 2);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 2);
                 this.sound?.play("denied");
             }
 
@@ -14593,7 +14631,7 @@ export class Game {
     setMortal(on) {
         this.#command({ type: "rule", rule: "mortal", value: Boolean(on) }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 2);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 2);
             }
         });
     }
@@ -14617,7 +14655,7 @@ export class Game {
             return;
         }
 
-        const words = lines[Math.floor(Math.random() * lines.length)].replace(/\{(\w+)\}/g, (all, name) => names[name] ?? all);
+        const words = tr(lines[Math.floor(Math.random() * lines.length)]).replace(/\{(\w+)\}/g, (all, name) => names[name] ?? all);
 
         this.barked.set(key, now);
         this.barked.set("any", now);
@@ -14629,7 +14667,7 @@ export class Game {
     #leftBehind() {
         const led = [...this.worldview.followers.values()].filter(({ leader }) => leader === this.me).length;
 
-        return led ? ` ${led === 1 ? "The one" : `The ${led}`} you lead will be left behind, to be sent for at a guild's desk.` : "";
+        return led ? (led === 1 ? t`The one you lead will be left behind, to be sent for at a guild's desk.` : t`The ${led} you lead will be left behind, to be sent for at a guild's desk.`) : "";
     }
 
     // What's come of one of the player's hired adventurers, told (core/host.js "follower" events):
@@ -14638,24 +14676,23 @@ export class Game {
     #followerNews(event) {
         const name = event.name;
         const plain = name.split(",")[0];
-        const wounds = `${event.wounds} wound${event.wounds === 1 ? "" : "s"}`;
         const leader = { leader: this.hero.name, byname: event.byname ?? "" };
         const words = {
-            joined: event.back ? null : `${name} follows you now${event.level > 1 ? `, at level ${event.level}` : ""}.`,
-            fallen: `${name} has fallen, for good.`,
-            dismissed: `${name} goes back to the guild you found them at: hire them there again if you want them.`,
-            levelled: `${name} is level ${event.level} now.${event.level === MERCENARY.gift && event.gift ? ` A veteran: ${event.gift.toLowerCase()} for you while they're on their feet.` : ""}`,
-            byname: `They're calling ${plain} ${event.byname} now.`,
-            trusted: `${name} trusts you more: choose how they grow (party menu, More).`,
-            down: `${name} is down (${wounds})! Stand by them, heal them, or give them a draught.`,
-            up: `${name} is back on their feet.`,
-            home: event.why === "lost" ? `${name} is left behind, and makes their way back to the guild: send for them at any guild's desk.` : `${name} can't go on, and goes home to mend. Send for them at any guild's desk.`,
-            recalled: `${name} is back at your side, mended (${event.price} gold).`,
-            outfitted: event.item ? `${name} wears what you gave them.` : `You take back what ${name} wore.`,
-            renamed: `You call them ${name} now.`,
-            picked: `${name} will grow as you chose.`,
-            mended: `One of ${name}'s wounds is mended (${wounds} left).`,
-            rested: `${name} is rested, their wounds mended.`,
+            joined: event.back ? null : event.level > 1 ? t`${name} follows you now, at level ${event.level}.` : t`${name} follows you now.`,
+            fallen: t`${name} has fallen, for good.`,
+            dismissed: t`${name} goes back to the guild you found them at: hire them there again if you want them.`,
+            levelled: event.level === MERCENARY.gift && event.gift ? t`${name} is level ${event.level} now. A veteran: ${tr(event.gift).toLowerCase()} for you while they're on their feet.` : t`${name} is level ${event.level} now.`,
+            byname: t`They're calling ${plain} ${event.byname} now.`,
+            trusted: t`${name} trusts you more: choose how they grow (party menu, More).`,
+            down: event.wounds === 1 ? t`${name} is down (${event.wounds} wound)! Stand by them, heal them, or give them a draught.` : t`${name} is down (${event.wounds} wounds)! Stand by them, heal them, or give them a draught.`,
+            up: t`${name} is back on their feet.`,
+            home: event.why === "lost" ? t`${name} is left behind, and makes their way back to the guild: send for them at any guild's desk.` : t`${name} can't go on, and goes home to mend. Send for them at any guild's desk.`,
+            recalled: t`${name} is back at your side, mended (${event.price} gold).`,
+            outfitted: event.item ? t`${name} wears what you gave them.` : t`You take back what ${name} wore.`,
+            renamed: t`You call them ${name} now.`,
+            picked: t`${name} will grow as you chose.`,
+            mended: event.wounds === 1 ? t`One of ${name}'s wounds is mended (${event.wounds} wound left).` : t`One of ${name}'s wounds is mended (${event.wounds} wounds left).`,
+            rested: t`${name} is rested, their wounds mended.`,
         }[event.change];
 
         if (words) {
@@ -14812,19 +14849,19 @@ export class Game {
         }
 
         if (event.change === "coming" && event.kind === "messenger" && event.from) {
-            this.hud.message(`A messenger from ${senderName(event.from)} is coming to find you.`, 3);
+            this.hud.message(t`A messenger from ${senderName(event.from)} is coming to find you.`, 3);
         } else if (event.change === "arrived") {
             const npc = this.battle.actor(event.folk);
 
             if (event.lead === this.me && npc) {
                 const title = event.mission?.from?.title;
 
-                this.hud.message(event.kind === "briefing" ? `${title ? `${title} ` : ""}${npc.name} has come to brief you. Tap them to hear it.` : `${npc.name}, a messenger from ${senderName(event.mission.from)}, has found you. Tap them to hear what they bring.`, 5);
+                this.hud.message(event.kind === "briefing" ? (title ? t`${title} ${npc.name} has come to brief you. Tap them to hear it.` : t`${npc.name} has come to brief you. Tap them to hear it.`) : t`${npc.name}, a messenger from ${senderName(event.mission.from)}, has found you. Tap them to hear what they bring.`, 5);
             }
         } else if (event.change === "staying" && event.kind === "messenger") {
             const npc = this.battle.actor(event.folk);
 
-            this.hud.message(`${npc?.name ?? "The messenger"} will wait for you there a little while.`, 3);
+            this.hud.message(t`${npc?.name ?? t`The messenger`} will wait for you there a little while.`, 3);
         }
     }
 
@@ -14846,12 +14883,16 @@ export class Game {
 
         const rank = this.standing.rank();
         const next = STANDINGS[rank + 1];
+        const pay = tr(rewardWords(missionReward(mission.kind, rank))).replace(/^./, (first) => first.toUpperCase());
+        const mine = tr(STANDINGS[rank].title).toLowerCase();
+        const above = next ? tr(next.title).toLowerCase() : "";
+        const more = next ? missionReward(mission.kind, rank + 1).gold : 0;
 
         return {
             sender: senderName(mission.from),
             missionText: mission.text,
-            reward: `${rewardWords(missionReward(mission.kind, rank)).replace(/^./, (first) => first.toUpperCase())}, as you're ${/^[AEIOU]/.test(STANDINGS[rank].title) ? "an" : "a"} ${STANDINGS[rank].title.toLowerCase()} of ours`,
-            rankNote: next ? `${MORE_BY_RANK} ${/^[AEIOU]/.test(next.title) ? "An" : "A"} ${next.title.toLowerCase()} would have ${missionReward(mission.kind, rank + 1).gold} gold for it.` : "None of ours is paid more.",
+            reward: /^[AEIOU]/.test(STANDINGS[rank].title) ? t`${pay}, as you're an ${mine} of ours` : t`${pay}, as you're a ${mine} of ours`,
+            rankNote: next ? (/^[AEIOU]/.test(next.title) ? t`${MORE_BY_RANK} An ${above} would have ${more} gold for it.` : t`${MORE_BY_RANK} A ${above} would have ${more} gold for it.`) : t`None of ours is paid more.`,
         };
     }
 
@@ -14864,15 +14905,16 @@ export class Game {
         }
 
         const { change, mission } = event;
+        const asked = mission.briefing ? tr(mission.briefing.asked) : "";
         const told = {
-            taken: `War mission: ${mission.title}. (J for your journal.)`,
-            there: `You're there: ${mission.title.toLowerCase()}.`,
-            briefed: mission.briefing ? `Your part: ${mission.briefing.asked.charAt(0).toLowerCase()}${mission.briefing.asked.slice(1)}.` : null,
-            bonus: mission.briefing ? `Done: ${mission.briefing.extra}. There's more in it for you.` : null,
-            won: event.reward ? `${mission.title}: done! ${event.reward.gold} gold and ${event.reward.standing} standing. Choose your reward from the armoury.` : null,
-            done: event.piece ? `${itemLabel(event.piece)} is yours, from the armoury.` : null,
-            failed: `${mission.title}: failed. Your standing suffers.`,
-            void: `${mission.title}: it's come to nothing.`,
+            taken: t`War mission: ${mission.title}. (J for your journal.)`,
+            there: t`You're there: ${tr(mission.title).toLowerCase()}.`,
+            briefed: mission.briefing ? t`Your part: ${`${asked.charAt(0).toLowerCase()}${asked.slice(1)}`}.` : null,
+            bonus: mission.briefing ? t`Done: ${mission.briefing.extra}. There's more in it for you.` : null,
+            won: event.reward ? t`${mission.title}: done! ${event.reward.gold} gold and ${event.reward.standing} standing. Choose your reward from the armoury.` : null,
+            done: event.piece ? t`${itemLabel(event.piece)} is yours, from the armoury.` : null,
+            failed: t`${mission.title}: failed. Your standing suffers.`,
+            void: t`${mission.title}: it's come to nothing.`,
         }[change];
 
         if (told) {
@@ -14901,22 +14943,22 @@ export class Game {
     // A mission's reward: one of three pieces from the armoury, chosen (or later, from the journal)
     #pickReward(mission) {
         this.hud.choose(
-            `${mission.title}: your pick from the armoury`,
-            mission.gear.map((piece, which) => ({ label: itemLabel(piece), value: which })),
+            t`${mission.title}: your pick from the armoury`,
+            mission.gear.map((piece, which) => ({ label: tr(itemLabel(piece)), value: which })),
             (which) => {
                 if (which === undefined) {
-                    this.hud.message("Choose it later, from your journal.", 2.5);
+                    this.hud.message(t`Choose it later, from your journal.`, 2.5);
 
                     return;
                 }
 
                 this.#command({ type: "mission", act: "pick", id: mission.id, which }, (result) => {
                     if (!result.ok) {
-                        this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                        this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
                     }
                 });
             },
-            { cancel: "Later" },
+            { cancel: t`Later` },
         );
     }
 
@@ -14928,7 +14970,7 @@ export class Game {
         const at = this.#whereAmI();
         const liege = war?.liege(this.self.realm);
         const realm = war?.realm(this.self.realm);
-        const people = (id) => `the ${peopleOf(id)}`;
+        const people = (id) => t`the ${peopleOf(id)}##a people`;
 
         this.journal.show({
             standing: { title: standing.title(), points, from, to, opens: STANDINGS[rank].opens, next: STANDINGS[rank + 1] ?? null },
@@ -14939,13 +14981,13 @@ export class Game {
                 return {
                     id: request.id,
                     title: request.title,
-                    from: `${request.from.name}, ${request.from.title.toLowerCase()}, ${request.from.townName}`,
+                    from: t`${request.from.name}, ${tr(request.from.title).toLowerCase()}, ${request.from.townName}##name, title, town`,
                     text: request.text,
                     progress: progressOf(request),
                     where: where.at && at ? bearing(at, where.at) : "",
                     // (Done, it's only to be told of: no time left to run out; parts wanted at the
                     // guild, the same while they're all in the pack)
-                    left: request.until === null || request.state === "done" || (request.kind === "parts" && this.progress.held(request.target.part) >= request.target.need) || !war ? "" : `${Math.max(0, request.until - war.turn)} min left`,
+                    left: request.until === null || request.state === "done" || (request.kind === "parts" && this.progress.held(request.target.part) >= request.target.need) || !war ? "" : t`${Math.max(0, request.until - war.turn)} min left`,
                     shared: request.shared ?? null,
                 };
             }),
@@ -14956,10 +14998,10 @@ export class Game {
                 from: senderName(mission.from),
                 text: mission.text,
                 state: mission.state,
-                progress: mission.there ? "You're there" : "On the way",
+                progress: mission.there ? t`You're there` : t`On the way`,
                 where: mission.target?.at && at ? bearing(at, mission.target.at) : "",
                 // (One to stand with their own in, once they're there: as long as it lasts)
-                left: mission.until === null || mission.until === undefined || (MISSIONS[mission.kind]?.stay && mission.there) || !war ? "" : `${Math.max(0, mission.until - war.turn)} min left`,
+                left: mission.until === null || mission.until === undefined || (MISSIONS[mission.kind]?.stay && mission.there) || !war ? "" : t`${Math.max(0, mission.until - war.turn)} min left`,
                 briefing: mission.briefing?.heard ? mission.briefing.lines : null,
             })),
             missionsDone: (standing.missionsDone ?? []).slice(0, 4).map(({ title, from: sender, state }) => ({ title, from: senderName(sender), state })),
@@ -14968,21 +15010,21 @@ export class Game {
             people: realm
                 ? {
                       name: realm.name,
-                      ruler: `${realm.leader.title} ${realm.leader.name}`,
-                      seat: war.town(realm.seat)?.name ?? "nowhere",
+                      ruler: t`${realm.leader.title} ${realm.leader.name}##title, name`,
+                      seat: war.town(realm.seat)?.name ?? t`nowhere`,
                       war: war.enemiesOf(liege).map(people),
                       allies: war.realms.filter((other) => other.alive && other.id !== realm.id && war.friendly(realm.id, other.id)).map(({ id }) => people(id)),
                       towns: war.towns.filter(({ owner }) => owner === realm.id).length,
                       // (Their works, their stores, and those of theirs another people or brigands
                       // hold: docs/WAR.md *The works*)
                       works: war.works.filter(({ owner, held }) => owner === realm.id && !held).length,
-                      stores: RESOURCES.map((resource) => `${Math.floor(realm.stores?.[resource] ?? 0)} ${resource}`).join(", "),
+                      stores: commas(RESOURCES.map((resource) => t`${Math.floor(realm.stores?.[resource] ?? 0)} ${resource}##amount, resource`)),
                       lost: war.works
                           .filter(({ race, owner, held }) => race === realm.id && (held || owner !== realm.id))
-                          .map((works) => `${works.held ? "Brigands hold" : `${people(works.owner)[0].toUpperCase()}${people(works.owner).slice(1)} hold`} the ${works.name} ${works.kind}.`),
+                          .map((works) => (works.held ? t`Brigands hold the ${works.name} ${works.kind}.` : t`${`${people(works.owner)[0].toUpperCase()}${people(works.owner).slice(1)}`} hold the ${works.name} ${works.kind}.`)),
                       regard: war.realms
                           .filter((other) => other.alive && war.liege(other.id) !== liege && war.relation(other.id, realm.id) !== "unknown")
-                          .map((other) => ({ name: people(other.id), ...regardOf(other.standing[realm.id] ?? 0) })),
+                          .map((other) => ({ name: people(other.id), standing: other.standing[realm.id] ?? 0, ...regardOf(other.standing[realm.id] ?? 0) })),
                       fate: this.#fateLine(realm),
                   }
                 : null,
@@ -15007,7 +15049,7 @@ export class Game {
             moonRoads: this.#moonNotes(at),
             legends: this.#legendNotes(at),
             // (The treasures they're hunting: their own to give up, their party's shown)
-            treasures: this.worldview.treasuresOf(this.me).map(({ id, grade, owner, name, centre }) => ({ id, title: itemLabel({ id: "treasureMap", quality: grade }), from: owner === this.me ? "Your map" : `${name}'s map`, where: at ? bearing(at, centre) : "", grade, own: owner === this.me })),
+            treasures: this.worldview.treasuresOf(this.me).map(({ id, grade, owner, name, centre }) => ({ id, title: tr(itemLabel({ id: "treasureMap", quality: grade })), from: owner === this.me ? t`Your map` : t`${name}'s map`, where: at ? bearing(at, centre) : "", grade, own: owner === this.me })),
             writings: [...(this.memory.writings ?? []).filter((id) => WRITINGS[id]).map((id) => ({ id, title: WRITINGS[id].title, found: WRITINGS[id].found })), ...this.#riftLetters().map(({ id, letter }) => ({ id, title: letter.title, found: letter.found }))],
             bestiary: { ...bestiaryOf(this.progress.bestiary.kinds), portraitOf: (kind) => this.portraitOf(kind), cardOf: (id) => (INGREDIENTS[id] ? this.#ingredientCard(id) : null) },
             messages: this.messages,
@@ -15018,16 +15060,15 @@ export class Game {
     // had it, and who didn't and why (SHARE_SKIPPED), told; the journal shown again
     #requestShared(result) {
         if (!result?.ok) {
-            this.hud.message(REFUSALS[result?.reason] ?? "Can't do that.", 2);
+            this.hud.message(tr(REFUSALS[result?.reason]) ?? t`Can't do that.`, 2);
 
             return;
         }
 
-        const names = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : (list[0] ?? ""));
-        const given = result.shared.length ? `Shared with ${names(result.shared.map(({ name }) => name))}.` : "None of your party could take it.";
-        const not = result.skipped.map(({ name, why }) => `${name} ${SHARE_SKIPPED[why] ?? SHARE_SKIPPED.has}.`);
+        const given = result.shared.length ? t`Shared with ${listed(result.shared.map(({ name }) => name))}.` : t`None of your party could take it.`;
+        const not = result.skipped.map(({ name, why }) => (SHARE_SKIPPED[why] ?? SHARE_SKIPPED.has)(name));
 
-        this.hud.message([given, ...not].join(" "), 4);
+        this.hud.message([given, ...not].reduce((all, each) => t`${all} ${each}##sentence, sentence`), 4);
 
         if (result.shared.length) {
             this.sound?.play("quill");
@@ -15063,9 +15104,9 @@ export class Game {
             const words = one.hell ? cultWord(cultNear(plan, town.at), town.name) : rumourWord(plan, place, town, one.shrine ? { from: "the shrine" } : {});
             const found = this.#foundOf(one);
             const circle = !one.hell || one.hell === "near" ? circleOf(place.id, place.at) : null;
-            const from = one.hell ? `Said in ${town.name}` : one.shrine ? `Shown at the shrine of ${PANTHEON[one.shrine]?.name ?? "a god"}` : one.note ? "A fallen adventurer's note" : one.hunter ? "A hunter you healed" : `The crier in ${town.name}`;
+            const from = one.hell ? t`Said in ${town.name}` : one.shrine ? t`Shown at the shrine of ${PANTHEON[one.shrine]?.name ?? t`a god`}` : one.note ? t`A fallen adventurer's note` : one.hunter ? t`A hunter you healed` : t`The crier in ${town.name}`;
 
-            return [{ words, from, where: circle && at && !found ? `About ${bearing(at, circle.at)}` : "", found }];
+            return [{ words, from, where: circle && at && !found ? t`About ${bearing(at, circle.at)}` : "", found }];
         });
 
         return [...told.filter(({ found }) => !found), ...told.filter(({ found }) => found).slice(0, HEARD_FOUND)];
@@ -15077,24 +15118,23 @@ export class Game {
     // whom and where, and the threads followed to their end), uniques: [{ name, about }] (those
     // their character's been given, kept with them into every world: progress.legends) }
     #legendNotes(at) {
-        const names = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : (list[0] ?? ""));
-        const titleOf = (card) => cardOf(card)?.title ?? "Something rare";
-        const out = [...this.raresSeen.values()].map(({ card, at: seen, map }) => ({ title: titleOf(card), state: map === "town" ? "Out there" : "Below ground", words: cardOf(card)?.word ?? "", where: at && map === "town" ? `Seen ${bearing(at, seen)}` : "" }));
+        const titleOf = (card) => cardOf(card)?.title ?? t`Something rare`;
+        const out = [...this.raresSeen.values()].map(({ card, at: seen, map }) => ({ title: titleOf(card), state: map === "town" ? t`Out there` : t`Below ground`, words: cardOf(card)?.word ?? "", where: at && map === "town" ? t`Seen ${bearing(at, seen)}` : "" }));
         const met = [...(this.worldview.legends?.done ?? [])]
             .filter(({ how }) => how === "done")
             .reverse()
-            .map(({ card, by, at: where, map }) => ({ title: titleOf(card), state: "Overcome", words: by.length ? `Overcome by ${names(by)}${cardOf(card)?.kind === "unique" ? ": it won't come again." : "."}` : "Overcome.", where: at && where && (map ?? "town") === "town" ? bearing(at, where) : "" }));
+            .map(({ card, by, at: where, map }) => ({ title: titleOf(card), state: t`Overcome`, overcome: true, words: by.length ? (cardOf(card)?.kind === "unique" ? t`Overcome by ${listed(by)}: it won't come again.` : t`Overcome by ${listed(by)}.`) : t`Overcome.`, where: at && where && (map ?? "town") === "town" ? bearing(at, where) : "" }));
         const uniques = (this.progress.legends?.uniques ?? []).map((id) => UNIQUES[id]).filter(Boolean).map(({ name, about }) => ({ name, about }));
         // (The world's threads: what's next of each, and where, theirs to give up; those they've
         // given up, who'll take them back on it and where; those at an end, that they are)
         const threads = Object.entries(this.worldview.legends?.threads ?? {}).map(([id, thread]) => {
             const def = this.worldview.legends.stepOf(id);
-            const title = THREADS[id]?.title ?? "A thread";
+            const title = THREADS[id]?.title ?? t`A thread`;
 
             if (!thread.done && this.worldview.legends.gaveUp?.(id, this.me)) {
                 const back = this.#takenBackBy(id);
 
-                return { title, state: "Given up", words: back.words, where: at && back.at ? `${back.name}, ${bearing(at, back.at)}` : "", thread: null };
+                return { title, state: t`Given up`, words: back.words, where: at && back.at ? t`${back.name}, ${bearing(at, back.at)}##a place, how far and which way` : "", thread: null };
             }
 
             // (Its card kept where they fell to it: there, and that it waits for them still)
@@ -15104,14 +15144,16 @@ export class Game {
 
             return {
                 title,
-                state: thread.done ? "Its end" : `Step ${thread.step + 1} of ${THREADS[id]?.steps.length ?? thread.step + 1}`,
-                words: thread.done ? (thread.by.length ? `Followed to its end by ${names(thread.by)}.` : "Followed to its end.") : `${this.#threadWordsOf(id)}${fell ? " You fell to it there, and it waits for you there still." : ""}`,
-                where: !thread.done && at && where ? `${town && def?.kind !== "place" && def?.kind !== "enter" && def?.kind !== "slay" && !def?.mark && !fell ? `${town.name}, ` : ""}${bearing(at, where)}` : "",
+                state: thread.done ? t`Its end` : t`Step ${thread.step + 1} of ${THREADS[id]?.steps.length ?? thread.step + 1}`,
+                words: thread.done ? (thread.by.length ? t`Followed to its end by ${listed(thread.by)}.` : t`Followed to its end.`) : fell ? t`${this.#threadWordsOf(id)} You fell to it there, and it waits for you there still.` : this.#threadWordsOf(id),
+                where: !thread.done && at && where ? (town && def?.kind !== "place" && def?.kind !== "enter" && def?.kind !== "slay" && !def?.mark && !fell ? t`${town.name}, ${bearing(at, where)}##a place, how far and which way` : bearing(at, where)) : "",
                 thread: thread.done ? null : id,
+                ended: Boolean(thread.done),
             };
         });
 
-        return { notes: [...out, ...threads.filter(({ state }) => state !== "Its end"), ...met, ...threads.filter(({ state }) => state === "Its end")], uniques };
+        // (Those at an end told by `ended`, not by their words: they're said in the player's language)
+        return { notes: [...out, ...threads.filter(({ ended }) => !ended), ...met, ...threads.filter(({ ended }) => ended)], uniques };
     }
 
     // The trails the player's read signs on (core/tracks.js; Explored signs), a note for each home
@@ -15139,13 +15181,13 @@ export class Game {
         }
 
         const notes = [...homes.values()].reverse().map(({ last: { trail, sign }, read }) => {
-            const name = CREATURES[this.worldview.trailCreatureOf(this.me, trail)]?.name ?? "Something";
+            const name = CREATURES[this.worldview.trailCreatureOf(this.me, trail)]?.name ?? t`Something`;
             const tracked = this.explored.tracked.has(trail.home.id);
             const home = homeWords(trail.home);
 
             return tracked
-                ? { title: `${name} trail`, words: `Tracked home to ${home}: it's marked on your map.`, where: at ? `About ${bearing(at, trail.home.at)}` : "", tracked }
-                : { title: `${name} trail`, words: `${read} of ${TRAILS.tracked} signs read. The last ran ${sign.way}, toward ${home}.`, where: at ? `Last sign about ${bearing(at, sign.at)}` : "", tracked };
+                ? { title: t`${name} trail`, words: t`Tracked home to ${home}: it's marked on your map.`, where: at ? t`About ${bearing(at, trail.home.at)}` : "", tracked }
+                : { title: t`${name} trail`, words: t`${read} of ${TRAILS.tracked} signs read. The last ran ${sign.way}, toward ${home}.`, where: at ? t`Last sign about ${bearing(at, sign.at)}` : "", tracked };
         });
 
         return [...notes.filter(({ tracked }) => !tracked), ...notes.filter(({ tracked }) => tracked)];
@@ -15168,10 +15210,10 @@ export class Game {
         const rings = ringsOf(plan)
             .filter(({ site }) => this.explored.rings.has(site.id))
             .sort((a, b) => far(a) - far(b))
-            .map((ring) => ({ name: ringName(plan, ring).replace(/^the s/, "The s"), phase: PHASES[ring.phase], where: at ? bearing(at, ring.at) : "", tonight: tonight === FULL_MOON || ring.phase === tonight }));
+            .map((ring) => ({ name: ringName(plan, ring).replace(/^the s/, "The s"), phase: tr(PHASES[ring.phase]), where: at ? bearing(at, ring.at) : "", tonight: tonight === FULL_MOON || ring.phase === tonight }));
 
         // (Under a full moon, where Lunara's guardian keeps its moonsilver tonight: core/rings.js TRIAL)
-        return { tonight: PHASES[tonight], rings, ...(trial?.ring ? { trial: `Tonight ${trial.guardian.title}, Lunara's guardian, keeps ${ringName(plan, trial.ring)}${at ? `, ${bearing(at, trial.ring.at)}` : ""}, and a relic of moonsilver with it.` } : {}) };
+        return { tonight: tr(PHASES[tonight]), rings, ...(trial?.ring ? { trial: at ? t`Tonight ${trial.guardian.title}, Lunara's guardian, keeps ${ringName(plan, trial.ring)}, ${bearing(at, trial.ring.at)}, and a relic of moonsilver with it.` : t`Tonight ${trial.guardian.title}, Lunara's guardian, keeps ${ringName(plan, trial.ring)}, and a relic of moonsilver with it.` } : {}) };
     }
 
     // Whether the character's yet to be told something told only once (`what`: "spoils", the first
@@ -15191,7 +15233,7 @@ export class Game {
     // them rather than said across the screen in the middle of a fight; `said` kept for the journal
     // all the same
     #gained(things, said) {
-        this.hud.damage(this.#screenAbove(this.me), `+${things.join(", ")}`, { kind: "loot" });
+        this.hud.damage(this.#screenAbove(this.me), `+${commas(things)}`, { kind: "loot" });
         this.#told(said, 2.5);
     }
 
@@ -15215,23 +15257,23 @@ export class Game {
     // ruling it. Null if none of these
     #fateLine(realm) {
         const war = this.worldview.war;
-        const people = (id) => `the ${peopleOf(id)}`;
+        const people = (id) => t`the ${peopleOf(id)}##a people`;
         const oppressor = war.oppressor(realm.id);
-        const rising = `${Math.round(((realm.unrest ?? 0) / RISING.ready) * 100)}% of the way to rising`;
+        const rising = Math.round(((realm.unrest ?? 0) / RISING.ready) * 100);
 
         if (war.victor === realm.id) {
-            return "Your people rule the continent. Every other people serves them.";
+            return t`Your people rule the continent. Every other people serves them.`;
         }
 
         if (oppressor && realm.alive) {
-            return `You serve ${people(oppressor)}${war.victor === oppressor ? ", who rule the continent" : ""}. Your people are ${rising}.`;
+            return war.victor === oppressor ? t`You serve ${people(oppressor)}, who rule the continent. Your people are ${rising}% of the way to rising.` : t`You serve ${people(oppressor)}. Your people are ${rising}% of the way to rising.`;
         }
 
         if (oppressor) {
-            return `Your people have fallen; ${people(oppressor)} hold most of their old towns. They're ${rising} again.`;
+            return t`Your people have fallen; ${people(oppressor)} hold most of their old towns. They're ${rising}% of the way to rising again.`;
         }
 
-        return war.victor ? `${people(war.victor)[0].toUpperCase()}${people(war.victor).slice(1)} rule the continent.` : null;
+        return war.victor ? t`${`${people(war.victor)[0].toUpperCase()}${people(war.victor).slice(1)}`} rule the continent.` : null;
     }
 
     /**
@@ -15379,7 +15421,7 @@ export class Game {
         this.#command({ type: "stop" });
         this.#command({ type: "trade", with: other.id }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
                 this.sound?.play("denied");
             }
         });
@@ -15391,14 +15433,14 @@ export class Game {
             return;
         }
 
-        const them = event.name ?? "They";
+        const them = event.name ?? t`They`;
 
         switch (event.change) {
             case "asked":
                 if (event.from === this.me) {
-                    this.hud.message(`You ask ${them} to trade.`, 2);
+                    this.hud.message(t`You ask ${them} to trade.`, 2);
                 } else {
-                    this.hud.offer(`${them} would trade with you.`, "Trade", () => {
+                    this.hud.offer(t`${them} would trade with you.`, t`Trade`, () => {
                         const other = this.battle.actor(event.with);
 
                         if (other) {
@@ -15413,28 +15455,28 @@ export class Game {
                 this.closeJournal();
                 this.#stopShopping();
                 this.strongroom = null;
-                this.hud.message(`Trading with ${them}: offer what you will, then agree.`, 3);
+                this.hud.message(t`Trading with ${them}: offer what you will, then agree.`, 3);
                 break;
             case "offer":
                 if (event.by !== this.me) {
-                    this.hud.message(`${them} changes their offer.`, 1.6);
+                    this.hud.message(t`${them} changes their offer.`, 1.6);
                 }
 
                 break;
             case "agreed":
                 if (event.by !== this.me) {
-                    this.hud.message(`${them} agrees. Agree too, and it's done.`, 2.5);
+                    this.hud.message(t`${them} agrees. Agree too, and it's done.`, 2.5);
                 }
 
                 break;
             case "failed":
-                this.hud.message(event.reason === "full" ? (event.short === this.me ? "You haven't room for all that." : `${them} hasn't room for all that.`) : event.short === this.me ? "Something you offered isn't there any more." : `Something ${them} offered isn't there any more.`, 3);
+                this.hud.message(event.reason === "full" ? (event.short === this.me ? t`You haven't room for all that.` : t`${them} hasn't room for all that.`) : event.short === this.me ? t`Something you offered isn't there any more.` : t`Something ${them} offered isn't there any more.`, 3);
                 this.sound?.play("denied");
                 break;
             case "done": {
-                const got = [event.got.gold ? `${event.got.gold} gold` : null, ...event.got.items.map(thingsOf)].filter(Boolean);
+                const got = [event.got.gold ? t`${event.got.gold} gold` : null, ...event.got.items.map(thingsOf)].filter(Boolean);
 
-                this.hud.message(`You trade with ${them}${got.length ? `: you get ${got.join(", ")}` : ""}.`, 3);
+                this.hud.message(got.length ? t`You trade with ${them}: you get ${commas(got)}.` : t`You trade with ${them}.`, 3);
                 this.sound?.play("tradeDone");
                 this.hud.setGold(this.progress.gold);
                 this.onProgress(this.progress);
@@ -15442,10 +15484,10 @@ export class Game {
             }
             case "off": {
                 const told = {
-                    cancelled: event.by === this.me ? (event.open ? "You call the trade off." : null) : event.open ? `${them} calls the trade off.` : `${them} won't trade just now.`,
-                    apart: event.open ? `The trade's off: you and ${them} have parted.` : null,
+                    cancelled: event.by === this.me ? (event.open ? t`You call the trade off.` : null) : event.open ? t`${them} calls the trade off.` : t`${them} won't trade just now.`,
+                    apart: event.open ? t`The trade's off: you and ${them} have parted.` : null,
                     unanswered: null,
-                    left: `${them} has gone: the trade's off.`,
+                    left: t`${them} has gone: the trade's off.`,
                 }[event.why];
 
                 if (told) {
@@ -15538,10 +15580,10 @@ export class Game {
         if (shown.reason) {
             const empty = RECIPES[base]?.slots.find((slot, k) => !slot.optional && !using[k]);
 
-            return { reason: shown.reason, words: shown.reason === "unfit" && empty ? `Choose ${KIND_WORDS[empty.kind].one} to go into it.` : (REFUSALS[shown.reason] ?? "That can't be made here.") };
+            return { reason: shown.reason, words: shown.reason === "unfit" && empty ? t`Choose ${KIND_WORDS[empty.kind].one} to go into it.` : (tr(REFUSALS[shown.reason]) ?? t`That can't be made here.`) };
         }
 
-        const lacking = lackingIn(this.progress.pack, base, using).map(({ id, need, have }) => ({ id, need, have, text: `${itemLabel({ id })} (${have} of ${need})` }));
+        const lacking = lackingIn(this.progress.pack, base, using).map(({ id, need, have }) => ({ id, need, have, text: t`${itemLabel({ id })} (${have} of ${need})` }));
 
         return { ...shown, info: previewInfo(shown, base), lacking };
     }
@@ -15571,9 +15613,9 @@ export class Game {
         const skills = Object.entries(TREES).map(([tree, { name, grows, abilities }]) => {
             const rank = progress.rank(tree);
             const { xp, from, to } = progress.toNext(tree);
-            const learnt = Object.entries(abilities).filter(([at]) => rank >= Number(at)).map(([, ability]) => ABILITIES[ability].label);
+            const learnt = Object.entries(abilities).filter(([at]) => rank >= Number(at)).map(([, ability]) => tr(ABILITIES[ability].label));
 
-            return { tree, name, rank, title: ["Untried", "Trained", "Adept", "Veteran", "Master", "Legend"][rank], xp, from, to, grows, ability: learnt.length ? `Learnt: ${learnt.join(", ")}` : null };
+            return { tree, name, rank, title: [t`Untried`, t`Trained`, t`Adept`, t`Veteran`, t`Master`, t`Legend`][rank], xp, from, to, grows, ability: learnt.length ? t`Learnt: ${commas(learnt)}` : null };
         });
         // Each slot of the paperdoll: what's in it and what it does; the off hand greyed out behind
         // a two-handed weapon (but for a bow's quiver)
@@ -15582,7 +15624,7 @@ export class Game {
             const piece = progress.gear[slot];
             const item = piece && { ...piece, label: itemLabel(piece) };
 
-            return { slot, label, takes, item: item && { ...item, info: describe(piece, progress, { label: item.label, haggle }) }, locked: slot === "offHand" && !offHandFree(held) && !GEAR[held]?.quiver, only: slot === "offHand" && GEAR[held]?.quiver ? "Quiver" : null };
+            return { slot, label, takes, item: item && { ...item, info: describe(piece, progress, { label: item.label, haggle }) }, locked: slot === "offHand" && !offHandFree(held) && !GEAR[held]?.quiver, only: slot === "offHand" && GEAR[held]?.quiver ? t`Quiver` : null };
         });
         // (What's carried, or (`stashed`) in the stash: what each is and what can be done with it)
         const entry = (stack, index, stashed = false) => {
@@ -15593,7 +15635,7 @@ export class Game {
             const def = ITEMS[stack.id];
             const label = itemLabel(stack);
 
-            return { ...stack, label, about: aboutOf(stack), use: def.use ? (def.tome || def.scroll || def.map ? "Read" : def.oil ? "Apply" : def.bomb || def.bait ? "Throw" : def.whistle ? "Blow" : stack.id === "meal" || def.food ? "Eat" : "Drink") : null, aimed: Boolean(def.use?.cast || def.use?.bomb || def.use?.bait), toss: Boolean(def.food), equip: def.slot ? (def.slot === "mainHand" ? "Wield" : "Wear") : null, takes: def.slot ?? null, price: priceOf(stack, { haggle, selling: true }), wanted: !bound(stack) && (!this.shopping || buys(this.shopping.shop, stack.id)), bound: bound(stack), junkable: junkable(stack), info: def.slot || def.charm ? describe(stack, progress, stashed ? { label, haggle, outside: true } : { index, label, haggle }) : INGREDIENTS[stack.id] ? this.#ingredientCard(stack.id) : null, giveTo: bound(stack) || stashed ? [] : this.#wearers(stack), salvage: crafter && !stashed ? salvageInfo(stack, crafter, { capital, count: 1 }) : null };
+            return { ...stack, label, about: aboutOf(stack), use: def.use ? (def.tome || def.scroll || def.map ? t`Read` : def.oil ? t`Apply` : def.bomb || def.bait ? t`Throw` : def.whistle ? t`Blow` : stack.id === "meal" || def.food ? t`Eat` : t`Drink`) : null, read: Boolean(def.use && (def.tome || def.scroll || def.map)), aimed: Boolean(def.use?.cast || def.use?.bomb || def.use?.bait), toss: Boolean(def.food), equip: def.slot ? (def.slot === "mainHand" ? t`Wield` : t`Wear`) : null, takes: def.slot ?? null, price: priceOf(stack, { haggle, selling: true }), wanted: !bound(stack) && (!this.shopping || buys(this.shopping.shop, stack.id)), bound: bound(stack), junkable: junkable(stack), info: def.slot || def.charm ? describe(stack, progress, stashed ? { label, haggle, outside: true } : { index, label, haggle }) : INGREDIENTS[stack.id] ? this.#ingredientCard(stack.id) : null, giveTo: bound(stack) || stashed ? [] : this.#wearers(stack), salvage: crafter && !stashed ? salvageInfo(stack, crafter, { capital, count: 1 }) : null };
         };
         const pack = progress.pack.map((stack, index) => entry(stack, index));
         // (The stash, open at its chest: each tab bought and how full it is, those still to buy,
@@ -15645,7 +15687,7 @@ export class Game {
                       info: ITEMS[special.id]?.slot || ITEMS[special.id]?.charm ? describe(special, progress, { label: itemLabel(special), haggle }) : null,
                   }
                 : null,
-            unwanted: this.shopping.shop === "guild" ? null : "They buy only their own line: the adventurers' guild buys everything.",
+            unwanted: this.shopping.shop === "guild" ? null : t`They buy only their own line: the adventurers' guild buys everything.`,
             junk: { marked: progress.pack.filter(isJunk).length, count: sale.count, price: sale.price, left: sale.left, kept: sale.kept.map(({ stack }) => thingsOf(stack)) },
             preview: (item) => ({ about: aboutOf(item), info: ITEMS[item.id]?.slot || ITEMS[item.id]?.charm ? describe(item, progress, { label: itemLabel(item), haggle, ware: true }) : INGREDIENTS[item.id] ? this.#ingredientCard(item.id) : null }),
             craft: null,
@@ -15687,7 +15729,7 @@ export class Game {
             totals: summed,
             pack,
             shop,
-            trade: trade && { name: this.worldview.players.get(other)?.hero.name ?? "them", mine: offer(trade.offers[this.me]), theirs: offer(trade.offers[other]), agreed: { mine: Boolean(trade.agreed[this.me]), theirs: Boolean(trade.agreed[other]) }, rev: trade.rev ?? 0 },
+            trade: trade && { name: this.worldview.players.get(other)?.hero.name ?? t`them##someone whose name isn't known`, mine: offer(trade.offers[this.me]), theirs: offer(trade.offers[other]), agreed: { mine: Boolean(trade.agreed[this.me]), theirs: Boolean(trade.agreed[other]) }, rev: trade.rev ?? 0 },
             strongroom: trade || shop ? null : strongroom,
         });
     }
@@ -15701,7 +15743,7 @@ export class Game {
     #wearers(stack) {
         return [...this.worldview.followers]
             .filter(([id, one]) => one.leader === this.me && !this.battle.actor(id)?.dead && !wearable(stack, { weapon: HIRES[one.calling]?.weapon, level: one.level }))
-            .map(([id]) => ({ id, name: this.battle.actor(id)?.name ?? "them" }));
+            .map(([id]) => ({ id, name: this.battle.actor(id)?.name ?? t`them##someone whose name isn't known` }));
     }
 
     #packCommand(asked, then = null) {
@@ -15711,10 +15753,10 @@ export class Game {
         return this.#command(command, (result) => {
             // (What came of it told back to the pack, why not in words: app/pack.js, the stash's
             // tab bought)
-            then?.({ ...result, words: result.ok ? null : (REFUSALS[result.reason] ?? CAST_FAILURES[result.reason] ?? "Can't do that.") });
+            then?.({ ...result, words: result.ok ? null : (tr(REFUSALS[result.reason] ?? CAST_FAILURES[result.reason]) ?? t`Can't do that.`) });
 
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? CAST_FAILURES[result.reason] ?? "Can't do that.", 1.6);
+                this.hud.message(tr(REFUSALS[result.reason] ?? CAST_FAILURES[result.reason]) ?? t`Can't do that.`, 1.6);
                 this.sound?.play(result.reason === "gold" ? "buyDenied" : "denied");
             } else {
                 // (Marked as junk, or not: the softest tick)
@@ -15735,7 +15777,7 @@ export class Game {
                 }
 
                 if (command.type === "discard" && result.item) {
-                    this.hud.offer(`Thrown away: ${thingsOf(result.item)}.`, "Undo", () => this.#packCommand({ type: "undiscard" }), UNDO_MS / 1000);
+                    this.hud.offer(t`Thrown away: ${thingsOf(result.item)}.`, t`Undo`, () => this.#packCommand({ type: "undiscard" }), UNDO_MS / 1000);
                 }
             }
 
@@ -15788,7 +15830,7 @@ export class Game {
         }
 
         this.mindsTold.add(key);
-        this.hud.message(said(CREATURES[creature].name.toLowerCase()), 4);
+        this.hud.message(said(tr(CREATURES[creature].name).toLowerCase()), 4);
     }
 
     // An ambush (core/ambush.js), for a player near it (AMBUSH_TOLD): its tell as they come on
@@ -15828,7 +15870,7 @@ export class Game {
             return;
         }
 
-        this.hud.message(event.change === "caught" ? "You've caught them out! They're reeling." : SPRUNG[event.style], 3);
+        this.hud.message(event.change === "caught" ? t`You've caught them out! They're reeling.` : SPRUNG[event.style], 3);
         this.sound?.play("ambushSprung", { at: place(event.at[0], event.at[1]) });
 
         for (const actor of band) {
@@ -15852,7 +15894,7 @@ export class Game {
             this.sound?.play("snareSnap", { at });
 
             if (snared.id === this.me) {
-                this.hud.damage(this.#screenAbove(snared.id), "Snared!", { kind: "stun" });
+                this.hud.damage(this.#screenAbove(snared.id), t`Snared!`, { kind: "stun" });
             }
         }
     }
@@ -15865,11 +15907,11 @@ export class Game {
     #rareTold(event) {
         const card = cardOf(event.card);
         const unique = card?.kind === "unique";
-        const title = card?.title ?? "Something rare";
+        const title = card?.title ?? t`Something rare`;
         const named = title.replace(/^The /, "the ");
+        const overcome = unique ? t`You've overcome ${named}. It won't come again.` : t`You've overcome ${named}.`;
         const mine = this.battle.actor(this.me);
         const fellows = new Set(this.worldview.fellows?.(this.me) ?? []);
-        const names = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : (list[0] ?? ""));
         const saw = this.raresSeen.has(event.n) || (event.told ?? []).includes(this.me);
 
         switch (event.change) {
@@ -15888,13 +15930,12 @@ export class Game {
                     const [ox, oz] = this.originOf(map);
                     const at = new THREE.Vector3(ox + event.at[0], (map === "town" ? this.#groundOn("town", event.at[0], event.at[1]) : 0) + 1, oz + event.at[1]);
 
-                    this.hud.message(card?.word ?? "Something waits ahead that has no business being there.", 5);
+                    this.hud.message(tr(card?.word) ?? t`Something waits ahead that has no business being there.`, 5);
                     this.sound?.play("rareSting", { at });
                 } else if (first) {
-                    const who = this.battle.actor(event.id)?.name ?? "One of your party";
-                    const way = map !== "town" ? " below ground" : mine?.map === "town" ? ` to the ${compass([mine.x, mine.y], event.at)}` : "";
+                    const who = this.battle.actor(event.id)?.name ?? t`One of your party`;
 
-                    this.hud.message(`${who} has seen something strange${way}.`, 4);
+                    this.hud.message(map !== "town" ? t`${who} has seen something strange below ground.` : mine?.map === "town" ? t`${who} has seen something strange to the ${compass([mine.x, mine.y], event.at)}.` : t`${who} has seen something strange.`, 4);
                     this.sound?.play("rareSting");
                 }
 
@@ -15909,14 +15950,14 @@ export class Game {
                 // (Its foe's last words, if it has any (core/rare.js RARE_CARDS `last`: the Orc
                 // King's), said first to those who took part)
                 if (took && card?.last) {
-                    this.hud.message(card.last, LAST_WORDS);
+                    this.hud.message(tr(card.last), LAST_WORDS);
                     this.sound?.play("rareDone");
-                    this.#after(LAST_WORDS, () => this.hud.message(`You've overcome ${named}${unique ? ". It won't come again." : "."}`, 5));
+                    this.#after(LAST_WORDS, () => this.hud.message(overcome, 5));
                 } else if (took) {
-                    this.hud.message(`You've overcome ${named}${unique ? ". It won't come again." : "."}`, 5);
+                    this.hud.message(overcome, 5);
                     this.sound?.play("rareDone");
                 } else if (saw && by.length) {
-                    this.hud.message(`${names(by)} ${by.length > 1 ? "have" : "has"} overcome ${named}${unique ? ": it won't come again" : ""}.`, 4);
+                    this.hud.message(by.length > 1 ? (unique ? t`${listed(by)} have overcome ${named}: it won't come again.` : t`${listed(by)} have overcome ${named}.`) : unique ? t`${listed(by)} has overcome ${named}: it won't come again.` : t`${listed(by)} has overcome ${named}.`, 4);
                 }
 
                 break;
@@ -15926,19 +15967,19 @@ export class Game {
                 this.raresSeen.delete(event.n);
 
                 if (saw) {
-                    this.hud.message(`${title} is gone from here. It may yet be met again.`, 4);
+                    this.hud.message(t`${title} is gone from here. It may yet be met again.`, 4);
                 }
 
                 break;
             case "given":
                 // (Its reward: a unique, bound to them, and its gold in their purse)
                 if (event.id === this.me) {
-                    const purse = event.gold ? `${event.gold} gold` : null;
+                    const purse = event.gold ? t`${event.gold} gold` : null;
 
                     if (event.item) {
-                        this.hud.message(`${event.item.name ?? "A unique"} is yours: found nowhere else, and bound to you.${purse ? ` And ${purse}.` : ""}`, 5);
+                        this.hud.message(purse ? t`${event.item.name ?? t`A unique`} is yours: found nowhere else, and bound to you. And ${purse}.` : t`${event.item.name ?? t`A unique`} is yours: found nowhere else, and bound to you.`, 5);
                     } else if (purse) {
-                        this.hud.message(`${cardOf(event.card)?.title ?? "Something rare"}: ${purse}.`, 4);
+                        this.hud.message(t`${cardOf(event.card)?.title ?? t`Something rare`}: ${purse}.`, 4);
                     }
 
                     if (purse) {
@@ -15952,7 +15993,7 @@ export class Game {
                 break;
             case "had":
                 if (event.id === this.me) {
-                    this.hud.message(`You've had ${UNIQUES[event.unique]?.name ?? "its reward"} already: it's given only once.`, 4);
+                    this.hud.message(t`You've had ${UNIQUES[event.unique]?.name ?? t`its reward`} already: it's given only once.`, 4);
                 }
 
                 break;
@@ -15988,28 +16029,28 @@ export class Game {
             }
             case "warded":
                 if (mine) {
-                    this.hud.message("A ward breaks as it falls: a sealed door's open in the rock nearby.", 5);
+                    this.hud.message(t`A ward breaks as it falls: a sealed door's open in the rock nearby.`, 5);
                     this.sound?.play("chainBroken");
                 }
 
                 break;
             case "keyed":
                 if (mine) {
-                    this.hud.message("It drops a key as it falls, and a sealed door shows in the rock nearby.", 5);
+                    this.hud.message(t`It drops a key as it falls, and a sealed door shows in the rock nearby.`, 5);
                     this.sound?.play("drop");
                 }
 
                 break;
             case "opened":
                 if (event.id === this.me) {
-                    this.hud.message("The key turns in the seal, and crumbles: the way's open.", 4);
+                    this.hud.message(t`The key turns in the seal, and crumbles: the way's open.`, 4);
                     this.sound?.play("chainBroken");
                 }
 
                 break;
             case "cleared":
                 if (inRoom(event.n)) {
-                    this.hud.message("Its keepers are down. The chest is yours to open.", 4);
+                    this.hud.message(t`Its keepers are down. The chest is yours to open.`, 4);
                 }
 
                 break;
@@ -16064,10 +16105,10 @@ export class Game {
         const home = keeper.home ? this.world.plan?.places.find((place) => place.id === this.worldview.legends?.threads[id]?.home) : null;
 
         if (home) {
-            return { words: `The ${keeper.calling ?? keeper.role} at the ${keeper.post ?? "guild"} in ${home.name} who told you of it will take you back on it, where it stood.`, name: home.name, at: home.at };
+            return { words: t`The ${keeper.calling ?? keeper.role} at the ${keeper.post ?? t`guild`} in ${home.name} who told you of it will take you back on it, where it stood.`, name: home.name, at: home.at };
         }
 
-        return { words: "The receptionist at any guild will take you back on it, where it stood.", name: null, at: null };
+        return { words: t`The receptionist at any guild will take you back on it, where it stood.`, name: null, at: null };
     }
 
     // A thread's step's words, filled in as it is now (core/rare.js threadWords): its settlement's
@@ -16095,20 +16136,20 @@ export class Game {
     // writing kept as read; a festival cried to those in its settlement. The world's legends kept
     // as they change (playing alone)
     #threadTold(event) {
-        const title = THREADS[event.thread]?.title ?? "A thread";
+        const title = THREADS[event.thread]?.title ?? t`A thread`;
         const mine = (event.ids ?? []).includes(this.me);
 
         switch (event.change) {
             case "left":
                 // (Given up: who'll take them back on it, and where)
                 if (event.id === this.me) {
-                    this.hud.message(`You've given up ${title}. ${this.#takenBackBy(event.thread).words}`, 6);
+                    this.hud.message(t`You've given up ${title}. ${this.#takenBackBy(event.thread).words}`, 6);
                 }
 
                 break;
             case "back":
                 if (event.id === this.me) {
-                    this.hud.message(`${title}: yours again. ${this.#threadWordsOf(event.thread)}`, 6);
+                    this.hud.message(t`${title}: yours again. ${this.#threadWordsOf(event.thread)}`, 6);
                     this.sound?.play("quill");
                 }
 
@@ -16116,7 +16157,7 @@ export class Game {
             case "fell":
                 // (Fallen to its card: where it waits marked for them)
                 if (event.id === this.me) {
-                    this.hud.message(`${title}: where you fell to it is on your map. It waits for you there.`, 6);
+                    this.hud.message(t`${title}: where you fell to it is on your map. It waits for you there.`, 6);
                 }
 
                 break;
@@ -16125,30 +16166,30 @@ export class Game {
                 if (mine) {
                     const next = this.#threadWordsOf(event.thread);
 
-                    this.hud.message(event.change === "begun" ? `A thread: ${title}. ${next}` : `${title}: ${next}`, 6);
+                    this.hud.message(event.change === "begun" ? t`A thread: ${title}. ${next}` : t`${title}: ${next}##a name, what's said of it`, 6);
                     this.sound?.play("quill");
                 }
 
                 break;
             case "done":
                 if (mine) {
-                    this.hud.message(`${title}: its end. It's told in your journal.`, 5);
+                    this.hud.message(t`${title}: its end. It's told in your journal.`, 5);
                     this.sound?.play("rareDone");
                 }
 
                 break;
             case "given":
                 if (event.id === this.me) {
-                    const what = [event.gold ? `${event.gold} gold` : null, event.item?.name ?? null].filter(Boolean);
+                    const what = [event.gold ? t`${event.gold} gold` : null, event.item?.name ?? null].filter(Boolean);
 
                     if (what.length) {
-                        this.hud.message(`For ${title}: ${what.join(" and ")}.`, 4);
+                        this.hud.message(t`For ${title}: ${listed(what)}.`, 4);
                         this.hud.setGold(this.progress.gold);
                         this.sound?.play("coins");
                     }
 
                     if (event.had) {
-                        this.hud.message(`You've had ${UNIQUES[event.had]?.name ?? "its reward"} already: it's given only once.`, 4);
+                        this.hud.message(t`You've had ${UNIQUES[event.had]?.name ?? t`its reward`} already: it's given only once.`, 4);
                     }
 
                     // (A writing given: read again in the journal, app/reader.js)
@@ -16165,7 +16206,7 @@ export class Game {
                 const town = this.world.plan?.places.find((place) => place.id === event.town);
 
                 if (town && this.#townOfMe() === event.town) {
-                    this.hud.message(`${town.name} holds ${event.name}! Its shops' prices are down for the day.`, 5);
+                    this.hud.message(t`${town.name} holds ${event.name}! Its shops' prices are down for the day.`, 5);
                     this.sound?.play("townHorn");
                 }
 
@@ -16320,7 +16361,7 @@ export class Game {
                 const place = PLACES.find((each) => !this.wheels.enemy[side][each]);
 
                 this.wheels.enemy[side][place] = key;
-                this.hud.message(`${itemLabel({ id })} is on an enemy's wheel ${side ? "two" : "one"}, at ${place.toUpperCase()}: hold on a beast and throw it to them.`, 4.5);
+                this.hud.message(side ? t`${itemLabel({ id })} is on an enemy's wheel two, at ${place.toUpperCase()}: hold on a beast and throw it to them.` : t`${itemLabel({ id })} is on an enemy's wheel one, at ${place.toUpperCase()}: hold on a beast and throw it to them.`, 4.5);
             }
 
             this.setWheels(this.wheels);
@@ -16333,13 +16374,13 @@ export class Game {
     #putOnBar(key) {
         const label = actionOf(key)?.label ?? key;
         const bars = [this.wheels.quick, this.wheels.quickTwo];
-        const where = (bar, slot) => `Action Bar ${bar + 1}, slot ${slot + 1}`;
+        const where = (bar, slot) => t`Action Bar ${bar + 1}, slot ${slot + 1}`;
 
         for (const [bar, slots] of bars.entries()) {
             const slot = slots.indexOf(key);
 
             if (slot >= 0) {
-                this.hud.message(`${label} is on ${where(bar, slot)} already.`, 3);
+                this.hud.message(t`${label} is on ${where(bar, slot)} already.`, 3);
 
                 return;
             }
@@ -16353,28 +16394,27 @@ export class Game {
 
                 quick[slot] = key;
                 this.setQuick(quick, bar);
-                this.hud.message(`${label} put on ${where(bar, slot)}.`, 3);
+                this.hud.message(t`${label} put on ${where(bar, slot)}.`, 3);
 
                 return;
             }
         }
 
-        this.hud.message("Both Action Bars are full: change them in Game options, Action Wheel and Bar, Action Bar, or hold a slot in a fight.", 3.5);
+        this.hud.message(t`Both Action Bars are full: change them in Game options, Action Wheel and Bar, Action Bar, or hold a slot in a fight.`, 3.5);
     }
 
     #putOnWheel(key, wheel = "self") {
         // (A spell's scroll by its own name, not its spell's: "Scroll of Fireball")
         const action = actionOf(key);
         const label = ITEMS[action?.item]?.use?.cast ? itemLabel({ id: action.item }) : (action?.label ?? itemLabel({ id: key.slice(5) }));
-        const whose = wheel === "self" ? "your own wheel" : "an enemy's wheel";
-        const where = (side, place) => `${whose} ${side ? "two" : "one"}, at ${place.toUpperCase()}`;
+        const where = (side, place) => (wheel === "self" ? (side ? t`your own wheel two, at ${place.toUpperCase()}` : t`your own wheel one, at ${place.toUpperCase()}`) : side ? t`an enemy's wheel two, at ${place.toUpperCase()}` : t`an enemy's wheel one, at ${place.toUpperCase()}`);
         const sides = this.wheels[wheel];
 
         for (let side = 0; side < SIDES; side++) {
             const place = PLACES.find((each) => sides[side][each] === key);
 
             if (place) {
-                this.hud.message(`${label} is on ${where(side, place)} already.`, 3);
+                this.hud.message(t`${label} is on ${where(side, place)} already.`, 3);
 
                 return;
             }
@@ -16386,13 +16426,13 @@ export class Game {
             if (place) {
                 sides[side][place] = key;
                 this.setWheels(this.wheels);
-                this.hud.message(`${label} put on ${where(side, place)}.`, 3);
+                this.hud.message(t`${label} put on ${where(side, place)}.`, 3);
 
                 return;
             }
         }
 
-        this.hud.message(`${wheel === "self" ? "Your own" : "An enemy's"} wheels are full: change them in Game options, Action Wheel and Bar, Action wheels.`, 3.5);
+        this.hud.message(wheel === "self" ? t`Your own wheels are full: change them in Game options, Action Wheel and Bar, Action wheels.` : t`An enemy's wheels are full: change them in Game options, Action Wheel and Bar, Action wheels.`, 3.5);
     }
 
     // Go and pick up something dropped on the ground: at once if the player's near it, or once
@@ -16557,9 +16597,9 @@ export class Game {
 
     // An envoy near the player at the end of their road, or waylaid on it: the player told
     #envoyed({ people, to, over, by }) {
-        const theirs = `The ${ADJECTIVES[people] ?? people} envoy`;
+        const theirs = ADJECTIVES[people] ?? people;
 
-        this.hud.message(over === "arrived" ? `${theirs} has reached the ${peopleOf(to)}.` : `${theirs} to the ${peopleOf(to)} has been struck down${by ? ` by the ${peopleOf(by)}` : ""}!`, 4);
+        this.hud.message(over === "arrived" ? t`The ${theirs} envoy has reached the ${peopleOf(to)}.` : by ? t`The ${theirs} envoy to the ${peopleOf(to)} has been struck down by the ${peopleOf(by)}!` : t`The ${theirs} envoy to the ${peopleOf(to)} has been struck down!`, 4);
         this.sound?.play("newsHeard");
     }
 
@@ -16724,9 +16764,10 @@ export class Game {
         this.#undress(id);
 
         if (razed) {
-            const name = `${ADJECTIVES[people] ?? people} ${kind === "garrison" ? "forward garrison" : "guard tower"}`;
+            const theirs = ADJECTIVES[people] ?? people;
+            const ours = by && by === this.self?.realm;
 
-            this.hud.message(by && by === this.self?.realm ? `The ${name} is razed!` : `The ${name} has fallen!`, 3);
+            this.hud.message(kind === "garrison" ? (ours ? t`The ${theirs} forward garrison is razed!` : t`The ${theirs} forward garrison has fallen!`) : ours ? t`The ${theirs} guard tower is razed!` : t`The ${theirs} guard tower has fallen!`, 3);
             this.sound?.play("newsHeard");
             this.fortsClock = 0;
         }
@@ -16755,9 +16796,9 @@ export class Game {
             this.sound?.want(["chop", "treantDeath"]);
 
             if (event.people === mine) {
-                say(`The ${peopleOf(event.by)} are hacking at our camp's palisade!`);
+                say(t`The ${peopleOf(event.by)} are hacking at our camp's palisade!`);
             } else if (event.by === mine) {
-                say(`We're hacking at the ${adjective(event.people)} camp's palisade: break it open!`);
+                say(t`We're hacking at the ${adjective(event.people)} camp's palisade: break it open!`);
             }
 
             return;
@@ -16779,11 +16820,11 @@ export class Game {
             }
 
             if (event.people === mine) {
-                say("Our camp's palisade is breached!", 3, true);
+                say(t`Our camp's palisade is breached!`, 3, true);
             } else if (event.by === mine) {
-                say(`The ${adjective(event.people)} palisade is breached: we're through!`, 3, true);
+                say(t`The ${adjective(event.people)} palisade is breached: we're through!`, 3, true);
             } else if (near) {
-                say(`The ${adjective(event.people)} camp's palisade is breached.`);
+                say(t`The ${adjective(event.people)} camp's palisade is breached.`);
             }
 
             return;
@@ -16796,28 +16837,28 @@ export class Game {
         }
 
         if (event.type === "stormed") {
-            const Them = event.by ? peopleOf(event.by) : "enemy";
+            const Them = event.by ? peopleOf(event.by) : t`enemy`;
 
             if (event.people === mine) {
-                say(event.held ? `Our camp holds: the ${Them} are beaten off!` : `Our camp has fallen to the ${Them}, and burns!`, 4, true);
+                say(event.held ? t`Our camp holds: the ${Them} are beaten off!` : t`Our camp has fallen to the ${Them}, and burns!`, 4, true);
             } else if (event.by === mine) {
-                say(event.held ? `We're beaten off from the ${adjective(event.people)} camp!` : `The ${adjective(event.people)} camp is carried, and burns: their army runs!`, 4, true);
+                say(event.held ? t`We're beaten off from the ${adjective(event.people)} camp!` : t`The ${adjective(event.people)} camp is carried, and burns: their army runs!`, 4, true);
             } else {
-                say(event.held ? `The ${adjective(event.people)} camp holds: the ${Them} are beaten off.` : `The ${Them} have carried the ${adjective(event.people)} camp, and burn it.`, 4);
+                say(event.held ? t`The ${adjective(event.people)} camp holds: the ${Them} are beaten off.` : t`The ${Them} have carried the ${adjective(event.people)} camp, and burn it.`, 4);
             }
 
             return;
         }
 
         // (Routed: `against` broken by `realm`)
-        const kind = event.kind === "reserve" ? "reserve" : "army";
+        const reserve = event.kind === "reserve";
 
         if (event.against === mine) {
-            say(`Our ${kind} breaks and runs!`, 4, true);
+            say(reserve ? t`Our reserve breaks and runs!` : t`Our army breaks and runs!`, 4, true);
         } else if (event.realm === mine) {
-            say(`The ${adjective(event.against)} ${kind} breaks and runs!`, 4, true);
+            say(reserve ? t`The ${adjective(event.against)} reserve breaks and runs!` : t`The ${adjective(event.against)} army breaks and runs!`, 4, true);
         } else {
-            say(`The ${adjective(event.against)} ${kind} breaks before the ${peopleOf(event.realm)}, and runs.`, 4);
+            say(reserve ? t`The ${adjective(event.against)} reserve breaks before the ${peopleOf(event.realm)}, and runs.` : t`The ${adjective(event.against)} army breaks before the ${peopleOf(event.realm)}, and runs.`, 4);
         }
     }
 
@@ -16844,19 +16885,29 @@ export class Game {
         const war = this.worldview.war;
         const [load, amount] = Object.entries(cargo ?? met.cargo ?? {})[0] ?? [null, 0];
         const works = war?.workAt(met.works);
-        const town = war?.town(met.to)?.name ?? "their seat";
-        const theirs = people === mine ? "our convoy" : `the ${ADJECTIVES[people] ?? people} convoy`;
-        const Theirs = `${theirs[0].toUpperCase()}${theirs.slice(1)}`;
+        const town = war?.town(met.to)?.name ?? t`their seat`;
+        const ours = people === mine;
+        const theirs = ADJECTIVES[people] ?? people;
+        const goods = load ?? t`goods`;
 
         if (over === "met") {
-            this.hud.message(load ? `${people === mine ? "Our" : `A ${ADJECTIVES[people] ?? people}`} convoy of ${Math.round(amount)} ${load} is on the road to ${town}.` : `${people === mine ? "Our" : `A ${ADJECTIVES[people] ?? people}`} convoy is on the road back to ${works ? `the ${works.name} ${works.kind}` : "its works"}, empty.`, 3);
+            const many = Math.round(amount);
+
+            this.hud.message(
+                load
+                    ? (ours ? t`Our convoy of ${many} ${load} is on the road to ${town}.` : t`A ${theirs} convoy of ${many} ${load} is on the road to ${town}.`)
+                    : works
+                      ? (ours ? t`Our convoy is on the road back to the ${works.name} ${works.kind}, empty.` : t`A ${theirs} convoy is on the road back to the ${works.name} ${works.kind}, empty.`)
+                      : ours ? t`Our convoy is on the road back to its works, empty.` : t`A ${theirs} convoy is on the road back to its works, empty.`,
+                3,
+            );
         } else if (over === "arrived") {
-            this.hud.message(`${Theirs} has brought its ${load ?? "goods"} in to ${town}.`, 3);
+            this.hud.message(ours ? t`Our convoy has brought its ${goods} in to ${town}.` : t`The ${theirs} convoy has brought its ${goods} in to ${town}.`, 3);
         } else if (by === mine) {
-            this.hud.message(`We've taken ${theirs}'s ${load ?? "goods"}: half of it to our stores.`, 4);
+            this.hud.message(ours ? t`We've taken our convoy's ${goods}: half of it to our stores.` : t`We've taken the ${theirs} convoy's ${goods}: half of it to our stores.`, 4);
             this.sound?.play("newsHeard");
         } else {
-            this.hud.message(`${Theirs} has been fallen on${by ? ` by the ${peopleOf(by)}` : ""}, and its ${load ?? "goods"} carried off!`, 4);
+            this.hud.message(by ? (ours ? t`Our convoy has been fallen on by the ${peopleOf(by)}, and its ${goods} carried off!` : t`The ${theirs} convoy has been fallen on by the ${peopleOf(by)}, and its ${goods} carried off!`) : ours ? t`Our convoy has been fallen on, and its ${goods} carried off!` : t`The ${theirs} convoy has been fallen on, and its ${goods} carried off!`, 4);
             this.sound?.play("newsHeard");
         }
     }
@@ -17564,9 +17615,9 @@ export class Game {
                     if (event.target === this.me) {
                         const name = `${actor.name[0].toUpperCase()}${actor.name.slice(1)}`;
 
-                        const kind = `${CREATURES[event.kind]?.name.toLowerCase() ?? "creature"}s`;
+                        const kind = CREATURES[event.kind]?.name.toLowerCase() ?? t`creature`;
 
-                        this.hud.message(event.told ? `${name} ${event.told}` : event.hatched ? `${name} splits open: ${kind} pour out of it!` : event.title ? `${name} roars a battlecry: ${event.title} is coming!` : `${name} calls its flock: more ${kind} are coming!`, 2.5);
+                        this.hud.message(event.told ? t`${name} ${event.told}##a creature's name, what it does` : event.hatched ? t`${name} splits open: ${kind}s pour out of it!` : event.title ? t`${name} roars a battlecry: ${event.title} is coming!` : t`${name} calls its flock: more ${kind}s are coming!`, 2.5);
                     }
 
                     break;
@@ -17581,7 +17632,7 @@ export class Game {
                     avatar.actions.leap?.({ to: [ox + event.to[0], oz + event.to[1]], lift: event.lift / 1000, land: event.land / 1000, up: event.up, ground: (x, z) => this.#standsAt(actor.map, x - ox, z - oz) });
 
                     if (event.target === this.me) {
-                        this.hud.message(`${actor.name[0].toUpperCase()}${actor.name.slice(1)} leaps at you!`, 1.5);
+                        this.hud.message(t`${`${actor.name[0].toUpperCase()}${actor.name.slice(1)}`} leaps at you!`, 1.5);
                     }
 
                     break;
@@ -17598,7 +17649,7 @@ export class Game {
                     }
 
                     if (event.target === this.me) {
-                        this.hud.message(`${actor.name[0].toUpperCase()}${actor.name.slice(1)} stands on guard: strike from the side or behind!`, 2.5);
+                        this.hud.message(t`${`${actor.name[0].toUpperCase()}${actor.name.slice(1)}`} stands on guard: strike from the side or behind!`, 2.5);
                     }
 
                     break;
@@ -17614,7 +17665,7 @@ export class Game {
                     }
 
                     if (event.target === this.me) {
-                        this.hud.message(`${actor.name[0].toUpperCase()}${actor.name.slice(1)} drops on you from the dark above!`, 2.5);
+                        this.hud.message(t`${`${actor.name[0].toUpperCase()}${actor.name.slice(1)}`} drops on you from the dark above!`, 2.5);
                     }
 
                     break;
@@ -17658,7 +17709,7 @@ export class Game {
                     this.#hit(event);
                     break;
                 case "miss":
-                    hud.damage(this.#screenAbove(event.target), "Miss");
+                    hud.damage(this.#screenAbove(event.target), t`Miss`);
                     break;
                 case "ail":
                     this.#ail(event, avatar);
@@ -17682,7 +17733,7 @@ export class Game {
                         effects.heal(avatar.object.position, avatar.character.height, this.#landing(event.id, "heal"));
                     }
 
-                    hud.damage(this.#screenAbove(event.id), event.amount || !event.cured?.length ? `+${event.amount}` : "Cured", { kind: "heal" });
+                    hud.damage(this.#screenAbove(event.id), event.amount || !event.cured?.length ? `+${event.amount}` : t`Cured`, { kind: "heal" });
                     hud.setHealth(event.id, actor.hp, actor.maxHp);
 
                     // (A spell's healing or cure heard as it lands, its own: #spellLanded)
@@ -17711,7 +17762,7 @@ export class Game {
                     break;
                 case "fled":
                     // (A wary beast's nerve gone: limping off, a cry of pain)
-                    hud.damage(this.#screenAbove(event.id), "Flees", { kind: "stun" });
+                    hud.damage(this.#screenAbove(event.id), t`Flees`, { kind: "stun" });
                     this.sound?.voice(this.#voiced(battle.actor(event.id), avatar), "hurt", avatar.object.position);
                     break;
                 case "eat":
@@ -17733,7 +17784,7 @@ export class Game {
                 case "dodged": {
                     const by = event.by ? this.avatars.get(event.by) : null;
 
-                    hud.damage(this.#screenAbove(event.id), "Dodged", { kind: "stun" });
+                    hud.damage(this.#screenAbove(event.id), t`Dodged`, { kind: "stun" });
                     effects.burst("dust", avatar.point(0.1));
                     // (Slipping it: aside, away from where it came from, or back)
                     avatar.actions.dodge?.({ from: by ? avatar.angleTo(by.object.position.x, by.object.position.z) : 0 });
@@ -17750,7 +17801,7 @@ export class Game {
                         at.addScaledVector(direction, -1);
                     }
 
-                    hud.damage(this.#screenAbove(event.id), "Cover", { kind: "stun" });
+                    hud.damage(this.#screenAbove(event.id), t`Cover`, { kind: "stun" });
                     effects.burst("woodChips", at, direction);
                     this.sound?.play("block", { at });
                     break;
@@ -17761,7 +17812,7 @@ export class Game {
                     const by = event.by ? this.avatars.get(event.by) : null;
                     const at = avatar.point(0.68);
 
-                    hud.damage(this.#screenAbove(event.id), "Blocked", { kind: "stun" });
+                    hud.damage(this.#screenAbove(event.id), t`Blocked`, { kind: "stun" });
                     avatar.actions.react("block", { from: by ? avatar.angleTo(by.object.position.x, by.object.position.z) : 0 });
                     effects.impact(event.spell ? "arcane" : "sparks", at, by ? at.clone().sub(by.point(0.7)).setY(0).normalize() : null);
                     // (A blade's blow rings on the shield's iron; anything else thuds on its boards)
@@ -17771,20 +17822,20 @@ export class Game {
                     break;
                 }
                 case "resisted":
-                    hud.damage(this.#screenAbove(event.id), event.always ? "Immune" : "Resisted", { kind: "stun" });
+                    hud.damage(this.#screenAbove(event.id), event.always ? t`Immune` : t`Resisted`, { kind: "stun" });
 
                     if (event.by === this.me) {
-                        this.hud.message(`${battle.actor(event.id)?.name ?? "It"} ${event.used ? "is past fearing you, for now" : event.always ? "can't be swayed by that" : "shrugs off your spell"}.`, 2);
+                        this.hud.message(event.used ? t`${battle.actor(event.id)?.name ?? t`It`} is past fearing you, for now.` : event.always ? t`${battle.actor(event.id)?.name ?? t`It`} can't be swayed by that.` : t`${battle.actor(event.id)?.name ?? t`It`} shrugs off your spell.`, 2);
                     }
 
                     break;
                 case "pacified":
-                    hud.damage(this.#screenAbove(event.id), "Calmed", { kind: "heal" });
+                    hud.damage(this.#screenAbove(event.id), t`Calmed`, { kind: "heal" });
                     effects.burst("blessing", avatar.point(0.8));
                     break;
                 case "seen":
                     if (event.target === this.me) {
-                        this.hud.message(`${avatar.character ? battle.actor(event.id)?.name ?? "Something" : "Something"} sees through your invisibility!`, 3);
+                        this.hud.message(t`${avatar.character ? battle.actor(event.id)?.name ?? t`Something` : t`Something`} sees through your invisibility!`, 3);
                         this.sound?.play("denied");
                     }
 
@@ -17797,13 +17848,13 @@ export class Game {
                     }
 
                     if (event.by === this.me) {
-                        hud.damage(this.#screenAbove(event.id), "Taunted", { kind: "stun" });
+                        hud.damage(this.#screenAbove(event.id), t`Taunted`, { kind: "stun" });
                     }
 
                     // (One of the player's own drawing a foe off them: told, now and then)
                     if (this.showEnmity && event.from === this.me && !event.cried && this.battle.actor(event.by)?.leader === this.me && this.clock - this.drawnOffAt >= DRAWN_OFF_EVERY) {
                         this.drawnOffAt = this.clock;
-                        hud.message(`${this.battle.actor(event.by)?.name ?? "Someone"} draws the ${(this.battle.actor(event.id)?.name ?? "foe").toLowerCase()} off you.`, 2.5);
+                        hud.message(t`${this.battle.actor(event.by)?.name ?? t`Someone`} draws the ${(this.battle.actor(event.id)?.name ?? t`foe`).toLowerCase()} off you.`, 2.5);
                     }
 
                     break;
@@ -17815,7 +17866,7 @@ export class Game {
                     break;
                 case "stunned":
                     effects.stun(avatar.point(0.9), avatar.object, avatar.character.height * 1.08, (event.until - battle.time) / 1000, this.#landing(event.id, "stun"));
-                    hud.damage(this.#screenAbove(event.id), event.effect === "frost" ? "Frozen" : "Stunned", { kind: "stun" });
+                    hud.damage(this.#screenAbove(event.id), event.effect === "frost" ? t`Frozen` : t`Stunned`, { kind: "stun" });
 
                     // (Frozen by a legendary weapon: heard as its effect, #unleashed)
                     if (event.effect !== "frost") {
@@ -17840,11 +17891,11 @@ export class Game {
 
                     const lands = avatar.actions.knockdown?.({ from: by ? avatar.angleTo(by.object.position.x, by.object.position.z) : 0, seconds: (event.until - battle.time) / 1000 }) ?? FALL_LANDS;
 
-                    hud.damage(this.#screenAbove(event.id), "Knocked down", { kind: "stun" });
+                    hud.damage(this.#screenAbove(event.id), t`Knocked down`, { kind: "stun" });
                     this.sound?.play(["mail", "plate"].includes(armourOf(avatar.character)) ? "fallArmoured" : "fall", { at: avatar.object.position, delay: lands });
 
                     if (event.id === this.me) {
-                        hud.message("Knocked off your feet!", 1.2);
+                        hud.message(t`Knocked off your feet!`, 1.2);
                     }
 
                     break;
@@ -17859,14 +17910,14 @@ export class Game {
                             this.quickBar?.mark(slot, "refused");
                         }
 
-                        hud.message(CAST_FAILURES.range, 1.4);
+                        hud.message(tr(CAST_FAILURES.range), 1.4);
                         this.sound?.play("denied");
                     }
 
                     break;
                 case "exhausted":
                     if (event.id === this.me) {
-                        hud.message("Out of breath", 1.5);
+                        hud.message(t`Out of breath`, 1.5);
                         this.sound?.play("breath");
                         // (Held keys walk on till enough of it's back: steering.js RUN_AGAIN)
                         this.steering?.outOfBreath();
@@ -17913,7 +17964,7 @@ export class Game {
 
                     if (event.id === this.me) {
                         // (Down in a duel: up again where they fell, no death of it)
-                        hud.message(event.downed ? "You're down. You'll be up in a moment…" : "You have fallen. You'll wake in the market square…", (event.respawnAt - battle.time) / 1000);
+                        hud.message(event.downed ? t`You're down. You'll be up in a moment…` : t`You have fallen. You'll wake in the market square…`, (event.respawnAt - battle.time) / 1000);
                         this.sound?.play("fallen");
                     } else if (this.#ours(event)) {
                         this.#slain(event.id, avatar);
@@ -18074,7 +18125,7 @@ export class Game {
 
                 // (Not said of the crowd harness's heroes, a hundred at once: gather)
                 if (event.id !== this.me && event.name && !this.gathering?.has(event.id)) {
-                    this.hud.message(event.type === "join" ? `${event.name} has come into the world, of the ${peopleOf(event.realm)}.` : `${event.name} has left the world.`, 3);
+                    this.hud.message(event.type === "join" ? t`${event.name} has come into the world, of the ${peopleOf(event.realm)}.` : t`${event.name} has left the world.`, 3);
                 }
 
                 this.#mirror();
@@ -18264,7 +18315,7 @@ export class Game {
                     // (Further off: a crier cries it)
                     const adjective = ADJECTIVES[event.people] ?? event.people;
 
-                    this.hud.message(event.by === this.self?.realm ? `We've taken the ${adjective} supply wagon: their army goes short.` : "Our supply wagon has been taken!", 4);
+                    this.hud.message(event.by === this.self?.realm ? t`We've taken the ${adjective} supply wagon: their army goes short.` : t`Our supply wagon has been taken!`, 4);
                     this.sound?.play("newsHeard");
                 }
 
@@ -18281,9 +18332,9 @@ export class Game {
                     const ours = event.people === this.self?.realm;
 
                     if (event.kind === "reinforcement" && !ours) {
-                        this.hud.message(`${Adjective} reinforcements are on their way near you, ${event.ids.length} strong.`, 3);
+                        this.hud.message(t`${Adjective} reinforcements are on their way near you, ${event.ids.length} strong.`, 3);
                     } else if (event.kind !== "reinforcement") {
-                        this.hud.message(`${ours ? `Our ${event.kind}` : `The ${Adjective} ${event.kind}`} is in the field near you, ${event.ids.length} strong.`, 3);
+                        this.hud.message(ours ? t`Our ${event.kind} is in the field near you, ${event.ids.length} strong.` : t`The ${Adjective} ${event.kind} is in the field near you, ${event.ids.length} strong.`, 3);
                     }
                 }
 
@@ -18296,12 +18347,12 @@ export class Game {
                 // something of their people's)
                 this.enlisting.push(...event.ids);
 
-                const after = { army: "army", reserve: "reserve", reinforcement: "reinforcements", supply: "supply wagon", convoy: "convoy", camp: "camp", depot: "supply depot", town: "town", works: "works" }[event.kind];
+                const after = { army: t`army`, reserve: t`reserve##what skirmishers are out after`, reinforcement: t`reinforcements`, supply: t`supply wagon`, convoy: t`convoy`, camp: t`camp`, depot: t`supply depot`, town: t`town`, works: t`works` }[event.kind];
 
                 if (after && event.against && event.against === this.self?.realm) {
                     const adjective = ADJECTIVES[event.people] ?? event.people;
 
-                    this.hud.message(`${adjective[0].toUpperCase()}${adjective.slice(1)} skirmishers are out after our ${after}!`, 3);
+                    this.hud.message(t`${`${adjective[0].toUpperCase()}${adjective.slice(1)}`} skirmishers are out after our ${after}!`, 3);
                 }
 
                 break;
@@ -18365,14 +18416,14 @@ export class Game {
             case "share":
                 // (What the player's hired adventurers took of gold won with them: core/host.js #won)
                 if (event.id === this.me) {
-                    this.hud.message(event.taken.length === 1 ? `${event.taken[0].name} takes their share: ${event.gold} gold.` : `Your company takes its share: ${event.gold} gold.`, 2);
+                    this.hud.message(event.taken.length === 1 ? t`${event.taken[0].name} takes their share: ${event.gold} gold.` : t`Your company takes its share: ${event.gold} gold.`, 2);
                     this.hud.setGold(this.progress.gold);
                 }
 
                 break;
             case "rules":
                 // (Whether mercenaries can die here, changed by the world's host: core/host.js #setRule)
-                this.hud.message(event.rules.mortal ? "In this world, mercenaries can die now: a third fall is their last." : "In this world, mercenaries no longer die: a third fall sends them home to mend.", 4);
+                this.hud.message(event.rules.mortal ? t`In this world, mercenaries can die now: a third fall is their last.` : t`In this world, mercenaries no longer die: a third fall sends them home to mend.`, 4);
                 break;
             case "fate":
                 if (event.id === this.me) {
@@ -18411,7 +18462,7 @@ export class Game {
                 break;
             case "rose":
                 if (event.id === this.me) {
-                    this.hud.message("You're up, and no longer resting.", 2);
+                    this.hud.message(t`You're up, and no longer resting.`, 2);
                 }
 
                 break;
@@ -18424,9 +18475,9 @@ export class Game {
             case "boon":
                 // (A Stamina Boost drunk, a courtesan's afterglow, or a boon worn off)
                 if (event.id === this.me) {
-                    const on = { staminaBoost: "Your stamina doubles, for five minutes.", afterglow: `${event.label}, for an hour.` }[event.boon] ?? `${event.label}.`;
+                    const on = { staminaBoost: t`Your stamina doubles, for five minutes.`, afterglow: t`${event.label}, for an hour.` }[event.boon] ?? t`${event.label}.`;
 
-                    this.hud.message(event.change === "on" ? on : `${event.label.split(":")[0]} wears off.`, 2.5);
+                    this.hud.message(event.change === "on" ? on : t`${event.label.split(":")[0]} wears off.`, 2.5);
                     this.#progressed(event);
                 }
 
@@ -18439,7 +18490,7 @@ export class Game {
                     this.#explored();
 
                     if (event.portal) {
-                        this.hud.message("This branch of the guild is open to you now: step through to it from any other branch's portal.", 4);
+                        this.hud.message(t`This branch of the guild is open to you now: step through to it from any other branch's portal.`, 4);
                     }
 
                     if (event.places?.length || event.pooled) {
@@ -18483,7 +18534,7 @@ export class Game {
             case "unitAbility":
                 // (One of the player's own using their ability, told to: core/host.js #unitAbility)
                 if (event.id === this.me) {
-                    this.hud.message(`${this.battle.actor(event.unit)?.name ?? "They"}: ${event.label}!`, 1.4);
+                    this.hud.message(t`${this.battle.actor(event.unit)?.name ?? t`They`}: ${event.label}!`, 1.4);
                 }
 
                 break;
@@ -18526,7 +18577,7 @@ export class Game {
                 // sounds downloaded)
                 if (event.id === this.me) {
                     this.#wantSpells();
-                    this.hud.message(`${SCHOOLS[event.school].label}: you can cast ${SPELLS[event.spell].label} now! Put it on an action wheel (your spellbook, B).`, 5);
+                    this.hud.message(t`${SCHOOLS[event.school].label}: you can cast ${SPELLS[event.spell].label} now! Put it on an action wheel (your spellbook, B).`, 5);
                     this.sound?.play("levelUp");
                     this.onProgress(this.progress);
 
@@ -18540,14 +18591,14 @@ export class Game {
             // whistle blown: core/host.js #stableService, #horseFell, #whistle)
             case "horse":
                 if (event.id === this.me) {
-                    this.hud.message(event.change === "bought" ? `You've bought ${event.horse.name}, a ${COAT_WORDS[event.horse.coat] ?? event.horse.coat} horse. Blow their whistle under the open sky to call them.` : `${event.horse.name} is on their feet again.`, 4);
+                    this.hud.message(event.change === "bought" ? t`You've bought ${event.horse.name}, a ${COAT_WORDS[event.horse.coat] ?? event.horse.coat} horse. Blow their whistle under the open sky to call them.` : t`${event.horse.name} is on their feet again.`, 4);
                     this.onProgress(this.progress);
                 }
 
                 break;
             case "horseFell":
                 if (event.id === this.me) {
-                    this.hud.message(`${event.name} has fallen! Any stable can bring them back.`, 4);
+                    this.hud.message(t`${event.name} has fallen! Any stable can bring them back.`, 4);
                     this.onProgress(this.progress);
                 }
 
@@ -18565,7 +18616,7 @@ export class Game {
                 // (A spell learnt from a tome: known now, and kept; its sounds downloaded)
                 if (event.id === this.me) {
                     this.#wantSpells();
-                    this.hud.message(`You've learnt ${SPELLS[event.spell].label}! Put it on an action wheel (your spellbook, B).`, 5);
+                    this.hud.message(t`You've learnt ${SPELLS[event.spell].label}! Put it on an action wheel (your spellbook, B).`, 5);
                     this.sound?.play("wake");
                     this.onProgress(this.progress);
 
@@ -18581,7 +18632,7 @@ export class Game {
                 if (event.id === this.me) {
                     const { label, company } = SPELLS[event.spell];
 
-                    this.hud.message(company ? `${label} grows (${event.level} of 5): up to ${company[event.level - 1]} at your side at once.` : `${label} grows stronger (${event.level} of 5).`, 3);
+                    this.hud.message(company ? t`${label} grows (${event.level} of 5): up to ${company[event.level - 1]} at your side at once.` : t`${label} grows stronger (${event.level} of 5).`, 3);
                     this.sound?.play("levelUp");
                     this.onProgress(this.progress);
                 }
@@ -18633,7 +18684,7 @@ export class Game {
             case "cured":
                 // (Rested in a shrine's sanctuary: core/shrines.js)
                 if (event.id === this.me) {
-                    this.hud.message(`The shrine's peace eases you as you rest: no longer ${AFFLICTIONS[event.kind]?.label.toLowerCase() ?? event.kind}.`, 3);
+                    this.hud.message(t`The shrine's peace eases you as you rest: no longer ${AFFLICTIONS[event.kind]?.label.toLowerCase() ?? event.kind}.`, 3);
                 }
 
                 break;
@@ -18672,7 +18723,7 @@ export class Game {
                     // (A moon road walked: core/rings.js)
                     const ring = event.why === "moon" && this.world.plan ? ringOf(this.world.plan, event.ring) : null;
 
-                    this.hud.message({ moon: ring ? `The stones hum, and the moonlight carries you: you stand in ${ringName(this.world.plan, ring)}.` : "", teleport: "The world lurches, and you're somewhere else entirely.", recall: "You stand at the temple's door.", walk: "One step, and you're there.", summoned: "You're at their side.", safety: `Safe: the market square of ${this.world.start?.name ?? "home"}.`, portal: `Through the portal: the guild's branch in ${branch ?? "another town"}${event.fare ? `, for ${event.fare} gold` : ""}.` }[event.why] ?? "", 3);
+                    this.hud.message({ moon: ring ? t`The stones hum, and the moonlight carries you: you stand in ${ringName(this.world.plan, ring)}.` : "", teleport: t`The world lurches, and you're somewhere else entirely.`, recall: t`You stand at the temple's door.`, walk: t`One step, and you're there.`, summoned: t`You're at their side.`, safety: t`Safe: the market square of ${this.world.start?.name ?? t`home`}.`, portal: event.fare ? t`Through the portal: the guild's branch in ${branch ?? t`another town`}, for ${event.fare} gold.` : t`Through the portal: the guild's branch in ${branch ?? t`another town`}.` }[event.why] ?? "", 3);
                 }
 
                 break;
@@ -18701,7 +18752,7 @@ export class Game {
                 this.effects.burst("dust", at);
 
                 if (event.id === this.me) {
-                    this.hud.message(`A ${CREATURES[event.creature]?.name.toLowerCase() ?? "creature"} comes out of the smoke!`, 2.5);
+                    this.hud.message(t`A ${CREATURES[event.creature]?.name.toLowerCase() ?? t`creature`} comes out of the smoke!`, 2.5);
                 }
 
                 break;
@@ -18715,11 +18766,11 @@ export class Game {
     // fate panel, or in a word (ready to rise); the war kept, and the journal as it is now
     #fate({ fate, realm, by, town }) {
         const war = this.worldview.war;
-        const own = `the ${peopleOf(realm)}`;
-        const them = by ? `the ${peopleOf(by)}` : "their overlords";
+        const own = t`the ${peopleOf(realm)}##a people`;
+        const them = by ? t`the ${peopleOf(by)}##a people` : t`their overlords`;
 
         if (fate === "restless") {
-            this.hud.message(`${own[0].toUpperCase()}${own.slice(1)} are ready to rise against ${them}!`, 4);
+            this.hud.message(t`${`${own[0].toUpperCase()}${own.slice(1)}`} are ready to rise against ${them}!`, 4);
         } else {
             const words = fateWords({ fate, own, by: them, town: town ? war?.town(town)?.name : null });
 
@@ -18775,7 +18826,7 @@ export class Game {
 
     // A horse's name, by its id (its whistle's, core/mounts.js horseOf), or "Your horse"
     #horseName(id) {
-        return this.progress.pack.find((stack) => stack?.horse?.id === id)?.horse.name ?? "Your horse";
+        return this.progress.pack.find((stack) => stack?.horse?.id === id)?.horse.name ?? t`Your horse`;
     }
 
     #hit(event) {
@@ -18845,7 +18896,7 @@ export class Game {
         // and then, battle.js #shieldOf)
         if (event.shielded && actor && event.by === this.me && this.clock >= this.shieldTold) {
             this.shieldTold = this.clock + SHIELD_TOLD;
-            hud.message(`${actor.name[0].toUpperCase()}${actor.name.slice(1)} takes only half the harm while what's about it stands: break it!`, 2.5);
+            hud.message(t`${`${actor.name[0].toUpperCase()}${actor.name.slice(1)}`} takes only half the harm while what's about it stands: break it!`, 2.5);
         }
 
         // (One of the player's hired adventurers striking the kind of foe that last knocked them
@@ -18985,10 +19036,10 @@ export class Game {
             const told = this.curesTold.has(kind);
 
             this.curesTold.add(kind);
-            this.hud.message(told || !cure ? on : `${on} (${cure.label}: the adventurers' guild sells them.)`, told ? 2 : 4);
+            this.hud.message(told || !cure ? tr(on) : t`${on} (${cure.label}: the adventurers' guild sells them.)`, told ? 2 : 4);
             this.sound?.play("denied");
         } else {
-            this.hud.message(`No longer ${label.split(":")[0].toLowerCase()}.`, change === "cured" ? 2 : 1.5);
+            this.hud.message(t`No longer ${label.split(":")[0].toLowerCase()}.`, change === "cured" ? 2 : 1.5);
         }
     }
 
@@ -19008,9 +19059,9 @@ export class Game {
         }
 
         if (type === "buffed" && by && by !== this.me) {
-            this.hud.message(`${this.battle.actor(by)?.name ?? "Someone"} casts ${label} on you.`, 2.5);
+            this.hud.message(t`${this.battle.actor(by)?.name ?? t`Someone`} casts ${label} on you.`, 2.5);
         } else if (type === "unbuffed") {
-            this.hud.message(WORN_OFF[kind] ?? `${label} ${over ? "wears off" : "ends"}.`, 2);
+            this.hud.message(WORN_OFF[kind] ?? (over ? t`${label} wears off.` : t`${label} ends.`), 2);
         }
     }
 
@@ -19311,8 +19362,8 @@ export class Game {
             return;
         }
 
-        const name = CREATURES[creature]?.name.toLowerCase() ?? "creature";
-        const said = { risen: `The ${name} rises from the dead to follow you!`, called: `A ${name} answers your call, at your side.`, over: `Your ${name} is gone, its time up.`, fallen: `Your ${name} has fallen.`, lost: `Your ${name} is left behind.`, dismissed: `You let your ${name} go.`, replaced: `Your ${name} goes, to make room for another.`, tamed: `The ${name} follows you now, fed and tamed: yours till it falls, or you let it go.`, crowded: `No ${name} comes: too many are gathered here. While more than six of you are together, no one calls more than one creature to their side.`, outside: "Those with you wait outside." }[change];
+        const name = CREATURES[creature]?.name.toLowerCase() ?? t`creature`;
+        const said = { risen: t`The ${name} rises from the dead to follow you!`, called: t`A ${name} answers your call, at your side.`, over: t`Your ${name} is gone, its time up.`, fallen: t`Your ${name} has fallen.`, lost: t`Your ${name} is left behind.`, dismissed: t`You let your ${name} go.`, replaced: t`Your ${name} goes, to make room for another.`, tamed: t`The ${name} follows you now, fed and tamed: yours till it falls, or you let it go.`, crowded: t`No ${name} comes: too many are gathered here. While more than six of you are together, no one calls more than one creature to their side.`, outside: t`Those with you wait outside.` }[change];
 
         if (said) {
             this.hud.message(said, change === "tamed" ? 4 : 3);
@@ -19333,20 +19384,22 @@ export class Game {
             return;
         }
 
-        const nameOf = (id) => this.worldview.players.get(id)?.hero.name ?? "They";
+        const nameOf = (id) => this.worldview.players.get(id)?.hero.name ?? t`They`;
 
         if (event.change === "asked" && this.resistSummons) {
             this.#command({ type: "summoned", come: false });
-            this.hud.message(`You resist ${event.name}'s summons.`, 3);
+            this.hud.message(t`You resist ${event.name}'s summons.`, 3);
         } else if (event.change === "asked") {
             this.sound?.play("wake");
-            this.hud.choose(`${event.name} is summoning you to their side.${this.#leftBehind()} Go?`, [{ label: `Go to ${event.name}`, value: true }, { label: "Resist", value: false }], (come) => come !== undefined && this.#command({ type: "summoned", come }), { cancel: null, seconds: Math.max(1, (event.until - this.battle.time) / 1000) });
+            const left = this.#leftBehind();
+
+            this.hud.choose(left ? t`${event.name} is summoning you to their side. ${left} Go?` : t`${event.name} is summoning you to their side. Go?`, [{ label: t`Go to ${event.name}`, value: true }, { label: t`Resist`, value: false }], (come) => come !== undefined && this.#command({ type: "summoned", come }), { cancel: null, seconds: Math.max(1, (event.until - this.battle.time) / 1000) });
         } else if (event.change === "sent") {
-            this.hud.message(`You call to ${event.name}...`, 2.5);
+            this.hud.message(t`You call to ${event.name}...`, 2.5);
         } else if (event.change === "came" && event.target) {
-            this.hud.message(`${nameOf(event.target)} comes to your side.`, 3);
+            this.hud.message(t`${nameOf(event.target)} comes to your side.`, 3);
         } else if (event.change === "resisted" && event.target) {
-            this.hud.message(`${nameOf(event.target)} resists your summons.`, 3);
+            this.hud.message(t`${nameOf(event.target)} resists your summons.`, 3);
         } else if (event.change === "resisted") {
             this.hud.choice?.withdraw();
         }
@@ -19428,8 +19481,8 @@ export class Game {
             hud.setAfflictions(actor.id, [
                 ...[...actor.afflictions].sort(soonest).map(({ kind, until, look }) => ({ kind, ...ailmentOf(kind, look), left: (until - battle.time) / (AFFLICTIONS[kind]?.ms ?? 1), curing: cure?.id === actor.id && cure.kind === kind })),
                 ...[
-                    ...(actor.buffs ?? []).map(({ kind, until }) => ({ kind, icon: kind, label: SPELLS[kind]?.label ?? kind, until, left: (until - battle.time) / (SPELLS[kind]?.lasts ?? 1), buff: true })),
-                    ...(actor.kind === "player" ? boonsOf(actor) : []).map(({ id, label, until, ms }) => ({ kind: id, icon: id, label, until, left: (until - battle.time) / ms, buff: true })),
+                    ...(actor.buffs ?? []).map(({ kind, until }) => ({ kind, icon: kind, label: tr(SPELLS[kind]?.label ?? kind), until, left: (until - battle.time) / (SPELLS[kind]?.lasts ?? 1), buff: true })),
+                    ...(actor.kind === "player" ? boonsOf(actor) : []).map(({ id, label, until, ms }) => ({ kind: id, icon: id, label: tr(label), until, left: (until - battle.time) / ms, buff: true })),
                 ].sort(soonest),
             ]);
 
@@ -19560,7 +19613,7 @@ export class Game {
     // screen (or behind the camera), it rises over the player instead
     #slain(id, avatar) {
         const actor = this.battle.actor(id);
-        const said = `The ${actor.name.toLowerCase()} is slain!`;
+        const said = t`The ${actor.name.toLowerCase()} is slain!`;
 
         if (notable(actor.wild, { master: Boolean(this.worldview?.wild?.get(id)?.master) })) {
             this.hud.message(said, 3);
@@ -20166,7 +20219,7 @@ export class Game {
 
         if (player.lock) {
             this.#command({ type: "unlock" });
-            this.hud.message("Let go of the foe", 1.2);
+            this.hud.message(t`Let go of the foe`, 1.2);
         } else {
             this.#halt();
         }
@@ -20295,7 +20348,7 @@ export class Game {
 
         const pick = pickInFront(things, { x: player.x, z: player.y, facing: look, kept });
 
-        return pick ? { ...pick, words: pick.chest ? "Open" : (PAD_WORDS[pick.kind] ?? "") } : null;
+        return pick ? { ...pick, words: pick.chest ? t`Open` : (PAD_WORDS[pick.kind] ?? "") } : null;
     }
 
     /**
@@ -20375,7 +20428,7 @@ export class Game {
             actor = this.#target() ?? front;
 
             if (!actor) {
-                this.hud.message("Set on someone first, or stand before them", 1.6);
+                this.hud.message(t`Set on someone first, or stand before them`, 1.6);
                 this.sound?.play("denied");
 
                 return false;
@@ -20550,7 +20603,7 @@ export class Game {
         if (obstacle) {
             this.lastTap = { time, x: clientX, y: clientY, from: "view" };
             this.#walkTo(obstacle, { run });
-            this.hud.message(`Hold on ${OBSTACLE_WORDS[this.worldview.obstacles.get(obstacle)?.kind ?? "tree"].it} to clear ${OBSTACLE_WORDS[this.worldview.obstacles.get(obstacle)?.kind ?? "tree"].pronoun}, or go round.`, 2.5);
+            this.hud.message(OBSTACLE_WORDS[this.worldview.obstacles.get(obstacle)?.kind ?? "tree"].hold, 2.5);
 
             return;
         }
@@ -20802,16 +20855,16 @@ export class Game {
             case "opened": {
                 const out = me?.map === "town";
                 const far = out ? Math.hypot(me.x - event.at[0], me.y - event.at[1]) : null;
-                const where = out ? `to the ${compass([me.x, me.y], event.at)}, ${far < 1000 ? `${Math.round(far / 50) * 50} m` : `${(far / 1000).toFixed(1)} km`} off` : "out in the wilds";
+                const way = out ? compass([me.x, me.y], event.at) : null;
 
-                this.hud.message(`The criers cry it: a hell rift has torn open ${where}! Close it within half an hour.`, 7);
+                this.hud.message(!out ? t`The criers cry it: a hell rift has torn open out in the wilds! Close it within half an hour.` : far < 1000 ? t`The criers cry it: a hell rift has torn open to the ${way}, ${Math.round(far / 50) * 50} m off! Close it within half an hour.` : t`The criers cry it: a hell rift has torn open to the ${way}, ${(far / 1000).toFixed(1)} km off! Close it within half an hour.`, 7);
                 this.sound?.play("riftTorn");
                 this.sound?.play("newsHeard");
                 break;
             }
             case "guards":
                 if (near(HELL_RIFT.far)) {
-                    this.hud.message("The Rift Warden rises to guard the altar, the cult's high priest with it!", 4);
+                    this.hud.message(t`The Rift Warden rises to guard the altar, the cult's high priest with it!`, 4);
                     this.sound?.play("riftTorn", { at });
                 }
 
@@ -20821,14 +20874,14 @@ export class Game {
                     this.sound?.play("tearSealed", { at });
 
                     if (event.by === this.me) {
-                        this.hud.message("The tear folds in on itself and is gone.", 3);
+                        this.hud.message(t`The tear folds in on itself and is gone.`, 3);
                     }
                 }
 
                 break;
             case "bare":
                 if (near(HELL_RIFT.far)) {
-                    this.hud.message("Its guards have fallen: the altar stands bare. Smash it!", 4);
+                    this.hud.message(t`Its guards have fallen: the altar stands bare. Smash it!`, 4);
                 }
 
                 break;
@@ -20844,16 +20897,16 @@ export class Game {
                         this.memory.riftLetters = [...(this.memory.riftLetters ?? []), { hell: site.id, from: [...event.at], which: (this.memory.riftLetters ?? []).length }];
                     }
 
-                    this.hud.message(site ? "The hell rift is closed! A cultist's letter lay on its altar: it's in your journal, under Writings." : "The hell rift is closed!", 6);
+                    this.hud.message(site ? t`The hell rift is closed! A cultist's letter lay on its altar: it's in your journal, under Writings.` : t`The hell rift is closed!`, 6);
                     this.sound?.play("quill");
                 } else {
-                    this.hud.message("The hell rift is closed.", 4);
+                    this.hud.message(t`The hell rift is closed.`, 4);
                 }
 
                 break;
             }
             case "faded":
-                this.hud.message("The hell rift has sealed itself, its half hour out.", 4);
+                this.hud.message(t`The hell rift has sealed itself, its half hour out.`, 4);
                 break;
             default:
                 break;
@@ -20867,7 +20920,7 @@ export class Game {
             return;
         }
 
-        this.hud.damage(this.#screenAbove(this.me), `+${event.gained} brimstone`, { kind: "brimstone" });
+        this.hud.damage(this.#screenAbove(this.me), t`+${event.gained} brimstone`, { kind: "brimstone" });
         this.sound?.play("brimstone");
     }
 
@@ -21088,7 +21141,7 @@ export class Game {
     #readSign(id) {
         this.#command({ type: "read", sign: id }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
             }
         });
     }
@@ -21107,7 +21160,7 @@ export class Game {
 
         if (shrine) {
             this.shrinesNear.add(shrine.site.id);
-            this.hud.message(`A shrine to ${godWords(shrine.god)}: ${PANTHEON[shrine.god].domain}. Tap it to pray there.`, 4);
+            this.hud.message(t`A shrine to ${godWords(shrine.god)}: ${PANTHEON[shrine.god].domain}. Tap it to pray there.`, 4);
         }
     }
 
@@ -21183,7 +21236,7 @@ export class Game {
     #pray(id) {
         this.#command({ type: "pray", shrine: id }, (result) => {
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 2.5);
+                this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 2.5);
             }
         });
     }
@@ -21207,7 +21260,7 @@ export class Game {
         if (!read.includes(writing.id)) {
             this.memory.writings = keepRead(read, writing.id);
             this.#keepTalks();
-            this.hud.message(`${WRITINGS[writing.id].title}: kept in your journal, under Writings.`, 3);
+            this.hud.message(t`${WRITINGS[writing.id].title}: kept in your journal, under Writings.`, 3);
         }
 
         this.read(writing.id);
@@ -21261,9 +21314,11 @@ export class Game {
         const reason = mayRead(war, this.self.realm, town.owner, this.standing.rank());
 
         if (reason !== "ok") {
-            const whose = `${peopleOf(town.owner)}${peopleOf(town.owner).endsWith("s") ? "'" : "'s"}`;
+            const people = peopleOf(town.owner);
+            const title = this.standing.title();
+            const stranger = people.endsWith("s") ? t`The ${people}' war table: its map isn't for you to read.` : t`The ${people}'s war table: its map isn't for you to read.`;
 
-            this.hud.message(reason === "stranger" ? `The ${whose} war table: its map isn't for you to read.` : `The war table's for the council and its Knights to read. You're ${/^[AEIOU]/.test(this.standing.title()) ? "an" : "a"} ${this.standing.title()}.`, 3.5);
+            this.hud.message(reason === "stranger" ? stranger : /^[AEIOU]/.test(title) ? t`The war table's for the council and its Knights to read. You're an ${title}.` : t`The war table's for the council and its Knights to read. You're a ${title}.`, 3.5);
 
             return { ok: false, reason };
         }
@@ -21287,7 +21342,7 @@ export class Game {
      */
     atTable({ orders = null, realm = null, counsel = null }, then = null) {
         return this.#command({ type: "table", orders, realm, counsel }, (result) => {
-            then?.(result?.ok ? heededText({ orders, counsel }, this.worldview.war) : (REFUSALS[result?.reason] ?? REFUSALS.command), Boolean(result?.ok));
+            then?.(result?.ok ? heededText({ orders, counsel }, this.worldview.war) : tr(REFUSALS[result?.reason] ?? REFUSALS.command), Boolean(result?.ok));
         });
     }
 
@@ -21336,7 +21391,7 @@ export class Game {
         const rank = this.standing.guildRank();
 
         if (rank === null) {
-            this.hud.message("The veil stays dark: the portals are for the guild's members. Register at the counter first.", 4);
+            this.hud.message(t`The veil stays dark: the portals are for the guild's members. Register at the counter first.`, 4);
 
             return { ok: false, reason: "unregistered" };
         }
@@ -21405,7 +21460,7 @@ export class Game {
         }
 
         if (this.#tradeNow()) {
-            this.hud.message("Finish your trade first.", 2.5);
+            this.hud.message(t`Finish your trade first.`, 2.5);
             this.sound?.play("denied");
 
             return { ok: false, reason: "trading" };
@@ -21431,7 +21486,7 @@ export class Game {
     travel(to) {
         return this.#command({ type: "travel", to }, (result) => {
             if (!result?.ok) {
-                this.hud.message(REFUSALS[result?.reason] ?? REFUSALS.command, 3);
+                this.hud.message(tr(REFUSALS[result?.reason] ?? REFUSALS.command), 3);
 
                 if (result?.reason === "gold") {
                     this.sound?.play("buyDenied");
@@ -21562,7 +21617,7 @@ export class Game {
             }
 
             if (!result.ok) {
-                this.hud.message(REFUSALS[result.reason] ?? CAST_FAILURES[result.reason], 1.4);
+                this.hud.message(tr(REFUSALS[result.reason] ?? CAST_FAILURES[result.reason]), 1.4);
                 this.sound?.play("denied");
                 refused?.();
             }
@@ -21646,7 +21701,7 @@ export class Game {
     // What's left out for want of what it needs in hand is said
     #buffAll(refused = null) {
         const { due, lacking } = this.#buffsDue();
-        const left = lacking.map(({ spell, needs }) => `${SPELLS[spell].label} needs a ${needs} in hand`).join("; ");
+        const left = semicolons(lacking.map(({ spell, needs }) => t`${SPELLS[spell].label} needs a ${needs} in hand`));
 
         if (!due.length) {
             this.hud.message(left || QUICK_REFUSALS.buffed, 1.6);
@@ -21657,7 +21712,7 @@ export class Game {
         }
 
         this.buffing = { queue: [...due], sentAt: -Infinity, waiting: false };
-        this.hud.message(`Buffing: ${due.length === 1 ? SPELLS[due[0]].label : `${due.length} buffs`}${left ? ` (${left})` : ""}`, 1.6);
+        this.hud.message(due.length === 1 ? (left ? t`Buffing: ${SPELLS[due[0]].label} (${left})` : t`Buffing: ${SPELLS[due[0]].label}`) : left ? t`Buffing: ${due.length} buffs (${left})` : t`Buffing: ${due.length} buffs`, 1.6);
         this.#buffOn();
 
         return { ok: true };
@@ -21716,7 +21771,7 @@ export class Game {
     // Told why a spell wasn't cast (or nothing, if it was)
     #castHeard(result) {
         if (!result.ok) {
-            this.hud.message(REFUSALS[result.reason] ?? CAST_FAILURES[result.reason], 1.4);
+            this.hud.message(tr(REFUSALS[result.reason] ?? CAST_FAILURES[result.reason]), 1.4);
             this.sound?.play("denied");
         }
     }
@@ -21750,7 +21805,7 @@ export class Game {
         const why = this.worldview.campRefusal(this.me);
 
         if (why) {
-            this.hud.message(REFUSALS[why], 1.4);
+            this.hud.message(tr(REFUSALS[why]), 1.4);
             this.sound?.play("denied");
 
             return { ok: false, reason: why };
@@ -21760,7 +21815,7 @@ export class Game {
         if (this.worldview.players.size > 1) {
             this.#command({ type: "camp" }, (result) => {
                 if (!result.ok) {
-                    this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.6);
+                    this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.6);
                     this.sound?.play("denied");
                 }
             });
@@ -21781,7 +21836,7 @@ export class Game {
 
             this.#command({ type: "camp", until }, (result) => {
                 if (!result.ok) {
-                    this.hud.message(REFUSALS[result.reason] ?? "Can't do that.", 1.4);
+                    this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.4);
                     this.sound?.play("denied");
                 }
             });
@@ -21799,7 +21854,7 @@ export class Game {
             return { ok: false, reason: why };
         }
 
-        this.hud.choose("Summon", [{ label: "A creature of these parts", value: null }, ...this.#summonable().map(({ id, hero }) => ({ label: hero.name, value: id }))], (target) => {
+        this.hud.choose(t`Summon`, [{ label: t`A creature of these parts`, value: null }, ...this.#summonable().map(({ id, hero }) => ({ label: hero.name, value: id }))], (target) => {
             if (target !== undefined) {
                 this.#command({ type: "cast", spell, target }, (result) => this.#castHeard(result));
             }
@@ -21917,8 +21972,8 @@ export class Game {
     // icon (core/followers.js UNIT_ABILITIES); Hold fire, or At will if they're holding fire
     #unitLooks(stance, ability) {
         return {
-            ...(ability ? { "unit:ability": { label: ability.label, icon: abilityIcon(ability) } } : {}),
-            ...(stance?.holdFire ? { "unit:stance": { label: "At will", icon: iconOf("unit:free") } } : {}),
+            ...(ability ? { "unit:ability": { label: tr(ability.label), icon: abilityIcon(ability) } } : {}),
+            ...(stance?.holdFire ? { "unit:stance": { label: t`At will`, icon: iconOf("unit:free") } } : {}),
         };
     }
 
@@ -22268,7 +22323,7 @@ export class Game {
         if (event.id === this.me && !ward && !def?.always) {
             this.charge.flare();
         } else if (event.id === this.me && ward) {
-            this.hud.message(`${def.label}: ${def.felt ?? "it's let loose on you!"}`, 1.6);
+            this.hud.message((def.felt ?? null) !== null ? t`${def.label}: ${def.felt}##a name, what's said of it` : t`${def.label}: it's let loose on you!`, 1.6);
         }
 
         if (event.map !== this.mapId) {
@@ -22558,7 +22613,7 @@ export class Game {
 
         if (why) {
             this.quickBar?.mark(slot, "refused");
-            this.hud.message(QUICK_REFUSALS[why] ?? CAST_FAILURES[why] ?? REFUSALS[why], 1.4);
+            this.hud.message(tr(QUICK_REFUSALS[why] ?? CAST_FAILURES[why] ?? REFUSALS[why]), 1.4);
             this.sound?.play("denied");
 
             return { ok: false, reason: why };
@@ -22587,7 +22642,7 @@ export class Game {
         const why = !spell ? "sigil" : !target ? "untargeted" : null;
 
         if (why) {
-            this.hud.message(QUICK_REFUSALS[why] ?? CAST_FAILURES[why], 1.6);
+            this.hud.message(tr(QUICK_REFUSALS[why] ?? CAST_FAILURES[why]), 1.6);
             this.sound?.play("denied");
 
             return { ok: false, reason: why };
@@ -22637,9 +22692,11 @@ export class Game {
         const fellow = member ? this.partyView().find(({ id }) => id === member) : null;
 
         if (fellow) {
-            const way = bearing(this.#whereAmI(), [fellow.x, fellow.z], 10);
+            const from = this.#whereAmI();
+            // (Not "here": nearer than bearing's `near`)
+            const way = from && Math.hypot(fellow.x - from[0], fellow.z - from[1]) >= 10 ? bearing(from, [fellow.x, fellow.z], 10) : "";
 
-            this.hud.message(`${fellow.name}${fellow.inside ? `, ${fellow.inside}` : ""}${way && way !== "here" ? `: ${way}` : ""}`, 3);
+            this.hud.message(fellow.inside ? (way ? t`${fellow.name}, ${fellow.inside}: ${way}` : t`${fellow.name}, ${fellow.inside}##name, where they are`) : way ? t`${fellow.name}: ${way}##name, the way to them` : `${fellow.name}`, 3);
 
             return;
         }
@@ -22716,7 +22773,7 @@ export class Game {
         this.readyCard.show({
             name: building.name,
             note: scene ? SCENERY_NOTE : null,
-            kinds: [...(scene ? [{ id: asset, name: building.name }] : []), ...readying.kinds.map((id) => ({ id, name: CREATURES[id]?.name ?? id }))],
+            kinds: [...(scene ? [{ id: asset, name: building.name }] : []), ...readying.kinds.map((id) => ({ id, name: tr(CREATURES[id]?.name ?? id) }))],
             progress: readying.progress,
             onClose: (how) => {
                 if (this.readyingAt === waiting) {
@@ -22765,7 +22822,7 @@ export class Game {
 
     #doorRefused(result) {
         if (!result?.ok && result?.reason) {
-            this.hud.message(REFUSALS[result.reason] ?? "There's no way through there.", 3);
+            this.hud.message(tr(REFUSALS[result.reason]) ?? t`There's no way through there.`, 3);
             this.sound?.play("denied");
         }
     }
@@ -22812,7 +22869,7 @@ export class Game {
             const shut = this.worldview.shutOf?.(door.link.id, player.map, this.me);
 
             if (shut) {
-                this.hud.message(shut.hint, 4);
+                this.hud.message(tr(shut.hint), 4);
                 this.sound?.play("denied");
 
                 return;

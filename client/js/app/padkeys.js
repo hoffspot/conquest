@@ -15,13 +15,14 @@
 // puts the code back as it was).
 
 import { quickShown } from "../core/quickchat.js";
+import { t, tr } from "../core/words.js";
 import { KEY_ROWS, keyLetter, nearestThatWay, stepLetter, symbolOf } from "./gamepad.js";
 
 /** Ready lines to the party, chosen rather than typed with a controller in hand. */
 export const READY_LINES = Object.freeze(quickShown("pad").map(({ text }) => text));
 
 // What each of the keyboard's own keys shows
-const KEY_FACES = Object.freeze({ shift: "⇧ Shift", space: "Space", back: "⌫", done: "Done" });
+const KEY_FACES = Object.freeze({ shift: t`⇧ Shift`, space: t`Space`, back: "⌫", done: t`Done` });
 
 /**
  * Shown over everything, windows open over the game too: put in the browser's top layer, where it
@@ -100,7 +101,7 @@ export class PadKeyboard {
     constructor(parent = document.body) {
         this.element = raisable(element("div", "padkeys"));
         this.element.setAttribute("role", "dialog");
-        this.element.setAttribute("aria-label", "Keyboard");
+        this.element.setAttribute("aria-label", t`Keyboard`);
         this.text = element("p", "padkeys-text");
         this.lines = element("div", "padkeys-lines");
         this.keys = element("div", "padkeys-keys");
@@ -150,7 +151,7 @@ export class PadKeyboard {
         this.#shift = !input.value && input.autocapitalize !== "off" && input.autocapitalize !== "none";
         this.lines.replaceChildren(
             ...lines.map((words) => {
-                const button = element("button", "padkeys-line", words);
+                const button = element("button", "padkeys-line", tr(words));
 
                 button.type = "button";
                 button.tabIndex = -1;
@@ -169,7 +170,7 @@ export class PadKeyboard {
             }),
         );
         this.lines.hidden = lines.length === 0;
-        this.help.textContent = `${symbolOf("cross", symbols)} Type   ${symbolOf("square", symbols)} Delete   ${symbolOf("triangle", symbols)} Space   ${symbolOf("l1", symbols)} Shift   ${symbolOf("r1", symbols)} Done   ${symbolOf("circle", symbols)} Close`;
+        this.help.textContent = t`${symbolOf("cross", symbols)} Type   ${symbolOf("square", symbols)} Delete   ${symbolOf("triangle", symbols)} Space   ${symbolOf("l1", symbols)} Shift   ${symbolOf("r1", symbols)} Done   ${symbolOf("circle", symbols)} Close`;
         raise(this.element);
         document.body.classList.add("padkeys-up");
         this.#at = Math.max(0, this.#all().findIndex((button) => button.dataset.key === "q"));
@@ -329,7 +330,7 @@ export class CodePicker {
     constructor(parent = document.body) {
         this.element = raisable(element("div", "padcode"));
         this.element.setAttribute("role", "dialog");
-        this.element.setAttribute("aria-label", "The code");
+        this.element.setAttribute("aria-label", t`The code`);
         this.cells = element("div", "padcode-cells");
         this.help = element("p", "padkeys-help");
         this.element.append(this.cells, this.help);
@@ -354,7 +355,7 @@ export class CodePicker {
             return /^[A-Z]$/.test(letter) ? letter : "A";
         });
         this.#at = 0;
-        this.help.textContent = `↑ ↓ Letter   ← → Next   ${symbolOf("cross", symbols)} Done   ${symbolOf("circle", symbols)} Close`;
+        this.help.textContent = t`↑ ↓ Letter   ← → Next   ${symbolOf("cross", symbols)} Done   ${symbolOf("circle", symbols)} Close`;
         this.cells.replaceChildren(...this.#letters.map(() => element("span", "padcode-cell")));
         raise(this.element);
         this.#write();

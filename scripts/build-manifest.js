@@ -97,7 +97,7 @@ const STYLES = "styles.css";
 const STYLE_SHEET = /<link rel="stylesheet" href="styles\.css(?:\?h=[0-9a-f]{10})?">/;
 
 // The game's other languages (client/js/core/words.js): the scripts the page reads, before any
-// module, for the one it's being read in. In the page, the line that names them by hash
+// module, for the one it's being read in. In the page, the line that names them
 const LANGUAGES = "js/i18n";
 const LANGUAGE_FILES = /const LANGUAGE_FILES = .*;/;
 
@@ -189,9 +189,7 @@ export async function manifestGroups() {
     const modules = [...(await closure(ENTRIES, map))].filter((file) => !loaded.has(file));
     const navigation = modules.filter((file) => file.startsWith("vendor/recast-navigation-"));
     const engine = modules.filter((file) => file.startsWith("vendor/") && !navigation.includes(file));
-    // (With the code, every language's words, so the game starts in any of them offline and an
-    // update brings them with the code they go with: the page reads only the one it's in)
-    const code = [...modules.filter((file) => !file.startsWith("vendor/")), ...Object.values(await languageFiles()).flat()];
+    const code = modules.filter((file) => !file.startsWith("vendor/"));
     const recast = navigation[0]?.match(/recast-navigation-([\d.]+)\//)?.[1];
 
     // (And the WebAssembly the glue fetches itself)
@@ -247,9 +245,15 @@ export async function preloadsOf(started, made) {
     return [...loaded].filter((file) => file !== "js/main.js").map((file) => (hashes.has(file) ? `${file}?h=${hashes.get(file)}` : file));
 }
 
-/** The page's line naming each language's files by hash (languageFiles). */
+/**
+ * The page's line naming each language's files (languageFiles). By name, not by hash: they're
+ * no part of what every player downloads before the game starts (the manifest's budget), nor
+ * of a release's kept files. The one language a player reads is asked for by the page, each
+ * time it starts, and the service worker keeps the copy it last had for when there's no network
+ * (client/sw.js networkFirst).
+ */
 export async function languagesLine() {
-    const files = Object.fromEntries(await Promise.all(Object.entries(await languageFiles()).map(async ([code, each]) => [code, await Promise.all(each.map(async (file) => `${file}?h=${await hashOf(file)}`))])));
+    const files = await languageFiles();
 
     return `const LANGUAGE_FILES = ${JSON.stringify(files)};`;
 }

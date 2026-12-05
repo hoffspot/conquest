@@ -8,6 +8,8 @@
 //
 // Pure: the game works it out (game.js #worldLink), the HUD draws it.
 
+import { t } from "../core/words.js";
+
 /**
  * How long a word to the world and back may take for the link to be called good (`good`, ms) or
  * fair (`fair`); longer, it's poor.
@@ -15,7 +17,16 @@
 export const LINK_QUALITY = Object.freeze({ good: 150, fair: 400 });
 
 // How each is said, at the end of what the orb says
-const SAID = Object.freeze({ good: "The link's strong.", fair: "The link's fair.", poor: "The link's weak: expect delays.", lost: "The link's dropped: reconnecting…", timing: "Timing the link…" });
+const SAID = Object.freeze({ good: t`The link's strong.`, fair: t`The link's fair.`, poor: t`The link's weak: expect delays.`, lost: t`The link's dropped: reconnecting…`, timing: t`Timing the link…` });
+
+// Whose world a friend's is, and how it's linked: "In Mira's world, linked directly."
+function friendsWorld(host, how) {
+    if (host) {
+        return how === "direct" ? t`In ${host}'s world, linked directly.` : how === "relayed" ? t`In ${host}'s world, linked through the server.` : t`In ${host}'s world.`;
+    }
+
+    return how === "direct" ? t`In a friend's world, linked directly.` : how === "relayed" ? t`In a friend's world, linked through the server.` : t`In a friend's world.`;
+}
 
 /** How well a link holds: "good", "fair" or "poor" by its round trip (`rtt`, ms; null, not timed yet: "fair"), or "lost" once it's dropped. */
 export function linkQuality(rtt, { lost = false } = {}) {
@@ -41,7 +52,7 @@ export function linkQuality(rtt, { lost = false } = {}) {
  */
 export function worldLinkOf({ joined = null, hosting = null, lost = false, about = {} } = {}) {
     if (!joined && !hosting) {
-        return { away: false, quality: null, words: "Your own world, here on this device." };
+        return { away: false, quality: null, words: t`Your own world, here on this device.` };
     }
 
     const rtt = joined ? joined.rtt : hosting.slowest;
@@ -50,15 +61,13 @@ export function worldLinkOf({ joined = null, hosting = null, lost = false, about
     const said = lost ? SAID.lost : ms ? SAID[quality] : SAID.timing;
 
     if (hosting && !joined) {
-        const many = hosting.guests === 1 ? "1 friend" : `${hosting.guests} friends`;
+        const many = hosting.guests === 1 ? t`Your world, open to friends: 1 friend in it.` : t`Your world, open to friends: ${hosting.guests} friends in it.`;
 
-        return { away: true, quality, words: `Your world, open to friends: ${many} in it.${ms ? ` The slowest link: a word there and back in ${ms}.` : ""} ${said}` };
+        return { away: true, quality, words: ms ? t`${many} ${t`The slowest link: a word there and back in ${ms}.`} ${said}` : t`${many} ${said}##sentence, sentence` };
     }
 
-    const where =
-        about.kind === "server"
-            ? `In ${about.world ?? "a world"}${about.server ? ` on ${about.server}` : ""}`
-            : `In ${joined.host ? `${joined.host}'s world` : "a friend's world"}${about.how === "direct" ? ", linked directly" : about.how === "relayed" ? ", linked through the server" : ""}`;
+    const world = about.world ?? t`a world`;
+    const where = about.kind === "server" ? (about.server ? t`In ${world} on ${about.server}.` : t`In ${world}.`) : friendsWorld(joined.host, about.how);
 
-    return { away: true, quality, words: `${where}.${ms ? ` A word there and back: ${ms}.` : ""} ${said}` };
+    return { away: true, quality, words: ms ? t`${where} ${t`A word there and back: ${ms}.`} ${said}` : t`${where} ${said}##sentence, sentence` };
 }
