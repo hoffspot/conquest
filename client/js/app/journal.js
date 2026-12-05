@@ -502,7 +502,7 @@ export class JournalPanel {
                     const row = element("li", `journal-trail${tonight ? " tracked" : ""}`);
                     const head = element("div", "journal-request-head");
 
-                    head.append(element("span", "journal-request-title", tr(name)), element("span", "journal-request-from", tonight ? t`Awake tonight` : t`The ${phase}`));
+                    head.append(element("span", "journal-request-title", tr(name)), element("span", "journal-request-from", tonight ? t`Awake tonight` : t`The ${phase}##the moon a ring wakes under`));
                     row.append(head, element("p", "journal-request-progress", [t`Wakes under the ${phase}`, tr(where)].filter(Boolean).join(" · ")));
 
                     return row;

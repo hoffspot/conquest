@@ -262,7 +262,7 @@ export function previewInfo(shown, base) {
 const READ_AS = Object.freeze([
     ["sword", t`In a weapon`],
     ["wand", t`In a wand or grimoire`],
-    ["helm", t`Worn`],
+    ["helm", t`Worn##a material, in what's worn`],
 ]);
 
 // Some pieces' names, in words: the first few, and how many more

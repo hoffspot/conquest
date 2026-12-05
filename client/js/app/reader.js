@@ -41,7 +41,7 @@ export class ReaderPanel {
         this.back.setAttribute("aria-label", t`The page before`);
         this.back.addEventListener("click", () => this.turn(-1));
         this.at = element("span", "reader-at");
-        this.on = element("button", "reader-turn reader-on", t`On`);
+        this.on = element("button", "reader-turn reader-on", t`On##a page on`);
         this.on.type = "button";
         this.on.setAttribute("aria-label", t`The next page`);
         this.on.addEventListener("click", () => this.turn(1));

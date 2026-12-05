@@ -161,7 +161,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "On each blow": "一撃ごと",
     "Haggling": "値切り",
     "Persuasion": "説得",
-    "Might": "戦力",
+    "Might": "剛力",
     "{0} of 100": "{0}/100",
     "How mighty you are: your gear, skills, spells and charms (not your followers, nor anything that passes). What you find is made for it.": "あなたの強さです。装備、スキル、呪文、護符から決まります（従者や一時的な効果は含みません）。見つかる品は、これに合わせて作られます。",
     "in your party": "パーティの一員",

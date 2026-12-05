@@ -721,7 +721,7 @@ export function offerContract({ war, town: townId, giver, realm = null, home = n
         }
         case "clear": {
             const { place, holder, tier } = random.pick(occupied);
-            const name = place.name ?? w`the ${place.kind}`;
+            const name = place.name ?? w`the ${place.kind}##a place, by what kind it is`;
             const way = wayOf(town, place.at);
             const tome = random.chance(GUILD_TOMES.clear) ? rollTome(random) : null;
             const text =

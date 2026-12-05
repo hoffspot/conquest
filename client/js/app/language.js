@@ -24,7 +24,8 @@ const marked = () => languageOf() === MARKED;
 function said(key) {
     const told = tr(key);
 
-    return told === key && marked() ? `${MARKS[0]}${key}${MARKS[1]}` : told;
+    // (A key no language says is its English: without what tells it apart, pagewords.js MEANT)
+    return told === key && marked() ? `${MARKS[0]}${key.includes("##") ? key.slice(0, key.lastIndexOf("##")) : key}${MARKS[1]}` : told;
 }
 
 // A text node's words changed, the white space round them kept

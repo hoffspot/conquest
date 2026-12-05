@@ -137,7 +137,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "The server restarts in {0}. Everything's saved first, and you'll be taken back in as soon as it's up.": "サーバーが{0}後に再起動します。先にすべてセーブされ、起動しだい元の場所に戻ります。",
     "Others are playing: the world goes on.": "ほかのプレイヤーがプレイ中のため、ワールドは続きます。",
     "Common": "コモン",
-    "Gold": "ゴールド",
+    "Gold": "金",
     "Everything": "すべて",
     "none": "なし",
     "{0}; {1}": "{0}、{1}",

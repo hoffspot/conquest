@@ -69,7 +69,7 @@ export class ChoiceList {
         // The kinds there are, All first (none, but for one kind)
         this.roles.hidden = kinds.length < 2;
         this.roles.replaceChildren(
-            ...[["all", t`All`], ...kinds].map(([id, name]) => {
+            ...[["all", t`All##every kind`], ...kinds].map(([id, name]) => {
                 const tab = element("button", "choice-role", name);
 
                 tab.type = "button";

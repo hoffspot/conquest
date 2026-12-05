@@ -266,7 +266,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Replace the link": "リンクを作り直す",
     "Open to anyone": "誰でも参加可",
     "Whoever opens this server sees this world and can join it, no link needed. Turned off, those already in can still come back.": "このサーバーを開いた人なら誰でも、このワールドが見え、リンクなしで参加できます。オフにしても、すでに入ったことのある人は戻ってこられます。",
-    "Keys": "キー",
+    "Keys": "鍵",
     "Delete this world": "このワールドを削除",
     "Delete this world…": "このワールドを削除…",
     "Type its name to delete it": "削除するにはワールド名を入力",

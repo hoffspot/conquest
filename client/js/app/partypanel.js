@@ -88,7 +88,7 @@ export function playersPage(everyone, { search = "", page = 0 } = {}) {
     const shown = Math.min(Math.max(0, Math.floor(page) || 0), pages - 1);
     const onPage = found.slice(shown * PLAYERS_PAGE.size, (shown + 1) * PLAYERS_PAGE.size);
     const partied = everyone.some((player) => !player.me && player.party?.yours);
-    const titles = { party: partied ? t`Your party` : t`You##this one of the players is you`, squad: t`Your squad`, near: t`Nearby`, world: t`Everyone else` };
+    const titles = { party: partied ? t`Your party` : t`You##this one of the players is you`, squad: t`Your squad`, near: t`Nearby##players near you`, world: t`Everyone else` };
 
     return {
         found: found.length,
@@ -208,7 +208,7 @@ export function playerStatus({ me = false, party = null, asked = null, away = fa
     const chips = [];
 
     if (blocked && !me) {
-        chips.push({ text: t`Blocked`, kind: "blocked" });
+        chips.push({ text: t`Blocked##a player you've blocked`, kind: "blocked" });
     }
 
     if (party?.yours) {
@@ -226,7 +226,7 @@ export function playerStatus({ me = false, party = null, asked = null, away = fa
     }
 
     if (dead) {
-        chips.push({ text: t`Fallen`, kind: "fallen" });
+        chips.push({ text: t`Fallen##one of the party, down`, kind: "fallen" });
     } else if (resting) {
         chips.push({ text: t`Resting`, kind: "resting" });
     }
@@ -1076,7 +1076,7 @@ export class PartyPanel {
                     unblock.addEventListener("click", () => this.onBlock(id, false));
                     actions.append(unblock);
                 } else if (!me) {
-                    const block = this.#sure(t`Block`, t`Block?`, () => this.onBlock(id, true));
+                    const block = this.#sure(t`Block##a player`, t`Block?`, () => this.onBlock(id, true));
 
                     block.classList.add("party-block");
                     actions.append(block);

@@ -10,6 +10,10 @@
 //  - what's said of an element (ATTRIBUTES): its title, its label for a screen reader, the
 //    hint in an empty box, a picture's words.
 //
+// The same words meant otherwise are told apart by the element they're in: data-meant="of the
+// keyboard" on it makes its own run of words' key "Keys##of the keyboard" (core/words.js; a
+// sentence and an attribute have words enough to be told by).
+//
 // White space is one space throughout, none at either end. What's inside an element with
 // translate="no" is left as it is (the game's name; a name the page fills in), as are scripts and
 // styles.
@@ -23,6 +27,9 @@ export const INLINE = Object.freeze(["a", "abbr", "b", "br", "cite", "code", "em
 
 /** What's said of an element, in its attributes. */
 export const ATTRIBUTES = Object.freeze(["title", "aria-label", "placeholder", "alt"]);
+
+/** The attribute that tells an element's own words from the same words meant otherwise. */
+export const MEANT = "data-meant";
 
 const ELEMENT = 1;
 const TEXT = 3;
@@ -78,12 +85,15 @@ function sentenceOf(element, elements = []) {
  * { kind: "attribute", element, name, key }.
  */
 export function pageUnits(root, found = []) {
+    // (What its own words are meant as, where the same words are meant otherwise elsewhere)
+    const meant = plain(root.getAttribute?.(MEANT));
+
     for (const child of childrenOf(root)) {
         if (child.nodeType === TEXT) {
             const key = plain(child.nodeValue);
 
             if (key !== "") {
-                found.push({ kind: "text", node: child, key });
+                found.push({ kind: "text", node: child, key: meant === "" ? key : `${key}##${meant}` });
             }
         } else if (child.nodeType === ELEMENT && !SKIPPED.has(nameOf(child)) && !kept(child)) {
             unitsOf(child, found);

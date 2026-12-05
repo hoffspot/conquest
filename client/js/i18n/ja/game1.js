@@ -17,7 +17,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "The dead rise from the earth round you!": "周りの地面から死者たちが起き上がる！",
     "Spiders! All round you!": "蜘蛛だ！囲まれている！",
     "It's a trap! Cultists!": "罠だ！邪教徒だ！",
-    "Talk": "話す",
+    "Talk": "話術",
     "Trade": "取引",
     "Fight": "戦う",
     "Pick up": "拾う",

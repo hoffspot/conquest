@@ -229,6 +229,11 @@ describe("The page's own words found (app/pagewords.js)", () => {
         assert.deepEqual(keysOf("<label><input type=\"checkbox\"><span class=\"track\"></span><span>Debug mode</span></label>"), ["Debug mode"]);
     });
 
+    test("an element's own words are told apart from the same words meant otherwise by its data-meant", () => {
+        assert.deepEqual(keysOf("<h3 data-meant=\"of the keyboard\">Keys</h3><h3 data-meant=\"to a world\"> Keys </h3><h3>Keys</h3>"), ["Keys##of the keyboard", "Keys##to a world", "Keys"]);
+        assert.deepEqual(keysOf("<div data-meant=\"a\"><p>Keys</p><p title=\"Keys\">See <b>Keys</b></p></div>"), ["Keys", "See <0>Keys</0>"]);
+    });
+
     test("what's said of an element is found too, a sentence's own elements' as well", () => {
         const units = pageUnits(readPage("<button title=\"Spellbook (B)\" aria-label=\"Spellbook\"><img alt=\"A book\"></button><input placeholder=\"Wolves' den\"><p>See <a title=\"The rules\">the rules</a></p>"));
 

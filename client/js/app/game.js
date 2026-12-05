@@ -437,7 +437,7 @@ const PAD_PICK_MS = 120;
 const PAD_REACH = Object.freeze({ talk: 5, foe: 10, thing: 5, portal: 8 });
 
 // What Cross does to each kind of thing in front of the player, said beside it
-const PAD_WORDS = Object.freeze({ talk: t`Talk`, trade: t`Trade`, attack: t`Fight`, drop: t`Pick up`, door: t`Go through`, portal: t`The portal`, strongroom: t`Your stash`, table: t`The war table`, lectern: t`Read`, sign: t`Read`, shrine: t`Pray` });
+const PAD_WORDS = Object.freeze({ talk: t`Talk##do it`, trade: t`Trade##do it`, attack: t`Fight`, drop: t`Pick up`, door: t`Go through`, portal: t`The portal`, strongroom: t`Your stash`, table: t`The war table`, lectern: t`Read`, sign: t`Read`, shrine: t`Pray` });
 
 // A dungeon's level's camera set by the player (#dungeonPose), theirs till they put it back:
 // looking down more steeply than `over` degrees it's over the level's roof, the rock cut away
@@ -14553,7 +14553,7 @@ export class Game {
                 this.hud.message(tr(REFUSALS[result.reason]) ?? t`Can't do that.`, 1.4);
                 this.sound?.play("denied");
             } else if (UNIT_TOLD[order]) {
-                this.hud.message(UNIT_TOLD[order](this.battle.actor(id)?.name ?? t`They`), 1.4);
+                this.hud.message(UNIT_TOLD[order](this.battle.actor(id)?.name ?? t`They##one who fights for you`), 1.4);
             }
 
             if (this.partyPanel?.open) {
@@ -14958,7 +14958,7 @@ export class Game {
                     }
                 });
             },
-            { cancel: t`Later` },
+            { cancel: t`Later##not now` },
         );
     }
 
@@ -15440,7 +15440,7 @@ export class Game {
                 if (event.from === this.me) {
                     this.hud.message(t`You ask ${them} to trade.`, 2);
                 } else {
-                    this.hud.offer(t`${them} would trade with you.`, t`Trade`, () => {
+                    this.hud.offer(t`${them} would trade with you.`, t`Trade##do it`, () => {
                         const other = this.battle.actor(event.with);
 
                         if (other) {
@@ -18534,7 +18534,7 @@ export class Game {
             case "unitAbility":
                 // (One of the player's own using their ability, told to: core/host.js #unitAbility)
                 if (event.id === this.me) {
-                    this.hud.message(t`${this.battle.actor(event.unit)?.name ?? t`They`}: ${event.label}!`, 1.4);
+                    this.hud.message(t`${this.battle.actor(event.unit)?.name ?? t`They##one who fights for you`}: ${event.label}!`, 1.4);
                 }
 
                 break;
