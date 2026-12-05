@@ -41,7 +41,7 @@ export const MANIFEST = Object.freeze([
         detail: "Pellagos",
         files: [
             ["js/app/battlemap.js", 19126, "bac5886777"],
-            ["js/app/bestiary.js", 18598, "d2975262b8"],
+            ["js/app/bestiary.js", 18768, "1fcdc1af2e"],
             ["js/app/budget.js", 3468, "c4120529d7"],
             ["js/app/building.js", 3992, "10a7929814"],
             ["js/app/camera.js", 16518, "c96d110528"],
