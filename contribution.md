@@ -632,8 +632,8 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
      from parts. Words in `client/index.html` are found as they are. Then say the new words in
      each language (`client/js/i18n/<code>/`, keeping to its `GLOSSARY.md`): `npm run words`
      lists what each lacks, and `test/words.test.js` fails until none does. A language's files
-     are scripts the page reads before any module, named by hash in the page by
-     `npm run build:manifest`. `?lang=xx` marks everything that's worded, to find what isn't.
+     are scripts the page reads before any module, named in the page by
+     `npm run build:manifest`, and no part of what's downloaded before the game starts. `?lang=xx` marks everything that's worded, to find what isn't.
 4. **Bump a version number when you change what it guards:**
    - `NET_VERSION` (`client/js/core/netplay.js`): anything players' games say to each other, or
      anything that changes the world or the rules two games must agree on. A game of another

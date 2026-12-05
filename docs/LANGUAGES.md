@@ -25,9 +25,12 @@ signs; the privacy and rules pages; and the server's own page and the labs, whic
   language's words are there for anything worded as a module's read, and English reads nothing
   more than it did. Choosing another language starts the page again in it (from the title; a game
   under way plays on in the language it began in).
-- **A language's files are part of the release**: named by hash in the page
-  (`const LANGUAGE_FILES`, written by `npm run build:manifest`), kept by the service worker and
-  brought by an update with the rest of the code.
+- **Only the language a player reads is downloaded.** A language's files are named in the page
+  (`const LANGUAGE_FILES`, written by `npm run build:manifest`) and asked for by name each time
+  the page starts in that language. They're no part of what everyone downloads before the game
+  starts, nor of a release's kept files: the service worker keeps the copy it last had, for
+  when there's no network (`client/sw.js`, `networkFirst`). A language's file a release behind
+  only leaves the newest sentences in English till it's fetched again.
 - **The page's own words** (`client/js/app/pagewords.js`, `client/js/app/language.js`
   `wordPage`) are found without marking anything: each run of words, each title, label, hint
   and picture's words, and each *sentence*, an element with words and only inline elements in

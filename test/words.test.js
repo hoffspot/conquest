@@ -8,6 +8,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, tr, w, worded } from "../client/js/core/words.js";
 import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence } from "../client/js/app/pagewords.js";
 import { addressWithout, languageFor } from "../client/js/app/language.js";
+import { MANIFEST } from "../client/js/app/manifest.js";
 import { SETTINGS_DEFAULTS } from "../client/js/app/save.js";
 import { CODE, codeKeys, gameKeys, heldTo, NOT_WORDED, PAGES, readPage, TAGS, wordsOf, wrongWith } from "../scripts/words.js";
 import { languageFiles, languagesLine } from "../scripts/build-manifest.js";
@@ -231,7 +232,7 @@ describe("The code's words found (scripts/words.js)", () => {
 });
 
 describe("Every language (client/js/i18n)", () => {
-    test("names itself, and has its files, which the page names by hash where it reads them", async () => {
+    test("names itself, and has its files, which the page names where it reads them: by name, no part of what everyone downloads", async () => {
         const files = await languageFiles();
         const page = await readFile(new URL("../client/index.html", import.meta.url), "utf8");
 
@@ -239,6 +240,8 @@ describe("Every language (client/js/i18n)", () => {
         assert.deepEqual(Object.keys(files), others, "a folder of files for each but English");
         assert.ok(Object.values(files).every((each) => each.length > 0));
         assert.ok(page.includes(await languagesLine()), "npm run build:manifest");
+        assert.ok(!(await languagesLine()).includes("?h="));
+        assert.ok(MANIFEST.every(({ files: listed }) => listed.every(([file]) => !file.startsWith("js/i18n/"))), "not in the manifest");
         assert.ok(page.indexOf("const LANGUAGE_FILES") < page.indexOf("<script type=\"module\""), "read before any module");
         assert.equal(languageFor("ja"), "ja");
         assert.equal(languageFor(""), "en");
