@@ -467,3 +467,20 @@ describe("Every language (client/js/i18n)", () => {
         });
     }
 });
+
+test("words told apart with no slot are kept for good: a table made once is said rightly however much is made after it", () => {
+    setWords("es", { "Oak##a tavern's sign": "Roble", "{0} gold": "{0} de oro" });
+
+    try {
+        const sign = w`Oak##a tavern's sign`;
+
+        for (let at = 0; at < REMEMBERED * 3; at++) {
+            w`${at} gold`;
+        }
+
+        assert.equal(sign, "Oak");
+        assert.equal(tr(sign), "Roble");
+    } finally {
+        setWords("en", null);
+    }
+});

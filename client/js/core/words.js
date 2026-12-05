@@ -47,6 +47,11 @@ let marked = false;
 
 // What w made: its English → [key, values] (a list: [LIST, items])
 const made = new Map();
+
+// What's told apart with no slot (w`Oak##a tavern's sign`, a table's): kept for good, there being
+// only as many as the code has, and a table made once is never made again
+const meant = new Map();
+const keptOf = (text) => made.get(text) ?? meant.get(text);
 const LIST = Symbol("list");
 const FILLED = Symbol("filled");
 const PLACES = /\{([A-Za-z]\w*)\}/g;
@@ -66,6 +71,7 @@ export function setWords(code = "en", given = null) {
     fits = null;
     fitted.clear();
     made.clear();
+    meant.clear();
 }
 
 /** The language the game's being read in: "en", "es", "ja" (or "xx", marked). */
@@ -127,7 +133,7 @@ const slot = (value) => (typeof value === "string" ? unmarked(value) : String(va
 // (A slot's words aren't marked again inside a marked sentence)
 function unmarked(text) {
     // (What w made first: it may be told apart from the same words meant otherwise)
-    const kept = made.get(text);
+    const kept = keptOf(text);
 
     if (kept) {
         return say(kept[0], kept[1]);
@@ -174,7 +180,7 @@ function uncapped(text) {
         return null;
     }
 
-    const kept = made.get(small);
+    const kept = keptOf(small);
     const said = kept ? say(kept[0], kept[1]) : Object.hasOwn(words, small) ? words[small] : refit(small);
 
     return said === null ? null : capped(said);
@@ -335,7 +341,9 @@ function recased(text) {
 const listEnglish = (items) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : String(items[0] ?? ""));
 
 function remember(text, key, values) {
-    if (words !== null) {
+    if (words !== null && values.length === 0 && typeof key === "string" && key !== text) {
+        meant.set(text, [key, values]);
+    } else if (words !== null) {
         if (made.size >= REMEMBERED * 2) {
             let over = REMEMBERED;
 
@@ -412,7 +420,7 @@ export function tr(text) {
         return text;
     }
 
-    const kept = made.get(text);
+    const kept = keptOf(text);
 
     if (kept) {
         return mark(tidied(say(kept[0], kept[1])));
@@ -429,7 +437,7 @@ export function tr(text) {
 }
 
 /** Whether a sentence would be said otherwise than as it's given (a language lists it, or w made it). */
-export const known = (text) => words !== null && typeof text === "string" && (Object.hasOwn(words, text) || made.has(text));
+export const known = (text) => words !== null && typeof text === "string" && (Object.hasOwn(words, text) || keptOf(text) !== undefined);
 
 // The page's language, read before any module (client/index.html)
 if (globalThis.PELLAGOS_WORDS) {
