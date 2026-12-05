@@ -227,15 +227,24 @@ export function timing() {
 }
 
 /**
- * Whose work what's timed from now is: a character's on an inside map (true), one's out of
- * doors (false), or no one character's (null). Nothing, unless the probes installed tell the
- * maps apart (`maps`: the load's, for generated/multiplayer_scaling_plan.md 4-13).
+ * Whose work what's timed from now is: a character's, by the map it's on (its `map`), or no one
+ * character's (null). Nothing, unless the probes installed tell the maps apart (`maps`: the
+ * load's, for generated/multiplayer_scaling_plan.md 4-13 and 4-1).
  */
-export function placed(inside) {
+export function placed(map) {
     if (installed !== null && installed.maps !== null) {
-        installed.place(inside);
+        installed.place(map);
     }
 }
+
+/**
+ * The kinds of map the time's told apart by (MAP_KINDS), and which a map is: out of doors (the
+ * world's own map); a level of a dungeon, a hell or a keep (core/insides.js dungeonLevel:
+ * what a thread of its own would take, the plan's Stage 4); or a building's inside, which
+ * stays with the world.
+ */
+export const MAP_KINDS = Object.freeze(["outside", "buildings", "levels"]);
+export const mapKind = (map) => (map === "town" ? "outside" : map.includes("/level-") ? "levels" : "buildings");
 
 /** `n` more of the work counted under `name`. Nothing, with no probes installed. */
 export function count(name, n = 1) {
@@ -275,14 +284,15 @@ export class Probes {
      * @param {boolean} [options.inner] - Whether a pass's parts are timed apart from it (`inner`:
      *   they are, unless this is false).
      * @param {boolean} [options.maps] - Whether the time's told apart by whose work it is as
-     *   well (`placed`): a character's on an inside map, or one's out of doors.
+     *   well (`placed`): a character's out of doors, in a building, or on a dungeon's level.
      */
     constructor({ clock, inner: apart = true, maps = false }) {
         this.clock = clock;
         this.inner = apart;
-        /** The time by whose work it was (ms: `placed`), where that's told apart; else null. And whose it is now ("inside", "outside", or null: no one character's). */
-        this.maps = maps ? { inside: 0, outside: 0 } : null;
+        /** The time by whose work it was (ms, by MAP_KINDS: `placed`), where that's told apart; else null. And whose it is now (one of MAP_KINDS, or null: no one character's), and the map last asked of. */
+        this.maps = maps ? { outside: 0, buildings: 0, levels: 0 } : null;
         this.where = null;
+        this.map = null;
 
         /** Each pass's time (by name: { ms, calls }), and each counter's sum (by name). */
         this.passes = new Map();
@@ -327,8 +337,15 @@ export class Probes {
     }
 
     /** Whose work it is from now (`placed`): what's been timed since the last lap goes to whose it was. */
-    place(inside) {
-        const where = inside === null ? null : inside ? "inside" : "outside";
+    place(map) {
+        // (Most are on the map the one before was: nothing to work out)
+        if (map === this.map) {
+            return;
+        }
+
+        this.map = map;
+
+        const where = map === null ? null : mapKind(map);
 
         if (where === this.where) {
             return;
@@ -370,8 +387,9 @@ export class Probes {
         this.counts.clear();
 
         if (this.maps !== null) {
-            this.maps.inside = 0;
             this.maps.outside = 0;
+            this.maps.buildings = 0;
+            this.maps.levels = 0;
         }
         this.current = null;
         this.name = null;

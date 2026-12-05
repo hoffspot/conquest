@@ -3312,7 +3312,7 @@ export class Battle {
                     }
 
                     // (And by where it is, for probes that tell the maps apart: the plan's 4-13)
-                    placed(actor.map !== OUTSIDE);
+                    placed(actor.map);
                 }
 
                 // (One held: no turn, but its next look's time kept; timed with its kind's turns)
@@ -3357,7 +3357,7 @@ export class Battle {
                     }
 
                     // (And by where it is, for probes that tell the maps apart: the plan's 4-13)
-                    placed(actor.map !== OUTSIDE);
+                    placed(actor.map);
                 }
 
                 // (One held: no turn, but its next look's time kept; timed with its kind's turns)
@@ -3386,7 +3386,7 @@ export class Battle {
                     timed((part = MOVES[actor.ai] ?? MOVES.other));
                 }
 
-                placed(actor.map !== OUTSIDE);
+                placed(actor.map);
 
                 // (Who's in it, counted as each is come to: no going through everyone again for
                 // it. One held is in it, and counted as the rest are, and among the held)
@@ -3404,7 +3404,7 @@ export class Battle {
         probed && timed("battle.fight");
 
         for (let a = 0; a < actors.length; a++) {
-            probed && placed(actors[a].map !== OUTSIDE);
+            probed && placed(actors[a].map);
 
             if (!idling || lulled[a] === 0) {
                 this.#fight(actors[a]);

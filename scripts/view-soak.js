@@ -40,7 +40,7 @@ import { STEP_MS } from "../client/js/core/battle.js";
 import { ViewBot } from "../client/js/core/bot.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { WorldServer } from "../server/world-server.js";
-import { judge, limitsFor, SERVER_SOAK, stayed, viewsOf, watched } from "./server-soak.js";
+import { judge, limitsFor, loopOf, SERVER_SOAK, stayed, viewsOf, watched } from "./server-soak.js";
 
 export const VIEW_SOAK = Object.freeze({
     // The most bytes a second a player's frames may come to, on the mean over the run and the
@@ -49,6 +49,10 @@ export const VIEW_SOAK = Object.freeze({
     // The least of the world's steps, from a player's first frame to their last, that a frame
     // must have come for (the rest held back for a link that fell behind: core/viewfeed.js LAG)
     frames: 0.5,
+    // One told to wait as they come in (too many from the one address in a minute) waits this
+    // long (ms) and asks again, this many times at the most
+    wait: 2000,
+    waits: 90,
 });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -72,7 +76,22 @@ async function playViews({ port, world, key, players, fights }) {
     for (const { name, race, seed } of players) {
         const servers = new KnownServers(memory());
         const client = new ServerClient(servers.remember(addressOf(`127.0.0.1:${port}`)), { servers, secure: false });
-        const entered = await client.enter({ world, key });
+        // (All from the one address, which the server lets ask after it only so often a minute
+        // (api.js STATUS_PER_MINUTE): one told to wait does, as a game would, and asks again)
+        let entered = null;
+
+        for (let tries = 0; !entered; tries++) {
+            try {
+                entered = await client.enter({ world, key });
+            } catch (error) {
+                if (error?.error !== "wait" || tries >= VIEW_SOAK.waits) {
+                    throw error;
+                }
+
+                await new Promise((resolve) => setTimeout(resolve, VIEW_SOAK.wait));
+            }
+        }
+
         const one = { name, race, closed: null, dropped: false, lost: 0, bot: null };
         // (The link a game's, and its hello a replicated game's: said by it. What comes back is
         // the bot's to take, not a game's)
@@ -273,7 +292,7 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
 
         const passes = server.metrics.passesOf(made.world);
 
-        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread" }, limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count), viewers: seen, judged, failures };
+        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread" }, limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
     } finally {
         playing?.stop();
         await server.close().catch(() => {});
@@ -332,6 +351,10 @@ if (values["join-view"]) {
 
     if (views) {
         console.log(`The view feed: ${views.ms.toFixed(3)} ms a step on the mean for everyone's, ${views.frames} frames made`);
+    }
+
+    if (report.loop) {
+        console.log(`The supervisor's event loop ran ${report.loop.mean.toFixed(2)} ms late on the mean; its worst minute's 99th percentile ${report.loop.p99.toFixed(2)} ms, the worst of all ${report.loop.max.toFixed(2)} ms`);
     }
 
     console.log(`Memory ${judged.settled ? `${Math.round(judged.settled / 1048576)} MB an hour in, ${Math.round(judged.latest / 1048576)} MB at the end (${judged.growth >= 0 ? "+" : ""}${Math.round(judged.growth * 100)}%)` : "not yet an hour in"}; steps' worst minute p99 ${judged.worstP99.toFixed(1)} ms; pace ${(judged.pace * 100).toFixed(1)}%`);
