@@ -22,6 +22,7 @@
 //
 // What's firing is kept in memory: a server started again tells of whatever's still wrong afresh.
 
+import { OFFSITE } from "./offsite.js";
 import { statfs } from "node:fs/promises";
 
 const HOUR = 3600000;
@@ -53,6 +54,7 @@ export const ALERT_RULES = Object.freeze({
     "store-mismatch": "The database and the files disagree",
     "restore-unproved": "The backups haven't been proved to restore",
     "supply-jump": "A world's gold or goods have leapt",
+    "offsite-stale": "The off-site backups have stopped",
 });
 
 /** The plan's rules that wait on what they'd read, and the slice that builds it: none now. */
@@ -129,6 +131,8 @@ export async function signalsOf(server, { now = Date.now(), disk = statfs } = {}
         // (The restore drill: when the backups were last proved, and how the last went. restoredrills.js)
         restore: (await server.restoreDrills?.state().catch(() => null)) ?? null,
         // (Each world whose gold or goods have leapt in the last hour, as its saves were counted: supply.js)
+        // (The off-site set, where a bucket's set: when one was last sent. offsite.js)
+        offsite: (await server.offsite?.state().catch(() => null)) ?? null,
         supply: (server.supplies?.jumps(now) ?? []).map((jump) => ({ ...jump, name: server.worlds.get(jump.id)?.meta?.name ?? jump.id })),
     };
 }
@@ -251,6 +255,18 @@ export class Alerts {
                 add("restore-unproved", null, `The last restore drill failed: ${restore.last.failures?.[0] ?? "it says no more"}${restore.last.failures?.length > 1 ? ` (and ${restore.last.failures.length - 1} more)` : ""}. The backups may not restore. See docs/OPERATIONS.md.`);
             } else if (backed && now - proved > ALERTS.restoreDays * DAY) {
                 add("restore-unproved", null, `No restore drill has passed in more than ${ALERTS.restoreDays} days${restore.verified ? "" : " (none ever has)"}: the backups aren't proved to restore. Run one from the management page's Server tests.`);
+            }
+        }
+
+        // (The off-site set, where a bucket's set: none sent in six hours, counted from when the
+        // bucket was set. One failed try isn't told of: the next look tries again)
+        const offsite = signals.offsite;
+
+        if (offsite?.set) {
+            const sent = Date.parse(offsite.last?.at ?? offsite.since ?? "");
+
+            if (Number.isFinite(sent) && now - sent > OFFSITE.stale) {
+                add("offsite-stale", null, `No off-site set has been sent in more than ${OFFSITE.stale / 3600000} hours${offsite.last ? "" : " (none ever has)"}${offsite.failed?.why ? `: ${offsite.failed.why}` : "."} If this computer were lost now, so would be what's happened since. See docs/OPERATIONS.md.`);
             }
         }
 

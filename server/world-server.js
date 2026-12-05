@@ -35,6 +35,7 @@ import { ADMIN_PAGE, listenAdmin } from "./admin.js";
 import { AgeChecks } from "./access/agecheck.js";
 import { Alerts, signalsOf } from "./alerts.js";
 import { RestoreDrills } from "./restoredrills.js";
+import { Offsite } from "./offsite.js";
 import { nannyReady, nannySettings, sourceStale } from "./access/nanny.js";
 import { Moderation } from "./access/moderation.js";
 import { AnomalyLog } from "./access/anomalies.js";
@@ -178,7 +179,7 @@ export class WorldServer {
         return server;
     }
 
-    constructor({ root, folder, access, identity, adminKey = null, awake, interfaces = null, hostname = os.hostname(), name = null, bonjour = null, home = isHome, acme = {}, tokens = null, router = {}, funnel = {}, tunnelPort = null, clientDirectory = CLIENT_DIRECTORY, names = [], onStop = null, onRestart = null, ice = null, restarts = false, restoreDrill = {}, update = {}, countries = {}, alerts = {}, log = null, limits = {} }) {
+    constructor({ root, folder, access, identity, adminKey = null, awake, interfaces = null, hostname = os.hostname(), name = null, bonjour = null, home = isHome, acme = {}, tokens = null, router = {}, funnel = {}, tunnelPort = null, clientDirectory = CLIENT_DIRECTORY, names = [], onStop = null, onRestart = null, ice = null, restarts = false, restoreDrill = {}, offsite = {}, update = {}, countries = {}, alerts = {}, log = null, limits = {} }) {
         Object.assign(this, { root, folder, access, identity, adminKey, interfaces, hostname, names, onStop, onRestart, ice });
 
         /** Whether it can start itself again (`options.restarts`: it's run by its launcher, launch.js), and whether it's about to (manage.js drain's end: nobody's let in). */
@@ -355,6 +356,21 @@ export class WorldServer {
             playersIn: () => this.manage.playersIn(),
             journal: (text) => this.manage.journal(text),
             ...restoreDrill,
+        });
+
+        /**
+         * The off-site set, kept up (offsite.js; the plan's 6C-6): all it'd take to bring the
+         * server back, sealed and put in the owner's bucket every hour. Off till a bucket's set.
+         * Started by serve.js; `offsite` gives a test its fetch, clock and random bytes.
+         */
+        this.offsite = new Offsite({
+            root,
+            tokens: this.tokens,
+            name: () => this.settings.get("name") ?? "Pellagos server",
+            save: () => this.manage.saveAll("saved for the off-site set"),
+            database: () => (this.storage === "files" ? null : path.join(root, DATABASE_FILE)),
+            journal: (text) => this.manage.journal(text),
+            ...offsite,
         });
 
         /** The home's router, asked to let the internet in while it's answered (router.js; none if `router` is false, as most tests have it). */
@@ -1054,6 +1070,7 @@ export class WorldServer {
         this.manage.forgetStops();
         this.manage.forgetDrain();
         this.restoreDrills.close();
+        this.offsite.close();
         this.manage.serverTests.close();
         clearInterval(this.looking);
         clearInterval(this.waking);

@@ -100,20 +100,26 @@ export function bytesOf(entry) {
 }
 
 // Every file in the data folder an archive keeps: [path (with "/"), bytes]
-async function filesIn(root, under = "") {
+async function filesIn(root, under = "", leave = () => false) {
     const files = [];
 
     for (const entry of await readdir(path.join(root, under), { withFileTypes: true }).catch(() => [])) {
         const name = under ? `${under}/${entry.name}` : entry.name;
 
-        if (entry.name.startsWith(".") || (!under && LEFT_OUT.has(entry.name)) || SECRET.has(name)) {
+        if (entry.name.startsWith(".") || (!under && LEFT_OUT.has(entry.name)) || SECRET.has(name) || leave(name)) {
             continue;
         }
 
         if (entry.isDirectory()) {
-            files.push(...(await filesIn(root, name)));
+            files.push(...(await filesIn(root, name, leave)));
         } else if (entry.isFile()) {
-            files.push([name, await readFile(path.join(root, name))]);
+            // (One gone since the folder was read, as a world's saves are moved along while it
+            // plays, isn't there to keep)
+            const bytes = await readFile(path.join(root, name)).catch((error) => (error?.code === "ENOENT" ? null : Promise.reject(error)));
+
+            if (bytes) {
+                files.push([name, bytes]);
+            }
         }
     }
 
@@ -123,13 +129,14 @@ async function filesIn(root, under = "") {
 /**
  * The data folder at `root` as an archive (ARCHIVE_FORMAT): { name (a file name for it, by the
  * server's `name`), body (bytes), worlds (how many) }. What's on the disk: a world going should be
- * saved first (manage.js archive does).
+ * saved first (manage.js archive does). `leave` says of a path that it's to be left out too (the
+ * off-site set leaves a world's older saves: offsite.js).
  */
-export async function archiveFolder(root, { name = "Pellagos server", when = new Date() } = {}) {
+export async function archiveFolder(root, { name = "Pellagos server", when = new Date(), leave = () => false } = {}) {
     const files = {};
     let layout = null;
 
-    for (const [file, bytes] of await filesIn(root)) {
+    for (const [file, bytes] of await filesIn(root, "", leave)) {
         files[file] = entryOf(file, bytes);
 
         if (file === "VERSION") {

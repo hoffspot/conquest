@@ -21,8 +21,13 @@ Do these before anyone you don't know plays on the server.
    the heartbeat address (same panel) to a dead-man's switch; the recipe is under
    *An outside uptime check*, below.
 3. **Backups you can reach.** The server backs every world up hourly and daily into its own data
-   folder. That doesn't survive the disk. Copy the data folder's `backups` somewhere else on a
-   schedule of your own (Time Machine does it on a Mac).
+   folder. That doesn't survive the disk. Settings, **Off-site backups**: give it a bucket
+   (Cloudflare R2 and Backblaze B2 both have a free allowance) and it puts a sealed copy of the
+   whole server there every hour. Write down the recovery key it shows, somewhere that isn't
+   this computer: no set can be opened without it. [SERVER.md](SERVER.md), *Off-site backups*,
+   has the steps, and how a server is brought back from its bucket. Without a bucket, copy the
+   data folder's `backups` somewhere else on a schedule of your own (Time Machine does it on a
+   Mac).
 4. **Updates.** Settings, **Updates**: leave them on. An update that fails is rolled back and the
    journal says why.
 
@@ -70,6 +75,7 @@ Each alert is sent when it begins and again when it's over.
 | The database and the files disagree | With **storage** set to keep both, something read from the database didn't match the files in the last 24 hours | Players are unaffected: the files' answer is the one used. Health, **The server and its computer**, lists the latest (which world, heroes or saves, what differed; or `server` and which of its own records: players, reports, the audit log). If you restored a backup or copied files in by hand, that's the cause: restart the server, which copies every world's files into the database afresh. If you did neither, it's a fault in the database's side: report it with those lines, and leave storage as it is or set it back to files |
 | The backups haven't been proved to restore | The weekly restore drill failed, or none has passed in 8 days | Open **Server tests › Restore drill**: it names the world and what was wrong (a save that doesn't read, a hero's file that doesn't). The world itself is untouched and still running from its own files; what's in doubt is its newest backup. Back the world up by hand now (its page, **Back up now**), then **Run a restore drill now**: if the fresh backup passes, the older one was bad and time will retire it. If it still fails, the fault is in the world's own files: report it with the drill's words, and don't delete older backups. If it says none has passed in 8 days, the server was off or busy at night: run one now |
 | A world's gold or goods have leapt | A world's total gold, or its count of things, at least doubled within an hour | It may be honest (a big hoard found, many players arriving with full packs). If nothing explains it, turn that world's **Players may trade with each other** off (its Rules) so nothing spreads while you look, and read its journal for a restore or a stop around then. Graph `pellagos_world_gold` and `pellagos_world_items` to see when it began. [SERVER.md](SERVER.md), *A world's supply* |
+| The off-site backups have stopped | A bucket is set and no set has reached it in over 6 hours | Settings, **Off-site backups** says why the last try failed. A 403 means the bucket's key was changed or revoked: set it again. Anything else is usually the network or the service: **Send a set now** once it's back. The backups on the server's own disk carry on meanwhile |
 
 ## When the heartbeat stops
 

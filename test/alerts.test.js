@@ -77,7 +77,7 @@ describe("alerts to the owner and the heartbeat (server/alerts.js)", () => {
             assert.ok(hookOf(bad).reason.length > 10);
         }
 
-        assert.deepEqual(Object.keys(ALERT_RULES), ["slow-steps", "save-failed", "backup-failed", "backup-stale", "disk-low", "certificate-expiring", "crash-report", "country-file-stale", "country-list-review", "store-mismatch", "restore-unproved", "supply-jump"]);
+        assert.deepEqual(Object.keys(ALERT_RULES), ["slow-steps", "save-failed", "backup-failed", "backup-stale", "disk-low", "certificate-expiring", "crash-report", "country-file-stale", "country-list-review", "store-mismatch", "restore-unproved", "supply-jump", "offsite-stale"]);
         assert.deepEqual(ALERT_WAITING, {}, "(no rule waits on anything to read now)");
         assert.deepEqual(ALERT_TOKENS, { webhook: "alerts:webhook", heartbeat: "alerts:heartbeat" });
     });

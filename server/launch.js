@@ -27,6 +27,8 @@ export const WORLD_OPTIONS = Object.freeze({
     "release-key": { type: "string" },
     archive: { type: "string" },
     restore: { type: "string" },
+    "restore-from": { type: "string" },
+    set: { type: "string" },
     replace: { type: "boolean" },
 });
 
