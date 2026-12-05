@@ -838,7 +838,6 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Short beard": "短いひげ",
     "Full beard": "豊かなひげ",
     "Goatee": "あごひげ",
-    "the {0} {1}##a works' name, its kind": "{0}の{1}",
     "the {0} {1}##a people's adjective, what's theirs": "{0}の{1}",
     "{0} {1}##amount, resource": "{1}{0}",
     "them##the enemy": "敵",

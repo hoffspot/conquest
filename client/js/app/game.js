@@ -59,7 +59,7 @@ import { bestiaryOf } from "./bestiary.js";
 import { hashed } from "./catalog.js";
 import { townOf } from "../core/insides.js";
 import { keepOutlook, SCENERY } from "../core/scenery.js";
-import { holderOf, LAIR_KINDS, PLACE_BANDS, placesOf } from "../core/places.js";
+import { holderOf, LAIR_KINDS, PLACE_BANDS, placesOf, placeThe, placeWord } from "../core/places.js";
 import { CHUNK } from "../core/worldplan/plan.js";
 import { atPortal, beforePortal, branchesFrom, branchOf, fareOff, portalOn } from "../core/portals.js";
 import { atStrongroom, beforeStrongroom, strongroomOn } from "../core/strongroom.js";
@@ -853,12 +853,6 @@ const DISGUISES = Object.freeze({
     known: (people) => t`You've shown yourself for what you are: the ${people} soldiers know you now.`,
 });
 
-// The first time a fight leaves the character something (#once, kept with the character), what's
-// to be done about it, short enough to read at a glance; never said again. How long it's shown (s)
-// An age of the war (core/war/war.js STAGES, by its id) as it's said of what happens in it: "no
-// village is taken in the uneasy peace"
-const AGE_IN = Object.freeze({ unease: t`the uneasy peace##an age of the war, what happens in it`, border: t`border wars##an age of the war, what happens in it`, war: t`war##an age of the war, what happens in it`, conquest: t`conquest##an age of the war, what happens in it` });
-
 // A guild card's rank as it's drawn (styles.css `[data-rank]`), by its place in core/standing.js
 // GUILD_RANKS: never by its title, which is said in the player's language
 const GUILD_KEYS = Object.freeze(["copper", "iron", "bronze", "silver", "gold", "mithril"]);
@@ -870,6 +864,8 @@ const capital = (text) => (text ? `${text.charAt(0).toUpperCase()}${text.slice(1
 // near Oakford" (one with no settlement to be named by is "a ring of stones", as it's written)
 const ringTitle = (plan, ring) => ((plan.places ?? []).some(({ name }) => name) ? capital(tr(ringName(plan, ring))) : tr(ringName(plan, ring)));
 
+// The first time a fight leaves the character something (#once, kept with the character), what's
+// to be done about it, short enough to read at a glance; never said again. How long it's shown (s)
 const SPOILS_HINT = t`Tap it to take it all, or turn on Auto-snag in Game options, Gameplay.`;
 const SPOILS_TOLD = 5;
 
@@ -8804,7 +8800,13 @@ export class Game {
             garrison: t`${town.name}'s barracks is cleared. The town's the ${peopleOf(by)}' once the rest of its garrison is put down too.`,
             leaders: t`${town.name}'s barracks is cleared, and the last of its garrison with it. Now its ruler and the captain of its guard, at its keep.`,
             peace: t`${town.name}'s barracks is cleared, but the ${peopleOf(by)} aren't at war with the ${peopleOf(people)}: it isn't theirs to take.`,
-            age: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in ${AGE_IN[stage.id]}. Its garrison will be back.`,
+            // (Each age's sentence whole, by the stage's id: its name's never cut to fit)
+            age: {
+                unease: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in the uneasy peace. Its garrison will be back.`,
+                border: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in border wars. Its garrison will be back.`,
+                war: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in war. Its garrison will be back.`,
+                conquest: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in conquest. Its garrison will be back.`,
+            }[stage.id],
         }[how];
 
         if (said) {
@@ -8937,7 +8939,8 @@ export class Game {
             return;
         }
 
-        const name = place.name ?? t`the ${place.kind}##a kind of place`;
+        // (A place with no name by its kind, said first: its capital's the language's own word's)
+        const name = place.name ?? tr(placeThe(place.kind));
 
         this.hud.message(holder === "dead" ? t`The dead of ${name} are laid to rest, for now.` : t`${`${name[0].toUpperCase()}${name.slice(1)}`} is cleared of its outlaws, for now.`, 4);
         this.sound?.play("wake");
@@ -9074,7 +9077,9 @@ export class Game {
                 const holder = holderOf(plan, place, war.places[place.id], war.turn);
                 const held = { friendly: place.race ? t`held by the ${peopleOf(place.race)}` : t`held by its people`, bandits: t`held by outlaws`, dead: t`held by the dead`, beast: t`a great beast's` }[holder];
                 // (Its name, and what it is if the name doesn't say: "Thornbury Abbey", "Gorthak (camp)")
-                const called = place.name ? (place.name.toLowerCase().includes(place.kind) ? place.name : t`${place.name} (${place.kind})##a place's name, its kind`) : tr(`${place.kind[0].toUpperCase()}${place.kind.slice(1)}`);
+                // (A place with no name by its kind's word, said first and then begun with a capital)
+                const kind = tr(placeWord(place.kind));
+                const called = place.name ? (place.name.toLowerCase().includes(place.kind) ? place.name : t`${place.name} (${placeWord(place.kind)})##a place's name, its kind`) : `${kind[0].toUpperCase()}${kind.slice(1)}`;
 
                 return { id: place.id, kind: place.icon, x, z, holder, rim: holder ? PLACE_RIMS[holder] : null, about: held ? t`${called}: ${held}##a place, whose it is` : called };
             });
@@ -14678,7 +14683,7 @@ export class Game {
             return;
         }
 
-        // (Filled as the core fills a line, core/words.js: the line said, and what fills it too)
+        // (Filled as a language says it, each name said in it too: core/words.js filled)
         const words = tr(filled(lines[Math.floor(Math.random() * lines.length)], names));
 
         this.barked.set(key, now);
@@ -15125,7 +15130,7 @@ export class Game {
             }
 
             // (Shown by a shrine's god as they prayed: core/shrines.js; the shrine its "town")
-            const words = one.hell ? cultWord(cultNear(plan, town.at), town.name) : rumourWord(plan, place, town, one.shrine ? { from: t`the shrine` } : {});
+            const words = one.hell ? cultWord(cultNear(plan, town.at), town.name) : rumourWord(plan, place, town, one.shrine ? { from: placeThe("shrine") } : {});
             const found = this.#foundOf(one);
             const circle = !one.hell || one.hell === "near" ? circleOf(place.id, place.at) : null;
             const from = one.hell ? t`Said in ${town.name}` : one.shrine ? t`Shown at the shrine of ${PANTHEON[one.shrine]?.name ?? t`a god`}` : one.note ? t`A fallen adventurer's note` : one.hunter ? t`A hunter you healed` : t`The crier in ${town.name}`;
@@ -16152,7 +16157,7 @@ export class Game {
         // (A lock's place, by its name: core/rare.js LOCKS, lockSite)
         const site = def.kind === "lock" && LOCKS[def.lock] ? lockSite(this.world.plan, LOCKS[def.lock], this.world.seed ?? 1) : null;
 
-        return threadWords(def.word, { town: town?.name, way: to ? compass(thread.at, to) : t`near`, place: site ? (site.name ?? t`the ${site.kind}##a kind of place`) : undefined });
+        return threadWords(def.word, { town: town?.name, way: to ? compass(thread.at, to) : undefined, place: site ? (site.name ?? placeThe(site.kind)) : undefined });
     }
 
     // A thread (core/rare.js THREADS; host.js "thread"): begun, or a step of it done, told to those

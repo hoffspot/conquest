@@ -23,6 +23,41 @@ export const COLOURS = Object.freeze({ human: "#f0c96a", elf: "#7fe6a2", darkElf
 /** What's said of one of a people ("an orcish guard"). */
 export const ADJECTIVES = Object.freeze({ human: w`human`, elf: w`elven`, darkElf: w`dark elven`, cat: w`cat-folk`, lizard: w`lizard-folk`, orc: w`orcish` });
 
+/**
+ * What each kind of works is called (worldplan/races.js WORKS: its `kind` is its English word,
+ * and worded here so a language has it), and what their wagons carry (their `yields`). A bare
+ * noun, small, no article: what a sentence's slot takes ("a convoy of wood").
+ */
+export const WORKS_WORDS = Object.freeze({ "lumber mill": w`lumber mill`, mine: w`mine`, quarry: w`quarry` });
+export const RESOURCE_WORDS = Object.freeze({ wood: w`wood`, metal: w`metal`, stone: w`stone` });
+
+/** What's carried, in words: RESOURCE_WORDS', or the word as it is. */
+export const resourceWord = (resource) => RESOURCE_WORDS[resource] ?? resource;
+
+// A works by its name, each kind's whole (a language says "the mine of Calbury" its own way, and
+// a mill's isn't a quarry's): as a sentence has it (`the`), as one begins with it (`first`), and
+// with no article, as a request's target has it (`bare`)
+const WORKS_NAMED = Object.freeze({
+    "lumber mill": { the: (name) => w`the ${name} lumber mill`, first: (name) => w`The ${name} lumber mill`, bare: (name) => w`${name} lumber mill` },
+    mine: { the: (name) => w`the ${name} mine`, first: (name) => w`The ${name} mine`, bare: (name) => w`${name} mine` },
+    quarry: { the: (name) => w`the ${name} quarry`, first: (name) => w`The ${name} quarry`, bare: (name) => w`${name} quarry` },
+});
+
+/**
+ * A works ({ name, kind }) by its name, in words: "the Calbury lumber mill" (`form` "the"), "The
+ * Calbury lumber mill" ("first": a sentence begins with it), "Calbury lumber mill" ("bare").
+ */
+export function worksNamed(works, form = "the") {
+    const named = WORKS_NAMED[works.kind]?.[form];
+
+    if (named) {
+        return named(works.name);
+    }
+
+    // (A kind with no words of its own: its name and its kind as they are)
+    return form === "first" ? w`The ${works.name} ${works.kind}##a works: its name, its kind` : form === "bare" ? w`${works.name} ${works.kind}##a works: its name, its kind` : w`the ${works.name} ${works.kind}##a works: its name, its kind`;
+}
+
 /** Each people's core temperament, and how far either side of it a leader's traits are rolled. */
 export const TEMPERAMENTS = Object.freeze({
     human: { aggression: 0.5, greed: 0.5, loyalty: 0.6, grudge: 0.45, caution: 0.55, spread: 0.25, nature: "steady" },

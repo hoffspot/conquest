@@ -32,7 +32,6 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "the Cutthroat Den": "人斬りの巣窟",
     "the Cutthroat Warren": "人斬りの穴ぐら",
     "the Smugglers' Cutthroat Cellars": "密輸人と人斬りの地下蔵",
-    "the {0}##a place, by what kind it is": "{0}",
     "The {0}##the moon a ring wakes under": "{0}",
     "Cat folk##one of them": "猫人族",
     "Lizard folk##one of them": "蜥蜴人族",

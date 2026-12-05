@@ -11,7 +11,8 @@
 
 import { affords, FORTS, plansFor } from "../core/war/forts.js";
 import { FORT_NAMES, peopleOf } from "../core/war/news.js";
-import { listed, t } from "../core/words.js";
+import { worksNamed } from "../core/war/peoples.js";
+import { listed, t, tr } from "../core/words.js";
 
 /** The most of the council's plans shown (its best). */
 export const BUILD_SHOWN = 6;
@@ -53,7 +54,7 @@ export function buildingView(war, realmId) {
         .map((plan, k) => {
             const site = works(plan.about);
             const toward = war.town(plan.toward);
-            const about = site ? t`the ${site.name} ${site.kind}##a works' name, its kind` : nameOf(plan.about);
+            const about = site ? tr(worksNamed(site)) : nameOf(plan.about);
             const people = toward ? peopleOf(toward.owner) : null;
             const fort = FORT_NAMES[plan.kind];
 

@@ -1,13 +1,8 @@
 // Español: the page's words told apart from the core's (ages of the war, what's over, blows, emotes).
 Object.assign(globalThis.PELLAGOS_WORDS, {
-    "the uneasy peace##an age of the war, what happens in it": "la paz inquieta",
-    "border wars##an age of the war, what happens in it": "las guerras fronterizas",
-    "war##an age of the war, what happens in it": "la guerra",
-    "conquest##an age of the war, what happens in it": "la conquista",
     "webbed##no longer": "en la telaraña",
     "rooted##no longer": "entre raíces",
     "chilled##no longer": "con frío",
-    "the shrine": "el santuario",
     "fire##what a weapon adds on each blow": "fuego",
     "frost##what a weapon adds on each blow": "escarcha",
     "lightning##what a weapon adds on each blow": "rayo",

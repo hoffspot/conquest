@@ -527,10 +527,10 @@ export function gearName({ id, people = null, affixes = [], name = null }, { fol
     const before = affixes.map((key) => AFFIXES[key]).find((affix) => affix?.prefix);
     const prefix = before?.prefix;
     const suffix = affixes.map((key) => AFFIXES[key]?.suffix).find(Boolean);
-    const adjective = ADJECTIVES[people] ?? people;
-    // (Each part set as it'll stand before it's worded, the whole one name: what's worded can't
-    // be set in small letters or begun with a capital after)
-    const own = people && def.uniform ? w`${prefix ? adjective.toLowerCase() : begun(adjective)} ${def.label.toLowerCase()}##a people's, a piece of gear` : prefix ? def.label.toLowerCase() : def.label;
+    // (A people's word small, as its table has it: the whole name's begun with a capital below,
+    // once it's worded, wherever a language puts the word)
+    const adjective = ADJECTIVES[people] ?? (prefix ? people?.toLowerCase() : people);
+    const own = people && def.uniform ? w`${adjective} ${def.label.toLowerCase()}##a people's, a piece of gear` : prefix ? def.label.toLowerCase() : def.label;
     // (A word before it that's said with it, whole: AFFIXES `named`)
     const told = before?.named?.(own);
     const words = told ? (suffix ? w`${told} ${suffix}##gear: what it is, a word after` : told) : prefix && suffix ? w`${prefix} ${own} ${suffix}##gear: a word before it, what it is, a word after` : prefix ? w`${prefix} ${own}##gear: a word before it, what it is` : suffix ? w`${own} ${suffix}##gear: what it is, a word after` : own;

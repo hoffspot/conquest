@@ -20,9 +20,9 @@ import { OPENS } from "../core/standing.js";
 import { COSTS, HOLDINGS } from "../core/war/war.js";
 import { FORTS } from "../core/war/forts.js";
 import { DEPOT } from "../core/war/supply.js";
-import { ADJECTIVES, COLOURS } from "../core/war/peoples.js";
+import { ADJECTIVES, COLOURS, worksNamed } from "../core/war/peoples.js";
 import { FORT_NAMES, peopleOf } from "../core/war/news.js";
-import { t } from "../core/words.js";
+import { t, tr } from "../core/words.js";
 
 // A people's adjective, as a sentence's first word: "Orcish", "Dark elven"
 const Adjective = (id) => {
@@ -46,7 +46,7 @@ function nameOf(war, id) {
     const works = war.workAt(id);
 
     if (works) {
-        return t`the ${works.name} ${works.kind}##a works' name, its kind`;
+        return tr(worksNamed(works));
     }
 
     const camp = war.camp(id);

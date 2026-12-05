@@ -32,7 +32,6 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "the Cutthroat Den": "la Guarida de los Degolladores",
     "the Cutthroat Warren": "la Madriguera de los Degolladores",
     "the Smugglers' Cutthroat Cellars": "los Sótanos de Contrabandistas y Degolladores",
-    "the {0}##a place, by what kind it is": "{0}",
     "The {0}##the moon a ring wakes under": "Con {0}",
     "Cat folk##one of them": "Felino",
     "Lizard folk##one of them": "Saurio",

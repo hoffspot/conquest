@@ -838,7 +838,6 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Short beard": "Barba corta",
     "Full beard": "Barba completa",
     "Goatee": "Perilla",
-    "the {0} {1}##a works' name, its kind": "{1} de {0}",
     "the {0} {1}##a people's adjective, what's theirs": "{1} del bando {0}",
     "{0} {1}##amount, resource": "{0} de {1}",
     "them##the enemy": "el enemigo",
