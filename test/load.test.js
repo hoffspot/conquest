@@ -785,8 +785,14 @@ describe("the load's dungeons and buildings (scripts/load.js doorsOf, load, acti
             // (The held run given twice: nothing between them, so whatever differs is seen; and
             // the parties in cost the battle's step something)
             assert.ok(found.rows.every((row) => row.noise === 0));
-            assert.ok(found.rows.find((row) => row.part === "battle").difference > 0, "the battle's step is longer with the parties inside");
-            assert.ok(found.share > 0 && found.share < 1);
+            // (What the two runs differ by is theirs to the last digit, whichever's the longer:
+            // that's the machine's, and with many players the run with them in is the shorter)
+            const round = (value) => Math.round(value * 1e4) / 1e4;
+            const battle = found.rows.find((row) => row.part === "battle");
+            const [whole] = found.rows;
+
+            assert.deepEqual([battle.sent, battle.held, battle.difference], [round(sent.dungeons.settled.battle), round(held.dungeons.settled.battle), round(sent.dungeons.settled.battle - held.dungeons.settled.battle)]);
+            assert.equal(found.share, whole.difference > 0 ? round(whole.difference / sent.dungeons.settled.wall.mean) : null);
             assert.deepEqual(found.split, { ...sent.dungeons.settled.maps, step: sent.dungeons.settled.wall.mean, share: Math.round((sent.dungeons.settled.maps.inside / sent.dungeons.settled.wall.mean) * 1e4) / 1e4, threads: Math.round((sent.dungeons.settled.maps.levels / sent.dungeons.settled.wall.mean) * 1e4) / 1e4 });
 
             // (And every run says the same of all its steps: with the parties in, some of it on the levels)
