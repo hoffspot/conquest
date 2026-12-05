@@ -10,7 +10,7 @@ import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence 
 import { addressWithout, languageFor } from "../client/js/app/language.js";
 import { SETTINGS_DEFAULTS } from "../client/js/app/save.js";
 import { CODE, codeKeys, gameKeys, heldTo, NOT_WORDED, PAGES, readPage, TAGS, wordsOf, wrongWith } from "../scripts/words.js";
-import { languageFiles, languagesLine, startFiles } from "../scripts/build-manifest.js";
+import { languageFiles, languagesLine } from "../scripts/build-manifest.js";
 
 const others = Object.keys(LANGUAGES).filter((code) => code !== "en");
 
@@ -212,7 +212,7 @@ describe("Every language (client/js/i18n)", () => {
         assert.deepEqual(Object.keys(LANGUAGES), ["en", "es", "ja"]);
         assert.deepEqual(Object.keys(files), others, "a folder of files for each but English");
         assert.ok(Object.values(files).every((each) => each.length > 0));
-        assert.ok(page.includes(await languagesLine(await startFiles())), "npm run build:manifest");
+        assert.ok(page.includes(await languagesLine()), "npm run build:manifest");
         assert.ok(page.indexOf("const LANGUAGE_FILES") < page.indexOf("<script type=\"module\""), "read before any module");
         assert.equal(languageFor("ja"), "ja");
         assert.equal(languageFor(""), "en");

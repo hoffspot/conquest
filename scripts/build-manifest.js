@@ -189,7 +189,9 @@ export async function manifestGroups() {
     const modules = [...(await closure(ENTRIES, map))].filter((file) => !loaded.has(file));
     const navigation = modules.filter((file) => file.startsWith("vendor/recast-navigation-"));
     const engine = modules.filter((file) => file.startsWith("vendor/") && !navigation.includes(file));
-    const code = modules.filter((file) => !file.startsWith("vendor/"));
+    // (With the code, every language's words, so the game starts in any of them offline and an
+    // update brings them with the code they go with: the page reads only the one it's in)
+    const code = [...modules.filter((file) => !file.startsWith("vendor/")), ...Object.values(await languageFiles()).flat()];
     const recast = navigation[0]?.match(/recast-navigation-([\d.]+)\//)?.[1];
 
     // (And the WebAssembly the glue fetches itself)
@@ -216,8 +218,7 @@ export async function manifestGroups() {
 
 /**
  * What the page loads itself, before the loader starts: the modules (main.js, and what it
- * imports), the page's style sheet and the languages' files (of which it reads only the one
- * it's in), each with its hash: [[path, hash]]. Not the manifest and
+ * imports) and the page's style sheet, each with its hash: [[path, hash]]. Not the manifest and
  * the catalog, which are made from everything else (their hashes are put in the import map once
  * they're written), nor what's UNHASHED.
  */
@@ -226,7 +227,7 @@ export async function startFiles() {
     const made = new Set([path.relative(client, output), path.relative(client, catalogOutput)].map((file) => file.split(path.sep).join("/")));
     const files = [...loaded].filter((file) => !made.has(file) && !UNHASHED.has(file)).sort();
 
-    return Promise.all([...files, ...Object.values(await languageFiles()).flat(), STYLES].map(async (file) => [file, await hashOf(file)]));
+    return Promise.all([...files, STYLES].map(async (file) => [file, await hashOf(file)]));
 }
 
 /**
@@ -246,10 +247,9 @@ export async function preloadsOf(started, made) {
     return [...loaded].filter((file) => file !== "js/main.js").map((file) => (hashes.has(file) ? `${file}?h=${hashes.get(file)}` : file));
 }
 
-/** The page's line naming each language's files by hash (languageFiles; `started`: startFiles). */
-export async function languagesLine(started) {
-    const hashes = new Map(started);
-    const files = Object.fromEntries(Object.entries(await languageFiles()).map(([code, each]) => [code, each.map((file) => `${file}?h=${hashes.get(file)}`)]));
+/** The page's line naming each language's files by hash (languageFiles). */
+export async function languagesLine() {
+    const files = Object.fromEntries(await Promise.all(Object.entries(await languageFiles()).map(async ([code, each]) => [code, await Promise.all(each.map(async (file) => `${file}?h=${await hashOf(file)}`))])));
 
     return `const LANGUAGE_FILES = ${JSON.stringify(files)};`;
 }
@@ -440,7 +440,7 @@ export async function pageSource(html, groups, started, made) {
     const map = JSON.stringify(await importMapOf(groups, started, made), null, 4).replaceAll("\n", `\n${indent}    `);
     const main = started.find(([file]) => file === "js/main.js");
     const sheet = started.find(([file]) => file === STYLES);
-    const languages = await languagesLine(started);
+    const languages = await languagesLine();
     const preloads = (await preloadsOf(started, made)).map((address) => `\n${indent}<link rel="modulepreload" href="${address}">`).join("");
 
     return html

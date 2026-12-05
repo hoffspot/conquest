@@ -109,10 +109,9 @@ describe("the page's import map (client/index.html)", () => {
         const html = await page;
         const imports = await mapOf();
         const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]*)">/g)].map(([, href]) => href);
-        const started = (await startFiles()).map(([path]) => path).filter((path) => path.endsWith(".js") && path !== "js/main.js" && !path.startsWith("js/i18n/"));
+        const started = (await startFiles()).map(([path]) => path).filter((path) => path.endsWith(".js") && path !== "js/main.js");
 
-        // (Not the languages' files: scripts, of which the page reads only the one it's in.
-        // main.js's own imports first, as it names them, then theirs: none twice, nor main.js,
+        // (main.js's own imports first, as it names them, then theirs: none twice, nor main.js,
         // which the page's own script asks for)
         assert.deepEqual(preloads.map((href) => href.replace(/\?h=[0-9a-f]{10}$/, "")).toSorted(), [...started, "js/app/assets.js", "js/app/manifest.js", "js/app/version.js"].toSorted());
         assert.equal(new Set(preloads).size, preloads.length);
