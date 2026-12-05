@@ -182,6 +182,8 @@ export const COUNTERS = Object.freeze([
     "views.enters",
     "views.sent",
     "views.summary",
+    // (And what was left out of a frame for being more than a section holds, core/view.js SECTION_MOST: none, in a world that's well)
+    "views.oversize",
     "checksums",
     "snapshots",
     "sends",

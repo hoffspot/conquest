@@ -251,7 +251,7 @@ export class Viewing extends Joining {
         host.burnt = list("burnt");
         host.hellRifts = structuredClone(one("rifts") ?? host.hellRifts);
         host.done = structuredClone(one("done") ?? []);
-        host.fields = structuredClone(one("battles") ?? []).map((engagement) => ({ engagement }));
+        host.fields = list("engagements").map((engagement) => ({ engagement }));
 
         if (one("rules")) {
             host.rules = Object.freeze(structuredClone(one("rules")));
