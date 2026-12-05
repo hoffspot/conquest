@@ -10,7 +10,7 @@ Gender: m. = masculine, f. = feminine.
 
 ## Title screen and navigation
 
-| English | Español | Notes |
+| English | Español | Nota |
 | --- | --- | --- |
 | the title / title page | la pantalla de título (f.) | "on the title" → "en la pantalla de título". Button: "Volver al título". |
 | New character | Nuevo personaje | "A new character" → "Un personaje nuevo". |
@@ -34,10 +34,19 @@ Gender: m. = masculine, f. = feminine.
 | tap / double-tap | tocar / tocar dos veces | |
 | hold / press and hold | mantener pulsado | |
 | flick / swipe | deslizar | |
+| character maker | creador de personajes (m.) | |
+| seed (of a world's land) / land | semilla (f.) / tierra (f.) | |
+| bring in (a character from a file) | importar | As the "Importado" dialog. "Take it in" (servers and tickets) is "Importar" too. |
+| come new to its folk | llegar como un desconocido para sus gentes | |
+| take home (a character) / copy in | llevar a casa / copiar aquí, copiar en {mundo} | "X's own" → "propio de X". |
+| backup | copia de seguridad (f.) | |
+| Load afresh | Cargar desde cero | |
+| Done / OK | Hecho / Aceptar | On-screen keyboard's "Done" → "Listo". |
+| quoted words | «…» | Angle quotes wherever the game quotes a name or a line. |
 
 ## Character creator
 
-| English | Español | Notes |
+| English | Español | Nota |
 | --- | --- | --- |
 | character | personaje (m.) | |
 | hero | héroe (m.) | Used where English says "hero" (public worlds, other players' heroes). |
@@ -46,10 +55,12 @@ Gender: m. = masculine, f. = feminine.
 | Begin | Comenzar | Button made by the game's code; cited in About. |
 | people / peoples (the six) | pueblo (m.) / pueblos | humanos, elfos, elfos oscuros, felinos, saurios, orcos. |
 | cat folk / lizard folk | felinos / saurios | Gender-neutral plurals instead of "hombres gato/lagarto". |
+| Build / Physique / Heritage | Complexión / Físico / Ascendencia | Creator headings. The "Body" slider (man's build to woman's) → "Cuerpo". |
+| horse coats | bayo, tordo, tordo rodado, palomino, blanco | |
 
 ## HUD and playing
 
-| English | Español | Notes |
+| English | Español | Nota |
 | --- | --- | --- |
 | pack | mochila (f.) | Not "inventario". |
 | journal | diario (m.) | |
@@ -87,10 +98,74 @@ Gender: m. = masculine, f. = feminine.
 | hired adventurer / mercenary | aventurero contratado / mercenario (m.) | |
 | Dismiss | Despedir | "Keep them" → "Mantener en el grupo". |
 | portal | portal (m.) | "Step through" → "Cruzar"; "Stay" → "Quedarme". |
+| hit points | puntos de salud | Same word as the health bar ("salud"); never "puntos de vida". |
+| heal / healing / Heals | curar / curación / Curaciones | "heals and wards" → "curaciones y protecciones". |
+| cure (an affliction) / Cure / Cures | sanar / Sanar / Sanaciones | Kept apart from heal = curar. Floating word "Cured" → "Sanación". |
+| buff / Buffs / Buff all | mejora (f.) / Mejoras / Todas las mejoras | "Buffing" → "Aplicando mejora". |
+| ability / emote / item | habilidad (f.) / gesto (m.) / objeto (m.) | "Skills" → "Habilidades". |
+| level / tier (of a spell or school) / rank | nivel (m.) / grado (m.) / rango (m.) | Never swapped: "Level 3" → "Nivel 3"; "Tier 2" → "Grado 2"; "Copper rank" → "rango Cobre". "at level N" → "en el nivel N". |
+| might | poderío (m.) | "Level {0}, your might's" → "Nivel {0}, el de tu poderío". |
+| spell power | poder de hechizos (m.) | "times your power" → "multiplicado por tu poder". |
+| cooldown / cast in | recarga (f.) / se lanza en | |
+| hex / Hexes | maleficio (m.) / Maleficios | "Hexes: Adept" → "Maleficios: Adepto". |
+| Untried / Trained / Adept / Veteran / Master / Legend | Novato / Instruido / Adepto / Veterano / Maestro / Leyenda | Skill titles. |
+| mastered (a school) | Dominada | |
+| Prismatic sigil / chain / Prismatic Destruction | sello prismático / cadena prismática / Destrucción prismática | "sello", not "sigilo" (stealth). |
+| Scroll of Safety / Tome of X | Pergamino de salvaguarda / Tomo de X | Short name on the bar: "Salvaguarda". |
+| blow / the foe struck | golpe (m.) / el enemigo golpeado | "harm", "damage" → daño (m.). |
+| up close / Melee / Ranged | cuerpo a cuerpo / Cuerpo a cuerpo / A distancia | Never "de cerca". |
+| Dodge / Block / Stuns / Blow speed / Life from blows / Bleeding blows | Esquiva / Bloqueo / Aturdimientos / Velocidad de golpe / Vida por golpe / Golpes sangrantes | Totals' labels. |
+| floating battle words | Fallo, Sanación, Huye, Esquiva, A cubierto, Bloqueo, Inmune, Resiste, En calma, Provocación, Congelación, Aturdimiento, Al suelo | Nouns or verbs, so nothing has to agree in gender. |
+| Do it (the act button) | Actuar | |
+| (held) (a key or button) | (mantener) | "{0} held" → "{0} mantenido". |
+| ring of panels | anillo de paneles (m.) | A target's ring is "anillo" too; a ring of standing stones is "círculo". |
+| your own wheel / an enemy's wheel | tu propia rueda / la rueda de enemigo | "wheel one/two" → "rueda uno/dos". |
+| spare key (bindings) / Clear | tecla alternativa / Quitar | Column "Spare" → "Alternativa". |
+| ping (the map) | señal (f.) / hacer una señal en el mapa | Button: "Señalar en el mapa para tu grupo". |
+| pinned / marked / take it away | Marcado / Marcado / Quitarlo | |
+| tracks / sign (of a beast) / trail | huellas (f.) / señales (f. pl.) / rastro (m.) | "{0} sign" → "Señales de {0}"; "tracked home" → "rastreado hasta su guarida". |
+| down (a follower) / wound / fall / trust | fuera de combate / herida (f.) / caída (f.) / confianza (f.) | "Fuera de combate" has no gender. |
+| mending at the guild / send for them | reponiéndose en el gremio / reclamar su regreso | "guild's desk", "counter" → "mostrador del gremio". |
+| calling (a follower's) | oficio (m.) | |
+| Follow / Wait / Guarding you / Holding fire / At will | Seguir / Esperar / Te protege / No dispara / A discreción | Orders on a wheel: "Sígueme", "Espera aquí", "Protégeme", "Alto el fuego". |
+| called (summoned) / risen | invocación / alzado | |
+| Make camp | Acampar | sundown → ocaso (m.). |
+| AFK / Away | AFK / Ausente | "Away (AFK)" → "Ausente (AFK)". |
+| Freeze / Slow / Crash (debug log kinds) | Congelación / Lentitud / Fallo | "Picture lost" → "Imagen perdida"; "Press lost" → "Pulsación perdida"; "Cleared" → "Vaciado". |
+| compass ways (in "120 m east") | al este, al sureste, al sur… | They carry "al", so "{0} {1}" reads "120 m al este". Points: N, NE, E, SE, S, SO, O, NO. |
+| More / Less / Fewer | Más / Menos / Menos | Also where a sentence cites the button: "(Más)". |
+
+## Gear, shops and crafting
+
+| English | Español | Nota |
+| --- | --- | --- |
+| stash (the great chest at a guild) | arcón (m.) | "Your stash" → "Tu arcón". Not "depósito" (the war's supply depot) nor "alijo" (caches). "Stow alike" → "Guardar iguales". |
+| tab (of the stash) | pestaña (f.) | |
+| junk / Mark as junk / Sell all junk | chatarra (f.) / Marcar como chatarra / Vender toda la chatarra | Never "trastos". |
+| Break down | Desmontar | "{0} back", "back comes {0}" → "recuperas {0}". |
+| Craft / crafter / Fee | Fabricar / artesano (m.) / Tarifa | |
+| essence / ingredient | esencia (f.) / ingrediente (m.) | |
+| make (how well made a piece is) | calidad (f.) | Fine / Masterwork / Rare / Very rare / Legendary / Unique → Fino / Obra maestra / Raro / Muy raro / Legendario / Único (masculine). "up to the rare" → "hasta lo raro". |
+| rolled as it's bought / made | al azar en la compra / en la fabricación | |
+| bonus (rolled on gear) / good (of a charm) | bonificación (f.) / beneficio (m.) | |
+| a unique / bound to you | un objeto único / vinculado a ti | Never "ligado". |
+| off hand | mano secundaria (f.) | "Two-handed weapon" → "Arma a dos manos". |
+| Wield / Wear / Worn | Empuñar / Ponerse / Puesto | |
+| quiver / wand / mage's shield / spellward | carcaj (m.) / varita (f.) / escudo de mago (m.) / égida de hechizos (f.) | |
+| mace / morning star / hauberk / helm / cloak | maza / lucero del alba / cota de malla / yelmo / capa | |
+| boss (of a shield) / scrollwork / roundels / quartered | umbo / volutas / roeles / cuartelado | Heraldry of shield designs. |
+| X gold / each | X de oro / la unidad | |
+| Today's special / Sold out | Oferta del día / Agotado | |
+| Take off / Take out / Take back / Drop / Throw away / Split | Quitar / Sacar / Retirar / Soltar / Desechar / Dividir | |
+| trade (between players) | intercambio (m.) | "Agree" → "Aceptar"; "Call it off" → "Cancelar el intercambio". With a shop: "Comerciar". |
+| share (of loot) | parte (f.) | "Your share" → "Tu parte". |
+| swordsmith / armorer / bowyer / leatherworker / tailor / jeweller | espadero / armero / fabricante de arcos / curtidor / sastre / joyero | "Master …" → "Maestro …". |
+| occult scriptorium / Mystic Emporium | escribanía ocultista (f.) / Emporio místico (m.) | |
+| Haggling / Persuasion | Regateo / Persuasión | |
 
 ## The world
 
-| English | Español | Notes |
+| English | Español | Nota |
 | --- | --- | --- |
 | world | mundo (m.) | |
 | the wilds | las tierras salvajes (f. pl.) | |
@@ -102,10 +177,67 @@ Gender: m. = masculine, f. = feminine.
 | work, requests (from rulers, folk) | encargos (m.) | |
 | war table | mesa de guerra (f.) | "Counsel it" → "Aconsejarlo"; "Orders" → "Órdenes". |
 | elites / caches / brigands | élites / alijos (m.) / bandidos (m.) | |
+| capital / city / town / village | capital / ciudad / villa / aldea | All feminine: "nuestra {0}". |
+| market square | plaza del mercado (f.) | |
+| reeve / town hall / crier | regidor (m.) / ayuntamiento (m.) / pregonero (m.) | |
+| branch (of the guild) | sede del gremio (f.) | "Guild portal" → "Portal del gremio". |
+| card (guild) / merit | tarjeta (f.) / mérito (m.) | "{0} merit with the guilds" → "{0} de mérito ante los gremios". |
+| rank (guild, standing) | rango (m.) | "{0} rank" → "rango {0}". Copper / Mithril → Cobre / Mitril. |
+| sign up, register (at a guild) | inscribirse | "Not registered" → "Sin inscribir". Never "registrarse". |
+| outlaws / raiders | forajidos / saqueadores | brigands and bandits stay "bandidos". |
+| cult / cultists | secta (f.) / sectarios (m.) | Never "culto", "cultistas". |
+| the restless dead | los muertos sin reposo | |
+| goblins / trolls / werewolves / drake | goblins / troles / hombres lobo / draco | |
+| dungeon / hoard / master (of a level) | mazmorra (f.) / tesoro (m.) / amo (m.) | "lies unlocked" → "queda sin cerrojo". |
+| lair / den / stronghold | guarida (f.) / madriguera (f.) / bastión (m.) | A beast's den on the map: "Guarida de bestia". |
+| watchtower | atalaya (f.) | |
+| shrine | santuario (m.) | |
+| standing stones (a place on the map) | menhires (m. pl.) | |
+| ring (of standing stones) | círculo de piedras (m.) | Short: "círculo". Never "anillo". An old campsite's ring of stones is a "cerco de piedras". |
+| moon road / the moon roads | camino de la luna / Los caminos de la luna | "moonsilver" → "plata lunar" (f.); "Lunara's guardian" → "guardián de Lunara". |
+| hell rift / the Rift / the hells | grieta infernal (f.) / la Grieta / los infiernos | "a hell's way in" → "la entrada a un infierno"; "Rift Warden" → "Guardián de la Grieta"; "Rift tower" → "Torre de la Grieta"; "Behemoth of the Rift" → "Behemot de la Grieta". |
+| brimstone | azufre (m.) | |
+| the Order of the Bell / the Great Bell / the Prior | la Orden de la Campana / la Gran Campana / el Prior | |
+| sellswords | mercenarios | |
+| treasure hunt | búsqueda (f.) | Heading: "Búsquedas de tesoros". "Search the circle" → "Busca dentro del círculo". |
+| thread (a legend's, a world's story) | hilo (m.) | "Its end" → "Su final". Never "pista". |
+| overcome (a legend) | vencer / vencido | |
+| once a world | uno solo en cada mundo | |
+| Met (bestiary) | Aparece | "Left by something {where}" reuses it. |
+| slain | abatidos | |
+| bestiary / mastered (a creature) | bestiario (m.) / dominio completo | |
+| request (journal) | encargo (m.) | done → cumplido; failed → fracaso; given up → abandonado; "Give up" → "Abandonar". |
+| journal headings | Misiones de guerra / Encargos / Lo que se cuenta / Búsquedas de tesoros / Rastros / Caminos de la luna / Leyendas / Escritos / Últimamente | War missions / Requests / Heard tell / Treasure hunts / Trails / Moon roads / Legends / Writings / Lately. |
+| Your people / Your company / Your roll | Tu pueblo / Tu compañía / Quienes te siguieron | |
+| Renowned | De renombre | |
+
+## The war
+
+| English | Español | Nota |
+| --- | --- | --- |
+| council / the council's plans | consejo (m.) / Los planes del consejo | |
+| So be it | Así sea | The war table's answer. |
+| stores (the war's goods) | reservas (f. pl.) | Never "almacenes". |
+| seat (of a people) | sede (f.) | "our seat" → "nuestra sede". A guild's branch is always "sede del gremio". |
+| army / reserve / reinforcements | ejército (m.) / reserva (f.) / refuerzos (m. pl.) | "{n} strong" → "con {n} efectivos". |
+| camp / palisade | campamento (m.) / empalizada (f.) | |
+| supply wagon / supply depot | carro de suministros (m.) / depósito de suministros (m.) | "depósito" alone only where a supply wagon is named in the same sentence; a player's stash is "arcón". |
+| convoy / goods | convoy (m.) / mercancías, "su carga" | |
+| works (mill, mine, quarry) | explotación (f.) | lumber mill → aserradero; quarry → cantera. |
+| guard tower / forward garrison | torre de guardia (f.) / guarnición avanzada (f.) | Both feminine: sentences use "Nuestra {0}", "Una {0}". Never "puesto avanzado". |
+| garrison / barracks / captain of the guard | guarnición (f.) / cuartel (m.) / capitán de la guardia | household (guard) → guardia personal (f.). |
+| a taken town | plaza (f.) | Gender-safe word for "it/the town" in war banners. |
+| envoy / messenger | emisario (m.) / mensajero (m.) | "to brief" → "dar instrucciones". |
+| war mission | misión de guerra (f.) | |
+| armoury | armería (f.) | |
+| standard / standard-bearer | estandarte (m.) / portaestandarte | |
+| left / centre / right / reserve (battle line) | flanco izquierdo / centro / flanco derecho / reserva | Bare nouns, said with "su {1}". |
+| skirmishers | hostigadores | |
+| a people's adjective slot ("the elven camp") | masculine singular noun + {0}; otherwise "del bando {0}" | "el campamento {0}", "el ejército {0}", "el convoy {0}"; but "la reserva del bando {0}", "refuerzos del bando {0}", "la torre de guardia del bando {0}". The adjective itself is to be worded masculine singular. |
 
 ## Multiplayer
 
-| English | Español | Notes |
+| English | Español | Nota |
 | --- | --- | --- |
 | to host | alojar | "Who hosts" → "Quién aloja". |
 | host (person) | anfitrión (m.) | |
@@ -157,10 +289,33 @@ Gender: m. = masculine, f. = feminine.
 | block / blocked players | bloquear / jugadores bloqueados | |
 | direct messages (DMs) | mensajes directos (m.) | Spelt out; no "MD". |
 | Nanny Mode | Modo niñera (m.) | "Set lock" → "Fijar bloqueo". |
+| relay (the game's own) | repetidor (m.) | "this game's own relay" → "el repetidor propio de este juego". |
+| broker (a server's) | intermediario (m.) | Never "servicio de enlace". |
+| link (between games) | enlace (m.) | strong / fair / weak → fuerte / aceptable / débil. |
+| management page (a server's) | página de administración (f.) | Its sections cited as "Ajustes", "Llaves de creador", "Actualizaciones", "Internet". |
+| can't be reached / couldn't be reached | no se puede / no se pudo contactar con X | |
+| {n} of {m} in (a world) / playing | {n} de {m} dentro / jugando | |
+| Going now (a world's life) | En marcha | |
+| Unlisted | Fuera de la lista | |
+| revoke / revoked (key) | revocar / revocada | "take a key back" → "retirar una llave". |
+| locked (a world) | bloqueado | Not "cerrado con llave": "llave" is a world's key. |
+| lift (a mute, a ban) | levantar | "Silencio levantado.", "Veto levantado." |
+| moderator | moderador (m.) | "whoever runs this world" → "quien administra este mundo". |
+| newcomer | recién llegado | |
+| squad | escuadra (f.) | Several parties together. "Form a squad" → "Formar una escuadra"; "Disband" → "Disolver". |
+| muster | convocatoria (f.) | "A muster gathers {0}" → "Hay una convocatoria {0}". |
+| ready check | comprobación de preparación (f.) | "Not ready" → "Aún no"; "Start countdown" → "Iniciar cuenta atrás". Never "de listos". |
+| To / Shout / Area (the chat's picker) | Para / Gritar / Zona | Cited by the same names in sentences. |
+| quick phrases | frases rápidas | |
+| Players tab / Chat tab | pestaña Jugadores / pestaña Chat | |
+| leader / Make leader | líder / Nombrar líder | "to lead" → liderar. |
+| Ask to your party / Asked | Invitar a tu grupo / Invitación enviada | Asked to join a squad: "Solicitado". |
+| Let in / Refuse | Admitir / Rechazar | |
+| duel / Challenged / Yield | duelo (m.) / Reto enviado / Rendirse | |
 
 ## Options
 
-| English | Español | Notes |
+| English | Español | Nota |
 | --- | --- | --- |
 | Game options | Opciones de juego | |
 | Gameplay | Jugabilidad (f.) | |
@@ -175,212 +330,5 @@ Gender: m. = masculine, f. = feminine.
 | Battle cam | Cámara de combate (f.) | |
 | Opening fly-in | Vuelo de entrada (m.) | |
 | Measured run | Medición de rendimiento (f.) | |
-
-## Added with the interface code (to be reconciled)
-
-| English | Translation | Note |
-| --- | --- | --- |
-| character maker | creador de personajes (m.) | |
-| seed (of a world's land) | semilla (f.) | |
-| land (a world's) | tierra (f.) | |
-| bring in (a character from a file) | importar | as the "Importado" dialog |
-| come new to its folk | llegar como un desconocido para sus gentes | |
-| relay (the game's own) | repetidor (m.) | "this game's own relay" → "el repetidor propio de este juego" |
-| broker (a server's) | intermediario (m.) | |
-| management page (a server's) | página de administración (f.) | as page.js; its sections cited as "Ajustes", "Llaves de creador", "Actualizaciones", "Internet" |
-| council / the council's plans | consejo (m.) / Los planes del consejo | |
-| stores (the war's goods) | reservas (f. pl.) | |
-| branch (of the guild) | sede (f.) | "Guild portal" → "Portal del gremio" |
-| ring (moon travel) / moon road | anillo (m.) / camino de la luna | |
-| hell rift | grieta infernal (f.) | |
-| ping (map, for the party) | señal (f.) / señalar | as page.js "Señalar en el mapa para tu grupo" |
-| pinned / marked | Marcado | pin and marker both "marcador" |
-| take it away (marker) | Quitarlo | |
-| {n} of {m} in (a world) | {n} de {m} dentro | "playing" → "jugando" |
-| Going now (a world's life) | En marcha | |
-| Unlisted | Fuera de la lista | |
-| take home (a character) | llevar a casa | |
-| copy in | copiar aquí / copiar en {mundo} | |
-| X's own (a world's character) | propio de X | |
-| backup | copia de seguridad (f.) | |
-| revoke / revoked (key) | revocar / revocada | |
-| lift (a mute, a ban) | levantar | "Silencio levantado.", "Veto levantado." |
-| moderator | moderador (m.) | |
-| newcomer | recién llegado | |
-| Freeze / Slow / Crash (debug log kinds) | Congelación / Lentitud / Fallo | "Picture lost" → "Imagen perdida"; "Press lost" → "Pulsación perdida" |
-| Cleared (the log) | Vaciado | as page.js "Vaciarlo"; a binding's "Clear" → "Quitar" |
-| spare key (bindings) | tecla alternativa | column "Spare" → "Alternativa" |
-| preset (handheld) | ajuste (m.) | as page.js |
-| X gold | X de oro | |
-| rank (guild) | rango (m.) | |
-| can't be reached / couldn't be reached | no se puede/pudo contactar con X | |
-| Load afresh | Cargar desde cero | |
-| outlaws | forajidos (m.) | brigands and bandits stay "bandidos" (glossary). |
-| cult / cultists | secta (f.) / sectarios (m.) | |
-| dungeon | mazmorra (f.) | |
-| hoard (a dungeon's) | tesoro (m.) | "lies unlocked" → "queda sin cerrojo". |
-| master (of a dungeon's level) / lair | amo (m.) / guarida (f.) | |
-| stash (strongroom) | depósito (m.) | Kept apart from cache = alijo. "Your stash" → "Tu depósito". |
-| junk | trastos (m. pl.) | "marked as junk" → "marcada como trasto". |
-| break down (gear) | desmontar | "back comes X" → "recuperas X". |
-| share (of loot) | parte (f.) | "Your share" → "Tu parte". |
-| merit (guild) | mérito (m.) | "{0} merit with the guilds" → "{0} de mérito ante los gremios". |
-| {0} gold | {0} de oro | |
-| card (guild) | tarjeta (f.) | |
-| Copper / Mithril (guild ranks) | Cobre / Mitril | |
-| branch (of the guild) | sede (f.) | |
-| bestiary | bestiario (m.) | "mastered" → "estudio completo". |
-| request (journal) | encargo (m.) | done → cumplido; failed → fracasado; given up → abandonado. |
-| Behemoth (of the Rift) | Behemot (de la Grieta) (m.) | hell rift → grieta infernal (f.). |
-| garrison / barracks / captain of the guard | guarnición (f.) / cuartel (m.) / capitán de la guardia | household (guard) → guardia personal (f.). |
-| a taken town | plaza (f.) | Gender-safe word for "it/the town" in war banners. |
-| envoy | emisario (m.) | |
-| standard / standard-bearer | estandarte (m.) / portaestandarte | |
-| left / centre / right / reserve (battle line) | flanco izquierdo / centro / flanco derecho / reserva | Bare nouns, said with "su {1}". |
-| a people's adjective slot ("the elven soldiers") | del bando {0} | The adjective must be translated masculine singular (élfico, orco…). |
-| thread (a legend's) | hilo (m.) | |
-| ping the map | hacer una señal en el mapa | page.js: "Señalar en el mapa". |
-| squad / area (chat) | escuadra (f.) / zona (f.) | |
-| ready check | comprobación de preparación (f.) | "Not ready" → "Aún no". |
-| Hexes: Adept | Maleficios: Adepto | |
-| Scroll of Safety | Pergamino de salvaguarda | |
-| Tome of X | Tomo de X | |
-| AFK / away | ausente (AFK) | |
-| tracks | huellas (f.) | |
-| Order of the Bell | Orden de la Campana | |
-| horse coats | bayo, tordo, tordo rodado, palomino, blanco | |
-| duel / to yield | duelo (m.) / rendirse | |
-| Players tab | pestaña Jugadores | |
-| squad | escuadra (f.) | several parties together |
-| muster | convocatoria (f.) | "A muster gathers {0}" → "Hay una convocatoria {0}" |
-| treasure hunt | búsqueda (f.) | "Search the circle" → "Busca dentro del círculo" |
-| sign (of a beast) / trail | señales (f. pl.) / rastro (m.) | "{0} sign" → "Señales de {0}"; "tracked home" → "rastreado hasta su guarida" |
-| shrine | santuario (m.) | |
-| ring (of stones) | círculo (m.) | "The moon roads" → "Los caminos de la luna" |
-| moonsilver | plata lunar (f.) | "Lunara's guardian" → "guardián de Lunara" |
-| heals and wards | curaciones y protecciones | |
-| wound (a follower's) | herida (f.) | |
-| war mission | misión de guerra (f.) | |
-| messenger / crier / envoy | mensajero / pregonero / emisario | |
-| armoury | armería (f.) | |
-| to brief | dar instrucciones | |
-| trade (between players) | intercambio (m.) | |
-| thread (a world's story) | hilo (m.) | "Its end" → "Su final" |
-| overcome (a legend) | vencido / vencer | |
-| a unique | un objeto único | "bound to you" → "ligado a ti" |
-| Renowned | De renombre | |
-| Untried / Trained / Adept / Veteran / Master / Legend | Novato / Instruido / Adepto / Veterano / Maestro / Leyenda | |
-| Wield / Wear / Quiver | Empuñar / Ponerse / Carcaj | |
-| your own wheel / an enemy's wheel | tu propia rueda / la rueda de enemigo | "wheel one/two" → "rueda uno/dos" |
-| forward garrison | puesto avanzado (m.) | masculine on purpose: the people's adjective follows it |
-| guard tower | torre de guardia (f.) | with a people: "del bando {0}" |
-| camp / palisade | campamento (m.) / empalizada (f.) | |
-| army / reserve / reinforcements | ejército (m.) / reserva (f.) / refuerzos (m. pl.) | |
-| supply wagon / supply depot | carro de suministros / depósito de suministros | |
-| convoy / goods / works | convoy (m.) / mercancías, "su carga" / explotación (f.) | |
-| skirmishers | hostigadores | |
-| N strong | con N efectivos | |
-| branch (of the guild) | sede (f.) | |
-| hell rift | grieta infernal (f.) | "Rift Warden" → "Guardián de la Grieta" |
-| brimstone | azufre (m.) | |
-| Writings (journal) | Escritos | |
-| buff | mejora (f.) | "Buffing" → "Aplicando mejora" |
-| market square | plaza del mercado (f.) | |
-| X gold | X de oro | |
-| At will (stance) | A discreción | |
-| floating battle words | Fallo, Cura, Huye, Esquiva, A cubierto, Bloqueo, Inmune, Resiste, En calma, Provocación, Congelación, Aturdimiento, Al suelo | nouns/verbs to avoid gender agreement |
-| make (of gear): Fine / Masterwork / Rare / Very rare / Legendary / Unique | calidad: Fino / Obra maestra / Raro / Muy raro / Legendario / Único | Masculine by default. "up to the rare" → "hasta lo raro"; "for its make" → "para su calidad". |
-| rolled as it's bought / made | al azar en la compra / en la fabricación | |
-| bonus (rolled on gear) / good (of a charm) | bonificación (f.) / beneficio (m.) | |
-| blow / the foe struck | golpe (m.) / el enemigo golpeado | "harm", "damage" → daño. |
-| up close / melee | cuerpo a cuerpo | Ranged → "A distancia". |
-| off hand | mano secundaria (f.) | "Two-handed weapon" → "Arma a dos manos". |
-| quiver / wand / mage's shield / spellward | carcaj / varita / escudo de mago / égida de hechizos | |
-| mace / morning star / hauberk / helm / cloak | maza / lucero del alba / cota de malla / yelmo / capa | |
-| boss (of a shield) / scrollwork / roundels / quartered | umbo / volutas / roeles / cuartelado | Heraldry of shield designs. |
-| the Order of the Bell / the Great Bell / the Prior | la Orden de la Campana / la Gran Campana / el Prior | |
-| sellswords | mercenarios | |
-| bound to you | vinculado a ti | |
-| hit points | puntos de vida | "health" stays "salud". |
-| Dodge / Block / Stuns / Blow speed / Life from blows / Bleeding blows | Esquiva / Bloqueo / Aturdimientos / Velocidad de golpe / Vida por golpe / Golpes sangrantes | Totals' labels. |
-| Haggling / Persuasion / Might | Regateo / Persuasión / Poderío | |
-| spell power | poder de hechizos | "times your power" → "multiplicado por tu poder". |
-| the restless dead | los muertos sin reposo | |
-| Cure (spell) | Curar | Assumed from the infinitive spell names; check against the spells batch. |
-| hell rift / brimstone / the hells | grieta infernal (f.) / azufre (m.) / los infiernos | |
-| crier | pregonero (m.) | |
-| reeve / town hall | regidor / ayuntamiento | |
-| rank / merit | rango (m.) / mérito (m.) | "{0} rank" → "rango {0}". |
-| Ready check | Comprobación de listos | "Start countdown" → "Iniciar cuenta atrás". |
-| Make camp | Acampar | sundown → ocaso. |
-| AFK | AFK | "Away" → "Ausente". |
-| down (a follower) | fuera de combate | Gender-neutral. |
-| mending at the guild | reponiéndose en el gremio | "send for them" → "reclama su regreso"; "guild's desk" → "mostrador del gremio". |
-| wound / fall / trust | herida / caída / confianza | |
-| Bestiary / mastered | Bestiario / dominar, "Dominio completo" | |
-| War missions / Requests / Heard tell / Treasure hunts / Trails / Moon roads / Legends / Writings / Lately | Misiones de guerra / Encargos / Lo que se cuenta / Búsquedas de tesoros / Rastros / Caminos de la luna / Leyendas / Escritos / Últimamente | Journal headings. |
-| Your people / Your company / Your roll | Tu pueblo / Tu compañía / Quienes te siguieron | |
-| Give up (a request) | Abandonar | |
-| ring (of stones) | círculo de piedras (m.) | |
-| works (a people's) | explotaciones (f.) | |
-| compass ways (in "120 m east") | al este, al sureste, al sur… | Carry "al" so "{0} {1}" joins as "120 m al este". |
-| {0} gold | {0} de oro | "each" → "la unidad". |
-| stash / tab | depósito (m.) / pestaña (f.) | Not "alijo" (caches). "Stow alike" → "Guardar iguales". |
-| junk / Mark as junk / Sell all junk | chatarra (f.) / Marcar como chatarra / Vender toda la chatarra | |
-| Break down | Desmontar | "{0} back" → "recuperas {0}". |
-| Craft / crafter | Fabricar / artesano | "Fee" → "Tarifa". |
-| Skills | Habilidades | |
-| Today's special | Oferta del día | |
-| Sold out | Agotado | |
-| Take off / Take out / Take back / Drop / Throw away / Split | Quitar / Sacar / Retirar / Soltar / Desechar / Dividir | |
-| Agree / Call it off (a trade) | Aceptar / Cancelar el trato | |
-| squad | escuadra (f.) | "Form a squad" → "Formar una escuadra"; "Disband" → "Disolver". |
-| muster | convocatoria (f.) | |
-| Shout / Area (chat) | Gritar / Zona | "To" (the picker) cited as "Para". |
-| quick phrases | frases rápidas | |
-| leader / Make leader | líder / Nombrar líder | "to lead" → liderar. |
-| Ask to your party / Asked | Invitar a tu grupo / Solicitud enviada | |
-| Duel / Challenged / Yield | Duelo / Reto enviado / Rendirse | |
-| Let in / Refuse | Admitir / Rechazar | |
-| Follow / Wait / Guarding you / Holding fire | Seguir / Esperar / Te protege / No dispara | |
-| called (summoned) / risen | invocación / alzado | |
-| seat (of a people) | sede (f.) | "our seat" → "nuestra sede" |
-| army / reserve / reinforcements | ejército (m.) / reserva (f.) / refuerzos | "{n} strong" → "con {n} efectivos" |
-| camp / supply depot / supply wagon | campamento / depósito de suministros / carro de suministros | |
-| convoy / envoy | convoy / emisario | |
-| guard tower / forward garrison / garrison | torre de guardia / guarnición avanzada / guarnición (all f.) | sentences use "Nuestra {0}", "Una {0}" |
-| watchtower | atalaya (f.) | |
-| works (mill, mine, quarry) | explotación (f.) | lumber mill → aserradero; quarry → cantera |
-| So be it | Así sea | war table's answer |
-| the hells / a hell's way in / hell rift | los infiernos / la entrada a un infierno / grieta infernal | |
-| the Rift / Rift tower | la Grieta / Torre de la Grieta | |
-| goblins / trolls / werewolves / drake | goblins / troles / hombres lobo / draco | |
-| outlaws / raiders / cultists / restless dead | forajidos / saqueadores / cultistas / muertos sin reposo | bandits → bandidos (glossary) |
-| lair / den / stronghold | guarida / madriguera (beast's den on the map: guarida de bestia) / bastión | |
-| once a world | uno solo en cada mundo | |
-| hit points | puntos de salud | |
-| Met (bestiary: where/at what level) | Aparece | "Left by something {where}" reuses it |
-| sign (a creature leaves) / slain | señal (f.) / abatidos | |
-| tier (of a spell or school) | grado (m.) | level → nivel; rank (guild) → rango |
-| make (how well made a piece is) | calidad (f.) | |
-| might | poderío (m.) | "Level {0}, your might's" |
-| essence / ingredient / crafter | esencia / ingrediente / artesano | |
-| swordsmith / armorer / bowyer / leatherworker / tailor / jeweller | espadero / armero / fabricante de arcos / curtidor / sastre / joyero | Master … → Maestro … |
-| occult scriptorium / Mystic Emporium | escribanía ocultista / Emporio místico | |
-| cooldown / cast in | recarga / se lanza en | |
-| hex | maleficio (m.) | |
-| Prismatic sigil / chain / Prismatic Destruction | sello prismático / cadena prismática / Destrucción prismática | "sello", not "sigilo" (stealth) |
-| cure (an affliction) / heal | sanar (Sanaciones) / curar (Curaciones) | |
-| buff | mejora (f.) | "Buff all" → "Todas las mejoras" |
-| ability / emote / item | habilidad / gesto / objeto | |
-| junk | chatarra (f.) | align with the pack's "Mark as junk" in the panels batch |
-| (held) (a key or button) | (mantener); "{0} held" → "{0} mantenido" | |
-| ring of panels | anillo de paneles | |
-| Do it (the act button) | Actuar | |
-| relay / broker | repetidor / servicio de enlace | |
-| link (between games) | enlace (m.) | strong/fair/weak → fuerte/aceptable/débil |
-| calling (a follower's) | oficio (m.) | |
-| merit | mérito | "Not registered" → "Sin inscribir" |
-| Build / Physique / Heritage | Complexión / Físico / Ascendencia | creator headings |
-| compass points | N, NE, E, SE, S, SO, O, NO | |
-| Space (on-screen keyboard) | Espacio | Shift stays Shift |
+| preset (handheld) | ajuste (m.) | |
+| Space (on-screen keyboard) | Espacio | Shift stays Shift. |
