@@ -3,16 +3,18 @@
 Pellagos is written in English, and can be read in Spanish and Japanese. This is how that
 works, how to word new text so it can be said in every language, and how to add a language.
 
-**Where it's got to.** The languages are being added a part of the game at a time. Until every
-part's said in each, they aren't offered to choose from (`client/js/app/language.js`
-`LANGUAGES_OFFERED`): a language is read only by the page's address, `?lang=es` or `?lang=ja`,
-which also shows the choice of language on the title and in Game options. What's said in each so
-far: the page's own words (`client/index.html`: the title, the menus, Game options, the guides and
-About), the privacy and rules pages (below), and what the page's code words as it runs (`client/js/main.js`, `client/js/app`: the
-screens, the HUD, the panels, the banners). Still English: what comes from the core
-(`client/js/core`: the names of things and creatures, what's refused and why, the lore, talk, news
-and requests), which shows as English words inside sentences otherwise said; the letters drawn on
-signs; and the server's own page and the labs, which stay English.
+**Where it's got to.** Both languages are offered: a choice of language on the title and in Game
+options (`client/js/app/language.js` `LANGUAGES_OFFERED`), kept with the settings on the device;
+`?lang=es` or `?lang=ja` reads one for this once. English stays what a new player's given: the
+browser's language isn't followed. Everything a player reads is said in each: the page's own
+words (`client/index.html`), the privacy and rules pages, what the page's code words as it runs
+(`client/js/main.js`, `client/js/app`), what comes from the core (`client/js/core`: the names of
+things and creatures, what's refused and why, the lore, talk, news and requests), the letters
+drawn on signs and the map, and dates and numbers. Still English: names the world makes (places,
+people, taverns' own proper names), what players type, the `<noscript>` line and the installed
+app's description, the server's own page and the labs. The translations are the project's own and
+haven't been read through by a native speaker of either language: each language's `GLOSSARY.md`
+is where its terms are settled.
 
 ## How it works
 

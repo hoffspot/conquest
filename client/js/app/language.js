@@ -9,10 +9,11 @@ import { pageUnits, readSentence } from "./pagewords.js";
 export { LANGUAGES };
 
 /**
- * Whether the languages are offered to choose from. Not yet: until every part of the game's
- * said in each, a language is read only by its address (?lang=ja), for those wording it.
+ * Whether the languages are offered to choose from (on the title, and in Game options): they
+ * are, every part of the game being said in each. (Off, a language is read only by its address,
+ * ?lang=ja: how one's worded before it's offered.)
  */
-export const LANGUAGES_OFFERED = false;
+export const LANGUAGES_OFFERED = true;
 
 /** The language a setting names: one of LANGUAGES, or "en" for none or any other. */
 export const languageFor = (setting) => (Object.hasOwn(LANGUAGES, setting ?? "") ? setting : "en");
