@@ -1720,7 +1720,9 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
         // (The battle's step by whose work it was, core/probe.js `placed`: the characters' on
         // inside maps, their turns, their walking, their blows and the ways found for them;
         // those out of doors; and what's no one character's, its muster, its index, its effects)
-        const within = since ? (probes.maps.inside - steady.maps.inside) / since : 0;
+        const onLevels = since ? (probes.maps.levels - steady.maps.levels) / since : 0;
+        const inBuildings = since ? (probes.maps.buildings - steady.maps.buildings) / since : 0;
+        const within = onLevels + inBuildings;
         const without = since ? (probes.maps.outside - steady.maps.outside) / since : 0;
         const fought = fighting.reduce((sum, name) => sum + spent(name), 0);
 
@@ -1729,7 +1731,7 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
             steps: since,
             wall: spreadOf(since ? wall.subarray(steady.from) : []),
             battle: round(fought, 4),
-            maps: { inside: round(within, 4), outside: round(without, 4), shared: round(Math.max(0, fought - within - without), 4) },
+            maps: { inside: round(within, 4), levels: round(onLevels, 4), buildings: round(inBuildings, 4), outside: round(without, 4), shared: round(Math.max(0, fought - within - without), 4) },
             lookAround: round(spent("lookAround"), 4),
             parts: Object.fromEntries(fighting.filter((name) => name !== "battle").map((name) => [name.slice("battle.".length), round(spent(name), 4)])),
             characters: { mean: round(steady.samples ? steady.characters / steady.samples : 0, 1), most: steady.most },
@@ -1828,6 +1830,17 @@ export async function load({ seed = 2, players: count = 8, layout = "spread", ac
         parts: { hear: round(parts.hear / steps, 4), step: round(parts.step / steps, 4), ahead: round(parts.ahead / steps, 4) },
         passes,
         battle: { ms: round(battle), mean: round(battle / steps, 4), share: round(battle / total, 4), idling: !astir, peopling: !peopled },
+        // (The battle's step by whose work it was, ms a step, core/probe.js `placed`: the
+        // characters' out of doors, in buildings and on the levels of dungeons, hells and keeps,
+        // which is what a thread for each would take, the plan's Stage 4; and what's no one
+        // character's. `threads`: the levels' share of the whole step)
+        maps: {
+            outside: round(probes.maps.outside / steps, 4),
+            buildings: round(probes.maps.buildings / steps, 4),
+            levels: round(probes.maps.levels / steps, 4),
+            shared: round(Math.max(0, battle - probes.maps.outside - probes.maps.buildings - probes.maps.levels) / steps, 4),
+            threads: round(total > 0 ? probes.maps.levels / total : 0, 4),
+        },
         census,
         // (The share of the steps' time that falls to a named pass or to what was heard: all but
         // `end` and whatever the runner does between the step and what's sent)
@@ -1884,6 +1897,7 @@ export const REPORT_SCHEMA = Object.freeze({
     parts: { hear: "number", step: "number", ahead: "number" },
     passes: [{ ms: "number", mean: "number", share: "number", calls: "number" }],
     battle: { ms: "number", mean: "number", share: "number", idling: "boolean", peopling: "boolean" },
+    maps: { outside: "number", buildings: "number", levels: "number", shared: "number", threads: "number" },
     census: [CENSUS],
     named: "number",
     counts: ["number"],
@@ -1995,7 +2009,7 @@ export const ACTIVITY_SCHEMAS = Object.freeze({
         inside: { most: "number", end: "number", fallen: "number" },
         before: { count: "number", wall: SPREAD, cpu: SPREAD },
         steps: { count: "number", wall: SPREAD, cpu: SPREAD, over: "number", longest: { at: "number", wall: "number", cpu: "number", pass: "string", ms: "number" } },
-        settled: { from: "number", steps: "number", wall: SPREAD, battle: "number", maps: { inside: "number", outside: "number", shared: "number" }, lookAround: "number", parts: ["number"], characters: { mean: "number", most: "number" }, players: "number" },
+        settled: { from: "number", steps: "number", wall: SPREAD, battle: "number", maps: { inside: "number", levels: "number", buildings: "number", outside: "number", shared: "number" }, lookAround: "number", parts: ["number"], characters: { mean: "number", most: "number" }, players: "number" },
     },
 });
 
@@ -2165,6 +2179,7 @@ export function wordsOf(report) {
         `Of a step: what was heard ${report.parts.hear.toFixed(3)} ms, the step and what it sent ${report.parts.step.toFixed(3)} ms; made ahead between steps ${report.parts.ahead.toFixed(3)} ms. Named passes ${(report.named * 100).toFixed(1)}% of it`,
         `The passes that took most (ms a step): ${top.map(([name, { mean, share }]) => `${name} ${mean.toFixed(3)} (${(share * 100).toFixed(0)}%)`).join(", ")}`,
         `The battle's step: ${report.battle.mean.toFixed(3)} ms (${(report.battle.share * 100).toFixed(0)}%)${run.whole ? ", its passes timed whole" : ""}${report.battle.idling ? "" : ", the folk of buildings no one's in about their rounds as they were (--astir)"}${report.battle.peopling ? "" : ", buildings' people made as they're got ready, as they were (--peopled)"}; by its parts: ${parts.map(([name, { mean }]) => `${name.slice(7)} ${mean.toFixed(3)}`).join(", ")}`,
+        `Of it, by whose work it was: ${report.maps.outside.toFixed(3)} ms the characters' out of doors, ${report.maps.buildings.toFixed(3)} those in buildings, ${report.maps.levels.toFixed(3)} those on the levels of dungeons, hells and keeps (${(report.maps.threads * 100).toFixed(1)}% of the whole step: what threads of their own would take), ${report.maps.shared.toFixed(3)} no one character's`,
         `Its work a step: ${each("battle.actors")} in it (${BATTLE_KINDS.map((kind) => `${kind} ${each(`battle.actors.${kind}`)}`).join(", ")}), ${each("battle.idle")} of them standing with nowhere to go, ${each("battle.held")} held where no player is and ${each("battle.fallen")} down; ${each("battle.walkers")} walked, in ${each("battle.strides")} strides; ${each("battle.searches")} searches for the nearest enemy looked at ${each("battle.searchLooks")}, ${each("battle.fightAsks")} asked whether they're in a fight, ${each("battle.playerAsks")} whether a player's near, and ${each("battle.playerPairs")} players measured for those who ask; the index asked who's near ${each("battle.nears")} times, giving ${each("battle.nearFound")}; ${each("battle.sights")} sight lines; ${each("battle.paths")} ways found; the mesh asked ${each("battle.meshAsks")} times, and its last answer of where a walker stands given again ${each("battle.meshKept")}`,
         `Who's in the battle: ${Object.entries(census).map(([kind, { all, indoors, alone, m30, m60, m120, m250, beyond }]) => `${kind} ${all} (within 30 m of a player ${m30}, 60 m ${m60}, 120 m ${m120}, 250 m ${m250}, beyond ${beyond}; indoors ${indoors}, ${alone} with no player there)`).join("; ")}`,
         `Sent each player: ${kb(bytes.perPeer.mean)}/s (the busiest ${kb(bytes.perPeer.most)}/s, a worst second of ${kb(bytes.perPeer.worstSecond)}); by kind: ${Object.entries(bytes.byKind).map(([kind, sum]) => `${kind} ${kb(sum.bytes)} in ${sum.messages}`).join(", ")}`,
@@ -2390,8 +2405,9 @@ export const INSIDE = Object.freeze({ players: [8, 25, 100], seconds: 120 });
  * less held), noise (how far the two held runs differ), seen (the difference is more than
  * that) }], share (the whole step's difference as a share of the step with them in; null if it
  * isn't seen, or the step's no longer for them), split (the battle's step with the parties in,
- * by whose work it was, core/probe.js `placed`: { inside, outside, shared (ms a step, each a
- * mean), step, share (inside's of the whole step) }), problems }.
+ * by whose work it was, core/probe.js `placed`: { inside (levels and buildings together),
+ * levels, buildings, outside, shared (ms a step, each a mean), step, share (inside's of the
+ * whole step), threads (the levels' alone: what a thread for each would take) }), problems }.
  *
  * Two measures, then, and `split` is the one to read. The two runs' difference is what the
  * plan's row asked for, and it isn't the inside maps' cost: a party held at its door is out of
@@ -2435,7 +2451,7 @@ export function insideShareOf(sent, held, again) {
         outside: b.characters.mean,
         rows,
         share: rows[0].seen && rows[0].difference > 0 && a.wall.mean > 0 ? round(rows[0].difference / a.wall.mean, 4) : null,
-        split: { ...a.maps, step: round(a.wall.mean, 4), share: a.wall.mean > 0 ? round(a.maps.inside / a.wall.mean, 4) : 0 },
+        split: { ...a.maps, step: round(a.wall.mean, 4), share: a.wall.mean > 0 ? round(a.maps.inside / a.wall.mean, 4) : 0, threads: a.wall.mean > 0 ? round(a.maps.levels / a.wall.mean, 4) : 0 },
         problems,
     };
 }
@@ -2457,7 +2473,7 @@ export function insideShareWords(found) {
         "|---|---|---|---|---|---|",
         ...found.rows.filter((row) => row.part === "step" || row.sent >= 0.001 || row.held >= 0.001).map((row) => `| ${row.part === "step" ? "The whole step" : row.part === "battle" ? "The battle's step" : row.part === "lookAround" ? "The look round" : `\`${row.part}\``} | ${ms(row.sent)} | ${ms(row.held)} | ${ms(row.difference)} | ${ms(row.noise)} | ${row.seen ? "" : "too small to see"} |`),
         "",
-        `By the battle's own count, of a step's ${ms(found.split.step)} ms with the parties in: ${ms(found.split.inside)} is the characters' on inside maps (their turns, their walking, their blows, the ways found for them), ${(found.split.share * 100).toFixed(1)}% of the step; ${ms(found.split.outside)} those out of doors; ${ms(found.split.shared)} the battle's that's no one character's. That's the inside maps' share.`,
+        `By the battle's own count, of a step's ${ms(found.split.step)} ms with the parties in: ${ms(found.split.inside)} is the characters' on inside maps (their turns, their walking, their blows, the ways found for them), ${(found.split.share * 100).toFixed(1)}% of the step (${ms(found.split.levels)} on dungeons' levels, ${(found.split.threads * 100).toFixed(1)}%, which is what threads of their own would take; ${ms(found.split.buildings)} in buildings); ${ms(found.split.outside)} those out of doors; ${ms(found.split.shared)} the battle's that's no one character's. That's the inside maps' share.`,
         !step.seen
             ? `Between the two runs it's too small to see: the step differs by ${ms(step.difference)} ms with the parties in, and two runs of the same thing differ by ${ms(step.noise)} ms here.`
             : step.difference > 0

@@ -691,19 +691,22 @@ describe("the load's dungeons and buildings (scripts/load.js doorsOf, load, acti
                 // (And the battle's step by whose work it was: together, the battle's step)
                 assert.ok(settled.maps.outside > 0 && settled.maps.shared > 0);
                 assert.ok(Math.abs(settled.maps.inside + settled.maps.outside + settled.maps.shared - settled.battle) < 0.001);
+                // (And those inside by which: on a dungeon's levels, which a thread of its own would take, or in a building)
+                assert.ok(Math.abs(settled.maps.levels + settled.maps.buildings - settled.maps.inside) < 0.001);
             }
 
             assert.ok(sent.dungeons.settled.players > 0 && sent.dungeons.settled.characters.mean >= sent.dungeons.settled.players);
             // (With the parties in, those inside are awake and fighting: more of the battle's step is theirs than with them held)
+            assert.ok(sent.dungeons.settled.maps.levels > 0 && sent.dungeons.settled.maps.buildings > 0, "a party's in the dungeon and one's in the tavern");
             assert.ok(sent.dungeons.settled.maps.inside > held.dungeons.settled.maps.inside, `${sent.dungeons.settled.maps.inside} with the parties in, ${held.dungeons.settled.maps.inside} held`);
             assert.ok(sent.dungeons.settled.characters.most >= sent.dungeons.settled.characters.mean);
 
             // (A run over before then has none, and says so by its count)
-            assert.deepEqual([report.dungeons.settled.from, report.dungeons.settled.steps, report.dungeons.settled.battle, report.dungeons.settled.maps], [-1, 0, 0, { inside: 0, outside: 0, shared: 0 }]);
+            assert.deepEqual([report.dungeons.settled.from, report.dungeons.settled.steps, report.dungeons.settled.battle, report.dungeons.settled.maps], [-1, 0, 0, { inside: 0, levels: 0, buildings: 0, outside: 0, shared: 0 }]);
         });
 
         // Reports as a run's are, of the steps once everyone's in alone
-        const run = (step, battle, parts, { characters = 80, players = 6, problems = [], maps = { inside: 0.35, outside: 0.25, shared: 0.1 } } = {}) => ({
+        const run = (step, battle, parts, { characters = 80, players = 6, problems = [], maps = { inside: 0.35, levels: 0.3, buildings: 0.05, outside: 0.25, shared: 0.1 } } = {}) => ({
             run: { seed: 2, players: 8, seconds: 120, node: "v22", platform: "linux", arch: "x64", cpus: 4 },
             problems,
             dungeons: { settled: { from: 15000, steps: 2100, wall: { mean: step }, battle, maps, lookAround: 0.01, parts, characters: { mean: characters, most: characters + 20 }, players } },
@@ -722,14 +725,14 @@ describe("the load's dungeons and buildings (scripts/load.js doorsOf, load, acti
                 { part: "battle.search", sent: 0.3, held: 0.1, difference: 0.2, noise: 0, seen: true },
             ]);
             assert.equal(found.share, 0.4);
-            assert.deepEqual(found.split, { inside: 0.35, outside: 0.25, shared: 0.1, step: 1, share: 0.35 });
+            assert.deepEqual(found.split, { inside: 0.35, levels: 0.3, buildings: 0.05, outside: 0.25, shared: 0.1, step: 1, share: 0.35, threads: 0.3 });
 
             const words = insideShareWords(found);
 
             assert.match(words[0], /^Inside maps' share at 8 players \(seed 2, 2100 steps once everyone's in\): 80 characters on inside maps \(6 of them players; 100 at most\), against 70 with the parties held/);
             assert.ok(words.includes("| The whole step | 1.000 | 0.600 | 0.400 | 0.020 |  |"));
             assert.ok(words.includes("| `battle.mesh` | 0.100 | 0.100 | 0.000 | 0.030 | too small to see |"));
-            assert.equal(words.at(-2), "By the battle's own count, of a step's 1.000 ms with the parties in: 0.350 is the characters' on inside maps (their turns, their walking, their blows, the ways found for them), 35.0% of the step; 0.250 those out of doors; 0.100 the battle's that's no one character's. That's the inside maps' share.");
+            assert.equal(words.at(-2), "By the battle's own count, of a step's 1.000 ms with the parties in: 0.350 is the characters' on inside maps (their turns, their walking, their blows, the ways found for them), 35.0% of the step (0.300 on dungeons' levels, 30.0%, which is what threads of their own would take; 0.050 in buildings); 0.250 those out of doors; 0.100 the battle's that's no one character's. That's the inside maps' share.");
             assert.equal(words.at(-1), "Between the two runs, a step is 0.400 ms longer with the parties in than held at their doors (40.0% of it); two runs of the same thing differ by 0.020 ms here.");
         });
 
@@ -741,16 +744,16 @@ describe("the load's dungeons and buildings (scripts/load.js doorsOf, load, acti
         });
 
         it("doesn't read a share from two runs where the step's shorter with the parties in: held, they're out of doors, and cost more there; the battle's own count is the measure", () => {
-            const found = insideShareOf(run(4.8, 3, { search: 0.9 }, { maps: { inside: 1.2, outside: 1.5, shared: 0.3 } }), run(8.6, 6.1, { search: 1.3 }), run(8.4, 5.9, { search: 1.3 }));
+            const found = insideShareOf(run(4.8, 3, { search: 0.9 }, { maps: { inside: 1.2, levels: 0.9, buildings: 0.3, outside: 1.5, shared: 0.3 } }), run(8.6, 6.1, { search: 1.3 }), run(8.4, 5.9, { search: 1.3 }));
 
             assert.deepEqual([found.rows[0].difference, found.rows[0].seen, found.share], [-3.8, true, null]);
-            assert.deepEqual(found.split, { inside: 1.2, outside: 1.5, shared: 0.3, step: 4.8, share: 0.25 });
+            assert.deepEqual(found.split, { inside: 1.2, levels: 0.9, buildings: 0.3, outside: 1.5, shared: 0.3, step: 4.8, share: 0.25, threads: 0.1875 });
             assert.match(insideShareWords(found).at(-1), /^Between the two runs, a step is 3\.800 ms shorter with the parties in than held at their doors \(two runs of the same thing differ by 0\.200 ms here\): held, they're out of doors/);
-            assert.match(insideShareWords(found).at(-2), /1\.200 is the characters' on inside maps .*, 25\.0% of the step/);
+            assert.match(insideShareWords(found).at(-2), /1\.200 is the characters' on inside maps .*, 25\.0% of the step \(0\.900 on dungeons' levels, 18\.8%/);
         });
 
         it("measures nothing from a run that was over before everyone was in, and carries each run's own problems", () => {
-            const short = { run: { seed: 2, players: 8, seconds: 8 }, problems: [], dungeons: { settled: { from: -1, steps: 0, wall: { mean: 0 }, battle: 0, maps: { inside: 0, outside: 0, shared: 0 }, lookAround: 0, parts: {}, characters: { mean: 0, most: 0 }, players: 0 } } };
+            const short = { run: { seed: 2, players: 8, seconds: 8 }, problems: [], dungeons: { settled: { from: -1, steps: 0, wall: { mean: 0 }, battle: 0, maps: { inside: 0, levels: 0, buildings: 0, outside: 0, shared: 0 }, lookAround: 0, parts: {}, characters: { mean: 0, most: 0 }, players: 0 } } };
             const none = insideShareOf(short, short, short);
 
             assert.deepEqual([none.rows, none.share, none.split, none.problems.length], [[], null, null, 3]);
@@ -784,7 +787,12 @@ describe("the load's dungeons and buildings (scripts/load.js doorsOf, load, acti
             assert.ok(found.rows.every((row) => row.noise === 0));
             assert.ok(found.rows.find((row) => row.part === "battle").difference > 0, "the battle's step is longer with the parties inside");
             assert.ok(found.share > 0 && found.share < 1);
-            assert.deepEqual(found.split, { ...sent.dungeons.settled.maps, step: sent.dungeons.settled.wall.mean, share: Math.round((sent.dungeons.settled.maps.inside / sent.dungeons.settled.wall.mean) * 1e4) / 1e4 });
+            assert.deepEqual(found.split, { ...sent.dungeons.settled.maps, step: sent.dungeons.settled.wall.mean, share: Math.round((sent.dungeons.settled.maps.inside / sent.dungeons.settled.wall.mean) * 1e4) / 1e4, threads: Math.round((sent.dungeons.settled.maps.levels / sent.dungeons.settled.wall.mean) * 1e4) / 1e4 });
+
+            // (And every run says the same of all its steps: with the parties in, some of it on the levels)
+            assert.ok(sent.maps.levels > 0 && sent.maps.outside > 0 && sent.maps.threads > 0 && sent.maps.threads < 1);
+            assert.ok(Math.abs(sent.maps.outside + sent.maps.buildings + sent.maps.levels + sent.maps.shared - sent.battle.mean) < 0.001);
+            assert.ok(wordsOf(sent).some((line) => /^Of it, by whose work it was: \d+\.\d{3} ms the characters' out of doors, \d+\.\d{3} those in buildings, \d+\.\d{3} those on the levels of dungeons, hells and keeps \(\d+\.\d% of the whole step/.test(line)));
             assert.equal(found.outside, held.dungeons.settled.characters.mean);
         });
 

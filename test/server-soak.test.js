@@ -16,7 +16,7 @@ import { STEP_MS } from "../client/js/core/battle.js";
 import { LIMITS } from "../server/access/limits.js";
 import { SETTINGS } from "../server/storage/settings.js";
 import { WORLD_SETTINGS } from "../server/storage/worlds.js";
-import { holdSockets, judge, limitsFor, SERVER_SOAK, soakServer, socketFailures, SOCKETS, stayed, viewsOf } from "../scripts/server-soak.js";
+import { holdSockets, judge, limitsFor, loopOf, SERVER_SOAK, soakServer, socketFailures, SOCKETS, stayed, viewsOf } from "../scripts/server-soak.js";
 import { PLAY_LIMITS } from "../server/play.js";
 import { WorldServer } from "../server/world-server.js";
 
@@ -44,6 +44,11 @@ describe("the server soak's judgement", () => {
         assert.equal(judged.settled, 220 * MB);
         assert.equal(judged.worstP99, 20);
         assert.equal(SERVER_SOAK.warm, 2, "the first minute's steps (the players coming in) aren't judged");
+    });
+
+    it("says how late the supervisor's own event loop ran, over a soak's minutes: the worst minute's 99th percentile, the worst of all, the mean of their means (the plan's 4-1)", () => {
+        assert.deepEqual(loopOf([{ loop: { mean: 0.2, p99: 1.5, max: 4 } }, { loop: { mean: 0.4, p99: 3.25, max: 3.5 } }, { minute: 3 }]), { mean: 0.3, p99: 3.25, max: 4 });
+        assert.equal(loopOf([{ minute: 1 }]), null);
     });
 
     it("fails memory that keeps growing after the first hour, saying how much", () => {

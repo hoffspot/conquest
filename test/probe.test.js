@@ -8,7 +8,7 @@ import { STEP_MS } from "../client/js/core/battle.js";
 import { Host } from "../client/js/core/host.js";
 import { Hosting, NET_VERSION } from "../client/js/core/netplay.js";
 import { buildWorld } from "../client/js/core/overworld.js";
-import { BATTLE_KINDS, BATTLE_PASSES, count, COUNTERS, FLUSH_PASSES, HOST_PASSES, inner, install, lap, outer, placed, Probes, probing, timing, uninstall } from "../client/js/core/probe.js";
+import { BATTLE_KINDS, BATTLE_PASSES, count, COUNTERS, FLUSH_PASSES, HOST_PASSES, inner, install, lap, MAP_KINDS, mapKind, outer, placed, Probes, probing, timing, uninstall } from "../client/js/core/probe.js";
 import { encode } from "../client/js/core/wire.js";
 import { startFor } from "../client/js/core/worldplan/plan.js";
 
@@ -161,19 +161,20 @@ describe("the probes (core/probe.js)", () => {
         assert.deepEqual(probes.toJSON().passes, { battle: { ms: 21, calls: 1 } });
     });
 
-    it("tell the time apart by whose work it was, where they're made to: a character's on an inside map, one's out of doors, or no one's; the passes' own times the same either way", () => {
+    it("tell the time apart by whose work it was, where they're made to: a character's out of doors, in a building, on a dungeon's level, or no one's; the passes' own times the same either way", () => {
         let now = 0;
         const probes = install(new Probes({ clock: () => now, maps: true }));
 
-        assert.deepEqual(probes.maps, { inside: 0, outside: 0 });
+        assert.deepEqual(probes.maps, { outside: 0, buildings: 0, levels: 0 });
+        assert.deepEqual([MAP_KINDS, mapKind("town"), mapKind("site:barrow-3/level-2"), mapKind("site:keep/g2/level-1"), mapKind("home:tavern-1")], [["outside", "buildings", "levels"], "outside", "levels", "levels", "buildings"]);
         lap("battle.muster");
         now += 1;
         lap("battle.think.wild");
-        placed(true);
+        placed("site:barrow-3/level-1");
         now += 2;
-        placed(true);
+        placed("site:barrow-3/level-2");
         now += 4;
-        placed(false);
+        placed("town");
         now += 8;
 
         // (A way looked for within its turn is whoever's turn it is)
@@ -183,17 +184,17 @@ describe("the probes (core/probe.js)", () => {
         outer(from);
         now += 32;
         lap("battle.move.wild");
-        placed(true);
+        placed("home:tavern-1");
         now += 64;
         placed(null);
         lap("battle.effects");
         now += 128;
         lap(null);
 
-        assert.deepEqual(probes.maps, { inside: 2 + 4 + 64, outside: 8 + 16 + 32 });
+        assert.deepEqual(probes.maps, { outside: 8 + 16 + 32, buildings: 64, levels: 2 + 4 });
         assert.deepEqual(probes.toJSON().passes, { "battle.effects": { ms: 128, calls: 1 }, "battle.move.wild": { ms: 64, calls: 1 }, "battle.muster": { ms: 1, calls: 1 }, "battle.search": { ms: 16, calls: 1 }, "battle.think.wild": { ms: 2 + 4 + 8 + 32, calls: 1 } });
         probes.reset();
-        assert.deepEqual(probes.maps, { inside: 0, outside: 0 });
+        assert.deepEqual(probes.maps, { outside: 0, buildings: 0, levels: 0 });
         uninstall();
 
         // (And probes that don't tell them apart: nothing kept of it, nothing asked of the clock for it)
@@ -201,12 +202,12 @@ describe("the probes (core/probe.js)", () => {
         const plain = install(new Probes({ clock: () => (asked++, now) }));
 
         lap("battle.think.wild");
-        placed(true);
-        placed(false);
+        placed("site:barrow-3/level-1");
+        placed("town");
         lap(null);
         assert.deepEqual([plain.maps, asked], [null, 2]);
         uninstall();
-        placed(true);
+        placed("town");
     });
 
     it("count work by name, and forget it all when reset, a pass being timed timed from then", () => {

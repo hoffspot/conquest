@@ -57,6 +57,7 @@
 // Writes the report to test-results/server-soak/report.json. Exits 1 if it fails.
 
 import { fork } from "node:child_process";
+import { monitorEventLoopDelay } from "node:perf_hooks";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -495,6 +496,11 @@ export async function watched(server, world, { minutes, started = Date.now(), lo
     const samples = [];
     const end = started + minutes * 60000;
     let before = { at: performance.now(), cpu: null, rooms: 0, dropped: 0 };
+    // (How late the supervisor's own event loop ran, each minute: the server's this process's,
+    // its worlds in threads of their own. What the plan's 4-1 reads, for its net threads)
+    const loop = monitorEventLoopDelay({ resolution: 10 });
+
+    loop.enable();
 
     for (let minute = 1; Date.now() < end; minute++) {
         await new Promise((resolve) => setTimeout(resolve, Math.min(SERVER_SOAK.every, Math.max(0, end - Date.now()))));
@@ -516,13 +522,25 @@ export async function watched(server, world, { minutes, started = Date.now(), lo
             minute,
             world: told && { heap: told.memory?.heap ?? null, external: told.memory?.external ?? null, count: told.steps?.count ?? 0, mean: told.steps?.mean ?? 0, p99: told.steps?.p99 ?? 0, worst: told.steps?.worst ?? 0, present: told.present, actors: told.actors, busy, rooms, ms, dropped },
             server: health.server,
+            // (ms: how much later than asked the supervisor's loop came round, this minute)
+            loop: { mean: Math.round((loop.mean / 1e6) * 100) / 100, p99: Math.round((loop.percentile(99) / 1e6) * 100) / 100, max: Math.round((loop.max / 1e6) * 100) / 100 },
         };
 
+        loop.reset();
         samples.push(sample);
         log(`${minute} min: ${told ? `${told.present} in, steps p99 ${sample.world.p99.toFixed(1)} ms (worst ${sample.world.worst.toFixed(1)}), ${told.actors} in the battle, its thread ${busy === null ? "?" : `${Math.round(busy * 100)}%`} busy (${rooms} insides' tiles baked)${dropped > 0 ? `, ${(dropped / 1000).toFixed(1)} s let go` : ""}, world ${Math.round((sample.world.heap + sample.world.external) / 1048576)} MB` : "the world isn't going"}, server ${Math.round(health.server.rss / 1048576)} MB`);
     }
 
+    loop.disable();
+
     return samples;
+}
+
+/** The supervisor's loop delay over a soak's samples (ms): the worst minute's 99th percentile, the worst of all, and the mean of the minutes' means. */
+export function loopOf(samples) {
+    const loops = samples.map((sample) => sample.loop).filter(Boolean);
+
+    return loops.length ? { mean: Math.round((loops.reduce((sum, one) => sum + one.mean, 0) / loops.length) * 100) / 100, p99: Math.max(...loops.map((one) => one.p99)), max: Math.max(...loops.map((one) => one.max)) } : null;
 }
 
 export async function soakServer({ seed = 2, minutes = 120, players: count = 8, thin = 0, hold = false, fights = false, oneTown = false, tunnel = false, replication = null, shadow = false, scenario = null, sockets = 0, log = console.log } = {}) {
@@ -629,7 +647,7 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
 
         const passes = server.metrics.passesOf(made.world);
 
-        return { seed, minutes, options: { players: count, thin, hold, fights, layout: oneTown ? "one-town" : "spread", tunnel, ...(stage2 ? { scenario } : {}), ...(replication ? { replication } : {}), ...(shadow ? { shadow } : {}), ...(sockets ? { sockets } : {}) }, limits, players: reports, samples, ...(held ? { sockets: held } : {}), histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count + thin), ...(shadows ? { shadows } : {}), ...(staged ? { stage2: staged } : {}), judged, resyncs: sum("resyncs"), desyncs: sum("desyncs"), skips: sum("skips"), failures };
+        return { seed, minutes, options: { players: count, thin, hold, fights, layout: oneTown ? "one-town" : "spread", tunnel, ...(stage2 ? { scenario } : {}), ...(replication ? { replication } : {}), ...(shadow ? { shadow } : {}), ...(sockets ? { sockets } : {}) }, limits, players: reports, samples, loop: loopOf(samples), ...(held ? { sockets: held } : {}), histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count + thin), ...(shadows ? { shadows } : {}), ...(staged ? { stage2: staged } : {}), judged, resyncs: sum("resyncs"), desyncs: sum("desyncs"), skips: sum("skips"), failures };
     } finally {
         for (const one of players) {
             one.stop();
