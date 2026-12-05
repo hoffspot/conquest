@@ -117,9 +117,30 @@ with less to read:
 - **What's kept or sent stays English**, and is said where it's shown: a world's default name, a
   request's words. What a player's told (the banner, the journal's Messages) is kept as it was
   said, in the language it was said in.
+- **Numbers, measures and dates are the game's language's, not the browser's**
+  (`client/js/app/numbers.js`): `number(value, digits)` for anything with a point in it ("1,5" in
+  Spanish; English as `toFixed` writes it), a measure through its template (`kilometresSaid`,
+  `metresSaid`, `secondsSaid`, `percentSaid`: a language sets the unit where and as it writes
+  it), `dateSaid` and `dateTimeSaid` for a day and a time. The page's alone: the core has no
+  `Intl`, and its distances are English's.
+- **So many of a thing** is English's own word for many ("3 iron ingots") in English alone:
+  another language says the thing's name for one and how many
+  (`{0} {1}##so many of a thing`, "lingote de hierro ×3"; `thingsSaid`, `app/craftinfo.js`).
+- **What a server refuses** is said by its code, in the game's own words
+  (`client/js/app/servers.js` `SERVER_REFUSALS`). A code the server says many things by
+  (`bad-request`) is the server's own sentence in English; another language says that sentence
+  where it's listed (`SERVER_SENTENCES`), and what the code means where it isn't
+  (`SERVER_MEANT`). `test/refusals.test.js` holds every code a player's game can meet to one or
+  the other. What the server sends never changes for a language.
+- **An error the game throws** and shows later is made with `w` where it's thrown and said with
+  `tr` where it's shown (`app/loader.js`, `app/fetcher.js`): what's logged and reported stays
+  English.
 - Words in `client/index.html`, `client/privacy.html` and `client/rules.html` need nothing:
   they're found. Keep a sentence's inline elements
-  inline (`INLINE`, `pagewords.js`), so it's keyed whole.
+  inline (`INLINE`, `pagewords.js`), so it's keyed whole. What a script can't reach stays
+  English: `<noscript>`, and the description in `client/manifest.webmanifest`. The page's own
+  description (`<meta name="description">`) is said by `client/js/main.js`, from the same words
+  (`test/numbers.test.js`).
 - Then say it in every language: `npm run words` lists what each lacks, and
   `npm run words -- --missing ja` gives the keys. Each language's `GLOSSARY.md`
   (`client/js/i18n/<code>/`) has the words already settled on; keep to them.

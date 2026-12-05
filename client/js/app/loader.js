@@ -16,7 +16,9 @@
 //
 // No Three.js here: this runs before it has downloaded.
 
+import { t, w } from "../core/words.js";
 import { hashed } from "./catalog.js";
+import { number } from "./numbers.js";
 
 // How many files to download at once, whatever the site's served by: over HTTP/2 or 3, as many
 // as that in one round trip; over HTTP/1.1 the browser keeps to 6 at a time itself, the rest
@@ -155,7 +157,8 @@ export class Loader {
         const response = await fetch(hash ? this.resolve(hashed(path, hash)) : url);
 
         if (!response.ok) {
-            throw new Error(`Couldn't download ${path} (${response.status})`);
+            // (English, and remembered: said in the player's language where it's shown, main.js)
+            throw new Error(w`Couldn't download ${path} (${response.status})`);
         }
 
         // (Data is kept, by its name; code isn't: the page imports it from the cache. A copy the
@@ -250,12 +253,12 @@ export class Loader {
 /** A size in bytes, for people: "840 KB", "1.4 MB". */
 export function formatBytes(bytes) {
     if (bytes < 1024) {
-        return `${bytes} B`;
+        return t`${bytes} B`;
     }
 
     if (bytes < 1024 * 1024) {
-        return `${Math.round(bytes / 1024)} KB`;
+        return t`${Math.round(bytes / 1024)} KB`;
     }
 
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return t`${number(bytes / (1024 * 1024), 1)} MB`;
 }
