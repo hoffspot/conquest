@@ -12,6 +12,8 @@
 //
 // Pure data, no DOM: the battle (battle.js) casts them.
 
+import { w } from "./words.js";
+
 /** How long after casting a spell before any spell can be cast again (ms). */
 export const SPELL_COOLDOWN = 1000;
 
@@ -21,11 +23,11 @@ export const SPELL_COOLDOWN = 1000;
  * SPELL_XP for each tier of it (a tier 5 spell five times what a tier 1 does).
  */
 export const SCHOOLS = Object.freeze({
-    healing: { label: "Healing", tiers: ["vigor", "mendWounds", "detraumatize", "renewal", "astralHeal"], xp: [0, 150, 700, 2000, 5000] },
-    fire: { label: "Fire", tiers: ["burn", "fireball", "burstflame", "immolate", "flamefill", "inferno", "hellfire"], xp: [0, 150, 700, 2000, 5000, 11000, 24000] },
-    earth: { label: "Earth", tiers: ["rumble", "stoneCrush", "shatterstone", "engulf", "earthquake", "acidify", "disintegrate"], xp: [0, 150, 700, 2000, 5000, 11000, 24000] },
-    air: { label: "Air", tiers: ["hurt", "dustgust", "shockbolt", "lightning", "thunderbolt", "tornado", "ionize"], xp: [0, 150, 700, 2000, 5000, 11000, 24000] },
-    water: { label: "Water", tiers: ["blister", "waterbolt", "steamblast", "bloodboil", "iceblade", "putrify", "absoluteZero"], xp: [0, 150, 700, 2000, 5000, 11000, 24000] },
+    healing: { label: w`Healing`, tiers: ["vigor", "mendWounds", "detraumatize", "renewal", "astralHeal"], xp: [0, 150, 700, 2000, 5000] },
+    fire: { label: w`Fire`, tiers: ["burn", "fireball", "burstflame", "immolate", "flamefill", "inferno", "hellfire"], xp: [0, 150, 700, 2000, 5000, 11000, 24000] },
+    earth: { label: w`Earth`, tiers: ["rumble", "stoneCrush", "shatterstone", "engulf", "earthquake", "acidify", "disintegrate"], xp: [0, 150, 700, 2000, 5000, 11000, 24000] },
+    air: { label: w`Air`, tiers: ["hurt", "dustgust", "shockbolt", "lightning", "thunderbolt", "tornado", "ionize"], xp: [0, 150, 700, 2000, 5000, 11000, 24000] },
+    water: { label: w`Water`, tiers: ["blister", "waterbolt", "steamblast", "bloodboil", "iceblade", "putrify", "absoluteZero"], xp: [0, 150, 700, 2000, 5000, 11000, 24000] },
 });
 
 /** A school's experience from a spell of it landing: this for each tier of the spell. */
@@ -118,106 +120,106 @@ export const SPELLS = Object.freeze({
     // Vigor does on its own (its cooldown the longer): cast all in turn, they heal about three
     // times what Vigor does, not five, so that three set on someone together are beaten by
     // fighting, stunning and healing, not by healing alone ---
-    vigor: healing(1, "Vigor", { about: "A breath of strength: heals a little.", castTime: 500, cooldown: 4000, heal: [8, 12] }),
-    mendWounds: healing(2, "Mend Wounds", { about: "Knits cuts and bruises: heals a fair deal.", castTime: 700, cooldown: 12000, heal: [16, 24] }),
-    detraumatize: healing(3, "Detraumatize", { about: "Soothes body and mind: heals well, and stops bleeding.", castTime: 900, cooldown: 24000, heal: [28, 40], cures: ["bleed"] }),
-    renewal: healing(4, "Renewal", { about: "Renews the flesh: heals greatly, and purges poison, venom, sickness and bleeding.", castTime: 1100, cooldown: 45000, heal: [45, 65], cures: ["bleed", "poison", "venom", "disease"] }),
-    astralHeal: healing(5, "Astral Heal", { about: "Light from beyond the stars: heals fully, and ends everything lingering.", castTime: 1400, cooldown: 180000, full: true, cures: "all" }),
+    vigor: healing(1, w`Vigor`, { about: w`A breath of strength: heals a little.`, castTime: 500, cooldown: 4000, heal: [8, 12] }),
+    mendWounds: healing(2, w`Mend Wounds`, { about: w`Knits cuts and bruises: heals a fair deal.`, castTime: 700, cooldown: 12000, heal: [16, 24] }),
+    detraumatize: healing(3, w`Detraumatize`, { about: w`Soothes body and mind: heals well, and stops bleeding.`, castTime: 900, cooldown: 24000, heal: [28, 40], cures: ["bleed"] }),
+    renewal: healing(4, w`Renewal`, { about: w`Renews the flesh: heals greatly, and purges poison, venom, sickness and bleeding.`, castTime: 1100, cooldown: 45000, heal: [45, 65], cures: ["bleed", "poison", "venom", "disease"] }),
+    astralHeal: healing(5, w`Astral Heal`, { about: w`Light from beyond the stars: heals fully, and ends everything lingering.`, castTime: 1400, cooldown: 180000, full: true, cures: "all" }),
 
     // --- Fire: burning ---
-    burn: attack("fire", 1, "Burn", { about: "A lick of flame: may set them burning.", castTime: 450, cooldown: 2500, damage: [9, 15], effect: { kind: "burn", chance: 0.2 }, reaction: "fire" }),
-    fireball: attack("fire", 2, "Fireball", { about: "A ball of fire: may set them burning.", castTime: 600, cooldown: 3500, damage: [12, 18], effect: { kind: "burn", chance: 0.3 }, reaction: "fire" }),
-    burstflame: attack("fire", 3, "Burstflame", { about: "Fire bursting round them: burns all near.", castTime: 700, cooldown: 5000, damage: [16, 24], area: 1.5, effect: { kind: "burn", chance: 0.35 }, reaction: "fire" }),
-    immolate: attack("fire", 4, "Immolate", { about: "Wreathes them in fire: sets them burning.", castTime: 800, cooldown: 7000, damage: [20, 30], effect: { kind: "burn", chance: 1 }, reaction: "fire" }),
-    flamefill: attack("fire", 5, "Flamefill", { about: "Floods the ground round them with fire, that burns a while.", castTime: 900, cooldown: 9000, damage: [26, 38], area: 2.2, effect: { kind: "burn", chance: 0.5 }, hazard: { kind: "fire", ms: 5000, radius: 2.2 }, reaction: "fire" }),
-    inferno: attack("fire", 6, "Inferno", { about: "A roaring inferno: everything near burns.", castTime: 1000, cooldown: 12000, damage: [34, 50], area: 3, effect: { kind: "burn", chance: 0.6 }, stagger: 400, reaction: "fire" }),
-    hellfire: attack("fire", 7, "Hellfire", { about: "Fire from below: it falls on them and all round them, burning, throwing them down.", castTime: 1200, cooldown: 16000, damage: [44, 62], area: 4, effect: { kind: "burn", chance: 1 }, knockdown: 900, hazard: { kind: "fire", ms: 6000, radius: 3 }, reaction: "fire" }),
+    burn: attack("fire", 1, w`Burn`, { about: w`A lick of flame: may set them burning.`, castTime: 450, cooldown: 2500, damage: [9, 15], effect: { kind: "burn", chance: 0.2 }, reaction: "fire" }),
+    fireball: attack("fire", 2, w`Fireball`, { about: w`A ball of fire: may set them burning.`, castTime: 600, cooldown: 3500, damage: [12, 18], effect: { kind: "burn", chance: 0.3 }, reaction: "fire" }),
+    burstflame: attack("fire", 3, w`Burstflame`, { about: w`Fire bursting round them: burns all near.`, castTime: 700, cooldown: 5000, damage: [16, 24], area: 1.5, effect: { kind: "burn", chance: 0.35 }, reaction: "fire" }),
+    immolate: attack("fire", 4, w`Immolate`, { about: w`Wreathes them in fire: sets them burning.`, castTime: 800, cooldown: 7000, damage: [20, 30], effect: { kind: "burn", chance: 1 }, reaction: "fire" }),
+    flamefill: attack("fire", 5, w`Flamefill`, { about: w`Floods the ground round them with fire, that burns a while.`, castTime: 900, cooldown: 9000, damage: [26, 38], area: 2.2, effect: { kind: "burn", chance: 0.5 }, hazard: { kind: "fire", ms: 5000, radius: 2.2 }, reaction: "fire" }),
+    inferno: attack("fire", 6, w`Inferno`, { about: w`A roaring inferno: everything near burns.`, castTime: 1000, cooldown: 12000, damage: [34, 50], area: 3, effect: { kind: "burn", chance: 0.6 }, stagger: 400, reaction: "fire" }),
+    hellfire: attack("fire", 7, w`Hellfire`, { about: w`Fire from below: it falls on them and all round them, burning, throwing them down.`, castTime: 1200, cooldown: 16000, damage: [44, 62], area: 4, effect: { kind: "burn", chance: 1 }, knockdown: 900, hazard: { kind: "fire", ms: 6000, radius: 3 }, reaction: "fire" }),
 
     // --- Earth: stone and ground ---
-    rumble: attack("earth", 1, "Rumble", { about: "The ground shudders under them: may slow them.", castTime: 450, cooldown: 2500, damage: [9, 15], effect: { kind: "slow", chance: 0.2, look: "rubble" }, reaction: "crush" }),
-    stoneCrush: attack("earth", 2, "Stone Crush", { about: "A stone slams into them, staggering them.", castTime: 600, cooldown: 3500, damage: [12, 18], stagger: 500, reaction: "crush" }),
-    shatterstone: attack("earth", 3, "Shatterstone", { about: "Stone bursts into shards round them: they may bleed.", castTime: 700, cooldown: 5000, damage: [16, 24], area: 1.5, effect: { kind: "bleed", chance: 0.3 }, reaction: "pierce" }),
-    engulf: attack("earth", 4, "Engulf", { about: "The earth rises round them and holds them back: they're slowed.", castTime: 800, cooldown: 7000, damage: [20, 30], effect: { kind: "slow", chance: 1, look: "earth" }, reaction: "crush" }),
-    earthquake: attack("earth", 5, "Earthquake", { about: "The ground heaves: everyone near's thrown down.", castTime: 900, cooldown: 9000, damage: [26, 38], area: 3, knockdown: 1200, reaction: "crush" }),
-    acidify: attack("earth", 6, "Acidify", { about: "Acid wells up round them, eating at them, and pools there a while.", castTime: 1000, cooldown: 12000, damage: [34, 50], area: 2, effect: { kind: "poison", chance: 1, look: "acid" }, hazard: { kind: "acid", ms: 5000, radius: 2 }, reaction: "arcane" }),
-    disintegrate: attack("earth", 7, "Disintegrate", { about: "Unmakes them: a beam that grinds flesh and stone to dust, and all near it.", castTime: 1200, cooldown: 16000, damage: [48, 66], area: 1.5, stagger: 600, reaction: "crush" }),
+    rumble: attack("earth", 1, w`Rumble`, { about: w`The ground shudders under them: may slow them.`, castTime: 450, cooldown: 2500, damage: [9, 15], effect: { kind: "slow", chance: 0.2, look: "rubble" }, reaction: "crush" }),
+    stoneCrush: attack("earth", 2, w`Stone Crush`, { about: w`A stone slams into them, staggering them.`, castTime: 600, cooldown: 3500, damage: [12, 18], stagger: 500, reaction: "crush" }),
+    shatterstone: attack("earth", 3, w`Shatterstone`, { about: w`Stone bursts into shards round them: they may bleed.`, castTime: 700, cooldown: 5000, damage: [16, 24], area: 1.5, effect: { kind: "bleed", chance: 0.3 }, reaction: "pierce" }),
+    engulf: attack("earth", 4, w`Engulf`, { about: w`The earth rises round them and holds them back: they're slowed.`, castTime: 800, cooldown: 7000, damage: [20, 30], effect: { kind: "slow", chance: 1, look: "earth" }, reaction: "crush" }),
+    earthquake: attack("earth", 5, w`Earthquake`, { about: w`The ground heaves: everyone near's thrown down.`, castTime: 900, cooldown: 9000, damage: [26, 38], area: 3, knockdown: 1200, reaction: "crush" }),
+    acidify: attack("earth", 6, w`Acidify`, { about: w`Acid wells up round them, eating at them, and pools there a while.`, castTime: 1000, cooldown: 12000, damage: [34, 50], area: 2, effect: { kind: "poison", chance: 1, look: "acid" }, hazard: { kind: "acid", ms: 5000, radius: 2 }, reaction: "arcane" }),
+    disintegrate: attack("earth", 7, w`Disintegrate`, { about: w`Unmakes them: a beam that grinds flesh and stone to dust, and all near it.`, castTime: 1200, cooldown: 16000, damage: [48, 66], area: 1.5, stagger: 600, reaction: "crush" }),
 
     // --- Air: wind and lightning ---
-    hurt: attack("air", 1, "Hurt", { about: "A cutting gust.", castTime: 400, cooldown: 2500, damage: [9, 15], reaction: "slash" }),
-    dustgust: attack("air", 2, "Dustgust", { about: "A gust full of grit: may blind them a moment.", castTime: 550, cooldown: 3500, damage: [12, 18], stun: 500, stunChance: 0.35, reaction: "arcane" }),
-    shockbolt: attack("air", 3, "Shockbolt", { about: "A crackling bolt: may stun them.", castTime: 600, cooldown: 5000, damage: [16, 24], stun: 900, stunChance: 0.4, reaction: "arcane" }),
-    lightning: attack("air", 4, "Lightning", { about: "Lightning that leaps on to two more foes near them.", castTime: 700, cooldown: 7000, damage: [20, 30], chain: 2, falls: 0.7, reaction: "arcane" }),
-    thunderbolt: attack("air", 5, "Thunderbolt", { about: "A thunderbolt that throws them down.", castTime: 900, cooldown: 9000, damage: [26, 38], knockdown: 1000, reaction: "arcane" }),
-    tornado: attack("air", 6, "Tornado", { about: "A whirlwind round them: everyone near's lifted and tossed.", castTime: 1000, cooldown: 12000, damage: [34, 50], area: 3, stun: 1200, stunChance: 1, reaction: "arcane" }),
-    ionize: attack("air", 7, "Ionize", { about: "The air itself turns to lightning: it leaps from foe to foe, stunning them.", castTime: 1200, cooldown: 16000, damage: [44, 62], area: 2, chain: 4, falls: 0.8, stun: 800, stunChance: 1, reaction: "arcane" }),
+    hurt: attack("air", 1, w`Hurt`, { about: w`A cutting gust.`, castTime: 400, cooldown: 2500, damage: [9, 15], reaction: "slash" }),
+    dustgust: attack("air", 2, w`Dustgust`, { about: w`A gust full of grit: may blind them a moment.`, castTime: 550, cooldown: 3500, damage: [12, 18], stun: 500, stunChance: 0.35, reaction: "arcane" }),
+    shockbolt: attack("air", 3, w`Shockbolt`, { about: w`A crackling bolt: may stun them.`, castTime: 600, cooldown: 5000, damage: [16, 24], stun: 900, stunChance: 0.4, reaction: "arcane" }),
+    lightning: attack("air", 4, w`Lightning`, { about: w`Lightning that leaps on to two more foes near them.`, castTime: 700, cooldown: 7000, damage: [20, 30], chain: 2, falls: 0.7, reaction: "arcane" }),
+    thunderbolt: attack("air", 5, w`Thunderbolt`, { about: w`A thunderbolt that throws them down.`, castTime: 900, cooldown: 9000, damage: [26, 38], knockdown: 1000, reaction: "arcane" }),
+    tornado: attack("air", 6, w`Tornado`, { about: w`A whirlwind round them: everyone near's lifted and tossed.`, castTime: 1000, cooldown: 12000, damage: [34, 50], area: 3, stun: 1200, stunChance: 1, reaction: "arcane" }),
+    ionize: attack("air", 7, w`Ionize`, { about: w`The air itself turns to lightning: it leaps from foe to foe, stunning them.`, castTime: 1200, cooldown: 16000, damage: [44, 62], area: 2, chain: 4, falls: 0.8, stun: 800, stunChance: 1, reaction: "arcane" }),
 
     // --- Water: scalding, bleeding, freezing, rotting ---
-    blister: attack("water", 1, "Blister", { about: "Scalding water: may leave them burning.", castTime: 450, cooldown: 2500, damage: [9, 15], effect: { kind: "burn", chance: 0.15, look: "scald" }, reaction: "arcane" }),
-    waterbolt: attack("water", 2, "Waterbolt", { about: "A bolt of water that sends them reeling.", castTime: 600, cooldown: 3500, damage: [12, 18], stagger: 500, reaction: "punch" }),
-    steamblast: attack("water", 3, "Steamblast", { about: "A blast of steam round them: it scalds all near.", castTime: 700, cooldown: 5000, damage: [16, 24], area: 1.5, effect: { kind: "burn", chance: 0.4, look: "scald" }, reaction: "arcane" }),
-    bloodboil: attack("water", 4, "Bloodboil", { about: "Their blood boils in them: they bleed.", castTime: 800, cooldown: 7000, damage: [20, 30], effect: { kind: "bleed", chance: 1 }, reaction: "arcane" }),
-    iceblade: attack("water", 5, "Iceblade", { about: "A blade of ice: it chills them, slowing them.", castTime: 900, cooldown: 9000, damage: [26, 38], effect: { kind: "slow", chance: 1, look: "frost" }, reaction: "slash" }),
-    putrify: attack("water", 6, "Putrify", { about: "Foul water that rots: sickens everyone near, and lies there festering a while.", castTime: 1000, cooldown: 12000, damage: [34, 50], area: 2, effect: { kind: "disease", chance: 1 }, hazard: { kind: "rot", ms: 6000, radius: 2 }, reaction: "arcane" }),
-    absoluteZero: attack("water", 7, "Absolute Zero", { about: "Cold beyond cold: everyone near's frozen solid, then slowed.", castTime: 1200, cooldown: 16000, damage: [44, 62], area: 3, stun: 1500, stunChance: 1, effect: { kind: "slow", chance: 1, look: "frost" }, reaction: "arcane" }),
+    blister: attack("water", 1, w`Blister`, { about: w`Scalding water: may leave them burning.`, castTime: 450, cooldown: 2500, damage: [9, 15], effect: { kind: "burn", chance: 0.15, look: "scald" }, reaction: "arcane" }),
+    waterbolt: attack("water", 2, w`Waterbolt`, { about: w`A bolt of water that sends them reeling.`, castTime: 600, cooldown: 3500, damage: [12, 18], stagger: 500, reaction: "punch" }),
+    steamblast: attack("water", 3, w`Steamblast`, { about: w`A blast of steam round them: it scalds all near.`, castTime: 700, cooldown: 5000, damage: [16, 24], area: 1.5, effect: { kind: "burn", chance: 0.4, look: "scald" }, reaction: "arcane" }),
+    bloodboil: attack("water", 4, w`Bloodboil`, { about: w`Their blood boils in them: they bleed.`, castTime: 800, cooldown: 7000, damage: [20, 30], effect: { kind: "bleed", chance: 1 }, reaction: "arcane" }),
+    iceblade: attack("water", 5, w`Iceblade`, { about: w`A blade of ice: it chills them, slowing them.`, castTime: 900, cooldown: 9000, damage: [26, 38], effect: { kind: "slow", chance: 1, look: "frost" }, reaction: "slash" }),
+    putrify: attack("water", 6, w`Putrify`, { about: w`Foul water that rots: sickens everyone near, and lies there festering a while.`, castTime: 1000, cooldown: 12000, damage: [34, 50], area: 2, effect: { kind: "disease", chance: 1 }, hazard: { kind: "rot", ms: 6000, radius: 2 }, reaction: "arcane" }),
+    absoluteZero: attack("water", 7, w`Absolute Zero`, { about: w`Cold beyond cold: everyone near's frozen solid, then slowed.`, castTime: 1200, cooldown: 16000, damage: [44, 62], area: 3, stun: 1500, stunChance: 1, effect: { kind: "slow", chance: 1, look: "frost" }, reaction: "arcane" }),
 
     // --- Hexes (the Hexes skill: core/progress.js). On a boss a stun lasts half as long, and each
     // one within 20 s of the last half as long again (battle.js STUNS) ---
-    stun: { label: "Stun", about: "Stuns an enemy a few moments. A boss only half as long, and less each time.", target: "enemy", castTime: 400, reach: SPELL_REACH.reach + SPELL_REACH.hexes, cooldown: 5000, stun: 3000 },
-    hold: { label: "Hold", about: "Holds an enemy fast a good while. A boss only half as long, and less each time.", target: "enemy", castTime: 600, reach: SPELL_REACH.reach + SPELL_REACH.hexes, cooldown: 6000, stun: 6000, like: "stun" },
+    stun: { label: w`Stun`, about: w`Stuns an enemy a few moments. A boss only half as long, and less each time.`, target: "enemy", castTime: 400, reach: SPELL_REACH.reach + SPELL_REACH.hexes, cooldown: 5000, stun: 3000 },
+    hold: { label: w`Hold`, about: w`Holds an enemy fast a good while. A boss only half as long, and less each time.`, target: "enemy", castTime: 600, reach: SPELL_REACH.reach + SPELL_REACH.hexes, cooldown: 6000, stun: 6000, like: "stun" },
 
     // --- Learnt from tomes (each once found or given: progress.js TOMES) ---
     // Wards: on oneself or a friend, an hour (WARDING)
-    resistFire: ward("Resist Fire", "Wards against fire, an hour: 30% less from fire spells and flames, and burning ends sooner and hurts less.", { schools: ["fire"], elements: ["fire"], afflictions: ["burn"] }),
-    resistWater: ward("Resist Water", "Wards against water and ice, an hour: 30% less from water spells, scalding and frost, and chills end sooner.", { schools: ["water"], elements: ["water"], looks: ["frost", "scald"] }),
-    resistAir: ward("Resist Air", "Wards against wind and lightning, an hour: 30% less from air spells, and stuns from them end sooner.", { schools: ["air"], elements: ["air"] }),
-    resistEarth: ward("Resist Earth", "Wards against stone and soil, an hour: 30% less from earth spells, and roots and rubble hold them less long.", { schools: ["earth"], elements: ["earth"], looks: ["roots", "rubble", "earth", "acid"] }),
-    resistMagic: ward("Resist Magic", "Wards against all magic, an hour: 30% less from every spell, curses and wisps' bolts, and hexes hold less long.", { schools: ["fire", "water", "air", "earth", "magic"], elements: ["magic"], afflictions: ["wither"] }),
-    resistPoison: ward("Resist Poison", "Wards against venom, an hour: poison and a black widow's venom hurt 30% less, and end sooner.", { afflictions: ["poison", "venom"] }),
-    resistDisease: ward("Resist Disease", "Wards against sickness, an hour: disease hurts 30% less, and ends sooner.", { afflictions: ["disease"] }),
+    resistFire: ward(w`Resist Fire`, w`Wards against fire, an hour: 30% less from fire spells and flames, and burning ends sooner and hurts less.`, { schools: ["fire"], elements: ["fire"], afflictions: ["burn"] }),
+    resistWater: ward(w`Resist Water`, w`Wards against water and ice, an hour: 30% less from water spells, scalding and frost, and chills end sooner.`, { schools: ["water"], elements: ["water"], looks: ["frost", "scald"] }),
+    resistAir: ward(w`Resist Air`, w`Wards against wind and lightning, an hour: 30% less from air spells, and stuns from them end sooner.`, { schools: ["air"], elements: ["air"] }),
+    resistEarth: ward(w`Resist Earth`, w`Wards against stone and soil, an hour: 30% less from earth spells, and roots and rubble hold them less long.`, { schools: ["earth"], elements: ["earth"], looks: ["roots", "rubble", "earth", "acid"] }),
+    resistMagic: ward(w`Resist Magic`, w`Wards against all magic, an hour: 30% less from every spell, curses and wisps' bolts, and hexes hold less long.`, { schools: ["fire", "water", "air", "earth", "magic"], elements: ["magic"], afflictions: ["wither"] }),
+    resistPoison: ward(w`Resist Poison`, w`Wards against venom, an hour: poison and a black widow's venom hurt 30% less, and end sooner.`, { afflictions: ["poison", "venom"] }),
+    resistDisease: ward(w`Resist Disease`, w`Wards against sickness, an hour: disease hurts 30% less, and ends sooner.`, { afflictions: ["disease"] }),
 
     // Cures: on anyone
-    curePoison: cure("Cure Poison", "Draws the venom out: ends poisoning, and a black widow's venom, on anyone.", "poison", "venom"),
-    cureSickness: cure("Cure Disease", "Purges a sickness: ends disease, on anyone.", "disease"),
-    liftCurse: cure("Lift Curse", "Breaks a curse: ends withering, on anyone.", "wither"),
-    quench: cure("Quench", "Puts out the flames: ends burning, on anyone.", "burn"),
-    staunch: cure("Staunch", "Closes a wound: ends bleeding, on anyone.", "bleed"),
-    unbind: cure("Unbind", "Frees the limbs: ends being slowed (webs, roots, frost), on anyone.", "slow"),
-    embolden: tome("Embolden", "common", { about: "Courage: ends Fear, on anyone.", target: "any", castTime: 500, cooldown: 6000, cures: ["fear"] }),
+    curePoison: cure(w`Cure Poison`, w`Draws the venom out: ends poisoning, and a black widow's venom, on anyone.`, "poison", "venom"),
+    cureSickness: cure(w`Cure Disease`, w`Purges a sickness: ends disease, on anyone.`, "disease"),
+    liftCurse: cure(w`Lift Curse`, w`Breaks a curse: ends withering, on anyone.`, "wither"),
+    quench: cure(w`Quench`, w`Puts out the flames: ends burning, on anyone.`, "burn"),
+    staunch: cure(w`Staunch`, w`Closes a wound: ends bleeding, on anyone.`, "bleed"),
+    unbind: cure(w`Unbind`, w`Frees the limbs: ends being slowed (webs, roots, frost), on anyone.`, "slow"),
+    embolden: tome(w`Embolden`, "common", { about: w`Courage: ends Fear, on anyone.`, target: "any", castTime: 500, cooldown: 6000, cures: ["fear"] }),
 
     // Wonders
-    zombify: tome("Zombify", "uncommon", { about: "Raises an enemy fallen in the last half minute near you to follow you and fight for you, an hour. One at a time at first; the more you use it, the more at once, up to five (the oldest let go for a new one). Needs a grimoire in hand.", target: "corpse", needs: "grimoire", castTime: 1200, cooldown: 30000, lasts: COMPANY, grows: true, company: [1, 2, 3, 4, 5] }),
-    teleport: tome("Teleport", "uncommon", { about: "Takes you in an instant to somewhere, anywhere, in the world. Those with you are left behind.", target: "self", castTime: 1500, cooldown: 60000 }),
-    swole: tome("Swole", "uncommon", { about: "Strength swelling in you: running and fighting take a quarter of the breath, five minutes.", target: "self", castTime: 600, cooldown: 30000, lasts: LASTING, stamina: 0.25 }),
-    reflect: tome("Reflect", "uncommon", { about: "A barrier round you turning a fifth of every blow and spell back on whoever dealt it, five minutes. Needs a wand in hand.", target: "self", needs: "wand", castTime: 800, cooldown: 30000, lasts: LASTING, reflect: 0.2 }),
-    invisibility: tome("Invisibility", "rare", { about: "Unseen, five minutes, or till you strike, cast, talk, trade or use anything: most won't see you at all, the mightiest may, the longer you're near them.", target: "self", castTime: 1000, cooldown: 60000, lasts: LASTING }),
-    wordOfRecall: tome("Word of Recall", "uncommon", { about: "Takes you in an instant to the door of the nearest temple. Those with you are left behind. Needs a grimoire in hand.", target: "self", needs: "grimoire", castTime: 2000, cooldown: 60000 }),
-    wizardsWalk: tome("Wizard's Walk", "rare", { about: "Walk the world's paths in a step: to anywhere on the map you've uncovered. Those with you are left behind. Needs a wand in hand.", target: "place", needs: "wand", castTime: 1200, cooldown: 300000 }),
-    summon: tome("Summon", "common", { about: "Calls a creature of these parts to your side to fight with you, an hour, as strong as you are. One at a time at first; the more you use it, the more at once, up to five (the oldest let go for a new one). Or calls another player (of a people not your enemy) to you, if they'll come.", target: "summon", castTime: 1500, cooldown: 60000, lasts: COMPANY, grows: true, company: [1, 2, 3, 4, 5] }),
-    levitate: tome("Levitate", "common", { about: "Float a hand's breadth above the ground, five minutes: nothing on it (traps, pools, fire) touches you.", target: "self", castTime: 600, cooldown: 20000, lasts: LASTING }),
-    fear: tome("Fear", "uncommon", { about: "Terror: an enemy runs blindly away, ten seconds (half that cast on them again soon after; a third time, nothing). The mighty may shrug it off; the unique always do.", target: "enemy", castTime: 500, cooldown: 8000, reach: SPELL_REACH.reach + SPELL_REACH.hexes, flee: 10000 }),
+    zombify: tome(w`Zombify`, "uncommon", { about: w`Raises an enemy fallen in the last half minute near you to follow you and fight for you, an hour. One at a time at first; the more you use it, the more at once, up to five (the oldest let go for a new one). Needs a grimoire in hand.`, target: "corpse", needs: "grimoire", castTime: 1200, cooldown: 30000, lasts: COMPANY, grows: true, company: [1, 2, 3, 4, 5] }),
+    teleport: tome(w`Teleport`, "uncommon", { about: w`Takes you in an instant to somewhere, anywhere, in the world. Those with you are left behind.`, target: "self", castTime: 1500, cooldown: 60000 }),
+    swole: tome(w`Swole`, "uncommon", { about: w`Strength swelling in you: running and fighting take a quarter of the breath, five minutes.`, target: "self", castTime: 600, cooldown: 30000, lasts: LASTING, stamina: 0.25 }),
+    reflect: tome(w`Reflect`, "uncommon", { about: w`A barrier round you turning a fifth of every blow and spell back on whoever dealt it, five minutes. Needs a wand in hand.`, target: "self", needs: "wand", castTime: 800, cooldown: 30000, lasts: LASTING, reflect: 0.2 }),
+    invisibility: tome(w`Invisibility`, "rare", { about: w`Unseen, five minutes, or till you strike, cast, talk, trade or use anything: most won't see you at all, the mightiest may, the longer you're near them.`, target: "self", castTime: 1000, cooldown: 60000, lasts: LASTING }),
+    wordOfRecall: tome(w`Word of Recall`, "uncommon", { about: w`Takes you in an instant to the door of the nearest temple. Those with you are left behind. Needs a grimoire in hand.`, target: "self", needs: "grimoire", castTime: 2000, cooldown: 60000 }),
+    wizardsWalk: tome(w`Wizard's Walk`, "rare", { about: w`Walk the world's paths in a step: to anywhere on the map you've uncovered. Those with you are left behind. Needs a wand in hand.`, target: "place", needs: "wand", castTime: 1200, cooldown: 300000 }),
+    summon: tome(w`Summon`, "common", { about: w`Calls a creature of these parts to your side to fight with you, an hour, as strong as you are. One at a time at first; the more you use it, the more at once, up to five (the oldest let go for a new one). Or calls another player (of a people not your enemy) to you, if they'll come.`, target: "summon", castTime: 1500, cooldown: 60000, lasts: COMPANY, grows: true, company: [1, 2, 3, 4, 5] }),
+    levitate: tome(w`Levitate`, "common", { about: w`Float a hand's breadth above the ground, five minutes: nothing on it (traps, pools, fire) touches you.`, target: "self", castTime: 600, cooldown: 20000, lasts: LASTING }),
+    fear: tome(w`Fear`, "uncommon", { about: w`Terror: an enemy runs blindly away, ten seconds (half that cast on them again soon after; a third time, nothing). The mighty may shrug it off; the unique always do.`, target: "enemy", castTime: 500, cooldown: 8000, reach: SPELL_REACH.reach + SPELL_REACH.hexes, flee: 10000 }),
     // (Not learnt: cast with the Prismatic sigil whole, the four elements' chains cast through,
     // and only then: core/prismatic.js)
-    prismatic: { label: "Prismatic Destruction", about: "The four elements at once, on an enemy and every foe within eight metres of them: it kills them, all but the mightiest (a dungeon's boss, an elite, a seat's ruler, one of the perilous places' own, a player), who lose three quarters of their whole health. Cast with the Prismatic sigil whole, the four elements' chains cast through.", target: "enemy", reach: SPELL_REACH.reach + 2 * SPELL_REACH.tiers, castTime: 1500, cooldown: SPELL_COOLDOWN, area: 8, prismatic: true, knockdown: 1500, reaction: "arcane", like: "stun" },
+    prismatic: { label: w`Prismatic Destruction`, about: w`The four elements at once, on an enemy and every foe within eight metres of them: it kills them, all but the mightiest (a dungeon's boss, an elite, a seat's ruler, one of the perilous places' own, a player), who lose three quarters of their whole health. Cast with the Prismatic sigil whole, the four elements' chains cast through.`, target: "enemy", reach: SPELL_REACH.reach + 2 * SPELL_REACH.tiers, castTime: 1500, cooldown: SPELL_COOLDOWN, area: 8, prismatic: true, knockdown: 1500, reaction: "arcane", like: "stun" },
     // (Nor these: each cast with its element's piece of the sigil just earned, spending the sigil,
     // a quarter of Prismatic Destruction: core/prismatic.js PRISMATIC, battle.js. Each struck loses
     // a quarter of their whole health, the mightiest three sixteenths, or as much as the element's
     // last spell would deal them, whichever's more; each thrown down, and more, its element's way)
-    prismaticFire: { label: "Prismatic Fire", about: "Fire's piece of the Prismatic sigil let loose: on an enemy and every foe within four metres of them, past wards and shields, each losing a quarter of their whole health (the mightiest, three sixteenths), or as much as Hellfire would deal them, whichever's more; thrown down, set burning, the ground left aflame. Cast with fire's piece of the sigil just earned, spending the sigil.", target: "enemy", reach: SPELL_REACH.reach + 2 * SPELL_REACH.tiers, castTime: 1500, cooldown: SPELL_COOLDOWN, area: 4, prismatic: "fire", knockdown: 1500, effect: { kind: "burn", chance: 1 }, hazard: { kind: "fire", ms: 6000, radius: 4 }, reaction: "fire", like: "fire" },
-    prismaticEarth: { label: "Prismatic Earth", about: "Earth's piece of the Prismatic sigil let loose: on an enemy and every foe within four metres of them, past wards and shields, each losing a quarter of their whole health (the mightiest, three sixteenths), or as much as Disintegrate would deal them, whichever's more; thrown down and kept down twice as long. Cast with earth's piece of the sigil just earned, spending the sigil.", target: "enemy", reach: SPELL_REACH.reach + 2 * SPELL_REACH.tiers, castTime: 1500, cooldown: SPELL_COOLDOWN, area: 4, prismatic: "earth", knockdown: 3000, stagger: 1500, reaction: "crush", like: "earth" },
-    prismaticAir: { label: "Prismatic Air", about: "Air's piece of the Prismatic sigil let loose: on an enemy and every foe within four metres of them, leaping on to four more beyond, past wards and shields, each losing a quarter of their whole health (the mightiest, three sixteenths), or as much as Ionize would deal them, whichever's more, a little less each leap; thrown down and stunned. Cast with air's piece of the sigil just earned, spending the sigil.", target: "enemy", reach: SPELL_REACH.reach + 2 * SPELL_REACH.tiers, castTime: 1500, cooldown: SPELL_COOLDOWN, area: 4, prismatic: "air", knockdown: 1500, chain: 4, falls: 0.8, stun: 1500, reaction: "arcane", like: "air" },
-    prismaticWater: { label: "Prismatic Water", about: "Water's piece of the Prismatic sigil let loose: on an enemy and every foe within four metres of them, past wards and shields, each losing a quarter of their whole health (the mightiest, three sixteenths), or as much as Absolute Zero would deal them, whichever's more; thrown down, frozen solid three seconds, then slowed. Cast with water's piece of the sigil just earned, spending the sigil.", target: "enemy", reach: SPELL_REACH.reach + 2 * SPELL_REACH.tiers, castTime: 1500, cooldown: SPELL_COOLDOWN, area: 4, prismatic: "water", knockdown: 1500, stun: 3000, effect: { kind: "slow", chance: 1, look: "frost" }, reaction: "arcane", like: "water" },
-    explosion: tome("Explosion", "rare", { about: "A blast of fire round an enemy: every foe within four metres is hurt (the nearer, the worse) and thrown through the air, and is a few moments getting up. It never hurts or throws you or your allies.", target: "enemy", castTime: 1400, cooldown: 20000, damage: [20, 32], area: 4, blast: { toss: 1.5 }, reaction: "crush" }),
-    polymorph: tome("Polymorph", "rare", { about: "Turns a creature into another of the world's creatures, any at all, at full strength and as mighty as that kind can be: a gamble. The mighty may resist; the unique, elites and a dungeon's bosses can't be changed.", target: "enemy", castTime: 900, cooldown: 20000 }),
-    attraction: tome("Attraction", "uncommon", { about: "A puff of smoke, and out of it one of the creatures of these parts.", target: "self", castTime: 800, cooldown: 30000 }),
-    inertialBarrier: tome("Inertial Barrier", "uncommon", { about: "A barrier against blows and arrows: a quarter less from them, five minutes. No help against spells.", target: "friend", castTime: 700, cooldown: 20000, lasts: LASTING, physical: 0.75 }),
+    prismaticFire: { label: w`Prismatic Fire`, about: w`Fire's piece of the Prismatic sigil let loose: on an enemy and every foe within four metres of them, past wards and shields, each losing a quarter of their whole health (the mightiest, three sixteenths), or as much as Hellfire would deal them, whichever's more; thrown down, set burning, the ground left aflame. Cast with fire's piece of the sigil just earned, spending the sigil.`, target: "enemy", reach: SPELL_REACH.reach + 2 * SPELL_REACH.tiers, castTime: 1500, cooldown: SPELL_COOLDOWN, area: 4, prismatic: "fire", knockdown: 1500, effect: { kind: "burn", chance: 1 }, hazard: { kind: "fire", ms: 6000, radius: 4 }, reaction: "fire", like: "fire" },
+    prismaticEarth: { label: w`Prismatic Earth`, about: w`Earth's piece of the Prismatic sigil let loose: on an enemy and every foe within four metres of them, past wards and shields, each losing a quarter of their whole health (the mightiest, three sixteenths), or as much as Disintegrate would deal them, whichever's more; thrown down and kept down twice as long. Cast with earth's piece of the sigil just earned, spending the sigil.`, target: "enemy", reach: SPELL_REACH.reach + 2 * SPELL_REACH.tiers, castTime: 1500, cooldown: SPELL_COOLDOWN, area: 4, prismatic: "earth", knockdown: 3000, stagger: 1500, reaction: "crush", like: "earth" },
+    prismaticAir: { label: w`Prismatic Air`, about: w`Air's piece of the Prismatic sigil let loose: on an enemy and every foe within four metres of them, leaping on to four more beyond, past wards and shields, each losing a quarter of their whole health (the mightiest, three sixteenths), or as much as Ionize would deal them, whichever's more, a little less each leap; thrown down and stunned. Cast with air's piece of the sigil just earned, spending the sigil.`, target: "enemy", reach: SPELL_REACH.reach + 2 * SPELL_REACH.tiers, castTime: 1500, cooldown: SPELL_COOLDOWN, area: 4, prismatic: "air", knockdown: 1500, chain: 4, falls: 0.8, stun: 1500, reaction: "arcane", like: "air" },
+    prismaticWater: { label: w`Prismatic Water`, about: w`Water's piece of the Prismatic sigil let loose: on an enemy and every foe within four metres of them, past wards and shields, each losing a quarter of their whole health (the mightiest, three sixteenths), or as much as Absolute Zero would deal them, whichever's more; thrown down, frozen solid three seconds, then slowed. Cast with water's piece of the sigil just earned, spending the sigil.`, target: "enemy", reach: SPELL_REACH.reach + 2 * SPELL_REACH.tiers, castTime: 1500, cooldown: SPELL_COOLDOWN, area: 4, prismatic: "water", knockdown: 1500, stun: 3000, effect: { kind: "slow", chance: 1, look: "frost" }, reaction: "arcane", like: "water" },
+    explosion: tome(w`Explosion`, "rare", { about: w`A blast of fire round an enemy: every foe within four metres is hurt (the nearer, the worse) and thrown through the air, and is a few moments getting up. It never hurts or throws you or your allies.`, target: "enemy", castTime: 1400, cooldown: 20000, damage: [20, 32], area: 4, blast: { toss: 1.5 }, reaction: "crush" }),
+    polymorph: tome(w`Polymorph`, "rare", { about: w`Turns a creature into another of the world's creatures, any at all, at full strength and as mighty as that kind can be: a gamble. The mighty may resist; the unique, elites and a dungeon's bosses can't be changed.`, target: "enemy", castTime: 900, cooldown: 20000 }),
+    attraction: tome(w`Attraction`, "uncommon", { about: w`A puff of smoke, and out of it one of the creatures of these parts.`, target: "self", castTime: 800, cooldown: 30000 }),
+    inertialBarrier: tome(w`Inertial Barrier`, "uncommon", { about: w`A barrier against blows and arrows: a quarter less from them, five minutes. No help against spells.`, target: "friend", castTime: 700, cooldown: 20000, lasts: LASTING, physical: 0.75 }),
     // (How strong each foe seen is, over its head: core/might.js powerOf, app/hud.js)
-    evaluate: tome("Evaluate", "common", { about: "Sizes up your foes, half an hour: over each one's head, its power (0 to 100, on the scale of your might), coloured by how a fight with it would go for you.", target: "friend", castTime: 700, cooldown: 15000, lasts: EVALUATING }),
-    surge: tome("Surge", "uncommon", { about: "Fighting fury: blows and arrows 30% stronger, but everything hurts you 15% more, two minutes.", target: "self", castTime: 500, cooldown: 60000, lasts: 120000, might: 1.3, exposed: 1.15 }),
-    pacify: tome("Pacify", "uncommon", { about: "Calms an enemy: it's no longer hostile to you (till you strike it). The mighty may resist; the unique can't be calmed.", target: "enemy", castTime: 800, cooldown: 15000 }),
-    vampirism: tome("Vampirism", "uncommon", { about: "Draws the life out of an enemy into you: the more you use it, the more it draws.", target: "enemy", castTime: 700, cooldown: 6000, grows: true, drain: [[6, 10], [9, 14], [13, 19], [18, 26], [24, 34]] }),
-    dodge: tome("Dodge", "uncommon", { about: "Quick as a cat: a chance to slip every blow and spell, five minutes; from one in ten, as you use it, to one in four.", target: "self", castTime: 500, cooldown: 30000, lasts: LASTING, grows: true, dodge: [0.1, 0.14, 0.18, 0.22, 0.25] }),
-    light: tome("Light", "common", { about: "A globe of light over your shoulder, fifteen minutes: the dark round you as bright as day (12 m), to see by and be seen. Cast again to put it out.", target: "self", castTime: 500, cooldown: 3000, lasts: 15 * 60000, price: 10 }),
-    poison: tome("Poison", "common", { about: "Poisons an enemy: it hurts them every moment or two, a while; the more you use it, the worse.", target: "enemy", castTime: 500, cooldown: 5000, grows: true, venom: [2, 3, 4, 5, 7] }),
+    evaluate: tome(w`Evaluate`, "common", { about: w`Sizes up your foes, half an hour: over each one's head, its power (0 to 100, on the scale of your might), coloured by how a fight with it would go for you.`, target: "friend", castTime: 700, cooldown: 15000, lasts: EVALUATING }),
+    surge: tome(w`Surge`, "uncommon", { about: w`Fighting fury: blows and arrows 30% stronger, but everything hurts you 15% more, two minutes.`, target: "self", castTime: 500, cooldown: 60000, lasts: 120000, might: 1.3, exposed: 1.15 }),
+    pacify: tome(w`Pacify`, "uncommon", { about: w`Calms an enemy: it's no longer hostile to you (till you strike it). The mighty may resist; the unique can't be calmed.`, target: "enemy", castTime: 800, cooldown: 15000 }),
+    vampirism: tome(w`Vampirism`, "uncommon", { about: w`Draws the life out of an enemy into you: the more you use it, the more it draws.`, target: "enemy", castTime: 700, cooldown: 6000, grows: true, drain: [[6, 10], [9, 14], [13, 19], [18, 26], [24, 34]] }),
+    dodge: tome(w`Dodge`, "uncommon", { about: w`Quick as a cat: a chance to slip every blow and spell, five minutes; from one in ten, as you use it, to one in four.`, target: "self", castTime: 500, cooldown: 30000, lasts: LASTING, grows: true, dodge: [0.1, 0.14, 0.18, 0.22, 0.25] }),
+    light: tome(w`Light`, "common", { about: w`A globe of light over your shoulder, fifteen minutes: the dark round you as bright as day (12 m), to see by and be seen. Cast again to put it out.`, target: "self", castTime: 500, cooldown: 3000, lasts: 15 * 60000, price: 10 }),
+    poison: tome(w`Poison`, "common", { about: w`Poisons an enemy: it hurts them every moment or two, a while; the more you use it, the worse.`, target: "enemy", castTime: 500, cooldown: 5000, grows: true, venom: [2, 3, 4, 5, 7] }),
 });
 
 /** The spells learnt from tomes, by their ids. */
@@ -271,21 +273,21 @@ export function tierAt(school, xp) {
 
 /** Why a spell can't be cast, for people: the reasons battle.cast() gives. */
 export const CAST_FAILURES = Object.freeze({
-    cooldown: "Not ready yet",
-    lifeless: "Nothing there to cast on",
-    busy: "Can't cast right now",
-    healthy: "Already at full health",
-    range: "Out of range",
-    sight: "Something's in the way",
-    dark: "Out of range in the dark",
-    friendly: "Not something to cast that on",
-    uncursed: "Nothing there for it to cure",
-    wand: "Needs a wand in hand",
-    grimoire: "Needs a grimoire in hand",
-    corpse: "No one fallen near enough",
-    hostile: "Not on an enemy",
-    unread: "Not learnt yet: its tome's sold at any adventurers' guild",
-    sigil: "Nothing in the Prismatic sigil to cast: an element's spells cast in order, first to last, earn its piece",
+    cooldown: w`Not ready yet`,
+    lifeless: w`Nothing there to cast on`,
+    busy: w`Can't cast right now`,
+    healthy: w`Already at full health`,
+    range: w`Out of range`,
+    sight: w`Something's in the way`,
+    dark: w`Out of range in the dark`,
+    friendly: w`Not something to cast that on`,
+    uncursed: w`Nothing there for it to cure`,
+    wand: w`Needs a wand in hand`,
+    grimoire: w`Needs a grimoire in hand`,
+    corpse: w`No one fallen near enough`,
+    hostile: w`Not on an enemy`,
+    unread: w`Not learnt yet: its tome's sold at any adventurers' guild`,
+    sigil: w`Nothing in the Prismatic sigil to cast: an element's spells cast in order, first to last, earn its piece`,
 });
 
 /** A spell that grows's level (1 to 5) for so much experience in it. */

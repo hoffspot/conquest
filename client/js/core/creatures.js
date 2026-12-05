@@ -32,6 +32,7 @@
 import { landAt, SETTLEMENTS } from "./worldplan/plan.js";
 import { cos, hypot, pow, sin } from "./exact.js";
 import { Near } from "./near.js";
+import { w } from "./words.js";
 
 /** The team the wild's creatures are all on. */
 export const WILD = "beasts";
@@ -248,130 +249,130 @@ export const DEMON_FLARE = Object.freeze({
  */
 export const CREATURES = Object.freeze({
     // Near home, everywhere
-    rat: { name: "Giant rat", hp: 22, weapon: "rat", speed: 1.2, chase: 2.8, temper: "aggressive", roam: 8, leash: 18, pack: [1, 2], tiers: [1, 3], biomes: null, blood: "red" },
-    porcupine: { name: "Porcupine", hp: 34, weapon: "porcupine", speed: 0.8, chase: 1.6, temper: "defensive", roam: 6, leash: 10, pack: [1, 1], tiers: [1, 3], biomes: ["woods", "meadow", "heath", "farmland", "elfwood", "tundra"], blood: "red" },
-    slime: { name: "Green slime", hp: 30, weapon: "slime", speed: 0.8, chase: 1.5, temper: "defensive", roam: 6, leash: 12, pack: [1, 2], tiers: [1, 3], biomes: ["meadow", "farmland", "woods", "marsh", "jungle", "elfwood"], blood: "slime" },
-    bats: { name: "Bat swarm", hp: 26, weapon: "bats", speed: 1.6, chase: 3.2, temper: "aggressive", roam: 10, leash: 20, pack: [1, 1], tiers: [1, 4], biomes: null, blood: "red", night: "only", darkSight: true , steady: true },
+    rat: { name: w`Giant rat`, hp: 22, weapon: "rat", speed: 1.2, chase: 2.8, temper: "aggressive", roam: 8, leash: 18, pack: [1, 2], tiers: [1, 3], biomes: null, blood: "red" },
+    porcupine: { name: w`Porcupine`, hp: 34, weapon: "porcupine", speed: 0.8, chase: 1.6, temper: "defensive", roam: 6, leash: 10, pack: [1, 1], tiers: [1, 3], biomes: ["woods", "meadow", "heath", "farmland", "elfwood", "tundra"], blood: "red" },
+    slime: { name: w`Green slime`, hp: 30, weapon: "slime", speed: 0.8, chase: 1.5, temper: "defensive", roam: 6, leash: 12, pack: [1, 2], tiers: [1, 3], biomes: ["meadow", "farmland", "woods", "marsh", "jungle", "elfwood"], blood: "slime" },
+    bats: { name: w`Bat swarm`, hp: 26, weapon: "bats", speed: 1.6, chase: 3.2, temper: "aggressive", roam: 10, leash: 20, pack: [1, 1], tiers: [1, 4], biomes: null, blood: "red", night: "only", darkSight: true , steady: true },
     // Further out
-    wolf: { name: "Wolf", hp: 24, weapon: "wolf", speed: 1.4, chase: 3.2, temper: "aggressive", roam: 12, leash: 24, pack: [2, 4], tiers: [2, 5], biomes: ["woods", "tundra", "heath", "elfwood", "meadow", "snow", "darkwood"], blood: "red", night: "more", darkSight: true },
-    boar: { name: "Wild boar", hp: 44, weapon: "boar", speed: 1.2, chase: 3, temper: "territorial", guard: 5, roam: 8, leash: 16, pack: [1, 2], tiers: [2, 5], biomes: ["woods", "farmland", "meadow", "heath", "jungle"], blood: "red" },
-    snake: { name: "Adder", hp: 20, weapon: "snake", speed: 0.8, chase: 1.8, temper: "territorial", guard: 3, roam: 5, leash: 10, pack: [1, 1], tiers: [2, 6], biomes: ["heath", "meadow", "marsh", "savannah", "badlands", "jungle", "farmland"], blood: "red" },
-    bandit: { name: "Bandit", hp: 32, hands: true, weapon: "sword", speed: 1.3, chase: 2.4, temper: "aggressive", roam: 10, leash: 22, pack: [1, 3], tiers: [2, 7], biomes: ["farmland", "meadow", "woods", "heath"], blood: "red", armor: 0.05 },
+    wolf: { name: w`Wolf`, hp: 24, weapon: "wolf", speed: 1.4, chase: 3.2, temper: "aggressive", roam: 12, leash: 24, pack: [2, 4], tiers: [2, 5], biomes: ["woods", "tundra", "heath", "elfwood", "meadow", "snow", "darkwood"], blood: "red", night: "more", darkSight: true },
+    boar: { name: w`Wild boar`, hp: 44, weapon: "boar", speed: 1.2, chase: 3, temper: "territorial", guard: 5, roam: 8, leash: 16, pack: [1, 2], tiers: [2, 5], biomes: ["woods", "farmland", "meadow", "heath", "jungle"], blood: "red" },
+    snake: { name: w`Adder`, hp: 20, weapon: "snake", speed: 0.8, chase: 1.8, temper: "territorial", guard: 3, roam: 5, leash: 10, pack: [1, 1], tiers: [2, 6], biomes: ["heath", "meadow", "marsh", "savannah", "badlands", "jungle", "farmland"], blood: "red" },
+    bandit: { name: w`Bandit`, hp: 32, hands: true, weapon: "sword", speed: 1.3, chase: 2.4, temper: "aggressive", roam: 10, leash: 22, pack: [1, 3], tiers: [2, 7], biomes: ["farmland", "meadow", "woods", "heath"], blood: "red", armor: 0.05 },
     // (The leader of the outlaws holding a place: core/places.js; met only there)
-    banditChief: { name: "Bandit chief", hp: 64, hands: true, weapon: "sword", speed: 1.3, chase: 2.4, temper: "aggressive", roam: 4, leash: 20, pack: [1, 1], tiers: [1, 10], biomes: [], blood: "red", armor: 0.2, perilous: true },
+    banditChief: { name: w`Bandit chief`, hp: 64, hands: true, weapon: "sword", speed: 1.3, chase: 2.4, temper: "aggressive", roam: 4, leash: 20, pack: [1, 1], tiers: [1, 10], biomes: [], blood: "red", armor: 0.2, perilous: true },
     // Far out
-    bear: { name: "Brown bear", hp: 60, weapon: "bear", speed: 1.2, chase: 2.8, temper: "territorial", guard: 7, roam: 10, leash: 18, pack: [1, 1], tiers: [3, 7], biomes: ["woods", "mountain", "tundra", "elfwood", "darkwood"], blood: "red" , steady: true },
-    puma: { name: "Puma", hp: 40, weapon: "puma", speed: 1.4, chase: 3.4, temper: "territorial", guard: 7, roam: 12, leash: 22, pack: [1, 1], tiers: [3, 7], biomes: ["mountain", "woods", "heath", "badlands", "darkwood"], blood: "red", night: "more", darkSight: true },
-    direWolf: { name: "Dire wolf", hp: 30, weapon: "direWolf", speed: 1.5, chase: 3.4, temper: "aggressive", roam: 14, leash: 26, pack: [1, 3], tiers: [3, 8], biomes: ["tundra", "snow", "woods", "heath", "mountain"], blood: "red", night: "more", darkSight: true },
+    bear: { name: w`Brown bear`, hp: 60, weapon: "bear", speed: 1.2, chase: 2.8, temper: "territorial", guard: 7, roam: 10, leash: 18, pack: [1, 1], tiers: [3, 7], biomes: ["woods", "mountain", "tundra", "elfwood", "darkwood"], blood: "red" , steady: true },
+    puma: { name: w`Puma`, hp: 40, weapon: "puma", speed: 1.4, chase: 3.4, temper: "territorial", guard: 7, roam: 12, leash: 22, pack: [1, 1], tiers: [3, 7], biomes: ["mountain", "woods", "heath", "badlands", "darkwood"], blood: "red", night: "more", darkSight: true },
+    direWolf: { name: w`Dire wolf`, hp: 30, weapon: "direWolf", speed: 1.5, chase: 3.4, temper: "aggressive", roam: 14, leash: 26, pack: [1, 3], tiers: [3, 8], biomes: ["tundra", "snow", "woods", "heath", "mountain"], blood: "red", night: "more", darkSight: true },
     // (A werewolf: a man or a woman under a curse, out only by night at the head of the wolves it
     // calls to it, two to four of them, dire wolves and wolves; quick, strong and too heavy to be
     // thrown. Its claws rake and lay a wound open, and now and then it springs on whoever it's
     // after: weapons.js. Drawn from a model of its own once it's read: beasts/model.js)
-    werewolf: { name: "Werewolf", hp: 64, weapon: "werewolf", speed: 1.4, chase: 3.8, temper: "aggressive", roam: 14, leash: 30, pack: [3, 5], tiers: [5, 9], biomes: ["woods", "darkwood", "heath", "tundra", "elfwood", "mountain", "meadow"], blood: "red", armor: 0.1, night: "only", darkSight: true, steady: true, band: { direWolf: 0.55, wolf: 0.45 } },
-    goblin: { name: "Goblin raider", hp: 26, hands: true, weapon: "cleaver", speed: 1.4, chase: 2.6, temper: "aggressive", roam: 10, leash: 22, pack: [2, 5], tiers: [3, 8], biomes: ["heath", "mountain", "badlands", "woods"], blood: "red", band: { goblinBomber: 0.3 }, elite: "goblinKing" },
+    werewolf: { name: w`Werewolf`, hp: 64, weapon: "werewolf", speed: 1.4, chase: 3.8, temper: "aggressive", roam: 14, leash: 30, pack: [3, 5], tiers: [5, 9], biomes: ["woods", "darkwood", "heath", "tundra", "elfwood", "mountain", "meadow"], blood: "red", armor: 0.1, night: "only", darkSight: true, steady: true, band: { direWolf: 0.55, wolf: 0.45 } },
+    goblin: { name: w`Goblin raider`, hp: 26, hands: true, weapon: "cleaver", speed: 1.4, chase: 2.6, temper: "aggressive", roam: 10, leash: 22, pack: [2, 5], tiers: [3, 8], biomes: ["heath", "mountain", "badlands", "woods"], blood: "red", band: { goblinBomber: 0.3 }, elite: "goblinKing" },
     // (The goblins' own, never met on their own: a bomber among a raiding party, keeping off and
     // lobbing lit bombs; and the Goblin King leading a war band, their elite, a great cleaver up
     // close and a bigger bomb now and then at whoever keeps off: BANDS, ELITES; the caves' boss,
     // harder still, three at a time and oftener: dungeons/themes.js)
-    goblinBomber: { name: "Goblin bomber", hp: 22, hands: true, weapon: "goblinBomber", speed: 1.4, chase: 2.6, temper: "aggressive", roam: 10, leash: 22, pack: [1, 1], tiers: [3, 8], biomes: [], blood: "red", keep: 4 },
-    goblinKing: { name: "Goblin King", hp: 34, hands: true, weapon: "cleaver", speed: 1.3, chase: 2.5, temper: "aggressive", roam: 10, leash: 22, pack: [1, 1], tiers: [3, 8], biomes: [], blood: "red", armor: 0.1, king: true, bomb: { kind: "bigBomb", damage: [8, 15], every: 7000, beyond: 3.5, reach: 11 }, boss: { bomb: { every: 4500, volley: 3, spread: 3 } } },
+    goblinBomber: { name: w`Goblin bomber`, hp: 22, hands: true, weapon: "goblinBomber", speed: 1.4, chase: 2.6, temper: "aggressive", roam: 10, leash: 22, pack: [1, 1], tiers: [3, 8], biomes: [], blood: "red", keep: 4 },
+    goblinKing: { name: w`Goblin King`, hp: 34, hands: true, weapon: "cleaver", speed: 1.3, chase: 2.5, temper: "aggressive", roam: 10, leash: 22, pack: [1, 1], tiers: [3, 8], biomes: [], blood: "red", armor: 0.1, king: true, bomb: { kind: "bigBomb", damage: [8, 15], every: 7000, beyond: 3.5, reach: 11 }, boss: { bomb: { every: 4500, volley: 3, spread: 3 } } },
     // (Orcs out of their own lands, met only as a dungeon's boss (dungeons/themes.js): the Orc
     // Warlord on a cave's throne, his goblins about him, in trousers, boots and bracers; the Orc
     // Reaver at the head of an outlaws' hideout, bare-legged in his loincloth. Each swinging a
     // great axe two-handed: weapons.js. Drawn from models of their own once they're read:
     // beasts/model.js)
-    orcWarlord: { name: "Orc warlord", hp: 95, hands: true, weapon: "orcWarlord", speed: 1.1, chase: 2.4, temper: "aggressive", roam: 4, leash: 24, pack: [1, 1], tiers: [4, 9], biomes: [], blood: "red", armor: 0.2, perilous: true, steady: true },
-    orcReaver: { name: "Orc reaver", hp: 80, hands: true, weapon: "orcReaver", speed: 1.2, chase: 2.6, temper: "aggressive", roam: 4, leash: 24, pack: [1, 1], tiers: [3, 9], biomes: [], blood: "red", armor: 0.1, perilous: true, steady: true },
-    skeleton: { name: "Skeleton", hp: 34, hands: true, weapon: "skeleton", speed: 1, chase: 2, temper: "aggressive", roam: 6, leash: 16, pack: [1, 3], tiers: [3, 9], biomes: ["marsh", "heath", "tundra"], blood: "none", armor: 0.1, night: "only", darkSight: true },
-    cultist: { name: "Cultist", hp: 28, hands: true, weapon: "wand", speed: 1.2, chase: 2.2, temper: "aggressive", roam: 8, leash: 20, pack: [1, 3], tiers: [3, 8], biomes: ["marsh", "jungle", "darkwood", "volcanic"], blood: "red", night: "more" },
+    orcWarlord: { name: w`Orc warlord`, hp: 95, hands: true, weapon: "orcWarlord", speed: 1.1, chase: 2.4, temper: "aggressive", roam: 4, leash: 24, pack: [1, 1], tiers: [4, 9], biomes: [], blood: "red", armor: 0.2, perilous: true, steady: true },
+    orcReaver: { name: w`Orc reaver`, hp: 80, hands: true, weapon: "orcReaver", speed: 1.2, chase: 2.6, temper: "aggressive", roam: 4, leash: 24, pack: [1, 1], tiers: [3, 9], biomes: [], blood: "red", armor: 0.1, perilous: true, steady: true },
+    skeleton: { name: w`Skeleton`, hp: 34, hands: true, weapon: "skeleton", speed: 1, chase: 2, temper: "aggressive", roam: 6, leash: 16, pack: [1, 3], tiers: [3, 9], biomes: ["marsh", "heath", "tundra"], blood: "none", armor: 0.1, night: "only", darkSight: true },
+    cultist: { name: w`Cultist`, hp: 28, hands: true, weapon: "wand", speed: 1.2, chase: 2.2, temper: "aggressive", roam: 8, leash: 20, pack: [1, 3], tiers: [3, 8], biomes: ["marsh", "jungle", "darkwood", "volcanic"], blood: "red", night: "more" },
     // The far wilds
-    troll: { name: "Troll", hp: 90, hands: true, weapon: "hammer", speed: 1, chase: 2.2, temper: "aggressive", roam: 8, leash: 18, pack: [1, 2], tiers: [4, 9], biomes: ["mountain", "snow", "tundra", "heath"], blood: "red", armor: 0.1 , steady: true },
-    ogre: { name: "Ogre", hp: 80, hands: true, weapon: "hammer", speed: 1, chase: 2, temper: "aggressive", roam: 8, leash: 18, pack: [1, 2], tiers: [4, 9], biomes: ["badlands", "heath", "mountain", "savannah", "marsh"], blood: "red", armor: 0.05 , steady: true },
-    wyvern: { name: "Wyvern", hp: 60, weapon: "wyvern", speed: 1.3, chase: 3, temper: "aggressive", roam: 14, leash: 26, pack: [1, 2], tiers: [5, 9], biomes: ["mountain", "badlands", "volcanic", "snow"], blood: "red", armor: 0.1 , steady: true },
+    troll: { name: w`Troll`, hp: 90, hands: true, weapon: "hammer", speed: 1, chase: 2.2, temper: "aggressive", roam: 8, leash: 18, pack: [1, 2], tiers: [4, 9], biomes: ["mountain", "snow", "tundra", "heath"], blood: "red", armor: 0.1 , steady: true },
+    ogre: { name: w`Ogre`, hp: 80, hands: true, weapon: "hammer", speed: 1, chase: 2, temper: "aggressive", roam: 8, leash: 18, pack: [1, 2], tiers: [4, 9], biomes: ["badlands", "heath", "mountain", "savannah", "marsh"], blood: "red", armor: 0.05 , steady: true },
+    wyvern: { name: w`Wyvern`, hp: 60, weapon: "wyvern", speed: 1.3, chase: 3, temper: "aggressive", roam: 14, leash: 26, pack: [1, 2], tiers: [5, 9], biomes: ["mountain", "badlands", "volcanic", "snow"], blood: "red", armor: 0.1 , steady: true },
     // Only in the wilds of each people's lands
-    blackShuck: { name: "Black shuck", hp: 50, weapon: "blackShuck", speed: 1.5, chase: 3.4, temper: "aggressive", roam: 14, leash: 26, pack: [1, 1], tiers: [3, 8], biomes: null, people: "human", blood: "none", night: "only", darkSight: true },
-    boggart: { name: "Boggart", hp: 30, hands: true, weapon: "boggart", speed: 1.2, chase: 2.4, temper: "territorial", guard: 6, roam: 8, leash: 16, pack: [1, 1], tiers: [1, 6], biomes: null, people: "human", blood: "red" },
-    badger: { name: "Badger", hp: 30, weapon: "badger", speed: 1, chase: 2.4, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 1], tiers: [1, 4], biomes: ["woods", "heath", "meadow"], people: "human", blood: "red", night: "more", darkSight: true },
-    wildBull: { name: "Wild bull", hp: 56, weapon: "wildBull", speed: 1.1, chase: 2.8, temper: "territorial", guard: 6, roam: 8, leash: 16, pack: [1, 2], tiers: [2, 6], biomes: ["meadow", "farmland"], people: "human", blood: "red", steady: true },
-    rookFlock: { name: "Rook flock", hp: 24, weapon: "rookFlock", speed: 1.6, chase: 3.2, temper: "territorial", guard: 6, roam: 10, leash: 18, pack: [1, 1], tiers: [1, 4], biomes: ["farmland", "meadow"], people: "human", blood: "red", steady: true },
-    knucker: { name: "Knucker", hp: 70, weapon: "knucker", speed: 0.9, chase: 2.4, temper: "territorial", guard: 6, roam: 6, leash: 14, pack: [1, 1], tiers: [3, 8], biomes: ["woods", "marsh", "meadow"], people: "human", blood: "red", steady: true },
-    hodmedod: { name: "Hodmedod", hp: 44, weapon: "hodmedod", speed: 1.1, chase: 2.6, temper: "aggressive", roam: 8, leash: 18, pack: [1, 1], tiers: [2, 7], biomes: ["farmland"], people: "human", blood: "none", night: "only", darkSight: true },
-    wisp: { name: "Will-o'-wisp", hp: 22, weapon: "wisp", speed: 1, chase: 2, temper: "aggressive", roam: 12, leash: 20, pack: [1, 2], tiers: [1, 7], biomes: null, people: "elf", blood: "none", night: "only", darkSight: true , steady: true },
-    treant: { name: "Blighted treant", hp: 80, weapon: "treant", speed: 0.7, chase: 1.4, temper: "territorial", guard: 5, roam: 4, leash: 12, pack: [1, 1], tiers: [4, 9], biomes: null, people: "elf", blood: "sap", armor: 0.15 , steady: true },
-    mandrake: { name: "Mandrake", hp: 20, weapon: "mandrake", speed: 0.8, chase: 1.6, temper: "defensive", roam: 4, leash: 10, pack: [1, 2], tiers: [1, 4], biomes: ["elfwood"], people: "elf", blood: "sap" },
-    cwnAnnwn: { name: "Hound of Annwn", hp: 28, weapon: "cwnAnnwn", speed: 1.5, chase: 3.4, temper: "aggressive", roam: 14, leash: 26, pack: [2, 4], tiers: [3, 7], biomes: null, people: "elf", blood: "red", night: "more", darkSight: true },
-    pixies: { name: "Pixie swarm", hp: 20, weapon: "pixies", speed: 1.5, chase: 3, temper: "territorial", guard: 5, roam: 10, leash: 18, pack: [1, 1], tiers: [1, 4], biomes: ["elfwood", "meadow"], people: "elf", blood: "none", steady: true },
-    hart: { name: "Hart", hp: 40, weapon: "hart", speed: 1.4, chase: 3, temper: "territorial", guard: 6, roam: 12, leash: 20, pack: [1, 3], tiers: [2, 5], biomes: ["meadow", "elfwood"], people: "elf", blood: "red" },
-    kelpie: { name: "Kelpie", hp: 62, weapon: "kelpie", speed: 1.4, chase: 3.2, temper: "aggressive", roam: 10, leash: 22, pack: [1, 1], tiers: [3, 8], biomes: null, people: "elf", blood: "red", night: "more", darkSight: true, steady: true },
-    caveSpider: { name: "Cave spider", hp: 24, weapon: "caveSpider", speed: 1.3, chase: 2.8, temper: "territorial", guard: 5, roam: 8, leash: 18, pack: [1, 4], tiers: [1, 7], biomes: null, people: "darkElf", blood: "ichor", darkSight: true },
-    shadowStalker: { name: "Shadow stalker", hp: 50, weapon: "shadowStalker", speed: 1.4, chase: 3.4, temper: "aggressive", roam: 14, leash: 26, pack: [1, 1], tiers: [4, 9], biomes: null, people: "darkElf", blood: "none", night: "only", darkSight: true },
-    olm: { name: "Cave olm", hp: 26, weapon: "olm", speed: 0.8, chase: 2, temper: "territorial", guard: 3, roam: 5, leash: 10, pack: [1, 2], tiers: [1, 4], biomes: null, people: "darkElf", blood: "red", darkSight: true },
-    centipede: { name: "Giant centipede", hp: 26, weapon: "centipede", speed: 1.3, chase: 2.8, temper: "aggressive", roam: 10, leash: 18, pack: [1, 2], tiers: [1, 5], biomes: null, people: "darkElf", blood: "ichor", night: "more", darkSight: true },
-    basilisk: { name: "Basilisk", hp: 44, weapon: "basilisk", speed: 0.9, chase: 2.2, temper: "territorial", guard: 5, roam: 6, leash: 12, pack: [1, 1], tiers: [3, 7], biomes: null, people: "darkElf", blood: "red", darkSight: true },
-    draugr: { name: "Draugr", hp: 72, hands: true, weapon: "draugr", speed: 1, chase: 2.4, temper: "aggressive", roam: 8, leash: 20, pack: [1, 2], tiers: [4, 9], biomes: null, people: "darkElf", blood: "none", armor: 0.1, night: "more", darkSight: true, steady: true },
-    mare: { name: "Mare", hp: 34, weapon: "mare", speed: 1.2, chase: 2.8, temper: "aggressive", roam: 10, leash: 20, pack: [1, 1], tiers: [2, 6], biomes: null, people: "darkElf", blood: "none", night: "only", darkSight: true, steady: true },
-    hyena: { name: "Hyena", hp: 22, weapon: "hyena", speed: 1.4, chase: 3, temper: "aggressive", roam: 14, leash: 24, pack: [2, 5], tiers: [1, 7], biomes: null, people: "cat", blood: "red", night: "more", darkSight: true },
-    scorpion: { name: "Sand scorpion", hp: 30, weapon: "scorpion", speed: 1, chase: 2.2, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 2], tiers: [1, 7], biomes: null, people: "cat", blood: "ichor", armor: 0.1, night: "more" },
-    jackal: { name: "Jackal", hp: 18, weapon: "jackal", speed: 1.5, chase: 3.2, temper: "aggressive", roam: 14, leash: 24, pack: [2, 4], tiers: [1, 4], biomes: null, people: "cat", blood: "red", night: "more", darkSight: true },
-    capeBuffalo: { name: "Cape buffalo", hp: 64, weapon: "capeBuffalo", speed: 1.1, chase: 3, temper: "territorial", guard: 6, roam: 10, leash: 18, pack: [1, 3], tiers: [3, 7], biomes: null, people: "cat", blood: "red", steady: true },
-    nandiBear: { name: "Nandi bear", hp: 62, weapon: "nandiBear", speed: 1.3, chase: 3.2, temper: "aggressive", roam: 12, leash: 24, pack: [1, 1], tiers: [4, 8], biomes: null, people: "cat", blood: "red", night: "more", darkSight: true, steady: true },
-    locustSwarm: { name: "Locust swarm", hp: 22, weapon: "locustSwarm", speed: 1.6, chase: 3.2, temper: "aggressive", roam: 12, leash: 20, pack: [1, 1], tiers: [1, 4], biomes: null, people: "cat", blood: "ichor", steady: true },
-    spittingCobra: { name: "Spitting cobra", hp: 30, weapon: "spittingCobra", speed: 1, chase: 2.4, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 1], tiers: [2, 6], biomes: null, people: "cat", blood: "red" },
-    bogFrog: { name: "Bog frog", hp: 28, weapon: "bogFrog", speed: 1, chase: 2, temper: "territorial", guard: 3, roam: 6, leash: 12, pack: [1, 2], tiers: [1, 6], biomes: null, people: "lizard", blood: "red" },
-    crocodile: { name: "Marsh crocodile", hp: 60, weapon: "crocodile", speed: 0.8, chase: 2.4, temper: "territorial", guard: 5, roam: 6, leash: 12, pack: [1, 1], tiers: [3, 8], biomes: null, people: "lizard", blood: "red", armor: 0.15 , steady: true },
-    giantLeech: { name: "Giant leech", hp: 20, weapon: "giantLeech", speed: 0.6, chase: 1.4, temper: "territorial", guard: 3, roam: 4, leash: 8, pack: [1, 2], tiers: [1, 3], biomes: ["marsh"], people: "lizard", blood: "red" },
-    jaguar: { name: "Jaguar", hp: 42, weapon: "jaguar", speed: 1.4, chase: 3.4, temper: "territorial", guard: 7, roam: 12, leash: 22, pack: [1, 1], tiers: [2, 6], biomes: ["jungle"], people: "lizard", blood: "red", night: "more", darkSight: true },
-    boa: { name: "Great boa", hp: 58, weapon: "boa", speed: 0.8, chase: 2.2, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 1], tiers: [4, 8], biomes: null, people: "lizard", blood: "red", steady: true },
-    bloodflies: { name: "Bloodfly swarm", hp: 18, weapon: "bloodflies", speed: 1.6, chase: 3.4, temper: "aggressive", roam: 10, leash: 20, pack: [1, 1], tiers: [1, 4], biomes: ["jungle", "marsh"], people: "lizard", blood: "red", night: "more", darkSight: true, steady: true },
-    ahuizotl: { name: "Ahuizotl", hp: 38, weapon: "ahuizotl", speed: 1.2, chase: 2.8, temper: "territorial", guard: 5, roam: 6, leash: 14, pack: [1, 2], tiers: [3, 7], biomes: ["marsh", "jungle"], people: "lizard", blood: "red", night: "more", darkSight: true },
-    magmaSlime: { name: "Magma slime", hp: 45, weapon: "magmaSlime", speed: 0.7, chase: 1.4, temper: "territorial", guard: 3, roam: 5, leash: 10, pack: [1, 2], tiers: [1, 8], biomes: null, people: "orc", blood: "none", armor: 0.1 },
-    rockTusker: { name: "Rock tusker", hp: 80, weapon: "rockTusker", speed: 1.1, chase: 2.8, temper: "territorial", guard: 6, roam: 8, leash: 16, pack: [1, 1], tiers: [4, 9], biomes: null, people: "orc", blood: "none", armor: 0.2 , steady: true },
-    gilaMonster: { name: "Gila monster", hp: 30, weapon: "gilaMonster", speed: 0.6, chase: 1.4, temper: "defensive", roam: 5, leash: 10, pack: [1, 1], tiers: [1, 4], biomes: ["badlands", "heath"], people: "orc", blood: "red" },
-    salamander: { name: "Salamander", hp: 32, weapon: "salamander", speed: 0.9, chase: 2.2, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 2], tiers: [2, 6], biomes: ["volcanic", "badlands"], people: "orc", blood: "red" },
-    deathWorm: { name: "Death worm", hp: 40, weapon: "deathWorm", speed: 0.8, chase: 2, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 1], tiers: [2, 6], biomes: ["badlands"], people: "orc", blood: "red" },
-    vultureFlock: { name: "Vulture flock", hp: 30, weapon: "vultureFlock", speed: 1.4, chase: 3, temper: "aggressive", roam: 12, leash: 22, pack: [1, 1], tiers: [1, 4], biomes: ["badlands", "heath"], people: "orc", blood: "red", steady: true },
-    chimera: { name: "Chimera", hp: 85, weapon: "chimera", speed: 1.3, chase: 3, temper: "aggressive", roam: 10, leash: 24, pack: [1, 1], tiers: [5, 9], biomes: ["volcanic", "badlands"], people: "orc", blood: "red", steady: true },
+    blackShuck: { name: w`Black shuck`, hp: 50, weapon: "blackShuck", speed: 1.5, chase: 3.4, temper: "aggressive", roam: 14, leash: 26, pack: [1, 1], tiers: [3, 8], biomes: null, people: "human", blood: "none", night: "only", darkSight: true },
+    boggart: { name: w`Boggart`, hp: 30, hands: true, weapon: "boggart", speed: 1.2, chase: 2.4, temper: "territorial", guard: 6, roam: 8, leash: 16, pack: [1, 1], tiers: [1, 6], biomes: null, people: "human", blood: "red" },
+    badger: { name: w`Badger`, hp: 30, weapon: "badger", speed: 1, chase: 2.4, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 1], tiers: [1, 4], biomes: ["woods", "heath", "meadow"], people: "human", blood: "red", night: "more", darkSight: true },
+    wildBull: { name: w`Wild bull`, hp: 56, weapon: "wildBull", speed: 1.1, chase: 2.8, temper: "territorial", guard: 6, roam: 8, leash: 16, pack: [1, 2], tiers: [2, 6], biomes: ["meadow", "farmland"], people: "human", blood: "red", steady: true },
+    rookFlock: { name: w`Rook flock`, hp: 24, weapon: "rookFlock", speed: 1.6, chase: 3.2, temper: "territorial", guard: 6, roam: 10, leash: 18, pack: [1, 1], tiers: [1, 4], biomes: ["farmland", "meadow"], people: "human", blood: "red", steady: true },
+    knucker: { name: w`Knucker`, hp: 70, weapon: "knucker", speed: 0.9, chase: 2.4, temper: "territorial", guard: 6, roam: 6, leash: 14, pack: [1, 1], tiers: [3, 8], biomes: ["woods", "marsh", "meadow"], people: "human", blood: "red", steady: true },
+    hodmedod: { name: w`Hodmedod`, hp: 44, weapon: "hodmedod", speed: 1.1, chase: 2.6, temper: "aggressive", roam: 8, leash: 18, pack: [1, 1], tiers: [2, 7], biomes: ["farmland"], people: "human", blood: "none", night: "only", darkSight: true },
+    wisp: { name: w`Will-o'-wisp`, hp: 22, weapon: "wisp", speed: 1, chase: 2, temper: "aggressive", roam: 12, leash: 20, pack: [1, 2], tiers: [1, 7], biomes: null, people: "elf", blood: "none", night: "only", darkSight: true , steady: true },
+    treant: { name: w`Blighted treant`, hp: 80, weapon: "treant", speed: 0.7, chase: 1.4, temper: "territorial", guard: 5, roam: 4, leash: 12, pack: [1, 1], tiers: [4, 9], biomes: null, people: "elf", blood: "sap", armor: 0.15 , steady: true },
+    mandrake: { name: w`Mandrake`, hp: 20, weapon: "mandrake", speed: 0.8, chase: 1.6, temper: "defensive", roam: 4, leash: 10, pack: [1, 2], tiers: [1, 4], biomes: ["elfwood"], people: "elf", blood: "sap" },
+    cwnAnnwn: { name: w`Hound of Annwn`, hp: 28, weapon: "cwnAnnwn", speed: 1.5, chase: 3.4, temper: "aggressive", roam: 14, leash: 26, pack: [2, 4], tiers: [3, 7], biomes: null, people: "elf", blood: "red", night: "more", darkSight: true },
+    pixies: { name: w`Pixie swarm`, hp: 20, weapon: "pixies", speed: 1.5, chase: 3, temper: "territorial", guard: 5, roam: 10, leash: 18, pack: [1, 1], tiers: [1, 4], biomes: ["elfwood", "meadow"], people: "elf", blood: "none", steady: true },
+    hart: { name: w`Hart`, hp: 40, weapon: "hart", speed: 1.4, chase: 3, temper: "territorial", guard: 6, roam: 12, leash: 20, pack: [1, 3], tiers: [2, 5], biomes: ["meadow", "elfwood"], people: "elf", blood: "red" },
+    kelpie: { name: w`Kelpie`, hp: 62, weapon: "kelpie", speed: 1.4, chase: 3.2, temper: "aggressive", roam: 10, leash: 22, pack: [1, 1], tiers: [3, 8], biomes: null, people: "elf", blood: "red", night: "more", darkSight: true, steady: true },
+    caveSpider: { name: w`Cave spider`, hp: 24, weapon: "caveSpider", speed: 1.3, chase: 2.8, temper: "territorial", guard: 5, roam: 8, leash: 18, pack: [1, 4], tiers: [1, 7], biomes: null, people: "darkElf", blood: "ichor", darkSight: true },
+    shadowStalker: { name: w`Shadow stalker`, hp: 50, weapon: "shadowStalker", speed: 1.4, chase: 3.4, temper: "aggressive", roam: 14, leash: 26, pack: [1, 1], tiers: [4, 9], biomes: null, people: "darkElf", blood: "none", night: "only", darkSight: true },
+    olm: { name: w`Cave olm`, hp: 26, weapon: "olm", speed: 0.8, chase: 2, temper: "territorial", guard: 3, roam: 5, leash: 10, pack: [1, 2], tiers: [1, 4], biomes: null, people: "darkElf", blood: "red", darkSight: true },
+    centipede: { name: w`Giant centipede`, hp: 26, weapon: "centipede", speed: 1.3, chase: 2.8, temper: "aggressive", roam: 10, leash: 18, pack: [1, 2], tiers: [1, 5], biomes: null, people: "darkElf", blood: "ichor", night: "more", darkSight: true },
+    basilisk: { name: w`Basilisk`, hp: 44, weapon: "basilisk", speed: 0.9, chase: 2.2, temper: "territorial", guard: 5, roam: 6, leash: 12, pack: [1, 1], tiers: [3, 7], biomes: null, people: "darkElf", blood: "red", darkSight: true },
+    draugr: { name: w`Draugr`, hp: 72, hands: true, weapon: "draugr", speed: 1, chase: 2.4, temper: "aggressive", roam: 8, leash: 20, pack: [1, 2], tiers: [4, 9], biomes: null, people: "darkElf", blood: "none", armor: 0.1, night: "more", darkSight: true, steady: true },
+    mare: { name: w`Mare`, hp: 34, weapon: "mare", speed: 1.2, chase: 2.8, temper: "aggressive", roam: 10, leash: 20, pack: [1, 1], tiers: [2, 6], biomes: null, people: "darkElf", blood: "none", night: "only", darkSight: true, steady: true },
+    hyena: { name: w`Hyena`, hp: 22, weapon: "hyena", speed: 1.4, chase: 3, temper: "aggressive", roam: 14, leash: 24, pack: [2, 5], tiers: [1, 7], biomes: null, people: "cat", blood: "red", night: "more", darkSight: true },
+    scorpion: { name: w`Sand scorpion`, hp: 30, weapon: "scorpion", speed: 1, chase: 2.2, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 2], tiers: [1, 7], biomes: null, people: "cat", blood: "ichor", armor: 0.1, night: "more" },
+    jackal: { name: w`Jackal`, hp: 18, weapon: "jackal", speed: 1.5, chase: 3.2, temper: "aggressive", roam: 14, leash: 24, pack: [2, 4], tiers: [1, 4], biomes: null, people: "cat", blood: "red", night: "more", darkSight: true },
+    capeBuffalo: { name: w`Cape buffalo`, hp: 64, weapon: "capeBuffalo", speed: 1.1, chase: 3, temper: "territorial", guard: 6, roam: 10, leash: 18, pack: [1, 3], tiers: [3, 7], biomes: null, people: "cat", blood: "red", steady: true },
+    nandiBear: { name: w`Nandi bear`, hp: 62, weapon: "nandiBear", speed: 1.3, chase: 3.2, temper: "aggressive", roam: 12, leash: 24, pack: [1, 1], tiers: [4, 8], biomes: null, people: "cat", blood: "red", night: "more", darkSight: true, steady: true },
+    locustSwarm: { name: w`Locust swarm`, hp: 22, weapon: "locustSwarm", speed: 1.6, chase: 3.2, temper: "aggressive", roam: 12, leash: 20, pack: [1, 1], tiers: [1, 4], biomes: null, people: "cat", blood: "ichor", steady: true },
+    spittingCobra: { name: w`Spitting cobra`, hp: 30, weapon: "spittingCobra", speed: 1, chase: 2.4, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 1], tiers: [2, 6], biomes: null, people: "cat", blood: "red" },
+    bogFrog: { name: w`Bog frog`, hp: 28, weapon: "bogFrog", speed: 1, chase: 2, temper: "territorial", guard: 3, roam: 6, leash: 12, pack: [1, 2], tiers: [1, 6], biomes: null, people: "lizard", blood: "red" },
+    crocodile: { name: w`Marsh crocodile`, hp: 60, weapon: "crocodile", speed: 0.8, chase: 2.4, temper: "territorial", guard: 5, roam: 6, leash: 12, pack: [1, 1], tiers: [3, 8], biomes: null, people: "lizard", blood: "red", armor: 0.15 , steady: true },
+    giantLeech: { name: w`Giant leech`, hp: 20, weapon: "giantLeech", speed: 0.6, chase: 1.4, temper: "territorial", guard: 3, roam: 4, leash: 8, pack: [1, 2], tiers: [1, 3], biomes: ["marsh"], people: "lizard", blood: "red" },
+    jaguar: { name: w`Jaguar`, hp: 42, weapon: "jaguar", speed: 1.4, chase: 3.4, temper: "territorial", guard: 7, roam: 12, leash: 22, pack: [1, 1], tiers: [2, 6], biomes: ["jungle"], people: "lizard", blood: "red", night: "more", darkSight: true },
+    boa: { name: w`Great boa`, hp: 58, weapon: "boa", speed: 0.8, chase: 2.2, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 1], tiers: [4, 8], biomes: null, people: "lizard", blood: "red", steady: true },
+    bloodflies: { name: w`Bloodfly swarm`, hp: 18, weapon: "bloodflies", speed: 1.6, chase: 3.4, temper: "aggressive", roam: 10, leash: 20, pack: [1, 1], tiers: [1, 4], biomes: ["jungle", "marsh"], people: "lizard", blood: "red", night: "more", darkSight: true, steady: true },
+    ahuizotl: { name: w`Ahuizotl`, hp: 38, weapon: "ahuizotl", speed: 1.2, chase: 2.8, temper: "territorial", guard: 5, roam: 6, leash: 14, pack: [1, 2], tiers: [3, 7], biomes: ["marsh", "jungle"], people: "lizard", blood: "red", night: "more", darkSight: true },
+    magmaSlime: { name: w`Magma slime`, hp: 45, weapon: "magmaSlime", speed: 0.7, chase: 1.4, temper: "territorial", guard: 3, roam: 5, leash: 10, pack: [1, 2], tiers: [1, 8], biomes: null, people: "orc", blood: "none", armor: 0.1 },
+    rockTusker: { name: w`Rock tusker`, hp: 80, weapon: "rockTusker", speed: 1.1, chase: 2.8, temper: "territorial", guard: 6, roam: 8, leash: 16, pack: [1, 1], tiers: [4, 9], biomes: null, people: "orc", blood: "none", armor: 0.2 , steady: true },
+    gilaMonster: { name: w`Gila monster`, hp: 30, weapon: "gilaMonster", speed: 0.6, chase: 1.4, temper: "defensive", roam: 5, leash: 10, pack: [1, 1], tiers: [1, 4], biomes: ["badlands", "heath"], people: "orc", blood: "red" },
+    salamander: { name: w`Salamander`, hp: 32, weapon: "salamander", speed: 0.9, chase: 2.2, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 2], tiers: [2, 6], biomes: ["volcanic", "badlands"], people: "orc", blood: "red" },
+    deathWorm: { name: w`Death worm`, hp: 40, weapon: "deathWorm", speed: 0.8, chase: 2, temper: "territorial", guard: 4, roam: 6, leash: 12, pack: [1, 1], tiers: [2, 6], biomes: ["badlands"], people: "orc", blood: "red" },
+    vultureFlock: { name: w`Vulture flock`, hp: 30, weapon: "vultureFlock", speed: 1.4, chase: 3, temper: "aggressive", roam: 12, leash: 22, pack: [1, 1], tiers: [1, 4], biomes: ["badlands", "heath"], people: "orc", blood: "red", steady: true },
+    chimera: { name: w`Chimera`, hp: 85, weapon: "chimera", speed: 1.3, chase: 3, temper: "aggressive", roam: 10, leash: 24, pack: [1, 1], tiers: [5, 9], biomes: ["volcanic", "badlands"], people: "orc", blood: "red", steady: true },
     // (The ants' nests' own, met only there (dungeons/themes.js `nest`), each drawn from a model of
     // its own once it's read (beasts/model.js): a giant ant, as big as a hound, its mandibles'
     // bite burning; a great centipede, four metres long, its fangs venomous,
     // rearing to strike the harder; and the Ant Monster, the nest's great queen, spitting acid at
     // whoever keeps off and calling its flock to it now and then while it fights (`call`), the
     // more as the nest's boss)
-    ant: { name: "Giant ant", hp: 24, weapon: "ant", speed: 1.1, chase: 2.6, temper: "aggressive", roam: 8, leash: 18, pack: [1, 3], tiers: [1, 9], biomes: [], blood: "ichor", armor: 0.05, darkSight: true },
-    greatCentipede: { name: "Great centipede", hp: 52, weapon: "greatCentipede", speed: 0.9, chase: 2, temper: "aggressive", roam: 8, leash: 18, pack: [1, 2], tiers: [3, 10], biomes: [], blood: "ichor", armor: 0.1, darkSight: true, steady: true },
+    ant: { name: w`Giant ant`, hp: 24, weapon: "ant", speed: 1.1, chase: 2.6, temper: "aggressive", roam: 8, leash: 18, pack: [1, 3], tiers: [1, 9], biomes: [], blood: "ichor", armor: 0.05, darkSight: true },
+    greatCentipede: { name: w`Great centipede`, hp: 52, weapon: "greatCentipede", speed: 0.9, chase: 2, temper: "aggressive", roam: 8, leash: 18, pack: [1, 2], tiers: [3, 10], biomes: [], blood: "ichor", armor: 0.1, darkSight: true, steady: true },
     // (And the spiders that hunt their tunnels, met only there, each drawn from a model of its own:
     // the dungeon spider, as big as a hound, biting, springing, or spitting its web to slow whoever
     // it's after; each pack of them led by an elite dungeon spider, its own kind (`elite`, as the
     // goblins' Goblin King is theirs), red and black, its markings glowing, its sting the worse and
     // its web sprayed from its spinnerets, bursting apart as it dies)
-    dungeonSpider: { name: "Dungeon spider", hp: 32, weapon: "dungeonSpider", speed: 1.1, chase: 2.2, temper: "aggressive", roam: 8, leash: 18, pack: [1, 3], tiers: [2, 10], biomes: [], blood: "ichor", armor: 0.05, darkSight: true, elite: "eliteDungeonSpider" },
-    eliteDungeonSpider: { name: "Elite dungeon spider", hp: 72, weapon: "eliteDungeonSpider", speed: 1, chase: 1.9, temper: "aggressive", roam: 8, leash: 20, pack: [1, 1], tiers: [3, 10], biomes: [], blood: "ichor", armor: 0.15, darkSight: true, steady: true, king: true },
+    dungeonSpider: { name: w`Dungeon spider`, hp: 32, weapon: "dungeonSpider", speed: 1.1, chase: 2.2, temper: "aggressive", roam: 8, leash: 18, pack: [1, 3], tiers: [2, 10], biomes: [], blood: "ichor", armor: 0.05, darkSight: true, elite: "eliteDungeonSpider" },
+    eliteDungeonSpider: { name: w`Elite dungeon spider`, hp: 72, weapon: "eliteDungeonSpider", speed: 1, chase: 1.9, temper: "aggressive", roam: 8, leash: 20, pack: [1, 1], tiers: [3, 10], biomes: [], blood: "ichor", armor: 0.15, darkSight: true, steady: true, king: true },
     // (And what else has crept into the tunnels, each drawn from a model of its own: a dungeon
     // scorpion, armoured, its pincers and its sting; giant cockroaches, quick, in their numbers,
     // carrying sickness; dungeon wasps, hovering, diving to sting)
-    dungeonScorpion: { name: "Dungeon scorpion", hp: 64, weapon: "dungeonScorpion", speed: 0.9, chase: 2.2, temper: "aggressive", roam: 6, leash: 18, pack: [1, 2], tiers: [3, 10], biomes: [], blood: "ichor", armor: 0.25, darkSight: true, steady: true },
-    giantCockroach: { name: "Giant cockroach", hp: 22, weapon: "giantCockroach", speed: 1.4, chase: 3.2, temper: "aggressive", roam: 10, leash: 18, pack: [2, 4], tiers: [1, 8], biomes: [], blood: "ichor", armor: 0.1, darkSight: true },
-    dungeonWasp: { name: "Dungeon wasp", hp: 26, weapon: "dungeonWasp", speed: 1.4, chase: 3.4, temper: "aggressive", roam: 10, leash: 22, pack: [2, 3], tiers: [2, 10], biomes: [], blood: "ichor", darkSight: true },
+    dungeonScorpion: { name: w`Dungeon scorpion`, hp: 64, weapon: "dungeonScorpion", speed: 0.9, chase: 2.2, temper: "aggressive", roam: 6, leash: 18, pack: [1, 2], tiers: [3, 10], biomes: [], blood: "ichor", armor: 0.25, darkSight: true, steady: true },
+    giantCockroach: { name: w`Giant cockroach`, hp: 22, weapon: "giantCockroach", speed: 1.4, chase: 3.2, temper: "aggressive", roam: 10, leash: 18, pack: [2, 4], tiers: [1, 8], biomes: [], blood: "ichor", armor: 0.1, darkSight: true },
+    dungeonWasp: { name: w`Dungeon wasp`, hp: 26, weapon: "dungeonWasp", speed: 1.4, chase: 3.4, temper: "aggressive", roam: 10, leash: 22, pack: [2, 3], tiers: [2, 10], biomes: [], blood: "ichor", darkSight: true },
     // (A black widow: hanging unseen in the dark under a nest's roof, dropping on its thread onto
     // whoever passes beneath (`lurk`: battle.js #lurk), its bite a venom of its own)
-    blackWidow: { name: "Black widow", hp: 54, weapon: "blackWidow", speed: 1, chase: 2.6, temper: "aggressive", roam: 4, leash: 18, pack: [1, 1], tiers: [3, 10], biomes: [], blood: "ichor", armor: 0.1, darkSight: true, lurk: { within: 3.5, drop: 1800 } },
-    antMonster: { name: "Ant Monster", hp: 96, weapon: "antMonster", speed: 1.4, chase: 2.8, temper: "aggressive", roam: 6, leash: 24, pack: [1, 1], tiers: [4, 10], biomes: [], blood: "ichor", armor: 0.2, darkSight: true, steady: true, call: { kind: "ant", count: [2, 3], most: 4, every: 20000, first: 6000 }, boss: { call: { count: [2, 4], most: 6, every: 15000 } } },
+    blackWidow: { name: w`Black widow`, hp: 54, weapon: "blackWidow", speed: 1, chase: 2.6, temper: "aggressive", roam: 4, leash: 18, pack: [1, 1], tiers: [3, 10], biomes: [], blood: "ichor", armor: 0.1, darkSight: true, lurk: { within: 3.5, drop: 1800 } },
+    antMonster: { name: w`Ant Monster`, hp: 96, weapon: "antMonster", speed: 1.4, chase: 2.8, temper: "aggressive", roam: 6, leash: 24, pack: [1, 1], tiers: [4, 10], biomes: [], blood: "ichor", armor: 0.2, darkSight: true, steady: true, call: { kind: "ant", count: [2, 3], most: 4, every: 20000, first: 6000 }, boss: { call: { count: [2, 4], most: 6, every: 15000 } } },
     // The mightiest: only in the perilous places
-    dragon: { name: "Drake", hp: 90, weapon: "dragon", speed: 1, chase: 2.2, temper: "aggressive", roam: 6, leash: 30, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "red", armor: 0.25, perilous: true , steady: true },
+    dragon: { name: w`Drake`, hp: 90, weapon: "dragon", speed: 1, chase: 2.2, temper: "aggressive", roam: 6, leash: 30, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "red", armor: 0.25, perilous: true , steady: true },
     // (The mightiest of all, each in a lair of its own: worldplan/settle.js DREADTHORN_LAIRS. On
     // the ground for the most part; it breathes fire as it bites, and takes to the air when badly
     // hurt)
-    dreadthorn: { name: "Dreadthorn", hp: 220, weapon: "dreadthorn", speed: 1, chase: 2.4, temper: "aggressive", roam: 6, leash: 34, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "red", armor: 0.35, perilous: true, steady: true, hover: { below: 0.4, ms: 12000, every: 25000, rise: 2000 } },
+    dreadthorn: { name: w`Dreadthorn`, hp: 220, weapon: "dreadthorn", speed: 1, chase: 2.4, temper: "aggressive", roam: 6, leash: 34, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "red", armor: 0.35, perilous: true, steady: true, hover: { below: 0.4, ms: 12000, every: 25000, rise: 2000 } },
     // (The Moonfang: the first of the werewolves, the master of each of their dens, met only there,
     // by day or night (worldplan/settle.js WEREWOLF_DENS): half as tall again as a werewolf, its
     // claws and its spring the heavier, two of its werewolves and three dire wolves with it: LAIRS)
-    moonfang: { name: "Moonfang", hp: 170, weapon: "moonfang", speed: 1.4, chase: 3.6, temper: "aggressive", roam: 6, leash: 32, pack: [1, 1], tiers: [9, 9], biomes: [], blood: "red", armor: 0.25, perilous: true, darkSight: true, steady: true },
+    moonfang: { name: w`Moonfang`, hp: 170, weapon: "moonfang", speed: 1.4, chase: 3.6, temper: "aggressive", roam: 6, leash: 32, pack: [1, 1], tiers: [9, 9], biomes: [], blood: "red", armor: 0.25, perilous: true, darkSight: true, steady: true },
     // (The restless dead of whoever lived in the ruins long ago, only ever met there: core/places.js
     // PLACE_BANDS, and in the ruined castles with their lords: LAIRS)
-    ghost: { name: "Restless ghost", hp: 26, weapon: "ghost", speed: 1.1, chase: 2.3, temper: "aggressive", roam: 6, leash: 16, pack: [1, 2], tiers: [3, 9], biomes: [], blood: "none", armor: 0.15, night: "only", darkSight: true , steady: true },
-    wraith: { name: "Wraith", hp: 46, weapon: "wraith", speed: 1.2, chase: 2.6, temper: "aggressive", roam: 6, leash: 18, pack: [1, 1], tiers: [5, 10], biomes: [], blood: "none", armor: 0.2, night: "only", darkSight: true , steady: true },
-    wightLord: { name: "Wight lord", hp: 70, hands: true, weapon: "wightLord", speed: 1.1, chase: 2.2, temper: "aggressive", roam: 4, leash: 26, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "none", armor: 0.25, perilous: true, darkSight: true , steady: true },
-    frostTroll: { name: "Frost troll", hp: 75, hands: true, weapon: "frostTroll", speed: 1, chase: 2.2, temper: "aggressive", roam: 10, leash: 22, pack: [1, 1], tiers: [9, 10], biomes: ["snow"], blood: "red", armor: 0.2, perilous: true, abroad: true , steady: true },
+    ghost: { name: w`Restless ghost`, hp: 26, weapon: "ghost", speed: 1.1, chase: 2.3, temper: "aggressive", roam: 6, leash: 16, pack: [1, 2], tiers: [3, 9], biomes: [], blood: "none", armor: 0.15, night: "only", darkSight: true , steady: true },
+    wraith: { name: w`Wraith`, hp: 46, weapon: "wraith", speed: 1.2, chase: 2.6, temper: "aggressive", roam: 6, leash: 18, pack: [1, 1], tiers: [5, 10], biomes: [], blood: "none", armor: 0.2, night: "only", darkSight: true , steady: true },
+    wightLord: { name: w`Wight lord`, hp: 70, hands: true, weapon: "wightLord", speed: 1.1, chase: 2.2, temper: "aggressive", roam: 4, leash: 26, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "none", armor: 0.25, perilous: true, darkSight: true , steady: true },
+    frostTroll: { name: w`Frost troll`, hp: 75, hands: true, weapon: "frostTroll", speed: 1, chase: 2.2, temper: "aggressive", roam: 10, leash: 22, pack: [1, 1], tiers: [9, 10], biomes: ["snow"], blood: "red", armor: 0.2, perilous: true, abroad: true , steady: true },
     // (A hell's flayed, its sacrifices and its priests, skinned and given back their lives below:
     // only there, in its first two levels (core/dungeons/themes.js hell), each drawn from a model of
     // its own. In the Breach, flaylings in swarms, quick, their claws leaving wounds that bleed;
@@ -380,12 +381,12 @@ export const CREATURES = Object.freeze({
     // Bone, ossuary priests raising its skeletons (`call`) and cursing with grave-rot; dirge wardens,
     // armoured, their halberds sweeping whoever's near off their feet, their dirge chilling; and,
     // fewest, a flayed hierarch, its curse drawing back into it the life it takes, weapons.js `drain`)
-    flayling: { name: "Flayling", hp: 32, weapon: "flayling", speed: 1.3, chase: 3.9, temper: "aggressive", roam: 8, leash: 22, pack: [3, 5], tiers: [9, 10], biomes: [], blood: "red", darkSight: true },
-    cinderHusk: { name: "Cinder husk", hp: 58, weapon: "cinderHusk", speed: 0.8, chase: 2.1, temper: "aggressive", roam: 6, leash: 20, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "none", armor: 0.1, darkSight: true, steady: true, wards: { fire: 0.5 }, burst: { kind: "cinders", damage: [8, 14] } },
-    pyreAcolyte: { name: "Pyre acolyte", hp: 40, weapon: "pyreAcolyte", speed: 1.0, chase: 2.6, temper: "aggressive", roam: 6, leash: 22, pack: [1, 2], tiers: [9, 10], biomes: [], blood: "red", darkSight: true, keep: 5, wards: { fire: 0.3 } },
-    ossuaryPriest: { name: "Ossuary priest", hp: 52, weapon: "ossuaryPriest", speed: 0.9, chase: 2.4, temper: "aggressive", roam: 5, leash: 22, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.1, darkSight: true, keep: 4, call: { kind: "skeleton", count: [1, 2], most: 4, every: 14000, first: 2500 } },
-    dirgeWarden: { name: "Dirge warden", hp: 92, weapon: "dirgeWarden", speed: 0.9, chase: 2.3, temper: "aggressive", roam: 4, leash: 20, pack: [1, 2], tiers: [9, 10], biomes: [], blood: "red", armor: 0.35, darkSight: true, steady: true, wards: { water: 0.5 } },
-    flayedHierarch: { name: "Flayed hierarch", hp: 115, weapon: "flayedHierarch", speed: 0.95, chase: 2.4, temper: "aggressive", roam: 5, leash: 24, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.25, darkSight: true, steady: true, wards: { magic: 0.3 } },
+    flayling: { name: w`Flayling`, hp: 32, weapon: "flayling", speed: 1.3, chase: 3.9, temper: "aggressive", roam: 8, leash: 22, pack: [3, 5], tiers: [9, 10], biomes: [], blood: "red", darkSight: true },
+    cinderHusk: { name: w`Cinder husk`, hp: 58, weapon: "cinderHusk", speed: 0.8, chase: 2.1, temper: "aggressive", roam: 6, leash: 20, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "none", armor: 0.1, darkSight: true, steady: true, wards: { fire: 0.5 }, burst: { kind: "cinders", damage: [8, 14] } },
+    pyreAcolyte: { name: w`Pyre acolyte`, hp: 40, weapon: "pyreAcolyte", speed: 1.0, chase: 2.6, temper: "aggressive", roam: 6, leash: 22, pack: [1, 2], tiers: [9, 10], biomes: [], blood: "red", darkSight: true, keep: 5, wards: { fire: 0.3 } },
+    ossuaryPriest: { name: w`Ossuary priest`, hp: 52, weapon: "ossuaryPriest", speed: 0.9, chase: 2.4, temper: "aggressive", roam: 5, leash: 22, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.1, darkSight: true, keep: 4, call: { kind: "skeleton", count: [1, 2], most: 4, every: 14000, first: 2500 } },
+    dirgeWarden: { name: w`Dirge warden`, hp: 92, weapon: "dirgeWarden", speed: 0.9, chase: 2.3, temper: "aggressive", roam: 4, leash: 20, pack: [1, 2], tiers: [9, 10], biomes: [], blood: "red", armor: 0.35, darkSight: true, steady: true, wards: { water: 0.5 } },
+    flayedHierarch: { name: w`Flayed hierarch`, hp: 115, weapon: "flayedHierarch", speed: 0.95, chase: 2.4, temper: "aggressive", roam: 5, leash: 24, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.25, darkSight: true, steady: true, wards: { magic: 0.3 } },
     // (A hell's gorgers, headless brutes with a maw in the belly: only there, in its last two
     // levels, each drawn from a model of its own. In the River of Fire, slag gorgers spewing molten
     // slag that burns on the ground, shrugging off fire; forge brutes, their clubs knocking whoever
@@ -393,17 +394,17 @@ export const CREATURES = Object.freeze({
     // (weapons.js `drain`). In the Pit, bloat gorgers spewing bile, bursting in it as they fall
     // (`burst`); pit ravagers, quick, their clubs and teeth leaving wounds that bleed; and, fewest,
     // a gorger warlord under skulls and banners, roaring its bloat gorgers to it (`call`))
-    slagGorger: { name: "Slag gorger", hp: 70, weapon: "slagGorger", speed: 0.9, chase: 2.4, temper: "aggressive", roam: 6, leash: 22, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "red", armor: 0.1, darkSight: true, wards: { fire: 0.5 } },
-    forgeBrute: { name: "Forge brute", hp: 95, weapon: "forgeBrute", speed: 0.95, chase: 2.3, temper: "aggressive", roam: 5, leash: 22, pack: [1, 2], tiers: [9, 10], biomes: [], blood: "red", armor: 0.25, darkSight: true, steady: true, wards: { fire: 0.3 } },
-    chainedGlutton: { name: "Chained glutton", hp: 125, weapon: "chainedGlutton", speed: 1, chase: 2.2, temper: "aggressive", roam: 4, leash: 22, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.3, darkSight: true, steady: true },
-    bloatGorger: { name: "Bloat gorger", hp: 75, weapon: "bloatGorger", speed: 0.9, chase: 2.1, temper: "aggressive", roam: 6, leash: 22, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "slime", darkSight: true, burst: { kind: "bile", damage: [8, 14] } },
-    pitRavager: { name: "Pit ravager", hp: 85, weapon: "pitRavager", speed: 1.1, chase: 3, temper: "aggressive", roam: 8, leash: 24, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "red", armor: 0.15, darkSight: true },
-    gorgerWarlord: { name: "Gorger warlord", hp: 160, weapon: "gorgerWarlord", speed: 1.05, chase: 2.3, temper: "aggressive", roam: 4, leash: 26, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.35, darkSight: true, steady: true, call: { kind: "bloatGorger", count: [1, 2], most: 3, every: 16000, first: 3000 } },
+    slagGorger: { name: w`Slag gorger`, hp: 70, weapon: "slagGorger", speed: 0.9, chase: 2.4, temper: "aggressive", roam: 6, leash: 22, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "red", armor: 0.1, darkSight: true, wards: { fire: 0.5 } },
+    forgeBrute: { name: w`Forge brute`, hp: 95, weapon: "forgeBrute", speed: 0.95, chase: 2.3, temper: "aggressive", roam: 5, leash: 22, pack: [1, 2], tiers: [9, 10], biomes: [], blood: "red", armor: 0.25, darkSight: true, steady: true, wards: { fire: 0.3 } },
+    chainedGlutton: { name: w`Chained glutton`, hp: 125, weapon: "chainedGlutton", speed: 1, chase: 2.2, temper: "aggressive", roam: 4, leash: 22, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.3, darkSight: true, steady: true },
+    bloatGorger: { name: w`Bloat gorger`, hp: 75, weapon: "bloatGorger", speed: 0.9, chase: 2.1, temper: "aggressive", roam: 6, leash: 22, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "slime", darkSight: true, burst: { kind: "bile", damage: [8, 14] } },
+    pitRavager: { name: w`Pit ravager`, hp: 85, weapon: "pitRavager", speed: 1.1, chase: 3, temper: "aggressive", roam: 8, leash: 24, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "red", armor: 0.15, darkSight: true },
+    gorgerWarlord: { name: w`Gorger warlord`, hp: 160, weapon: "gorgerWarlord", speed: 1.05, chase: 2.3, temper: "aggressive", roam: 4, leash: 26, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.35, darkSight: true, steady: true, call: { kind: "bloatGorger", count: [1, 2], most: 3, every: 16000, first: 3000 } },
     // (The Lord of the Pit's henchmen, horned and clawed, a man's height and broad: only in a hell's
     // Pit, in twos and threes, and about his throne (dungeons/themes.js hell's `bosses` `guard`),
     // each in one of their model's four skins. Their claws rend, leaving wounds that bleed, and the
     // blow staggers)
-    henchman: { name: "Pit henchman", hp: 90, weapon: "henchman", speed: 1, chase: 2.6, temper: "aggressive", roam: 5, leash: 24, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "red", armor: 0.25, darkSight: true, steady: true },
+    henchman: { name: w`Pit henchman`, hp: 90, weapon: "henchman", speed: 1, chase: 2.6, temper: "aggressive", roam: 5, leash: 24, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "red", armor: 0.25, darkSight: true, steady: true },
     // (A hell's walkers, lean and sinewy, a head taller than a man, as if flayed, from one model in
     // its five skins: one kind on each level, wearing that level's (beasts/model.js `skins`). Most
     // at home in the River of Fire, as hellwalkers, its own skin or charred, met there the most;
@@ -411,10 +412,10 @@ export const CREATURES = Object.freeze({
     // Quick, their claws raking, leaving wounds that bleed)
     ...Object.fromEntries(
         [
-            ["brimstoneWalker", "Brimstone walker"],
-            ["ashWalker", "Ash walker"],
-            ["hellwalker", "Hellwalker"],
-            ["bileWalker", "Bile walker"],
+            ["brimstoneWalker", w`Brimstone walker`],
+            ["ashWalker", w`Ash walker`],
+            ["hellwalker", w`Hellwalker`],
+            ["bileWalker", w`Bile walker`],
         ].map(([id, name]) => [id, { name, hp: 66, weapon: "hellwalker", speed: 1.15, chase: 3.3, temper: "aggressive", roam: 8, leash: 24, pack: [2, 3], tiers: [9, 10], biomes: [], blood: "red", armor: 0.1, darkSight: true }]),
     ),
 
@@ -422,16 +423,16 @@ export const CREATURES = Object.freeze({
     // great horned brute for now, red as a coal, its fists burning and hellfire in its hands,
     // until a bought model of its own is read: beasts/looks.js)
     // (A cult's high priest, keeping its rite by a hell's portal at night: host.js #lairs, RITES)
-    cultLeader: { name: "High priest of the cult", hp: 80, hands: true, weapon: "cultLeader", speed: 1.2, chase: 2.3, temper: "aggressive", roam: 3, leash: 24, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "red", armor: 0.15, perilous: true, darkSight: true },
+    cultLeader: { name: w`High priest of the cult`, hp: 80, hands: true, weapon: "cultLeader", speed: 1.2, chase: 2.3, temper: "aggressive", roam: 3, leash: 24, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "red", armor: 0.15, perilous: true, darkSight: true },
     // (The River of Fire's master, a hell's third level's (dungeons/themes.js `hell`): the Greater
     // Demon, the Lord of the Pit's before the Infernal Demon took the Pit)
-    greaterDemon: { name: "Greater demon", hp: 80, hands: true, weapon: "greaterDemon", speed: 1.1, chase: 2.4, temper: "aggressive", roam: 4, leash: 26, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "red", armor: 0.25, perilous: true, darkSight: true, steady: true },
-    demonLord: { name: "Demon lord", hp: 120, hands: true, weapon: "demonLord", speed: 1.1, chase: 2.4, temper: "aggressive", roam: 4, leash: 30, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "red", armor: 0.3, perilous: true, darkSight: true, steady: true },
+    greaterDemon: { name: w`Greater demon`, hp: 80, hands: true, weapon: "greaterDemon", speed: 1.1, chase: 2.4, temper: "aggressive", roam: 4, leash: 26, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "red", armor: 0.25, perilous: true, darkSight: true, steady: true },
+    demonLord: { name: w`Demon lord`, hp: 120, hands: true, weapon: "demonLord", speed: 1.1, chase: 2.4, temper: "aggressive", roam: 4, leash: 30, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "red", armor: 0.3, perilous: true, darkSight: true, steady: true },
     // (A fiend of the hells, met in packs on every level of one: core/dungeons/themes.js hell.
     // Lean, winged and horned, a head and more taller than a man, its claws raking and its spring
     // heavy; drawn from a bought model of its own once that's read, a horned stand-in till then:
     // beasts/model.js, beasts/looks.js)
-    fiend: { name: "Fiend", hp: 78, weapon: "fiend", speed: 1.2, chase: 3.1, temper: "aggressive", roam: 8, leash: 24, pack: [1, 3], tiers: [9, 10], biomes: [], blood: "red", armor: 0.15, darkSight: true, steady: true },
+    fiend: { name: w`Fiend`, hp: 78, weapon: "fiend", speed: 1.2, chase: 3.1, temper: "aggressive", roam: 8, leash: 24, pack: [1, 3], tiers: [9, 10], biomes: [], blood: "red", armor: 0.15, darkSight: true, steady: true },
     // (The Behemoth of the Rift: one of the great beasts of the other world come through the rift
     // outside the Tower of Sar Mordal (docs/WILDS.md *The Kaiju*), 36 metres long and 13 tall,
     // drawn from a bought model of its own (beasts/model.js). On no side but its own (RIFT), it's
@@ -441,9 +442,9 @@ export const CREATURES = Object.freeze({
     // the Behemoth's kind, a man's height, quick and hungry, the kind that killed Sinclair's wife
     // (riftlings); and one bigger, leading them, breathing the rift's green fire (a rift stalker):
     // only ever met there, LAIRS "rift tower". Drawn from the Kaiju's model, small: beasts/model.js)
-    riftling: { name: "Riftling", hp: 46, weapon: "riftling", speed: 1.5, chase: 3.6, temper: "aggressive", roam: 6, leash: 28, pack: [1, 1], tiers: [7, 9], biomes: [], blood: "ichor", armor: 0.1, darkSight: true },
-    riftStalker: { name: "Rift stalker", hp: 150, weapon: "riftStalker", speed: 1.3, chase: 3, temper: "aggressive", roam: 4, leash: 30, pack: [1, 1], tiers: [9, 9], biomes: [], blood: "ichor", armor: 0.25, perilous: true, darkSight: true, steady: true },
-    kaiju: { name: "Behemoth of the Rift", hp: 2400, weapon: "kaiju", speed: 1.5, chase: 2.2, temper: "aggressive", roam: 0, leash: 400, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "ichor", armor: 0.3, perilous: true, darkSight: true, steady: true, colossus: COLOSSUS },
+    riftling: { name: w`Riftling`, hp: 46, weapon: "riftling", speed: 1.5, chase: 3.6, temper: "aggressive", roam: 6, leash: 28, pack: [1, 1], tiers: [7, 9], biomes: [], blood: "ichor", armor: 0.1, darkSight: true },
+    riftStalker: { name: w`Rift stalker`, hp: 150, weapon: "riftStalker", speed: 1.3, chase: 3, temper: "aggressive", roam: 4, leash: 30, pack: [1, 1], tiers: [9, 9], biomes: [], blood: "ichor", armor: 0.25, perilous: true, darkSight: true, steady: true },
+    kaiju: { name: w`Behemoth of the Rift`, hp: 2400, weapon: "kaiju", speed: 1.5, chase: 2.2, temper: "aggressive", roam: 0, leash: 400, pack: [1, 1], tiers: [10, 10], biomes: [], blood: "ichor", armor: 0.3, perilous: true, darkSight: true, steady: true, colossus: COLOSSUS },
     // (The Stone Golem of Harrowstone: a quarry's golem, raised by an idle mage to cut and haul its
     // stone, its heart a crystal with a flaw in it no one saw; gone mad, it broke the quarry and
     // everyone in it, and has wandered the hills by its ruins since (docs/WILDS.md *The Stone
@@ -454,7 +455,7 @@ export const CREATURES = Object.freeze({
     // knocking whoever they catch off their feet, boulders torn up and hurled at whoever keeps off
     // (weapons.js NATURAL stoneGolem). Earth harms it little; it knows where they are by night as by
     // day, through the ground, and further off than most (`sight`), for its boulders to reach them)
-    stoneGolem: { name: "Stone golem", hp: 130, weapon: "stoneGolem", speed: 1, chase: 2.3, temper: "aggressive", roam: 18, leash: 60, pack: [1, 1], tiers: [6, 10], biomes: [], blood: "stone", armor: 0.35, perilous: true, darkSight: true, sight: 26, steady: true, wards: { earth: 0.5 }, worldBoss: true },
+    stoneGolem: { name: w`Stone golem`, hp: 130, weapon: "stoneGolem", speed: 1, chase: 2.3, temper: "aggressive", roam: 18, leash: 60, pack: [1, 1], tiers: [6, 10], biomes: [], blood: "stone", armor: 0.35, perilous: true, darkSight: true, sight: 26, steady: true, wards: { earth: 0.5 }, worldBoss: true },
     // (The Orc King, Vorgash the Ironcrowned: the clan-king who bound the four clans of the
     // marches to him, outlawed by the Horde for it, whose raiders burn the border villages (docs/
     // WILDS.md *The Orc King*). One a world, met only as his rare card's foe in his war camp (core/
@@ -465,7 +466,7 @@ export const CREATURES = Object.freeze({
     // they land (`moves`); his guard up now and then, only got round (`stance`); and his battlecry as
     // he's worn down, at two thirds and at one third, each bringing one of his champions (`rally`))
     orcKing: {
-        name: "Orc King",
+        name: w`Orc King`,
         hp: 140,
         hands: true,
         weapon: "orcKing",
@@ -489,18 +490,18 @@ export const CREATURES = Object.freeze({
         ],
         stance: { first: 14000, every: 15000, ms: 3500, within: 5, chance: 1, share: 1, turn: 75, front: 60 },
         rally: [
-            { below: 2 / 3, animation: "rally", hitAt: 1000, duration: 2900, call: { kind: "orcIronjaw", count: [1, 1], most: 1, down: 1, title: "Ironjaw" } },
-            { below: 1 / 3, animation: "rally", hitAt: 1000, duration: 2900, call: { kind: "orcBloodtusk", count: [1, 1], most: 1, down: 1, title: "Bloodtusk" } },
+            { below: 2 / 3, animation: "rally", hitAt: 1000, duration: 2900, call: { kind: "orcIronjaw", count: [1, 1], most: 1, down: 1, title: w`Ironjaw` } },
+            { below: 1 / 3, animation: "rally", hitAt: 1000, duration: 2900, call: { kind: "orcBloodtusk", count: [1, 1], most: 1, down: 1, title: w`Bloodtusk` } },
         ],
     },
     // (His champions, the chiefs of the two clans that stood with him first, called to him as he's
     // worn down: Ironjaw of the brown-skinned Ironjaw clan, Bloodtusk of the red Bloodtusk; drawn
     // from his model in their own skins; their axes swept and chopped, their kicks throwing)
-    orcIronjaw: { name: "Orc champion", hp: 85, hands: true, weapon: "orcChampion", speed: 1.15, chase: 2.6, temper: "aggressive", roam: 6, leash: 40, pack: [1, 1], tiers: [5, 10], biomes: [], blood: "red", armor: 0.2, perilous: true, steady: true },
-    orcBloodtusk: { name: "Orc champion", hp: 80, hands: true, weapon: "orcChampion", speed: 1.2, chase: 2.7, temper: "aggressive", roam: 6, leash: 40, pack: [1, 1], tiers: [5, 10], biomes: [], blood: "red", armor: 0.15, perilous: true, steady: true },
+    orcIronjaw: { name: w`Orc champion`, hp: 85, hands: true, weapon: "orcChampion", speed: 1.15, chase: 2.6, temper: "aggressive", roam: 6, leash: 40, pack: [1, 1], tiers: [5, 10], biomes: [], blood: "red", armor: 0.2, perilous: true, steady: true },
+    orcBloodtusk: { name: w`Orc champion`, hp: 80, hands: true, weapon: "orcChampion", speed: 1.2, chase: 2.7, temper: "aggressive", roam: 6, leash: 40, pack: [1, 1], tiers: [5, 10], biomes: [], blood: "red", armor: 0.15, perilous: true, steady: true },
     // (His raiders, the war band's orcs that burn the border villages: met only where his rare card
     // puts them, at a village they've burned (core/rare.js THREADS orcKing). A cleaver each)
-    orcRaider: { name: "Orc raider", hp: 46, hands: true, weapon: "orcRaider", speed: 1.3, chase: 2.6, temper: "aggressive", roam: 8, leash: 30, pack: [2, 4], tiers: [3, 10], biomes: [], blood: "red", armor: 0.1 },
+    orcRaider: { name: w`Orc raider`, hp: 46, hands: true, weapon: "orcRaider", speed: 1.3, chase: 2.6, temper: "aggressive", roam: 8, leash: 30, pack: [2, 4], tiers: [3, 10], biomes: [], blood: "red", armor: 0.1 },
     // (The Order of the Bell (docs/WILDS.md *The Order of the Bell*): zealots sworn to the voice of
     // Bellhaven's Great Bell, rung again by their Prior after a hundred years' silence; met only where
     // they hold Bellhaven, in its courts and its keep (dungeons/themes.js keep), and where they ride
@@ -509,21 +510,21 @@ export const CREATURES = Object.freeze({
     // ordained, in olive, a knife each; its brothers in white, sworded and shielded, with spears,
     // with bows, keeping off, with morning stars, crushing; the Black Choir in black, its inner circle, who hear the Bell's voice,
     // in plate under it, a morning star each, too heavy to be thrown)
-    bellInitiate: { name: "Initiate of the Bell", hp: 44, hands: true, weapon: "bellKnife", speed: 1.3, chase: 2.6, temper: "aggressive", roam: 6, leash: 26, pack: [2, 4], tiers: [3, 10], biomes: [], blood: "red", armor: 0.05 },
-    bellBrother: { name: "Brother of the Bell", hp: 66, hands: true, weapon: "bellSword", speed: 1.2, chase: 2.5, temper: "aggressive", roam: 6, leash: 28, pack: [2, 3], tiers: [4, 10], biomes: [], blood: "red", armor: 0.2 },
+    bellInitiate: { name: w`Initiate of the Bell`, hp: 44, hands: true, weapon: "bellKnife", speed: 1.3, chase: 2.6, temper: "aggressive", roam: 6, leash: 26, pack: [2, 4], tiers: [3, 10], biomes: [], blood: "red", armor: 0.05 },
+    bellBrother: { name: w`Brother of the Bell`, hp: 66, hands: true, weapon: "bellSword", speed: 1.2, chase: 2.5, temper: "aggressive", roam: 6, leash: 28, pack: [2, 3], tiers: [4, 10], biomes: [], blood: "red", armor: 0.2 },
     // (A brother of the Bell with a morning star in place of a sword: its blows crushing, partly
     // through armour, staggering whoever they land on: weapons.js NATURAL bellMace)
-    bellMaceman: { name: "Mace-brother of the Bell", hp: 68, hands: true, weapon: "bellMace", speed: 1.2, chase: 2.5, temper: "aggressive", roam: 6, leash: 28, pack: [2, 3], tiers: [4, 10], biomes: [], blood: "red", armor: 0.2 },
-    bellSpearman: { name: "Spear-brother of the Bell", hp: 62, hands: true, weapon: "bellSpear", speed: 1.2, chase: 2.5, temper: "aggressive", roam: 6, leash: 28, pack: [2, 3], tiers: [4, 10], biomes: [], blood: "red", armor: 0.2 },
-    bellArcher: { name: "Bowman of the Bell", hp: 46, hands: true, weapon: "bellBow", speed: 1.2, chase: 2.5, temper: "aggressive", roam: 6, leash: 28, pack: [1, 3], tiers: [4, 10], biomes: [], blood: "red", armor: 0.1, keep: 7 },
-    choirKnight: { name: "Knight of the Black Choir", hp: 96, hands: true, weapon: "choirMace", speed: 1.1, chase: 2.4, temper: "aggressive", roam: 5, leash: 30, pack: [1, 2], tiers: [5, 10], biomes: [], blood: "red", armor: 0.3, perilous: true, steady: true },
+    bellMaceman: { name: w`Mace-brother of the Bell`, hp: 68, hands: true, weapon: "bellMace", speed: 1.2, chase: 2.5, temper: "aggressive", roam: 6, leash: 28, pack: [2, 3], tiers: [4, 10], biomes: [], blood: "red", armor: 0.2 },
+    bellSpearman: { name: w`Spear-brother of the Bell`, hp: 62, hands: true, weapon: "bellSpear", speed: 1.2, chase: 2.5, temper: "aggressive", roam: 6, leash: 28, pack: [2, 3], tiers: [4, 10], biomes: [], blood: "red", armor: 0.2 },
+    bellArcher: { name: w`Bowman of the Bell`, hp: 46, hands: true, weapon: "bellBow", speed: 1.2, chase: 2.5, temper: "aggressive", roam: 6, leash: 28, pack: [1, 3], tiers: [4, 10], biomes: [], blood: "red", armor: 0.1, keep: 7 },
+    choirKnight: { name: w`Knight of the Black Choir`, hp: 96, hands: true, weapon: "choirMace", speed: 1.1, chase: 2.4, temper: "aggressive", roam: 5, leash: 30, pack: [1, 2], tiers: [5, 10], biomes: [], blood: "red", armor: 0.3, perilous: true, steady: true },
     // (The Order's riders, on barded warhorses, two to a patrol on the roads round Bellhaven (host.js
     // #patrolsAbout; core/scenery.js SCENERY `patrols`): a brother of the Bell and a knight of the
     // Black Choir, each quite strong, at a trot on their rounds and a gallop after whoever they're
     // set on, too heavy to be thrown; their horses spurred over whoever's a little way off now and
     // then, RIDER_CHARGE)
-    bellRider: { name: "Rider of the Bell", hp: 140, hands: true, weapon: "riderSword", speed: 2.4, chase: 5.5, temper: "aggressive", roam: 0, leash: 360, pack: [1, 2], tiers: [5, 10], biomes: [], blood: "red", armor: 0.35, steady: true, sight: 20, moves: [RIDER_CHARGE] },
-    choirRider: { name: "Black Choir Rider", hp: 170, hands: true, weapon: "choirRiderSword", speed: 2.4, chase: 5.5, temper: "aggressive", roam: 0, leash: 360, pack: [1, 2], tiers: [5, 10], biomes: [], blood: "red", armor: 0.4, perilous: true, steady: true, sight: 22, moves: [RIDER_CHARGE] },
+    bellRider: { name: w`Rider of the Bell`, hp: 140, hands: true, weapon: "riderSword", speed: 2.4, chase: 5.5, temper: "aggressive", roam: 0, leash: 360, pack: [1, 2], tiers: [5, 10], biomes: [], blood: "red", armor: 0.35, steady: true, sight: 20, moves: [RIDER_CHARGE] },
+    choirRider: { name: w`Black Choir Rider`, hp: 170, hands: true, weapon: "choirRiderSword", speed: 2.4, chase: 5.5, temper: "aggressive", roam: 0, leash: 360, pack: [1, 2], tiers: [5, 10], biomes: [], blood: "red", armor: 0.4, perilous: true, steady: true, sight: 22, moves: [RIDER_CHARGE] },
     // (Prior Osric Vane, the Voice of the Bell: the hedge-priest who found the old Order's Rule in a
     // burnt chapter house, came to Bellhaven empty a hundred years, unchained the Great Bell's clapper
     // and rang it, and heard it answer. Master of its keep (dungeons/themes.js keep), in the belfry
@@ -535,7 +536,7 @@ export const CREATURES = Object.freeze({
     // called to him (`rally`). His spoils, besides his hoard, his own war mace or his shield, one or
     // the other each time he falls: spoils.js SPOILS priorVane `uniques`, rare.js vespers, bulwark)
     priorVane: {
-        name: "Prior of the Bell",
+        name: w`Prior of the Bell`,
         hp: 150,
         hands: true,
         weapon: "priorMace",
@@ -554,8 +555,8 @@ export const CREATURES = Object.freeze({
         sight: 20,
         moves: [{ id: "toll", kind: "melee", reach: 0, damage: [12, 19], hitAt: 1550, duration: 2400, interval: 2800, stagger: 500, reaction: "crush", animation: "toll", first: 6000, every: 12000, least: 0, most: 4, quake: { ahead: 0, radius: 4, toss: 0.9, kind: "bellToll", element: null }, telegraph: true }],
         rally: [
-            { below: 2 / 3, animation: "rally", hitAt: 1200, duration: 2900, call: { kind: "choirKnight", count: [1, 1], most: 2, down: 1, told: "cries out to the Bell: a knight of the Black Choir answers!" } },
-            { below: 1 / 3, animation: "rally", hitAt: 1200, duration: 2900, call: { kind: "choirKnight", count: [2, 2], most: 3, down: 1, told: "cries out to the Bell again: the Black Choir answers!" } },
+            { below: 2 / 3, animation: "rally", hitAt: 1200, duration: 2900, call: { kind: "choirKnight", count: [1, 1], most: 2, down: 1, told: w`cries out to the Bell: a knight of the Black Choir answers!` } },
+            { below: 1 / 3, animation: "rally", hitAt: 1200, duration: 2900, call: { kind: "choirKnight", count: [2, 2], most: 3, down: 1, told: w`cries out to the Bell again: the Black Choir answers!` } },
         ],
     },
     // (Vharzul the Greenflame: the Pit's first lord, thrown down by his brother, who sits its throne
@@ -571,7 +572,7 @@ export const CREATURES = Object.freeze({
     // behind him and fiends come through it (`rally`, `told`). Fire harms him little. His kind's hit
     // points about a fiend's: his card makes him half as tough again (rare.js `health`))
     vharzul: {
-        name: "Vharzul the Greenflame",
+        name: w`Vharzul the Greenflame`,
         hp: 80,
         hands: true,
         weapon: "vharzul",
@@ -596,8 +597,8 @@ export const CREATURES = Object.freeze({
             { id: "flare", kind: "melee", reach: 0, damage: [13, 21], hitAt: 1500, duration: 2720, interval: 3000, stagger: 450, reaction: "fire", animation: "flare", first: 8000, every: 14000, least: 0, most: 4.5, quake: { ahead: 0, radius: 4.2, toss: 0.6, kind: "greenFlare", element: "fire", afflict: { kind: "burn", chance: 0.8 } }, telegraph: true },
         ],
         rally: [
-            { below: 2 / 3, animation: "rally", hitAt: 1700, duration: 3400, call: { kind: "fiend", count: [2, 2], most: 3, down: 1, told: "tears the thin place open behind him: fiends come through!" } },
-            { below: 1 / 3, animation: "rally", hitAt: 1700, duration: 3400, call: { kind: "fiend", count: [2, 3], most: 4, down: 1, told: "tears the thin place open again: more fiends come through!" } },
+            { below: 2 / 3, animation: "rally", hitAt: 1700, duration: 3400, call: { kind: "fiend", count: [2, 2], most: 3, down: 1, told: w`tears the thin place open behind him: fiends come through!` } },
+            { below: 1 / 3, animation: "rally", hitAt: 1700, duration: 3400, call: { kind: "fiend", count: [2, 3], most: 4, down: 1, told: w`tears the thin place open again: more fiends come through!` } },
         ],
     },
     // (The cerberus: the three-headed hound every hell keeps chained in its Halls of Bone at the
@@ -608,7 +609,7 @@ export const CREATURES = Object.freeze({
     // from one head at whoever keeps off (weapons.js NATURAL cerberus); and now and then all three
     // heads breathing at once, the ground before it burning, shown on the ground before it does
     // (`moves`, HOUND_INFERNO). Fire harms it little; it sees in the dark)
-    cerberus: { name: "Cerberus", hp: 75, weapon: "cerberus", speed: 1.2, chase: 3.2, temper: "aggressive", roam: 4, leash: 30, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.25, perilous: true, darkSight: true, sight: 22, steady: true, wards: { fire: 0.5 }, moves: [HOUND_INFERNO] },
+    cerberus: { name: w`Cerberus`, hp: 75, weapon: "cerberus", speed: 1.2, chase: 3.2, temper: "aggressive", roam: 4, leash: 30, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.25, perilous: true, darkSight: true, sight: 22, steady: true, wards: { fire: 0.5 }, moves: [HOUND_INFERNO] },
     // (Ashmaw, the Hound Unchained: a hell's cerberus, broken loose when the Hollow Choir sang their
     // gate open too wide and came up after them (docs/WILDS.md *Ashmaw*). One a world, met only as
     // its rare card's foe, out in the wilds where its tracks lead from the Choir's ruined camp
@@ -621,7 +622,7 @@ export const CREATURES = Object.freeze({
     // kind's hit points a great hound's: its card makes it two and a half times as tough (rare.js
     // `health`))
     ashmaw: {
-        name: "Ashmaw",
+        name: w`Ashmaw`,
         hp: 50,
         weapon: "ashmaw",
         speed: 1.25,
@@ -645,8 +646,8 @@ export const CREATURES = Object.freeze({
             { ...HOUND_INFERNO, damage: [14, 22], first: 8000, every: 13000 },
         ],
         rally: [
-            { below: 2 / 3, animation: "rally", hitAt: 1500, duration: 3500, call: { kind: "skeleton", count: [2, 3], most: 4, down: 2, told: "throws back its three heads and howls: the dead claw their way up out of the ground!" } },
-            { below: 1 / 3, animation: "rally", hitAt: 1500, duration: 3500, call: { kind: "draugr", count: [1, 2], most: 3, down: 2, told: "howls again, and the barrow-dead come up to its call!" } },
+            { below: 2 / 3, animation: "rally", hitAt: 1500, duration: 3500, call: { kind: "skeleton", count: [2, 3], most: 4, down: 2, told: w`throws back its three heads and howls: the dead claw their way up out of the ground!` } },
+            { below: 1 / 3, animation: "rally", hitAt: 1500, duration: 3500, call: { kind: "draugr", count: [1, 2], most: 3, down: 2, told: w`howls again, and the barrow-dead come up to its call!` } },
         ],
     },
     // (The Demon Boss: the demon that holds the Breach, a hell's first level, where the thin place
@@ -657,7 +658,7 @@ export const CREATURES = Object.freeze({
     // (weapons.js NATURAL demonBoss); and moves of its own (`moves`): a leap on whoever keeps off,
     // and its fists brought down at its feet, hellfire bursting out all round it, each shown on the
     // ground before it lands (DEMON_LEAP, DEMON_FLARE). Fire harms it little; it sees in the dark)
-    demonBoss: { name: "Demon Boss", hp: 65, weapon: "demonBoss", speed: 1.1, chase: 3, temper: "aggressive", roam: 4, leash: 30, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.2, perilous: true, darkSight: true, sight: 20, steady: true, wards: { fire: 0.5 }, moves: [DEMON_LEAP, DEMON_FLARE] },
+    demonBoss: { name: w`Demon Boss`, hp: 65, weapon: "demonBoss", speed: 1.1, chase: 3, temper: "aggressive", roam: 4, leash: 30, pack: [1, 1], tiers: [9, 10], biomes: [], blood: "red", armor: 0.2, perilous: true, darkSight: true, sight: 20, steady: true, wards: { fire: 0.5 }, moves: [DEMON_LEAP, DEMON_FLARE] },
     // (Ashkhar the Bellbound: a demon of the Breach that came up through a thin place on the moors a
     // hundred years ago, and the Order of the Bell bound it in blessed silver chains under their
     // shrine, its fire smothered to frost (docs/WILDS.md *Ashkhar*). Loose again since the Magpies
@@ -671,7 +672,7 @@ export const CREATURES = Object.freeze({
     // it little; it sees in the dark, and further off than most (`sight`). Its kind's hit points a
     // demon's: its card makes it more than two and a half times as tough (rare.js `health`))
     ashkhar: {
-        name: "Ashkhar the Bellbound",
+        name: w`Ashkhar the Bellbound`,
         hp: 48,
         weapon: "ashkhar",
         speed: 1.15,
@@ -695,8 +696,8 @@ export const CREATURES = Object.freeze({
             { ...DEMON_FLARE, id: "frostflare", damage: [12, 18], first: 7000, every: 13000, reaction: "arcane", quake: { ...DEMON_FLARE.quake, kind: "frostFlare", element: "water", afflict: { kind: "slow", chance: 0.9, look: "frost" } } },
         ],
         rally: [
-            { below: 2 / 3, animation: "rally", hitAt: 1400, duration: 3600, call: { kind: "wraith", count: [2, 2], most: 3, down: 2, told: "throws back its horns and roars, and the moor's restless dead come to it!" } },
-            { below: 1 / 3, animation: "rally", hitAt: 1400, duration: 3600, call: { kind: "ghost", count: [2, 3], most: 4, down: 2, told: "roars again: the drowned and the lost rise out of the bog!" } },
+            { below: 2 / 3, animation: "rally", hitAt: 1400, duration: 3600, call: { kind: "wraith", count: [2, 2], most: 3, down: 2, told: w`throws back its horns and roars, and the moor's restless dead come to it!` } },
+            { below: 1 / 3, animation: "rally", hitAt: 1400, duration: 3600, call: { kind: "ghost", count: [2, 3], most: 4, down: 2, told: w`roars again: the drowned and the lost rise out of the bog!` } },
         ],
     },
     // (What's set out about a dungeon boss's arena to be broken, as its fight goes on (core/fights.js
@@ -705,9 +706,9 @@ export const CREATURES = Object.freeze({
     // the dead. None moves or strikes (`object`: battle.js #think), each hatching what it's set out
     // to now and then (battle.js #hatch), and while enough of them stand their boss takes only part
     // of any harm (FIGHTS `shield`). Too heavy to be thrown; drawn as what they are, beasts/looks.js)
-    antClutch: { name: "Egg clutch", hp: 40, weapon: "slime", speed: 0.1, chase: 0.1, temper: "aggressive", roam: 0, leash: 1, pack: [1, 1], tiers: [1, 10], biomes: [], blood: "ichor", armor: 0.1, darkSight: true, steady: true, object: true },
-    eggSac: { name: "Egg sac", hp: 34, weapon: "slime", speed: 0.1, chase: 0.1, temper: "aggressive", roam: 0, leash: 1, pack: [1, 1], tiers: [1, 10], biomes: [], blood: "ichor", armor: 0.05, darkSight: true, steady: true, object: true },
-    soulJar: { name: "Soul jar", hp: 44, weapon: "slime", speed: 0.1, chase: 0.1, temper: "aggressive", roam: 0, leash: 1, pack: [1, 1], tiers: [1, 10], biomes: [], blood: "none", armor: 0.2, darkSight: true, steady: true, object: true },
+    antClutch: { name: w`Egg clutch`, hp: 40, weapon: "slime", speed: 0.1, chase: 0.1, temper: "aggressive", roam: 0, leash: 1, pack: [1, 1], tiers: [1, 10], biomes: [], blood: "ichor", armor: 0.1, darkSight: true, steady: true, object: true },
+    eggSac: { name: w`Egg sac`, hp: 34, weapon: "slime", speed: 0.1, chase: 0.1, temper: "aggressive", roam: 0, leash: 1, pack: [1, 1], tiers: [1, 10], biomes: [], blood: "ichor", armor: 0.05, darkSight: true, steady: true, object: true },
+    soulJar: { name: w`Soul jar`, hp: 44, weapon: "slime", speed: 0.1, chase: 0.1, temper: "aggressive", roam: 0, leash: 1, pack: [1, 1], tiers: [1, 10], biomes: [], blood: "none", armor: 0.2, darkSight: true, steady: true, object: true },
     // (The crafters' quarry (docs/CRAFTING.md *New beasts*; materials.js NEW_BEASTS), so that every
     // rarer ingredient has something to come off: each one the creature it's like, drawn from its
     // model or its stand-in in its own colour and size (beasts/model.js, beasts/looks.js), fighting
@@ -723,15 +724,15 @@ export const CREATURES = Object.freeze({
     // over the elves' woods and the meadows, a dungeon wasp's kind as big as a horse. The perilous
     // are met alone, out in the wilds of their lands all the same (`abroad`). The sylvan ancient's
     // and the moon moth's lands never come to the tenth tier, so they're met from the eighth)
-    mythrilGolem: { name: "Mythril golem", hp: 130, weapon: "stoneGolem", speed: 1, chase: 2.3, temper: "aggressive", roam: 18, leash: 60, pack: [1, 1], tiers: [6, 9], biomes: ["mountain", "snow", "tundra"], blood: "stone", armor: 0.35, darkSight: true, sight: 26, steady: true, wards: { earth: 0.5 } },
-    adamantiteGolem: { name: "Adamantite golem", hp: 130, weapon: "stoneGolem", speed: 1, chase: 2.3, temper: "aggressive", roam: 18, leash: 60, pack: [1, 1], tiers: [8, 10], biomes: ["volcanic", "badlands", "mountain"], blood: "stone", armor: 0.35, darkSight: true, sight: 26, steady: true, wards: { earth: 0.5 } },
-    orichalcumColossus: { name: "Orichalcum colossus", hp: 130, weapon: "stoneGolem", speed: 1, chase: 2.3, temper: "aggressive", roam: 18, leash: 60, pack: [1, 1], tiers: [10, 10], biomes: ["volcanic"], blood: "stone", armor: 0.35, perilous: true, abroad: true, darkSight: true, sight: 26, steady: true, wards: { earth: 0.5 } },
-    gildedScarab: { name: "Gilded scarab", hp: 22, weapon: "giantCockroach", speed: 1.4, chase: 3.2, temper: "aggressive", roam: 10, leash: 18, pack: [2, 4], tiers: [3, 7], biomes: null, people: "cat", blood: "ichor", armor: 0.1, darkSight: true },
-    ironbarkTreant: { name: "Ironbark treant", hp: 80, weapon: "treant", speed: 0.7, chase: 1.4, temper: "territorial", guard: 5, roam: 4, leash: 12, pack: [1, 1], tiers: [6, 9], biomes: null, people: "orc", blood: "sap", armor: 0.15, steady: true },
-    ghostwoodTreant: { name: "Ghostwood treant", hp: 80, weapon: "treant", speed: 0.7, chase: 1.4, temper: "territorial", guard: 5, roam: 4, leash: 12, pack: [1, 1], tiers: [8, 10], biomes: ["darkwood", "marsh"], blood: "sap", armor: 0.15, night: "only", darkSight: true, steady: true },
-    sylvanAncient: { name: "Sylvan ancient", hp: 80, weapon: "treant", speed: 0.7, chase: 1.4, temper: "territorial", guard: 5, roam: 4, leash: 12, pack: [1, 1], tiers: [8, 10], biomes: null, people: "elf", blood: "sap", armor: 0.15, perilous: true, abroad: true, steady: true },
-    gloomweaver: { name: "Gloomweaver", hp: 80, weapon: "blackWidow", speed: 1, chase: 2.6, temper: "aggressive", roam: 4, leash: 18, pack: [1, 1], tiers: [8, 10], biomes: null, people: "darkElf", blood: "ichor", armor: 0.1, perilous: true, abroad: true, darkSight: true },
-    moonMoth: { name: "Moon moth", hp: 70, weapon: "dungeonWasp", speed: 1.4, chase: 3.4, temper: "aggressive", roam: 10, leash: 22, pack: [1, 1], tiers: [8, 10], biomes: ["elfwood", "meadow"], blood: "ichor", perilous: true, abroad: true, night: "only", darkSight: true },
+    mythrilGolem: { name: w`Mythril golem`, hp: 130, weapon: "stoneGolem", speed: 1, chase: 2.3, temper: "aggressive", roam: 18, leash: 60, pack: [1, 1], tiers: [6, 9], biomes: ["mountain", "snow", "tundra"], blood: "stone", armor: 0.35, darkSight: true, sight: 26, steady: true, wards: { earth: 0.5 } },
+    adamantiteGolem: { name: w`Adamantite golem`, hp: 130, weapon: "stoneGolem", speed: 1, chase: 2.3, temper: "aggressive", roam: 18, leash: 60, pack: [1, 1], tiers: [8, 10], biomes: ["volcanic", "badlands", "mountain"], blood: "stone", armor: 0.35, darkSight: true, sight: 26, steady: true, wards: { earth: 0.5 } },
+    orichalcumColossus: { name: w`Orichalcum colossus`, hp: 130, weapon: "stoneGolem", speed: 1, chase: 2.3, temper: "aggressive", roam: 18, leash: 60, pack: [1, 1], tiers: [10, 10], biomes: ["volcanic"], blood: "stone", armor: 0.35, perilous: true, abroad: true, darkSight: true, sight: 26, steady: true, wards: { earth: 0.5 } },
+    gildedScarab: { name: w`Gilded scarab`, hp: 22, weapon: "giantCockroach", speed: 1.4, chase: 3.2, temper: "aggressive", roam: 10, leash: 18, pack: [2, 4], tiers: [3, 7], biomes: null, people: "cat", blood: "ichor", armor: 0.1, darkSight: true },
+    ironbarkTreant: { name: w`Ironbark treant`, hp: 80, weapon: "treant", speed: 0.7, chase: 1.4, temper: "territorial", guard: 5, roam: 4, leash: 12, pack: [1, 1], tiers: [6, 9], biomes: null, people: "orc", blood: "sap", armor: 0.15, steady: true },
+    ghostwoodTreant: { name: w`Ghostwood treant`, hp: 80, weapon: "treant", speed: 0.7, chase: 1.4, temper: "territorial", guard: 5, roam: 4, leash: 12, pack: [1, 1], tiers: [8, 10], biomes: ["darkwood", "marsh"], blood: "sap", armor: 0.15, night: "only", darkSight: true, steady: true },
+    sylvanAncient: { name: w`Sylvan ancient`, hp: 80, weapon: "treant", speed: 0.7, chase: 1.4, temper: "territorial", guard: 5, roam: 4, leash: 12, pack: [1, 1], tiers: [8, 10], biomes: null, people: "elf", blood: "sap", armor: 0.15, perilous: true, abroad: true, steady: true },
+    gloomweaver: { name: w`Gloomweaver`, hp: 80, weapon: "blackWidow", speed: 1, chase: 2.6, temper: "aggressive", roam: 4, leash: 18, pack: [1, 1], tiers: [8, 10], biomes: null, people: "darkElf", blood: "ichor", armor: 0.1, perilous: true, abroad: true, darkSight: true },
+    moonMoth: { name: w`Moon moth`, hp: 70, weapon: "dungeonWasp", speed: 1.4, chase: 3.4, temper: "aggressive", roam: 10, leash: 22, pack: [1, 1], tiers: [8, 10], biomes: ["elfwood", "meadow"], blood: "ichor", perilous: true, abroad: true, night: "only", darkSight: true },
 });
 
 /**
@@ -911,7 +912,7 @@ export function encounterAt(plan, [x, y], homes, random, dark = false) {
 export const ELITES = Object.freeze({ chance: 1 / 12, least: 2, hp: 3, power: 1.25, up: 1, from: 80, to: 100, loop: 10, stops: 6, sight: 18, leash: 12, far: 160, apart: 400, rest: 600000, marker: 80 });
 
 /** What an elite of a kind's called: "Elite Wolf"; one that's an elite itself, its own name ("Goblin King"). */
-export const eliteName = (creature) => (CREATURES[creature].king ? CREATURES[creature].name : `Elite ${CREATURES[creature].name}`);
+export const eliteName = (creature) => (CREATURES[creature].king ? CREATURES[creature].name : w`Elite ${CREATURES[creature].name}`);
 
 /** What leads a pack of a kind as its elite (ELITES): its own (`elite`: the goblins', the Goblin King), or one of it. */
 export const eliteOf = (creature) => CREATURES[creature].elite ?? creature;
