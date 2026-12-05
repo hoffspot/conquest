@@ -292,6 +292,12 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
 
         const passes = server.metrics.passesOf(made.world);
 
+        // (Anything left out of a frame for being more than a section holds: a fault of the
+        // world's, core/viewfeed.js SUMMARY_MOST)
+        if (passes.work?.["views.oversize"] > 0) {
+            failures.push(`${passes.work["views.oversize"]} thing(s) were left out of a frame for being more than its section holds`);
+        }
+
         return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread" }, limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
     } finally {
         playing?.stop();

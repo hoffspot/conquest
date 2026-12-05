@@ -14,8 +14,15 @@ import { EventPacker } from "./hotevents.js";
 import { interestOf } from "./interest.js";
 import { count } from "./probe.js";
 import { ownParts, patchesText, SUMMARY, summaryOf, Told, worldParts } from "./summary.js";
-import { encodeFrame, NONE, originFor, VIEW, ViewState, WHO, whoOf } from "./view.js";
+import { encodeFrame, NONE, originFor, SECTION_MOST, VIEW, ViewState, WHO, whoOf } from "./view.js";
 import { decode } from "./wire.js";
+
+/**
+ * The most bytes one thing of the summary may come to and be told in a frame: a section's most
+ * (core/view.js SECTION_MOST), less room for what it's wrapped in. Nothing should be near it:
+ * one that's over is let go of and counted (`oversize`, the work `views.oversize`).
+ */
+export const SUMMARY_MOST = SECTION_MOST - 1024;
 
 /**
  * A player's known set: someone comes into it within `enter` metres of their hero, on its map,
@@ -195,6 +202,8 @@ export class ViewFeed {
          * frame, with nothing in it if there's nothing to say, by the hosting's `sendBinary`.
          */
         this.shadowing = new Set();
+        /** How many things were left out of a frame for being more than a section holds (SUMMARY_MOST): none, in a world that's well. */
+        this.oversize = 0;
     }
 
     /**
@@ -755,6 +764,17 @@ export class ViewFeed {
             for (const [key, patch] of viewer.patches) {
                 const length = bytesOf(patch[2] ?? "null") + patch[0].length + patch[1].length + 8;
 
+                // (One thing longer than a frame's section holds can't be told in one: let go
+                // of and counted, never sent to spoil the frame it'd be in. Nothing of the
+                // summary should come to that, so it's a fault of the world's: view.js SECTION_MOST)
+                if (length > SUMMARY_MOST) {
+                    viewer.patches.delete(key);
+                    this.oversize++;
+                    count("views.oversize");
+
+                    continue;
+                }
+
                 if (size + length > SUMMARY.frame >> viewer.lag.level && size) {
                     break;
                 }
@@ -836,6 +856,12 @@ export class ViewFeed {
         }
 
         const { bytes, told } = made;
+
+        // (A section left out for its length: core/view.js SECTION_MOST)
+        if (made.dropped?.length) {
+            this.oversize += made.dropped.length;
+            count("views.oversize", made.dropped.length);
+        }
 
         count("views.known", viewer.list.length);
 

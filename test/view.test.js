@@ -7,7 +7,7 @@ import { TAU } from "../client/js/core/exact.js";
 import { HOST_PLAYER, Host } from "../client/js/core/host.js";
 import { motionOf } from "../client/js/core/motion.js";
 import { buildWorld } from "../client/js/core/overworld.js";
-import { cmOf, decodeFrame, encodeFrame, FIELD, GOING, healthOf, NONE, originFor, speedOf, turnOf, VIEW, VIEW_VERSION, ViewState } from "../client/js/core/view.js";
+import { cmOf, decodeFrame, encodeFrame, FIELD, GOING, healthOf, NONE, originFor, SECTION_MOST, speedOf, turnOf, VIEW, VIEW_VERSION, ViewState } from "../client/js/core/view.js";
 import { BINARY } from "../server/play.js";
 
 // The same rolls every time
@@ -398,6 +398,30 @@ describe("a view's frames (core/view.js)", () => {
 
             assert.deepEqual(player.mirror, player.whole(), `round ${round}, ${actors.length} within ${budget}`);
         }
+    });
+
+    it("leaves out a section longer than its two bytes of length can say, and says which: the frame's read all the same, the rest of it whole", () => {
+        const actors = Array.from({ length: 3 }, (_, k) => someone(k * 3, k));
+        const battle = battleOf(actors);
+        const state = new ViewState();
+        const known = () => actors.map((actor, index) => ({ index, slot: state.touch(battle, actor, 3), sent: -1 }));
+        const enters = JSON.stringify([{ index: 0, id: "a1" }]);
+
+        assert.equal(SECTION_MOST, 65535);
+
+        // (As long as a section can be: told)
+        const full = encodeFrame(state, { step: 3, origin: originFor(0, 0), known: known(), sections: { enters, world: "w".repeat(SECTION_MOST) } });
+
+        assert.deepEqual(full.dropped, []);
+        assert.equal(decodeFrame(full.bytes).sections.world.length, SECTION_MOST);
+
+        // (A byte more: written, its length would say 0 and no one could read the frame, nor
+        // whoever it brought in. Left out, and the rest is as it was)
+        const over = encodeFrame(state, { step: 3, origin: originFor(0, 0), known: known(), sections: { enters, world: "w".repeat(SECTION_MOST + 1) } });
+        const read = decodeFrame(over.bytes);
+
+        assert.deepEqual(over.dropped, ["world"]);
+        assert.deepEqual([read.records.length, read.sections.enters, read.sections.world], [3, enters, undefined]);
     });
 
     it("reads nothing from bytes that aren't a whole frame of its version, and never throws on them", () => {

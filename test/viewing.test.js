@@ -12,7 +12,7 @@ import { buildWorld } from "../client/js/core/overworld.js";
 import { asRemote, REMOTE_MEMBERS } from "../client/js/core/remote.js";
 import { Legends } from "../client/js/core/rare.js";
 import { loreOf, SUMMARY, worldParts } from "../client/js/core/summary.js";
-import { dressOf, LAG } from "../client/js/core/viewfeed.js";
+import { dressOf, LAG, SUMMARY_MOST } from "../client/js/core/viewfeed.js";
 import { Viewing, VIEW_ASKS } from "../client/js/core/viewing.js";
 import { decode } from "../client/js/core/wire.js";
 import { lookIn } from "./helpers.js";
@@ -964,6 +964,23 @@ describe("a replicated world's link (core/viewing.js)", () => {
         assert.deepEqual(mine.done, host.done);
         assert.deepEqual(mine.invasions, host.invasions);
 
+        // (One thing of the summary longer than a frame's section holds: let go of and counted,
+        // never sent to spoil its frame. Her mirror's told nothing it can't take, and what
+        // comes after is told as ever)
+        const doneBefore = host.done;
+
+        assert.equal(world.hosting.views.oversize, 0);
+        host.done = ["x".repeat(SUMMARY_MOST + 1)];
+        world.play(25);
+        assert.ok(world.hosting.views.oversize > 0, "counted");
+        assert.deepEqual(mine.done, doneBefore, "not told: as she had it");
+        assert.deepEqual(ann.link.mirror.faults, []);
+        host.done = doneBefore;
+        host.burnt.push({ place: "p2", name: "Emberwick", pieces: [], at: [near[0] + 950, near[1]] });
+        world.play(25);
+        assert.deepEqual(mine.burnt, host.burnt);
+        assert.deepEqual(ann.link.mirror.faults, []);
+
         // (The legends' clocks run on between one telling and the next: held to the world's at a step they're told at)
         do {
             world.play(1);
@@ -981,8 +998,14 @@ describe("a replicated world's link (core/viewing.js)", () => {
         host.war.log.push({ turn: host.war.turn, type: "told", town: host.war.towns[0].id }, { turn: host.war.turn, type: "told", town: host.war.towns[1].id });
         // (A battle that isn't an invasion's is in the summary as the game asks for it: read of the world, not played with a made-up one in it)
         host.leaders.set("stand-t", { engagement: { id: "e-t", phase: "march", sides: [] } });
-        assert.deepEqual(decode(worldParts(host).battles.get("")), [{ id: "e-t", phase: "march", sides: [] }]);
+        // (Each by its id, one entry a battle: one that changes is told again, and the rest
+        // aren't. All of them together were one entry once, which a hundred players' battles
+        // made longer than a frame's section holds)
+        host.leaders.set("stand-u", { engagement: { id: "e-u", phase: "fight", sides: [] } });
+        assert.deepEqual([...worldParts(host).engagements].map(([key, text]) => [key, decode(text)]), [["e-t", { id: "e-t", phase: "march", sides: [] }], ["e-u", { id: "e-u", phase: "fight", sides: [] }]]);
+        assert.equal(worldParts(host).battles, undefined, "(the old name's gone, not given another meaning)");
         host.leaders.delete("stand-t");
+        host.leaders.delete("stand-u");
         world.play(25);
         assert.deepEqual(mine.war.camps.at(-1), host.war.camps.at(-1));
         assert.deepEqual(mine.war.depots.at(-1), host.war.depots.at(-1));

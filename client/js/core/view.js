@@ -73,6 +73,14 @@ export const VIEW_VERSION = 10;
  */
 export const VIEW = Object.freeze({ origin: 64, lead: 320, frame: 1500, budget: 640, most: 256, header: 13 });
 
+/**
+ * The most bytes a frame's section holds: its length is told in two bytes. One that would be
+ * longer is left out of its frame (encodeFrame says which, `dropped`), never written with a
+ * length that isn't its own, which no one could read the frame by: core/viewfeed.js takes no
+ * one thing of the summary that's longer.
+ */
+export const SECTION_MOST = 0xffff;
+
 /** A record's mask: which fields follow. */
 export const FIELD = Object.freeze({ place: 1, heading: 2, going: 4, health: 8, target: 16, far: 32, placed: 64 });
 
@@ -386,6 +394,16 @@ export function encodeFrame(state, { step, origin, leaves = [], known = [], inde
         extra.push([SECTION.hot, sections.hot]);
     }
 
+    // (One longer than its length can say is left out, and said: SECTION_MOST)
+    const dropped = [];
+
+    for (let k = extra.length - 1; k >= 0; k--) {
+        if (extra[k][1].length > SECTION_MOST) {
+            dropped.unshift(TEXTS[extra[k][0]] ?? (extra[k][0] === SECTION.hot ? "hot" : "done"));
+            extra.splice(k, 1);
+        }
+    }
+
     const more = extra.reduce((sum, [, bytes]) => sum + 3 + bytes.length, 0);
     // (`reserve`: room for records whatever the sections take of the budget and of a frame's
     // most, for those that must be told with this frame: the longest untold are told first,
@@ -498,12 +516,14 @@ export function encodeFrame(state, { step, origin, leaves = [], known = [], inde
 
     for (const [tag, held] of extra) {
         view.setUint8(at, tag);
+        // (Never more than its two bytes say: what's over is left out before it's come to here,
+        // below)
         view.setUint16(at + 1, held.length, true);
         bytes.set(held, at + 3);
         at += 3 + held.length;
     }
 
-    return { bytes, told: chosen.map(({ index }) => index) };
+    return { bytes, told: chosen.map(({ index }) => index), dropped };
 }
 
 /**
