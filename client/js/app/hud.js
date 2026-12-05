@@ -19,6 +19,7 @@
 import { ICONS, useDefs } from "./icons.js";
 import { HOLD_MS, TAP_SLOP } from "./press.js";
 import { unreadLabel } from "./partypanel.js";
+import { t, tr } from "../core/words.js";
 
 // How a fight can look on a plate (core/might.js fightLook)
 const FIGHT_LOOKS = Object.freeze(["easy", "fair", "hard", "deadly"]);
@@ -29,6 +30,9 @@ const MESSAGE_GAP = 10;
 const MESSAGE_LOW = 150;
 
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
+
+// Things told one after another with commas between, "a, b, c": the commas the language's own
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}`) : "");
 
 // The lock's sights round the icon of an attacker the player's locked on (attackers): a bracket at
 // three corners, and a padlock at the fourth, its top left
@@ -133,7 +137,7 @@ function pressable(root, onPress) {
 }
 
 // What each kind of the party's called, said with their name
-const PARTY_KINDS = { player: "in your party", adventurer: "hired adventurer", summon: "called to your side", risen: "raised from the dead", tamed: "tamed, at your side", unit: "with you" };
+const PARTY_KINDS = { player: t`in your party`, adventurer: t`hired adventurer`, summon: t`called to your side`, risen: t`raised from the dead`, tamed: t`tamed, at your side`, unit: t`with you` };
 
 /**
  * What one of the party said to its ready check, as it's marked on their icon and its leader's
@@ -141,25 +145,25 @@ const PARTY_KINDS = { player: "in your party", adventurer: "hired adventurer", s
  * answer in time.
  */
 export const READY_MARKS = Object.freeze({
-    ready: Object.freeze({ mark: "✓", said: "Ready" }),
-    not: Object.freeze({ mark: "✗", said: "Not ready" }),
-    waiting: Object.freeze({ mark: "⧗", said: "Not said yet" }),
-    none: Object.freeze({ mark: "–", said: "No answer" }),
+    ready: Object.freeze({ mark: "✓", said: t`Ready` }),
+    not: Object.freeze({ mark: "✗", said: t`Not ready` }),
+    waiting: Object.freeze({ mark: "⧗", said: t`Not said yet` }),
+    none: Object.freeze({ mark: "–", said: t`No answer` }),
 });
 
 // A wary beast's mood as its plate marks it (core/wary.js MOODS: hud.mood): its mark, and what
 // it's said to be (a hunter watching them, stalking)
 // How the player stands in each foe's enmity (battle.js enmityStanding), as its icon on the right
 // says it, after its name: its ring red, orange, yellow or grey (hud.js attackers)
-const STANDINGS = Object.freeze({ held: "on you", near: "on you, another close behind", pull: "about to turn on you", none: null });
+const STANDINGS = Object.freeze({ held: t`on you`, near: t`on you, another close behind`, pull: t`about to turn on you`, none: null });
 
 const MOOD_MARKS = Object.freeze({
-    warn: Object.freeze({ mark: "!", said: "Warning you off" }),
-    watch: Object.freeze({ mark: "◉", said: "Watching you", hunts: "Stalking you" }),
-    avoid: Object.freeze({ mark: "↩", said: "Keeping away" }),
-    curious: Object.freeze({ mark: "?", said: "Curious" }),
-    fed: Object.freeze({ mark: "✓", said: "Fed: leaving you be" }),
-    flee: Object.freeze({ mark: "↯", said: "Fleeing" }),
+    warn: Object.freeze({ mark: "!", said: t`Warning you off` }),
+    watch: Object.freeze({ mark: "◉", said: t`Watching you`, hunts: t`Stalking you` }),
+    avoid: Object.freeze({ mark: "↩", said: t`Keeping away` }),
+    curious: Object.freeze({ mark: "?", said: t`Curious` }),
+    fed: Object.freeze({ mark: "✓", said: t`Fed: leaving you be` }),
+    flee: Object.freeze({ mark: "↯", said: t`Fleeing` }),
 });
 
 /**
@@ -327,7 +331,7 @@ export class Hud {
         // (A message's little X, at its top right: tapped, it's put away; no words of its own)
         this.bannerClose = element("button", "banner-close");
         this.bannerClose.type = "button";
-        this.bannerClose.setAttribute("aria-label", "Dismiss");
+        this.bannerClose.setAttribute("aria-label", t`Dismiss`);
         this.bannerClose.addEventListener("click", () => this.message(""));
         this.quick = root.querySelector(".quickbar");
 
@@ -444,7 +448,7 @@ export class Hud {
             this.riftChip = element("div", "riftchip");
             this.riftChip.id = "riftchip";
             this.riftChip.setAttribute("role", "status");
-            this.riftChip.append(element("span", "tear"), element("span", "words", "Hell rift"), element("span", "time"), element("span", "brimstone"));
+            this.riftChip.append(element("span", "tear"), element("span", "words", t`Hell rift`), element("span", "time"), element("span", "brimstone"));
             this.root.append(this.riftChip);
         }
 
@@ -465,7 +469,7 @@ export class Hud {
         const brimstone = this.riftChip.querySelector(".brimstone");
 
         brimstone.hidden = state.brimstone === null || state.brimstone === undefined;
-        brimstone.textContent = `${state.brimstone ?? 0} brimstone`;
+        brimstone.textContent = t`${state.brimstone ?? 0} brimstone`;
     }
 
     /**
@@ -503,7 +507,7 @@ export class Hud {
         this.bossShown = shown;
         this.bossBar.querySelector(".name").textContent = foe.name;
         this.bossBar.querySelector(".fill").style.transform = `scaleX(${share.toFixed(3)})`;
-        this.bossBar.setAttribute("aria-label", `${foe.name}: ${Math.round(share * 100)}% of its strength left`);
+        this.bossBar.setAttribute("aria-label", t`${foe.name}: ${Math.round(share * 100)}% of its strength left`);
         this.bossBar.hidden = false;
     }
 
@@ -581,9 +585,9 @@ export class Hud {
         this.plate.classList.toggle("guilded", Boolean(card));
 
         if (card) {
-            const told = `Adventurers' Guild: ${card.title} rank${card.next ? `, ${card.to - card.merit} merit to ${card.next.title}` : ""}`;
+            const told = card.next ? t`Adventurers' Guild: ${card.title} rank, ${card.to - card.merit} merit to ${card.next.title}` : t`Adventurers' Guild: ${card.title} rank`;
 
-            chip.textContent = card.title;
+            chip.textContent = tr(card.title);
             chip.dataset.rank = card.title.toLowerCase();
             chip.title = told;
             chip.setAttribute("aria-label", told);
@@ -595,7 +599,7 @@ export class Hud {
         const coins = this.plate.querySelector(".coins");
 
         if (coins) {
-            coins.textContent = `${gold} gold`;
+            coins.textContent = t`${gold} gold`;
         }
     }
 
@@ -631,7 +635,7 @@ export class Hud {
 
         chip.textContent = String(power);
         chip.classList.toggle("pack", pack);
-        chip.title = pack ? "Its power, with those of its pack fighting you" : "Its power";
+        chip.title = pack ? t`Its power, with those of its pack fighting you` : t`Its power`;
     }
 
     /**
@@ -694,7 +698,7 @@ export class Hud {
         }
 
         chip.style.setProperty("--left", left.toFixed(2));
-        chip.title = by ? `Taunted by ${by}` : "Taunted";
+        chip.title = by ? t`Taunted by ${by}` : t`Taunted`;
         chip.setAttribute("aria-label", chip.title);
     }
 
@@ -785,9 +789,9 @@ export class Hud {
                 ...ailments.map(({ kind, icon, label, buff = false, curing = false }) => {
                     const each = element("span", `ail ail-${kind}${buff ? " buff" : ""}${curing ? " curing" : ""}`);
 
-                    each.title = curing ? `${label}: Cure's next` : label;
+                    each.title = curing ? t`${label}: Cure's next` : tr(label);
                     each.setAttribute("role", "img");
-                    each.setAttribute("aria-label", label);
+                    each.setAttribute("aria-label", tr(label));
                     each.innerHTML = `<svg viewBox="-24 -24 48 48" aria-hidden="true">${ICONS[icon] ?? ""}</svg>`;
 
                     return each;
@@ -826,7 +830,7 @@ export class Hud {
 
         const hidden = icons.length - shown;
 
-        more.title = `${hidden} more: hold your card to see them all`;
+        more.title = t`${hidden} more: hold your card to see them all`;
         more.setAttribute("aria-label", more.title);
     }
 
@@ -850,7 +854,7 @@ export class Hud {
             bar.querySelector(".fill").style.transform = `scaleX(${Math.max(0, hp / maxHp).toFixed(3)})`;
             bar.querySelector(".value").textContent = `${Math.ceil(hp)} / ${maxHp}`;
             bar.querySelector(".horse").textContent = name ?? "";
-            bar.setAttribute("aria-label", `${name ?? "Your horse"}: ${Math.ceil(hp)} of ${maxHp} health`);
+            bar.setAttribute("aria-label", t`${name ?? t`Your horse`}: ${Math.ceil(hp)} of ${maxHp} health`);
         }
     }
 
@@ -896,7 +900,7 @@ export class Hud {
 
         badge.textContent = label;
         badge.hidden = !label;
-        compass.setAttribute("aria-label", label ? `Compass: open the map. ${count} piece${count === 1 ? "" : "s"} of news to hear from a crier` : "Compass: open the map");
+        compass.setAttribute("aria-label", label ? (count === 1 ? t`Compass: open the map. ${count} piece of news to hear from a crier` : t`Compass: open the map. ${count} pieces of news to hear from a crier`) : t`Compass: open the map`);
     }
 
     /**
@@ -961,7 +965,7 @@ export class Hud {
 
         badge.textContent = label;
         badge.hidden = !label;
-        this.partyButton.setAttribute("aria-label", label ? `Party, ${count} unread message${count === 1 ? "" : "s"}` : "Party");
+        this.partyButton.setAttribute("aria-label", label ? (count === 1 ? t`Party, ${count} unread message` : t`Party, ${count} unread messages`) : t`Party`);
     }
 
     /** Mark another character as one of the player's party (its name in green), or not. */
@@ -1304,7 +1308,7 @@ export class Hud {
             this.attackerColumn = element("div", "");
             this.attackerColumn.id = "attackers";
             this.attackerColumn.setAttribute("role", "group");
-            this.attackerColumn.setAttribute("aria-label", "Enemies");
+            this.attackerColumn.setAttribute("aria-label", t`Enemies`);
             this.root.append(this.attackerColumn);
             this.attackerIcons = new Map();
         }
@@ -1332,9 +1336,9 @@ export class Hud {
             icon.root.classList.toggle("idle", !attacking && !target);
             // (How the player stands in its enmity and whom else it's on, after its name; what the
             // player's doing about it, and a tap's, last)
-            const said = `${name}${STANDINGS[standing] ? `, ${STANDINGS[standing]}` : ""}${on ? `, on ${on.name}` : ""}`;
+            const said = [name, STANDINGS[standing], on ? t`on ${on.name}` : null, locked ? t`locked on (tap to let go)` : target ? t`set on` : attacking ? null : t`in range`];
 
-            icon.root.setAttribute("aria-label", locked ? `${said}, locked on (tap to let go)` : target ? `${said}, set on` : attacking ? said : `${said}, in range`);
+            icon.root.setAttribute("aria-label", commas(said.filter(Boolean)));
             icon.root.setAttribute("aria-pressed", String(Boolean(target)));
             icon.health.style.transform = `scaleX(${health.toFixed(3)})`;
 
@@ -1462,7 +1466,7 @@ export class Hud {
                 } else {
                     icon.root.style.removeProperty("--member-colour");
                 }
-                icon.root.setAttribute("aria-label", `${name}, ${leader ? "leading your party" : (PARTY_KINDS[kind] ?? PARTY_KINDS.unit)}${waiting ? ", waiting" : ""}${ally ? ", chosen to help" : ""}`);
+                icon.root.setAttribute("aria-label", commas([name, leader ? t`leading your party` : (PARTY_KINDS[kind] ?? PARTY_KINDS.unit), waiting ? t`waiting` : null, ally ? t`chosen to help` : null].filter(Boolean)));
                 icon.root.setAttribute("aria-pressed", String(ally));
             }
 
@@ -1483,7 +1487,7 @@ export class Hud {
                 icon.foesShown = foes;
                 icon.foes.hidden = !foes;
                 icon.foes.textContent = foes ? String(foes) : "";
-                icon.foes.title = foes ? `${foes} foe${foes === 1 ? "" : "s"} on them` : "";
+                icon.foes.title = foes ? (foes === 1 ? t`${foes} foe on them` : t`${foes} foes on them`) : "";
             }
 
             if (left !== null) {
@@ -1502,7 +1506,7 @@ export class Hud {
         if (this.partyMore.textContent !== `+${more}`) {
             this.partyMore.hidden = more === 0;
             this.partyMore.textContent = `+${more}`;
-            this.partyMore.setAttribute("aria-label", `${more} more of your party`);
+            this.partyMore.setAttribute("aria-label", t`${more} more of your party`);
         }
     }
 
@@ -1568,7 +1572,7 @@ export class Hud {
 
     /** How playing together's going, while it isn't as it should (text), or nothing (null). */
     status(text) {
-        this.netStatus.textContent = text ?? "";
+        this.netStatus.textContent = tr(text) ?? "";
         this.netStatus.hidden = !text;
     }
 
@@ -1598,8 +1602,8 @@ export class Hud {
             delete button.dataset.quality;
         }
 
-        button.setAttribute("aria-label", link.words);
-        button.title = link.words;
+        button.setAttribute("aria-label", tr(link.words));
+        button.title = tr(link.words);
     }
 
     /**
@@ -1627,7 +1631,7 @@ export class Hud {
      * there's a way out: null for none), or `lapse` (a value) if `seconds` go by first. Asked
      * again, the last is forgotten (heard as cancelled). Returns a way to withdraw it.
      */
-    choose(title, options, onChoose, { cancel = "Cancel", seconds = null, lapse = undefined } = {}) {
+    choose(title, options, onChoose, { cancel = t`Cancel`, seconds = null, lapse = undefined } = {}) {
         this.choice?.withdraw();
 
         const panel = element("div", "choice");
@@ -1689,13 +1693,13 @@ export class Hud {
         this.readyShown?.withdraw();
 
         const panel = element("div", "choice ready-check");
-        const heading = element("p", "choice-title", "Ready check");
+        const heading = element("p", "choice-title", t`Ready check`);
         const list = element("ul", "ready-list");
         const left = element("p", "ready-left");
         const lengths = element("div", "ready-lengths");
         const buttons = element("div", "choice-options");
-        const start = element("button", "button choice-option ready-start", "Start countdown");
-        const close = element("button", "button choice-cancel", "Close");
+        const start = element("button", "button choice-option ready-start", t`Start countdown`);
+        const close = element("button", "button choice-cancel", t`Close`);
         const rows = new Map();
         const until = performance.now() + seconds * 1000;
         let length = countdowns.includes(5) ? 5 : countdowns[0];
@@ -1705,16 +1709,16 @@ export class Hud {
         let timer = null;
 
         panel.setAttribute("role", "dialog");
-        panel.setAttribute("aria-label", "Ready check");
+        panel.setAttribute("aria-label", t`Ready check`);
         lengths.setAttribute("role", "group");
-        lengths.setAttribute("aria-label", "How long the countdown is");
+        lengths.setAttribute("aria-label", t`How long the countdown is`);
 
         for (const { id, name, me } of members) {
             const row = element("li", "ready-row");
             const mark = element("span", "ready-mark");
 
             row.dataset.id = id;
-            row.append(mark, element("span", "ready-name", me ? `${name} (you)` : name));
+            row.append(mark, element("span", "ready-name", me ? t`${name} (you)` : name));
             list.append(row);
             rows.set(id, { row, mark });
         }
@@ -1740,7 +1744,7 @@ export class Hud {
         const tick = () => {
             const s = Math.max(0, Math.ceil((until - performance.now()) / 1000));
 
-            left.textContent = over ? "The ready check's over." : `${s} s for everyone to say.`;
+            left.textContent = over ? t`The ready check's over.` : t`${s} s for everyone to say.`;
 
             if (!over && s > 0) {
                 timer = setTimeout(tick, 250);
@@ -1764,17 +1768,17 @@ export class Hud {
         // (Asked first, anyone not ready: then Start anyway, or Back to the list)
         const confirm = () => {
             asking = true;
-            heading.textContent = "Not everyone is ready. Start anyway?";
+            heading.textContent = t`Not everyone is ready. Start anyway?`;
             list.hidden = lengths.hidden = left.hidden = true;
-            start.textContent = "Start anyway";
-            close.textContent = "Back";
+            start.textContent = t`Start anyway`;
+            close.textContent = t`Back`;
         };
         const back = () => {
             asking = false;
-            heading.textContent = "Ready check";
+            heading.textContent = t`Ready check`;
             list.hidden = lengths.hidden = left.hidden = false;
-            start.textContent = "Start countdown";
-            close.textContent = "Close";
+            start.textContent = t`Start countdown`;
+            close.textContent = t`Close`;
         };
 
         start.type = "button";
@@ -1822,7 +1826,7 @@ export class Hud {
         const shown = element("div", "countdown");
         const counting = { shown, timer: null };
         const step = (n) => {
-            shown.textContent = n > 0 ? String(n) : "Go!";
+            shown.textContent = n > 0 ? String(n) : t`Go!`;
             shown.classList.toggle("go", n <= 0);
             // (Each number swelling in afresh)
             shown.classList.remove("beat");
@@ -1845,8 +1849,14 @@ export class Hud {
      * "morning", or nothing (cancelled). Returns a way to withdraw it.
      */
     chooseCamp({ hours = 8, least = 1, most = 24, sundown, morning }, onChoose) {
-        const off = (wait) => (wait < 1 ? "within the hour" : `about ${Math.round(wait)} h`);
-        const asked = this.choose("Make camp", [{ label: `Until sundown (${off(sundown)})`, value: "sundown" }, { label: `Until morning (${off(morning)})`, value: "morning" }], onChoose);
+        const asked = this.choose(
+            t`Make camp`,
+            [
+                { label: sundown < 1 ? t`Until sundown (within the hour)` : t`Until sundown (about ${Math.round(sundown)} h)`, value: "sundown" },
+                { label: morning < 1 ? t`Until morning (within the hour)` : t`Until morning (about ${Math.round(morning)} h)`, value: "morning" },
+            ],
+            onChoose,
+        );
         const buttons = asked.panel.querySelector(".choice-options");
         const row = element("div", "camp-hours");
         const less = element("button", "button camp-step", "−");
@@ -1855,15 +1865,15 @@ export class Hud {
         const sleep = element("button", "button choice-option camp-sleep");
         let chosen = Math.max(least, Math.min(most, hours));
         const show = () => {
-            count.textContent = `${chosen} hour${chosen === 1 ? "" : "s"}`;
-            sleep.textContent = `Sleep ${chosen} hour${chosen === 1 ? "" : "s"}`;
+            count.textContent = chosen === 1 ? t`${chosen} hour` : t`${chosen} hours`;
+            sleep.textContent = chosen === 1 ? t`Sleep ${chosen} hour` : t`Sleep ${chosen} hours`;
             less.disabled = chosen <= least;
             more.disabled = chosen >= most;
         };
 
         for (const [button, by, label] of [
-            [less, -1, "An hour less"],
-            [more, 1, "An hour more"],
+            [less, -1, t`An hour less`],
+            [more, 1, t`An hour more`],
         ]) {
             button.type = "button";
             button.setAttribute("aria-label", label);
@@ -1939,9 +1949,9 @@ export class Hud {
         const mark = name?.querySelector(".afk");
 
         if (away && name && !mark) {
-            const afk = element("span", "afk", "AFK");
+            const afk = element("span", "afk", t`AFK`);
 
-            afk.title = "Away from the game";
+            afk.title = t`Away from the game`;
             name.append(afk);
         } else if (!away) {
             mark?.remove();
@@ -1955,7 +1965,7 @@ export class Hud {
         bar.querySelector(".fill").style.transform = `scaleX(${share.toFixed(3)})`;
         bar.querySelector(".value").textContent = `${hp} / ${maxHp}`;
         plate.classList.toggle("low", share <= 0.3);
-        plate.setAttribute("aria-label", `${hp} of ${maxHp} hit points`);
+        plate.setAttribute("aria-label", t`${hp} of ${maxHp} hit points`);
     }
 
     // (Every frame, so it changes the page only when what it shows changes)
@@ -1986,7 +1996,7 @@ export class Hud {
         if (!bar.hidden) {
             bar.querySelector(".fill").style.transform = `scaleX(${Math.max(0, stamina / maxStamina).toFixed(3)})`;
             bar.querySelector(".value").textContent = `${Math.floor(stamina)} / ${maxStamina}`;
-            bar.setAttribute("aria-label", `${Math.floor(stamina)} of ${maxStamina} stamina`);
+            bar.setAttribute("aria-label", t`${Math.floor(stamina)} of ${maxStamina} stamina`);
         }
     }
 }

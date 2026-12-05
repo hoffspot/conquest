@@ -65,7 +65,7 @@
 
 import { GEAR_SLOTS } from "../core/gear.js";
 import { alike, PACK_PAGE, PACK_SIZE } from "../core/progress.js";
-import { listed } from "./bestiary.js";
+import { listed, t, tr } from "../core/words.js";
 import { yieldsSaid } from "./craftinfo.js";
 import { MAKES, rarityOf } from "./gearinfo.js";
 import { ICONS, iconOf, ITEM_ICONS, useDefs } from "./icons.js";
@@ -99,7 +99,7 @@ const PLACES = { use: "n", onWheel: "ne", split: "e", sell: "se", offer: "se", d
 const DOLL = Object.freeze({ left: ["head", "chest", "bracers", "legs", "mainHand"], right: ["amulet", "cloak", "gloves", "belt", "offHand"], foot: ["ring1", "boots", "ring2"] });
 
 // What each slot's called on the paperdoll (short enough for its tile)
-const SHORT = Object.freeze({ mainHand: "Weapon" });
+const SHORT = Object.freeze({ mainHand: t`Weapon` });
 
 // A padlock, on a tab of the stash still to buy
 const LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/></svg>';
@@ -111,10 +111,13 @@ const JUNK_TAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 L8.
 const thousands = (gold) => String(gold).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 // How many things, in words: "one thing", "12 things"
-const thingsSaid = (count) => (count === 1 ? "one thing" : `${count} things`);
+const thingsSaid = (count) => (count === 1 ? t`one thing` : t`${count} things`);
+
+// Things told one after another with commas between, "a, b, c": the commas the language's own
+const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}`) : "");
 
 // How fine a crafter works (core/recipes.js CRAFTERS `best`), in words: "up to masterwork"
-const UP_TO = Object.freeze({ common: "the common", fine: "fine", masterwork: "masterwork", rare: "the rare", veryRare: "the very rare", legendary: "the legendary" });
+const UP_TO = Object.freeze({ common: t`the common`, fine: t`fine`, masterwork: t`masterwork`, rare: t`the rare`, veryRare: t`the very rare`, legendary: t`the legendary` });
 
 // What stands for each slot when nothing's in it, faintly
 const PLACEHOLDERS = Object.freeze({ head: "nasalHelm", amulet: "amulet", cloak: "travelCloak", chest: "mail", bracers: "bracers", gloves: "gloves", belt: "belt", legs: "trousers", boots: "leatherBoots", ring1: "ring", ring2: "ring", mainHand: "sword", offHand: "roundShield" });
@@ -139,7 +142,7 @@ const icon = (item, size = 40) => `<svg viewBox="-24 -24 48 48" width="${size}" 
 // name in the colour of its make (`named`; not where it's beside it already, with `count`), what
 // kind of thing it is and how well made, what it does, what's rolled on it as it's bought (a
 // shop's), what putting it on would change (headed `compare`), and what it sells for (`worth`)
-function card(thing, { named = true, count = 1, compare = "Put on instead of what's worn:", worth = false } = {}) {
+function card(thing, { named = true, count = 1, compare = t`Put on instead of what's worn:`, worth = false } = {}) {
     const info = thing.info ?? null;
     const quality = thing.quality ?? "common";
     const rarity = rarityOf({ id: thing.id, quality, unique: thing.unique });
@@ -148,33 +151,33 @@ function card(thing, { named = true, count = 1, compare = "Put on instead of wha
     if (named) {
         const title = element("p", "pack-what");
 
-        title.append(element("strong", `pack-name rarity-${rarity}`, `${thing.label}${count > 1 ? ` ×${count}` : ""}`));
+        title.append(element("strong", `pack-name rarity-${rarity}`, `${tr(thing.label)}${count > 1 ? ` ×${count}` : ""}`));
         box.append(title);
     }
 
     if (info?.kind) {
-        box.append(element("p", "pack-kind", `${info.kind}${rarity !== "common" ? ` · ${MAKES[rarity] ?? rarity}` : ""}`));
+        box.append(element("p", "pack-kind", rarity !== "common" ? t`${info.kind} · ${MAKES[rarity] ?? rarity}` : tr(info.kind)));
     }
 
     if (info?.lines.length) {
         const lines = element("ul", "pack-lines");
 
-        lines.append(...info.lines.map(({ text, tone }) => element("li", `tone-${tone}`, text)));
+        lines.append(...info.lines.map(({ text, tone }) => element("li", `tone-${tone}`, tr(text))));
         box.append(lines);
     } else if (!info && thing.about) {
         // (What a thing that isn't gear does: "Heals 25 hit points.")
-        box.append(element("p", "pack-does", thing.about));
+        box.append(element("p", "pack-does", tr(thing.about)));
     }
 
     if (info?.rolls) {
         const rolls = element("ul", "pack-rolls");
 
         rolls.append(
-            element("li", "pack-rolls-title", info.rolls.title),
+            element("li", "pack-rolls-title", tr(info.rolls.title)),
             ...info.rolls.choices.map(({ name, text }) => {
                 const choice = element("li", "tone-roll");
 
-                choice.append(element("span", "pack-roll-name", name), document.createTextNode(` ${text}`));
+                choice.append(element("span", "pack-roll-name", tr(name)), document.createTextNode(` ${tr(text)}`));
 
                 return choice;
             }),
@@ -185,17 +188,17 @@ function card(thing, { named = true, count = 1, compare = "Put on instead of wha
     if (compare && info?.compare?.length) {
         const changes = element("ul", "pack-compare");
 
-        changes.append(element("li", "pack-compare-title", compare), ...info.compare.map(({ text, tone }) => element("li", `tone-${tone}`, text)));
+        changes.append(element("li", "pack-compare-title", compare), ...info.compare.map(({ text, tone }) => element("li", `tone-${tone}`, tr(text))));
         box.append(changes);
     }
 
     // (Marked as junk by the player: core/progress.js isJunk)
     if (thing.junk) {
-        box.append(element("p", "pack-junk-note", "Marked as junk: Sell all junk sells it from your pack at any shop that buys it."));
+        box.append(element("p", "pack-junk-note", t`Marked as junk: Sell all junk sells it from your pack at any shop that buys it.`));
     }
 
     if (worth && info?.price) {
-        box.append(element("p", "pack-worth", `Sells for ${info.price} gold${count > 1 ? " each" : ""}`));
+        box.append(element("p", "pack-worth", count > 1 ? t`Sells for ${info.price} gold each` : t`Sells for ${info.price} gold`));
     }
 
     return box;
@@ -211,15 +214,15 @@ export class PackPanel {
 
         const header = element("header", "pack-header");
 
-        this.title = element("h2", "pack-title", "Pack");
+        this.title = element("h2", "pack-title", t`Pack`);
         this.title.id = "packtitle";
         this.tabs = element("div", "pack-tabs");
         this.tabs.setAttribute("role", "tablist");
         this.gold = element("p", "pack-gold");
         this.close = element("button", "pack-close");
         this.close.type = "button";
-        this.close.setAttribute("aria-label", "Close");
-        this.close.title = "Close (Esc)";
+        this.close.setAttribute("aria-label", t`Close`);
+        this.close.title = t`Close (Esc)`;
         this.close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         this.close.addEventListener("click", () => this.onClose());
         header.append(this.title, this.tabs, this.gold, this.close);
@@ -227,7 +230,7 @@ export class PackPanel {
         // (Trading with a shopkeeper: Buy and Sell, across the top)
         this.modes = element("div", "pack-modes");
         this.modes.setAttribute("role", "tablist");
-        this.modes.setAttribute("aria-label", "Buy or sell");
+        this.modes.setAttribute("aria-label", t`Buy or sell`);
         this.modes.hidden = true;
 
         this.body = element("div", "pack-body");
@@ -239,7 +242,7 @@ export class PackPanel {
         this.about = element("div", "pack-about");
         this.about.hidden = true;
         this.about.setAttribute("role", "group");
-        this.about.setAttribute("aria-label", "What it is");
+        this.about.setAttribute("aria-label", t`What it is`);
         this.panel.append(this.about);
         this.body.addEventListener("scroll", () => this.#placeAbout(), { passive: true });
         this.resized = () => this.#placeAbout();
@@ -252,7 +255,7 @@ export class PackPanel {
 
         // Where the game draws the player on the paperdoll (dragged, they turn round)
         this.dollView = element("div", "doll-view");
-        this.dollView.setAttribute("aria-label", "You, as you're dressed");
+        this.dollView.setAttribute("aria-label", t`You, as you're dressed`);
         this.dollView.setAttribute("role", "img");
         this.#listenTurning();
 
@@ -271,7 +274,7 @@ export class PackPanel {
         this.ask = element("div", "pack-ask");
         this.ask.hidden = true;
         this.ask.setAttribute("role", "dialog");
-        this.ask.setAttribute("aria-label", "How many");
+        this.ask.setAttribute("aria-label", t`How many`);
         this.panel.append(this.ask);
 
         this.view = null;
@@ -409,8 +412,8 @@ export class PackPanel {
 
         useDefs();
         this.view = view;
-        this.title.textContent = shop ? `Trading with ${shop.name}` : trade ? `Trading with ${trade.name}` : strongroom ? "Stash" : "Pack";
-        this.gold.textContent = `${strongroom ? thousands(gold) : gold} gold`;
+        this.title.textContent = shop ? t`Trading with ${shop.name}` : trade ? t`Trading with ${trade.name}` : strongroom ? t`Stash` : t`Pack`;
+        this.gold.textContent = t`${strongroom ? thousands(gold) : gold} gold`;
         this.panel.hidden = false;
         this.panel.classList.toggle("trading", Boolean(shop || trade));
         this.panel.classList.toggle("bartering", Boolean(trade));
@@ -597,9 +600,9 @@ export class PackPanel {
         const trading = Boolean(this.view.shop || this.view.trade || this.view.strongroom);
 
         this.modes.hidden = !this.view.shop;
-        this.modes.setAttribute("aria-label", this.view.shop?.craft ? "Buy, sell or craft" : "Buy or sell");
+        this.modes.setAttribute("aria-label", this.view.shop?.craft ? t`Buy, sell or craft` : t`Buy or sell`);
         this.modes.replaceChildren(
-            ...(this.view.shop ? [["buy", "Buy"], ["sell", "Sell"], ...(this.view.shop.craft ? [["craft", "Craft"]] : [])] : []).map(([id, label]) => {
+            ...(this.view.shop ? [["buy", t`Buy`], ["sell", t`Sell`], ...(this.view.shop.craft ? [["craft", t`Craft`]] : [])] : []).map(([id, label]) => {
                 const mode = button(label, () => {
                     if (this.trading !== id) {
                         this.onPage();
@@ -624,7 +627,7 @@ export class PackPanel {
         );
         this.tabs.hidden = trading;
         this.tabs.replaceChildren(
-            ...[["gear", "Gear"], ["skills", "Skills"]].map(([id, label]) => {
+            ...[["gear", t`Gear`], ["skills", t`Skills`]].map(([id, label]) => {
                 const tab = button(label, () => {
                     if (this.tab !== id) {
                         this.onPage();
@@ -660,12 +663,12 @@ export class PackPanel {
                     row.dataset.tree = tree;
                     fill.style.width = `${to === null ? 100 : Math.round(((xp - from) / (to - from)) * 100)}%`;
                     bar.append(fill);
-                    row.append(element("span", "pack-skill-name", name), element("span", "pack-skill-rank", `${title} (${rank})`), bar, element("span", "pack-skill-grows", `Grows by ${grows}${ability ? `. ${ability}` : ""}`));
+                    row.append(element("span", "pack-skill-name", tr(name)), element("span", "pack-skill-rank", t`${title} (${rank})`), bar, element("span", "pack-skill-grows", ability ? t`Grows by ${grows}. ${ability}` : t`Grows by ${grows}`));
 
                     return row;
                 }),
             );
-            sections.push(this.#section("Skills", list));
+            sections.push(this.#section(t`Skills`, list));
             this.body.replaceChildren(...sections);
             this.#dolled(false);
             this.about.hidden = true;
@@ -710,8 +713,8 @@ export class PackPanel {
 
         // Trading with another player: what they offer, and what the player does
         if (trade) {
-            sections.push(this.#section(`${trade.name} offers`, this.#offered(trade.theirs), element("p", `pack-agreed${trade.agreed.theirs ? " yes" : ""}`, trade.agreed.theirs ? `${trade.name} agrees to this.` : `${trade.name} hasn't agreed yet.`)));
-            sections.push(this.#section("You offer", this.#offered(trade.mine, { mine: true }), this.#barter(trade, this.view.gold)));
+            sections.push(this.#section(t`${trade.name} offers`, this.#offered(trade.theirs), element("p", `pack-agreed${trade.agreed.theirs ? " yes" : ""}`, trade.agreed.theirs ? t`${trade.name} agrees to this.` : t`${trade.name} hasn't agreed yet.`)));
+            sections.push(this.#section(t`You offer`, this.#offered(trade.mine, { mine: true }), this.#barter(trade, this.view.gold)));
         }
 
         const main = element("div", "pack-main");
@@ -737,7 +740,7 @@ export class PackPanel {
     #buying() {
         const kinds = new Map();
         const { special } = this.view.shop;
-        const left = (count) => (count === null || count === undefined ? [] : [element("span", count ? "pack-left" : "pack-left gone", count ? `${count} left` : "Sold out")]);
+        const left = (count) => (count === null || count === undefined ? [] : [element("span", count ? "pack-left" : "pack-left gone", count ? t`${count} left` : t`Sold out`)]);
 
         for (const ware of this.view.shop.wares) {
             kinds.set(ware.kind, [...(kinds.get(ware.kind) ?? []), ware]);
@@ -753,13 +756,13 @@ export class PackPanel {
                         label,
                         peek: `ware:${item.id}:${item.quality ?? "common"}:${item.people ?? ""}`,
                         // (What it is worked out as it's opened: the shop's preview, app/gearinfo.js)
-                        about: () => card({ ...item, label, ...this.view.shop.preview?.(item) }, { named: false, compare: "Bought and put on instead of what's worn:" }),
-                        after: [...left(count), element("span", "pack-price", `${price} gold`), button("Buy", () => this.#buy({ item }, label, price), { label: `Buy ${label} for ${price} gold`, disabled: !affordable || count === 0 })],
+                        about: () => card({ ...item, label, ...this.view.shop.preview?.(item) }, { named: false, compare: t`Bought and put on instead of what's worn:` }),
+                        after: [...left(count), element("span", "pack-price", t`${price} gold`), button(t`Buy`, () => this.#buy({ item }, label, price), { label: t`Buy ${label} for ${price} gold`, disabled: !affordable || count === 0 })],
                     }),
                 ),
             );
 
-            return this.#section(kind, list);
+            return this.#section(tr(kind), list);
         });
 
         // (The special: the one thing, as it is, rolls and all; gone once it's bought)
@@ -771,12 +774,12 @@ export class PackPanel {
                     thing: special.item,
                     label: special.label,
                     peek: "ware:special",
-                    about: () => card({ ...special.item, label: special.label, about: special.about, info: special.info }, { named: false, compare: "Bought and put on instead of what's worn:" }),
-                    after: [...left(special.left ? null : 0), element("span", "pack-price", `${special.price} gold`), button("Buy", () => this.#buy({ special: true }, special.label, special.price), { label: `Buy today's special, ${special.label}, for ${special.price} gold`, disabled: !special.affordable || !special.left })],
+                    about: () => card({ ...special.item, label: special.label, about: special.about, info: special.info }, { named: false, compare: t`Bought and put on instead of what's worn:` }),
+                    after: [...left(special.left ? null : 0), element("span", "pack-price", t`${special.price} gold`), button(t`Buy`, () => this.#buy({ special: true }, special.label, special.price), { label: t`Buy today's special, ${special.label}, for ${special.price} gold`, disabled: !special.affordable || !special.left })],
                 }),
             );
 
-            sections.unshift(this.#section("Today's special", list));
+            sections.unshift(this.#section(t`Today's special`, list));
         }
 
         return sections;
@@ -786,7 +789,7 @@ export class PackPanel {
     // they're sure: what it is, what it costs and what they'd have left
     async #buy(what, label, price) {
         const gold = this.view.gold;
-        const sure = await this.#sure({ title: `Buy ${label}?`, text: `For ${price} gold${Number.isFinite(gold) ? `: you'd have ${gold - price} gold left` : ""}.`, verb: "Buy" });
+        const sure = await this.#sure({ title: t`Buy ${label}?`, text: Number.isFinite(gold) ? t`For ${price} gold: you'd have ${gold - price} gold left.` : t`For ${price} gold.`, verb: t`Buy` });
 
         if (sure) {
             this.onCommand({ type: "buy", ...what });
@@ -805,7 +808,7 @@ export class PackPanel {
             ...carried.map(({ stack, index }) => {
                 const row = this.#row({
                     thing: stack,
-                    label: `${stack.label}${stack.count > 1 ? ` ×${stack.count}` : ""}`,
+                    label: `${tr(stack.label)}${stack.count > 1 ? ` ×${stack.count}` : ""}`,
                     className: `${stack.wanted ? "" : "unwanted"}${stack.junk ? " junk" : ""}`.trim(),
                     peek: `carried:${index}:${stack.id}:${stack.quality ?? "common"}`,
                     // (At a crafter's, a piece it breaks down: what comes back, said first)
@@ -813,7 +816,7 @@ export class PackPanel {
                         const box = card(stack, { named: false });
 
                         if (stack.salvage) {
-                            box.append(element("p", "pack-worth craft-salvage-note", `Broken down here: ${stack.salvage.words} back${stack.count > 1 ? " for each" : ""}.`));
+                            box.append(element("p", "pack-worth craft-salvage-note", stack.count > 1 ? t`Broken down here: ${stack.salvage.words} back for each.` : t`Broken down here: ${stack.salvage.words} back.`));
                         }
 
                         return box;
@@ -823,14 +826,23 @@ export class PackPanel {
                     actions:
                         stack.junkable || stack.salvage
                             ? () => [
-                                  ...(stack.junkable ? [button(stack.junk ? "Not junk" : "Mark as junk", () => this.#do("junk", index), { label: `${stack.junk ? "Not junk" : "Mark as junk"}: ${stack.label}` })] : []),
-                                  ...(stack.salvage ? [this.#focusable(button("Break down", () => this.#askSalvage({ index }), { label: `Break down ${stack.label}: ${stack.salvage.words} back${stack.count > 1 ? " for each" : ""}`, className: "pack-button craft-salvage" }), `salvage:${index}`)] : []),
+                                  ...(stack.junkable ? [button(stack.junk ? t`Not junk` : t`Mark as junk`, () => this.#do("junk", index), { label: stack.junk ? t`Not junk: ${stack.label}` : t`Mark as junk: ${stack.label}` })] : []),
+                                  ...(stack.salvage ? [this.#focusable(button(t`Break down`, () => this.#askSalvage({ index }), { label: stack.count > 1 ? t`Break down ${stack.label}: ${stack.salvage.words} back for each` : t`Break down ${stack.label}: ${stack.salvage.words} back`, className: "pack-button craft-salvage" }), `salvage:${index}`)] : []),
                                   ...(this.salvageAsk && !this.salvageAsk.junk && this.salvageAsk.index === index ? [this.#salvageAsked()] : []),
                               ]
                             : null,
                     after: [
-                        element("span", "pack-price", stack.wanted ? `${stack.price} gold${stack.count > 1 ? " each" : ""}` : stack.bound ? "Bound to you" : "Not bought here"),
-                        button("Sell", () => this.#do("sell", index), { label: stack.wanted ? `Sell ${stack.label} for ${stack.price} gold${stack.count > 1 ? " each" : ""}` : stack.bound ? `${stack.label} is bound to you` : `${shop.name} won't buy ${stack.label}`, disabled: !stack.wanted }),
+                        element("span", "pack-price", stack.wanted ? (stack.count > 1 ? t`${stack.price} gold each` : t`${stack.price} gold`) : stack.bound ? t`Bound to you` : t`Not bought here`),
+                        button(t`Sell`, () => this.#do("sell", index), {
+                            label: stack.wanted
+                                ? stack.count > 1
+                                    ? t`Sell ${stack.label} for ${stack.price} gold each`
+                                    : t`Sell ${stack.label} for ${stack.price} gold`
+                                : stack.bound
+                                  ? t`${stack.label} is bound to you`
+                                  : t`${shop.name} won't buy ${stack.label}`,
+                            disabled: !stack.wanted,
+                        }),
                     ],
                 });
 
@@ -844,16 +856,16 @@ export class PackPanel {
         const notes = [];
 
         if (!carried.length) {
-            notes.push(element("p", "pack-empty", "You've nothing to sell."));
+            notes.push(element("p", "pack-empty", t`You've nothing to sell.`));
         } else if (shop.unwanted && carried.some(({ stack }) => !stack.wanted)) {
-            notes.push(element("p", "pack-hint", shop.unwanted));
+            notes.push(element("p", "pack-hint", tr(shop.unwanted)));
         }
 
         if (this.view.gear.some(({ item }) => item)) {
-            notes.push(element("p", "pack-hint", "To sell what you're wearing, take it off first."));
+            notes.push(element("p", "pack-hint", t`To sell what you're wearing, take it off first.`));
         }
 
-        return [this.#section("Your pack", ...this.#junkSale(), ...(carried.length ? [list] : []), ...notes)];
+        return [this.#section(t`Your pack`, ...this.#junkSale(), ...(carried.length ? [list] : []), ...notes)];
     }
 
     // Sell all junk (every shop's Sell tab): its button, what it comes to here; asked about, the
@@ -862,10 +874,10 @@ export class PackPanel {
     #junkSale() {
         const { junk, name, salvage = null } = this.view.shop;
         const bar = element("div", "junk-bar");
-        const said = junk.count ? `Junk: ${thingsSaid(junk.count)}, ${junk.price} gold here.` : junk.marked ? `${name} buys none of your junk.` : "Nothing marked as junk: mark things as junk in their cards, and sell them all here at once.";
+        const said = junk.count ? t`Junk: ${thingsSaid(junk.count)}, ${junk.price} gold here.` : junk.marked ? t`${name} buys none of your junk.` : t`Nothing marked as junk: mark things as junk in their cards, and sell them all here at once.`;
 
         bar.append(
-            button("Sell all junk", () => this.#askJunk(true), { label: junk.count ? `Sell all junk: ${thingsSaid(junk.count)} for ${junk.price} gold` : "Sell all junk: nothing marked as junk that they buy", disabled: !junk.count, className: "pack-button junk-sell" }),
+            button(t`Sell all junk`, () => this.#askJunk(true), { label: junk.count ? t`Sell all junk: ${thingsSaid(junk.count)} for ${junk.price} gold` : t`Sell all junk: nothing marked as junk that they buy`, disabled: !junk.count, className: "pack-button junk-sell" }),
             element("p", "junk-said", said),
         );
 
@@ -878,10 +890,10 @@ export class PackPanel {
         // (At a crafter's: Break down all junk, what it comes to here, and asked about)
         if (salvage) {
             const broken = element("div", "junk-bar salvage-bar");
-            const told = salvage.count ? `Broken down here: ${thingsSaid(salvage.count)}, for ${salvage.words}.` : junk.marked ? `${name} breaks down none of your junk.` : "Nothing marked as junk to break down.";
+            const told = salvage.count ? t`Broken down here: ${thingsSaid(salvage.count)}, for ${salvage.words}.` : junk.marked ? t`${name} breaks down none of your junk.` : t`Nothing marked as junk to break down.`;
 
             broken.append(
-                button("Break down all junk", () => this.#askSalvage({ junk: true }), { label: salvage.count ? `Break down all junk: ${thingsSaid(salvage.count)} for ${salvage.words}` : "Break down all junk: nothing marked as junk that they break down", disabled: !salvage.count, className: "pack-button junk-salvage" }),
+                button(t`Break down all junk`, () => this.#askSalvage({ junk: true }), { label: salvage.count ? t`Break down all junk: ${thingsSaid(salvage.count)} for ${salvage.words}` : t`Break down all junk: nothing marked as junk that they break down`, disabled: !salvage.count, className: "pack-button junk-salvage" }),
                 element("p", "junk-said", told),
             );
             parts.push(broken);
@@ -892,7 +904,7 @@ export class PackPanel {
         }
 
         if (junk.left) {
-            parts.push(element("p", "pack-hint junk-left", `Still junk, as ${name} won't buy ${junk.left === 1 ? "it" : "them"}: ${junk.kept.join(", ")}. The adventurers' guild buys everything.`));
+            parts.push(element("p", "pack-hint junk-left", junk.left === 1 ? t`Still junk, as ${name} won't buy it: ${commas(junk.kept)}. The adventurers' guild buys everything.` : t`Still junk, as ${name} won't buy them: ${commas(junk.kept)}. The adventurers' guild buys everything.`));
         }
 
         return parts;
@@ -922,17 +934,17 @@ export class PackPanel {
         const buttons = element("div", "pack-ask-buttons");
 
         box.setAttribute("role", "group");
-        box.setAttribute("aria-label", "Sell all junk");
+        box.setAttribute("aria-label", t`Sell all junk`);
         box.append(
-            element("p", "stash-ask-title", `Sell ${thingsSaid(junk.count)} for ${junk.price} gold?`),
-            element("p", "stash-ask-text", `${junk.left ? `What they won't buy (${thingsSaid(junk.left)}) stays marked as junk. ` : ""}Sold, it can't be bought back.`),
+            element("p", "stash-ask-title", t`Sell ${thingsSaid(junk.count)} for ${junk.price} gold?`),
+            element("p", "stash-ask-text", junk.left ? t`What they won't buy (${thingsSaid(junk.left)}) stays marked as junk. Sold, it can't be bought back.` : t`Sold, it can't be bought back.`),
         );
 
         if (this.junkAsk.why) {
-            box.append(element("p", "stash-ask-why", this.junkAsk.why));
+            box.append(element("p", "stash-ask-why", tr(this.junkAsk.why)));
         }
 
-        buttons.append(button("Not now", () => this.#askJunk(false)), button("Sell", () => this.#sellJunk(junk), { label: `Sell ${thingsSaid(junk.count)} for ${junk.price} gold`, className: "pack-button primary" }));
+        buttons.append(button(t`Not now`, () => this.#askJunk(false)), button(t`Sell`, () => this.#sellJunk(junk), { label: t`Sell ${thingsSaid(junk.count)} for ${junk.price} gold`, className: "pack-button primary" }));
         box.append(buttons);
 
         return box;
@@ -963,11 +975,11 @@ export class PackPanel {
         picture.innerHTML = icon(thing, 28);
         open.type = "button";
         open.setAttribute("aria-expanded", "false");
-        open.append(picture, element("span", "pack-label", label));
+        open.append(picture, element("span", "pack-label", tr(label)));
 
         if (thing.junk) {
             open.append(this.#junkTag());
-            open.setAttribute("aria-label", `${label}, marked as junk`);
+            open.setAttribute("aria-label", t`${label}, marked as junk`);
         }
         row.dataset.peek = peek;
         this.peeks.set(row, { about, actions });
@@ -1051,7 +1063,7 @@ export class PackPanel {
             this.salvageAsk = { junk: true, why: null };
         } else {
             const stack = this.view.pack[what.index];
-            const count = stack?.count > 1 ? await this.#howMany({ title: `Break down ${stack.label}`, verb: "Break down", most: stack.count, value: 1 }) : 1;
+            const count = stack?.count > 1 ? await this.#howMany({ title: t`Break down ${stack.label}`, verb: t`Break down`, most: stack.count, value: 1 }) : 1;
 
             if (!count || !this.view.pack[what.index]?.salvage) {
                 return;
@@ -1073,7 +1085,12 @@ export class PackPanel {
         const stack = this.view.pack[index];
         const yields = stack.salvage.yields.map((each) => ({ id: each.id, count: each.count * count }));
 
-        return this.#salvageBox({ title: `Break down ${count > 1 ? `${count} of ${stack.label}` : stack.label}?`, text: `You'd get back ${yieldsSaid(yields)}. Broken down, it's gone for good.`, why, label: `Break down ${count > 1 ? `${count} of ${stack.label}` : stack.label} for ${yieldsSaid(yields)}` });
+        return this.#salvageBox({
+            title: count > 1 ? t`Break down ${count} of ${stack.label}?` : t`Break down ${stack.label}?`,
+            text: t`You'd get back ${yieldsSaid(yields)}. Broken down, it's gone for good.`,
+            why,
+            label: count > 1 ? t`Break down ${count} of ${stack.label} for ${yieldsSaid(yields)}` : t`Break down ${stack.label} for ${yieldsSaid(yields)}`,
+        });
     }
 
     // All the junk asked about breaking down: how many things, what comes back (core/crafting.js
@@ -1082,10 +1099,10 @@ export class PackPanel {
         const { count, words, left } = this.view.shop.salvage;
 
         return this.#salvageBox({
-            title: `Break down ${thingsSaid(count)}?`,
-            text: `You'd get back ${words}. ${left ? `What they won't break down (${thingsSaid(left)}) stays marked as junk. ` : ""}Broken down, it's gone for good.`,
+            title: t`Break down ${thingsSaid(count)}?`,
+            text: left ? t`You'd get back ${words}. What they won't break down (${thingsSaid(left)}) stays marked as junk. Broken down, it's gone for good.` : t`You'd get back ${words}. Broken down, it's gone for good.`,
             why: this.salvageAsk.why,
-            label: `Break down ${thingsSaid(count)} for ${words}`,
+            label: t`Break down ${thingsSaid(count)} for ${words}`,
         });
     }
 
@@ -1095,14 +1112,14 @@ export class PackPanel {
         const buttons = element("div", "pack-ask-buttons");
 
         box.setAttribute("role", "group");
-        box.setAttribute("aria-label", "Break down");
+        box.setAttribute("aria-label", t`Break down`);
         box.append(element("p", "stash-ask-title", title), element("p", "stash-ask-text", text));
 
         if (why) {
-            box.append(element("p", "stash-ask-why", why));
+            box.append(element("p", "stash-ask-why", tr(why)));
         }
 
-        buttons.append(button("Not now", () => this.#askSalvage(null)), button("Break down", () => this.#salvage(), { label, className: "pack-button primary" }));
+        buttons.append(button(t`Not now`, () => this.#askSalvage(null)), button(t`Break down`, () => this.#salvage(), { label, className: "pack-button primary" }));
         box.append(buttons);
 
         return box;
@@ -1139,7 +1156,9 @@ export class PackPanel {
         }
 
         const { craft, name } = this.view.shop;
-        const intro = element("p", "pack-hint craft-intro", `${name} makes all of this, up to ${UP_TO[craft.best] ?? craft.best}${craft.capital ? ", as every crafter in a capital does" : ""}. Choose what to have made, and of what: what you haven't all it takes for is greyed. Hold a material, or right-click it, to see what it is.`);
+        const best = UP_TO[craft.best] ?? craft.best;
+        const makes = craft.capital ? t`${name} makes all of this, up to ${best}, as every crafter in a capital does.` : t`${name} makes all of this, up to ${best}.`;
+        const intro = element("p", "pack-hint craft-intro", t`${makes} ${t`Choose what to have made, and of what: what you haven't all it takes for is greyed. Hold a material, or right-click it, to see what it is.`}`);
 
         return [
             intro,
@@ -1148,7 +1167,7 @@ export class PackPanel {
 
                 list.append(...pieces.map((piece) => this.#craftPiece(piece)));
 
-                return this.#section(heading, list);
+                return this.#section(tr(heading), list);
             }),
         ];
     }
@@ -1165,21 +1184,22 @@ export class PackPanel {
         picture.innerHTML = icon({ id: base }, 28);
         row.dataset.base = base;
         choices.setAttribute("role", "group");
-        choices.setAttribute("aria-label", `${label}: of what`);
+        choices.setAttribute("aria-label", t`${label}: of what`);
         choices.append(
             ...mains.map(({ main, make, label: material, word, lacking, can }) => {
-                const said = can ? "you have all it takes" : `you haven't ${listed(lacking.map(({ text }) => text))}`;
-                const chip = this.#focusable(button(word, () => this.#chooseRecipe({ base, main }), { label: `${word} ${noun}: ${said}`, className: `craft-main rarity-${make}${can ? "" : " lacking"}` }), `main:${base}:${main}`);
+                // (Whether the pack has all it takes, said of the piece, and of the material)
+                const short = can ? null : listed(lacking.map(({ text }) => text));
+                const chip = this.#focusable(button(tr(word), () => this.#chooseRecipe({ base, main }), { label: can ? t`${word} ${noun}: you have all it takes` : t`${word} ${noun}: you haven't ${short}`, className: `craft-main rarity-${make}${can ? "" : " lacking"}` }), `main:${base}:${main}`);
 
                 chip.dataset.main = main;
                 chip.dataset.card = `main:${base}:${main}`;
-                chip.title = `${material}: ${said}`;
+                chip.title = can ? t`${material}: you have all it takes` : t`${material}: you haven't ${short}`;
                 this.#holdable(chip, main);
 
                 return chip;
             }),
         );
-        body.append(element("span", "pack-label", label), element("span", "craft-takes", takes), choices);
+        body.append(element("span", "pack-label", tr(label)), element("span", "craft-takes", tr(takes)), choices);
         row.append(picture, body);
 
         return row;
@@ -1214,7 +1234,7 @@ export class PackPanel {
     #recipe() {
         const { craft, name } = this.view.shop;
         const { base, using } = this.recipe;
-        const back = this.#focusable(button("All they make", () => this.#chooseRecipe(null), { label: `Back to all ${name} makes`, className: "pack-button craft-back" }), "back");
+        const back = this.#focusable(button(t`All they make`, () => this.#chooseRecipe(null), { label: t`Back to all ${name} makes`, className: "pack-button craft-back" }), "back");
 
         return [back, ...(this.made ? [this.#madeBox()] : []), ...craft.slots(base, using).map((slot) => this.#slotSection(slot)), this.#shownBox(craft.preview(base, using))];
     }
@@ -1227,7 +1247,7 @@ export class PackPanel {
         const { craft } = this.view.shop;
         const picks = element("div", "craft-picks");
         const pick = (id, text, { make = "common", have = null, need = 1, enough = true, worked = true } = {}) => {
-            const said = id === null ? "None" : !worked ? `${text}: finer work than is done here` : `${text}: ${have} carried${enough ? "" : `, ${need} wanted`}`;
+            const said = id === null ? t`None` : !worked ? t`${text}: finer work than is done here` : enough ? t`${text}: ${have} carried` : t`${text}: ${have} carried, ${need} wanted`;
             const chip = this.#focusable(button("", () => this.#pick(slot, id), { label: said, className: `craft-pick rarity-${make}${enough ? "" : " lacking"}`, disabled: !worked }), `pick:${slot}:${id ?? "none"}`);
 
             chip.setAttribute("aria-pressed", String(chosen === id));
@@ -1239,20 +1259,20 @@ export class PackPanel {
                 this.#holdable(chip, id);
             }
 
-            chip.append(element("span", "craft-pick-label", text));
+            chip.append(element("span", "craft-pick-label", tr(text)));
 
             if (have !== null) {
-                chip.append(element("span", "craft-pick-have", worked ? `${have}/${need}` : "master's"));
+                chip.append(element("span", "craft-pick-have", worked ? `${have}/${need}` : t`master's`));
             }
 
             return chip;
         };
 
         picks.setAttribute("role", "group");
-        picks.setAttribute("aria-label", heading);
+        picks.setAttribute("aria-label", tr(heading));
 
         if (optional) {
-            picks.append(pick(null, "None"));
+            picks.append(pick(null, t`None`));
         }
 
         picks.append(...choices.map(({ id, label, make, have, need, enough, worked }) => pick(id, label, { make, have, need, enough, worked })));
@@ -1260,10 +1280,10 @@ export class PackPanel {
         const section = element("section", "pack-section craft-slot");
 
         section.dataset.slot = String(slot);
-        section.append(element("h3", "pack-heading", heading), element("p", "craft-takes", takes), picks);
+        section.append(element("h3", "pack-heading", tr(heading)), element("p", "craft-takes", tr(takes)), picks);
 
         if (!choices.length) {
-            section.append(element("p", "pack-hint craft-none", optional ? "You carry no creature's part to put in it." : `You carry no ${kind}.`));
+            section.append(element("p", "pack-hint craft-none", optional ? t`You carry no creature's part to put in it.` : t`You carry no ${kind}.`));
         }
 
         // (The chosen one's card, tapped open)
@@ -1275,10 +1295,10 @@ export class PackPanel {
             list.append(
                 this.#row({
                     thing: { id: chosen },
-                    label: `What ${info.label.toLowerCase()} is`,
+                    label: t`What ${info.label.toLowerCase()} is`,
                     peek: `slot:${slot}:${chosen}`,
                     about: () => card({ id: chosen, label: info.label, info }, { named: false, worth: true }),
-                    after: [element("span", "pack-price", `${choice?.have ?? 0} carried`)],
+                    after: [element("span", "pack-price", t`${choice?.have ?? 0} carried`)],
                 }),
             );
             section.append(list);
@@ -1312,10 +1332,10 @@ export class PackPanel {
     #shownBox(shown) {
         const box = element("section", "pack-section craft-shown");
 
-        box.append(element("h3", "pack-heading", "What it'll be"));
+        box.append(element("h3", "pack-heading", t`What it'll be`));
 
         if (shown.reason) {
-            box.append(element("p", "pack-hint craft-unfit", shown.words));
+            box.append(element("p", "pack-hint craft-unfit", tr(shown.words)));
 
             return box;
         }
@@ -1323,18 +1343,18 @@ export class PackPanel {
         const { base, using } = this.recipe;
         const preview = card({ id: base, quality: shown.make, label: shown.name, info: shown.info }, { compare: null });
         const sums = element("div", "craft-sums");
-        const make = this.#focusable(button(`Craft for ${shown.fee} gold`, () => this.#craft(base, using, shown.fee), { label: `Craft ${shown.name} for ${shown.fee} gold`, disabled: shown.lacking.length > 0, className: "pack-button primary craft-make" }), "craft");
+        const make = this.#focusable(button(t`Craft for ${shown.fee} gold`, () => this.#craft(base, using, shown.fee), { label: t`Craft ${shown.name} for ${shown.fee} gold`, disabled: shown.lacking.length > 0, className: "pack-button primary craft-make" }), "craft");
 
         preview.classList.add("craft-preview");
-        sums.append(element("p", `craft-fee${shown.fee > this.view.gold ? " short" : ""}`, `Fee: ${shown.fee} gold (you have ${this.view.gold})`), element("p", "craft-worth", `What goes into it is worth ${shown.worth} gold`));
+        sums.append(element("p", `craft-fee${shown.fee > this.view.gold ? " short" : ""}`, t`Fee: ${shown.fee} gold (you have ${this.view.gold})`), element("p", "craft-worth", t`What goes into it is worth ${shown.worth} gold`));
         box.append(preview, sums);
 
         if (shown.lacking.length) {
-            box.append(element("p", "craft-lacking", `You haven't ${listed(shown.lacking.map(({ text }) => text))}.`));
+            box.append(element("p", "craft-lacking", t`You haven't ${listed(shown.lacking.map(({ text }) => text))}.`));
         }
 
         if (this.craftWhy) {
-            box.append(element("p", "stash-ask-why craft-why", this.craftWhy));
+            box.append(element("p", "stash-ask-why craft-why", tr(this.craftWhy)));
         }
 
         box.append(make);
@@ -1350,7 +1370,7 @@ export class PackPanel {
         const box = element("section", "pack-section craft-made");
 
         box.setAttribute("role", "status");
-        box.append(element("h3", "pack-heading", "Made, and in your pack"), card({ ...item, label: info.label, info }));
+        box.append(element("h3", "pack-heading", t`Made, and in your pack`), card({ ...item, label: info.label, info }));
 
         return box;
     }
@@ -1448,7 +1468,7 @@ export class PackPanel {
         };
 
         doll.append(column(DOLL.left, "left"), this.dollView, column(DOLL.right, "right"), column(DOLL.foot, "foot"));
-        section.append(element("h3", "pack-heading", "Worn"), doll, this.#totals());
+        section.append(element("h3", "pack-heading", t`Worn`), doll, this.#totals());
 
         return section;
     }
@@ -1461,12 +1481,12 @@ export class PackPanel {
         cell.type = "button";
         cell.dataset.slot = slot;
         cell.setAttribute("aria-selected", String(this.selected?.slot === slot));
-        cell.setAttribute("aria-label", item ? `${label}: ${item.label}` : locked ? `${label}: taken by the two-handed weapon` : `${label}: nothing${only ? ` (${only.toLowerCase()} only)` : ""}`);
-        cell.title = item ? item.label : locked ? "The weapon in hand takes both hands" : label;
+        cell.setAttribute("aria-label", item ? t`${label}: ${item.label}` : locked ? t`${label}: taken by the two-handed weapon` : only ? t`${label}: nothing (${only.toLowerCase()} only)` : t`${label}: nothing`);
+        cell.title = item ? tr(item.label) : locked ? t`The weapon in hand takes both hands` : tr(label);
 
         // (The off hand behind a two-handed weapon: its ghost, greyed out, as the old games had it)
-        cell.innerHTML = `<span class="pack-where">${SHORT[slot] ?? label}</span>${item ? icon(item, 34) : locked && weapon ? icon(weapon, 34) : icon(PLACEHOLDERS[slot], 34)}<span class="pack-label"></span>`;
-        cell.querySelector(".pack-label").textContent = item ? item.label : locked ? "Both hands" : only ?? "—";
+        cell.innerHTML = `<span class="pack-where">${SHORT[slot] ?? tr(label)}</span>${item ? icon(item, 34) : locked && weapon ? icon(weapon, 34) : icon(PLACEHOLDERS[slot], 34)}<span class="pack-label"></span>`;
+        cell.querySelector(".pack-label").textContent = item ? tr(item.label) : locked ? t`Both hands` : (tr(only) ?? "—");
 
         if (item) {
             cell.dataset.item = item.id;
@@ -1482,12 +1502,12 @@ export class PackPanel {
         const list = element("dl", "doll-stats");
 
         for (const { label, value, about = null } of rows) {
-            const [term, said] = [element("dt", "", label), element("dd", "", value)];
+            const [term, said] = [element("dt", "", tr(label)), element("dd", "", tr(value))];
 
             // (What a total is, said where it's not plain: Might's)
             if (about) {
-                term.title = about;
-                said.title = about;
+                term.title = tr(about);
+                said.title = tr(about);
             }
 
             list.append(term, said);
@@ -1496,11 +1516,20 @@ export class PackPanel {
         box.append(list);
 
         for (const { name, count, next } of sets) {
-            box.append(element("p", "doll-set", `${name}: ${count} worn${next ? `, ${next} for more` : ""}`));
+            box.append(element("p", "doll-set", next ? t`${name}: ${count} worn, ${next} for more` : t`${name}: ${count} worn`));
         }
 
         if (disguise) {
-            box.append(element("p", "doll-disguise", `In their uniform, you pass for one of the ${{ human: "humans'", elf: "elves'", darkElf: "dark elves'", cat: "cat folk's", lizard: "lizard folk's", orc: "orcs'" }[disguise] ?? `${disguise}s'`} soldiers.`));
+            const passes = {
+                human: t`In their uniform, you pass for one of the humans' soldiers.`,
+                elf: t`In their uniform, you pass for one of the elves' soldiers.`,
+                darkElf: t`In their uniform, you pass for one of the dark elves' soldiers.`,
+                cat: t`In their uniform, you pass for one of the cat folk's soldiers.`,
+                lizard: t`In their uniform, you pass for one of the lizard folk's soldiers.`,
+                orc: t`In their uniform, you pass for one of the orcs' soldiers.`,
+            };
+
+            box.append(element("p", "doll-disguise", passes[disguise] ?? t`In their uniform, you pass for one of the ${disguise}s' soldiers.`));
         }
 
         return box;
@@ -1515,7 +1544,7 @@ export class PackPanel {
 
         for (let page = 0; page < pages; page++) {
             const used = this.view.pack.slice(page * PACK_PAGE, (page + 1) * PACK_PAGE).filter(Boolean).length;
-            const tab = button(`${page + 1}`, () => this.#turnTo(page), { label: `Page ${page + 1} (${used} of ${PACK_PAGE} full)`, className: "pack-page" });
+            const tab = button(`${page + 1}`, () => this.#turnTo(page), { label: t`Page ${page + 1} (${used} of ${PACK_PAGE} full)`, className: "pack-page" });
 
             tab.dataset.page = String(page);
             tab.setAttribute("aria-pressed", String(page === this.page));
@@ -1523,19 +1552,19 @@ export class PackPanel {
         }
 
         if (!this.view.trade) {
-            tools.append(button("Sort", () => this.onCommand({ type: "sort" }), { label: "Put the pack in order", className: "pack-button pack-sort" }));
+            tools.append(button(t`Sort`, () => this.onCommand({ type: "sort" }), { label: t`Put the pack in order`, className: "pack-button pack-sort" }));
         }
 
         const grid = element("div", "pack-grid carried");
 
         grid.setAttribute("role", "listbox");
-        grid.setAttribute("aria-label", "Carried");
+        grid.setAttribute("aria-label", t`Carried`);
         this.grid = grid;
         this.#fillGrid();
 
-        const hint = !this.view.pack.some(Boolean) ? "Nothing but lint." : this.view.trade ? "Tap something to see it, and offer it." : this.view.strongroom ? (globalThis.matchMedia?.("(pointer: coarse)").matches ? "Tap something to see what it is, and tap it again to send it across; or drag it where it's to go." : "Point at something to see what it is. Click it to send it across, or drag it where it's to go.") : "Tap something to see what it does. Hold a piece of gear to put it on or take it off (or drag it); hold anything else (or right-click) for what to do with it.";
+        const hint = !this.view.pack.some(Boolean) ? t`Nothing but lint.` : this.view.trade ? t`Tap something to see it, and offer it.` : this.view.strongroom ? (globalThis.matchMedia?.("(pointer: coarse)").matches ? t`Tap something to see what it is, and tap it again to send it across; or drag it where it's to go.` : t`Point at something to see what it is. Click it to send it across, or drag it where it's to go.`) : t`Tap something to see what it does. Hold a piece of gear to put it on or take it off (or drag it); hold anything else (or right-click) for what to do with it.`;
 
-        section.append(element("h3", "pack-heading", "Carried"), tools, grid, element("p", "pack-hint pack-tip", hint));
+        section.append(element("h3", "pack-heading", t`Carried`), tools, grid, element("p", "pack-hint pack-tip", hint));
 
         return section;
     }
@@ -1572,7 +1601,18 @@ export class PackPanel {
         cell.dataset[stashed ? "place" : "index"] = String(index);
         cell.setAttribute("role", "option");
         cell.setAttribute("aria-selected", String(stashed ? this.selected?.place === index : this.selected?.index === index));
-        cell.setAttribute("aria-label", stack ? `${stack.label}${stack.count > 1 ? `, ${stack.count}` : ""}${stack.junk ? ", marked as junk" : ""}` : "Empty");
+        cell.setAttribute(
+            "aria-label",
+            stack
+                ? stack.junk
+                    ? stack.count > 1
+                        ? t`${stack.label}, ${stack.count}, marked as junk`
+                        : t`${stack.label}, marked as junk`
+                    : stack.count > 1
+                      ? t`${stack.label}, ${stack.count}`
+                      : tr(stack.label)
+                : t`Empty`,
+        );
 
         if (stack) {
             cell.dataset.item = stack.id;
@@ -1591,7 +1631,7 @@ export class PackPanel {
     #junkTag() {
         const tag = element("span", "pack-junk");
 
-        tag.title = "Junk";
+        tag.title = t`Junk`;
         tag.innerHTML = JUNK_TAG;
 
         return tag;
@@ -1610,10 +1650,10 @@ export class PackPanel {
         const grid = element("div", "pack-grid stashed");
 
         tabs.setAttribute("role", "tablist");
-        tabs.setAttribute("aria-label", "The stash's tabs");
+        tabs.setAttribute("aria-label", t`The stash's tabs`);
         tabs.append(
             ...strongroom.tabs.map(({ open, used }, k) => {
-                const label = open ? `Tab ${k + 1} (${used} of ${strongroom.size} full)` : `Tab ${k + 1}, locked: ${thousands(strongroom.price)} gold`;
+                const label = open ? t`Tab ${k + 1} (${used} of ${strongroom.size} full)` : t`Tab ${k + 1}, locked: ${thousands(strongroom.price)} gold`;
                 const tab = button(open ? String(k + 1) : "", () => (open ? this.#turnTab(k) : this.#askToBuy(k)), { label, className: `stash-tab${open ? "" : " locked"}` });
 
                 tab.dataset.tab = String(k);
@@ -1632,17 +1672,17 @@ export class PackPanel {
             }),
         );
         tools.append(
-            button("Sort", () => this.onCommand({ type: "strongroom", do: "sort", tab: strongroom.tab }), { label: `Sort: tab ${strongroom.tab + 1} of the stash put in order`, className: "pack-button pack-sort stash-sort" }),
-            button("Stow alike", () => this.onCommand({ type: "strongroom", do: "stow", tab: strongroom.tab }), { label: `Stow alike: everything you carry that stacks with what's in tab ${strongroom.tab + 1}, put in it`, className: "pack-button stash-stow" }),
+            button(t`Sort`, () => this.onCommand({ type: "strongroom", do: "sort", tab: strongroom.tab }), { label: t`Sort: tab ${strongroom.tab + 1} of the stash put in order`, className: "pack-button pack-sort stash-sort" }),
+            button(t`Stow alike`, () => this.onCommand({ type: "strongroom", do: "stow", tab: strongroom.tab }), { label: t`Stow alike: everything you carry that stacks with what's in tab ${strongroom.tab + 1}, put in it`, className: "pack-button stash-stow" }),
         );
         grid.setAttribute("role", "listbox");
-        grid.setAttribute("aria-label", `Tab ${strongroom.tab + 1} of the stash`);
+        grid.setAttribute("aria-label", t`Tab ${strongroom.tab + 1} of the stash`);
         grid.replaceChildren(...strongroom.slots.map((stack, place) => this.#cell(stack, place, { stashed: true })));
 
         const top = element("div", "stash-top");
 
         top.append(tabs, tools);
-        section.append(element("h3", "pack-heading", "Stash"), top, ...(this.buying ? [this.#buyAsk()] : []), grid);
+        section.append(element("h3", "pack-heading", t`Stash`), top, ...(this.buying ? [this.#buyAsk()] : []), grid);
 
         return section;
     }
@@ -1676,17 +1716,17 @@ export class PackPanel {
         const buttons = element("div", "pack-ask-buttons");
 
         box.setAttribute("role", "group");
-        box.setAttribute("aria-label", `Buy tab ${next + 1}`);
+        box.setAttribute("aria-label", t`Buy tab ${next + 1}`);
         box.append(
-            element("p", "stash-ask-title", this.buying.tab === next ? `Buy tab ${next + 1}?` : `Tab ${next + 1} first`),
-            element("p", "stash-ask-text", `${this.buying.tab === next ? "" : "The stash's tabs are bought in order. "}A tab is ${price} gold, and you have ${thousands(gold)}.`),
+            element("p", "stash-ask-title", this.buying.tab === next ? t`Buy tab ${next + 1}?` : t`Tab ${next + 1} first`),
+            element("p", "stash-ask-text", this.buying.tab === next ? t`A tab is ${price} gold, and you have ${thousands(gold)}.` : t`The stash's tabs are bought in order. A tab is ${price} gold, and you have ${thousands(gold)}.`),
         );
 
         if (this.buying.why) {
-            box.append(element("p", "stash-ask-why", this.buying.why));
+            box.append(element("p", "stash-ask-why", tr(this.buying.why)));
         }
 
-        buttons.append(button("Not now", () => this.#askToBuy(null)), button(`Buy for ${price} gold`, () => this.#buyTab(next), { label: `Buy tab ${next + 1} for ${price} gold`, className: "pack-button primary" }));
+        buttons.append(button(t`Not now`, () => this.#askToBuy(null)), button(t`Buy for ${price} gold`, () => this.#buyTab(next), { label: t`Buy tab ${next + 1} for ${price} gold`, className: "pack-button primary" }));
         box.append(buttons);
 
         return box;
@@ -1729,10 +1769,10 @@ export class PackPanel {
 
             return this.#row({
                 thing: item,
-                label: `${label}${count > 1 ? ` ×${count}` : ""}`,
+                label: `${tr(label)}${count > 1 ? ` ×${count}` : ""}`,
                 peek: `${mine ? "mine" : "theirs"}:${id}:${quality ?? "common"}`,
                 about: () => card(item, { named: false }),
-                after: mine ? [button("Take back", () => this.#reoffer({ item, count: 0 }), { label: `Take back ${label}` })] : [],
+                after: mine ? [button(t`Take back`, () => this.#reoffer({ item, count: 0 }), { label: t`Take back ${label}` })] : [],
             });
         });
 
@@ -1741,16 +1781,16 @@ export class PackPanel {
             const picture = element("span", "pack-icon");
 
             picture.innerHTML = icon("gold", 28);
-            row.append(picture, element("span", "pack-label", `${gold} gold`));
+            row.append(picture, element("span", "pack-label", t`${gold} gold`));
 
             if (mine) {
-                row.append(button("Take back", () => this.#reoffer({ gold: 0 }), { label: "Take back the gold" }));
+                row.append(button(t`Take back`, () => this.#reoffer({ gold: 0 }), { label: t`Take back the gold` }));
             }
 
             rows.push(row);
         }
 
-        list.append(...(rows.length ? rows : [element("li", "pack-hint", mine ? "Nothing yet: tap something you carry to offer it." : "Nothing yet.")]));
+        list.append(...(rows.length ? rows : [element("li", "pack-hint", mine ? t`Nothing yet: tap something you carry to offer it.` : t`Nothing yet.`)]));
 
         return list;
     }
@@ -1759,7 +1799,7 @@ export class PackPanel {
     #barter(trade, gold) {
         const actions = element("div", "pack-actions pack-barter");
         const offerGold = async () => {
-            const count = await this.#howMany({ title: "Offer gold", verb: "Offer", most: gold, value: trade.mine.gold || Math.min(gold, 10) });
+            const count = await this.#howMany({ title: t`Offer gold`, verb: t`Offer`, most: gold, value: trade.mine.gold || Math.min(gold, 10) });
 
             if (count) {
                 this.#reoffer({ gold: count });
@@ -1767,9 +1807,9 @@ export class PackPanel {
         };
 
         actions.append(
-            button(trade.mine.gold ? "Change the gold" : "Offer gold", offerGold, { disabled: !gold }),
-            button("Call it off", () => this.onCommand({ type: "cancel" })),
-            button(trade.agreed.mine ? "Agreed" : "Agree", () => this.onCommand({ type: "agree", rev: trade.rev }), { label: trade.agreed.mine ? "You've agreed" : `Agree to trade with ${trade.name}`, disabled: trade.agreed.mine, className: "pack-button primary" }),
+            button(trade.mine.gold ? t`Change the gold` : t`Offer gold`, offerGold, { disabled: !gold }),
+            button(t`Call it off`, () => this.onCommand({ type: "cancel" })),
+            button(trade.agreed.mine ? t`Agreed` : t`Agree`, () => this.onCommand({ type: "agree", rev: trade.rev }), { label: trade.agreed.mine ? t`You've agreed` : t`Agree to trade with ${trade.name}`, disabled: trade.agreed.mine, className: "pack-button primary" }),
         );
 
         return actions;
@@ -1808,7 +1848,7 @@ export class PackPanel {
 
             inner.append(card({ id: this.selected.ingredient, label: info.label, info }, { worth: true }));
             this.about.className = `pack-about rarity-${info.rarity}`;
-            this.about.replaceChildren(inner, button("", () => this.#select(null), { label: "Put it away", className: "pack-about-close" }));
+            this.about.replaceChildren(inner, button("", () => this.#select(null), { label: t`Put it away`, className: "pack-about-close" }));
             this.about.lastChild.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
             this.about.hidden = false;
             this.#placeAbout();
@@ -1837,24 +1877,24 @@ export class PackPanel {
 
         if (worn) {
             if (!this.view.shop && !this.view.trade) {
-                actions.append(button("Take off", then(() => this.onCommand({ type: "unequip", slot: worn.slot })), { label: `Take off ${thing.label}` }));
+                actions.append(button(t`Take off`, then(() => this.onCommand({ type: "unequip", slot: worn.slot })), { label: t`Take off ${thing.label}` }));
             }
         } else if (stashed) {
             // (In the stash: taken out into the pack)
             const place = { place: this.selected.place, tab: this.selected.tab };
 
-            actions.append(button("Take out", then(() => this.#across(place)), { label: `Take out: ${stack.label}` }));
+            actions.append(button(t`Take out`, then(() => this.#across(place)), { label: t`Take out: ${stack.label}` }));
         } else {
             // (Carried, at the stash: put in it first of all)
             if (this.view.strongroom) {
-                actions.append(button("Put in the stash", then(() => this.#across({ index })), { label: `Put in the stash: ${stack.label}` }));
+                actions.append(button(t`Put in the stash`, then(() => this.#across({ index })), { label: t`Put in the stash: ${stack.label}` }));
             }
 
-            actions.append(...this.#actionsFor(stack).map(({ key, label }) => button(label, then(() => this.#do(key, index)), { label: `${label}: ${stack.label}` })));
+            actions.append(...this.#actionsFor(stack).map(({ key, label }) => button(label, then(() => this.#do(key, index)), { label: t`${label}: ${stack.label}` })));
         }
 
         // (Its buttons beneath what it is, always in view: what it is scrolls, if it must)
-        inner.append(card(thing, { count: stack?.count ?? 1, compare: stack ? (stashed ? "Taken out and put on instead of what's worn:" : "Put on instead of what's worn:") : null, worth: true }));
+        inner.append(card(thing, { count: stack?.count ?? 1, compare: stack ? (stashed ? t`Taken out and put on instead of what's worn:` : t`Put on instead of what's worn:`) : null, worth: true }));
         this.about.className = `pack-about rarity-${rarityOf(thing)}`;
 
         // (Under a mouse left over it at the stash: what it is and no more, nothing of it to
@@ -1868,7 +1908,7 @@ export class PackPanel {
             return;
         }
 
-        this.about.replaceChildren(inner, ...(actions.childElementCount ? [actions] : []), button("", () => this.#select(null), { label: "Put it away", className: "pack-about-close" }));
+        this.about.replaceChildren(inner, ...(actions.childElementCount ? [actions] : []), button("", () => this.#select(null), { label: t`Put it away`, className: "pack-about-close" }));
         this.about.lastChild.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         this.about.hidden = false;
         this.#placeAbout();
@@ -1953,54 +1993,54 @@ export class PackPanel {
         const actions = [];
 
         if (this.view.trade) {
-            return [{ key: "offer", label: this.#offeredOf(stack) ? "Offer more or fewer" : "Offer" }];
+            return [{ key: "offer", label: this.#offeredOf(stack) ? t`Offer more or fewer` : t`Offer` }];
         }
 
         if ((stack.use || stack.equip) && !trading) {
-            actions.push({ key: "use", label: stack.use ?? stack.equip });
+            actions.push({ key: "use", label: tr(stack.use ?? stack.equip) });
         }
 
         // (A weapon or body armour one of the player's hired adventurers could wear: given them,
         // what they wore back in the pack: core/host.js "outfit")
         if (!trading) {
             for (const { id, name } of stack.giveTo ?? []) {
-                actions.push({ key: `give:${id}`, label: `Give to ${name.split(",")[0]}` });
+                actions.push({ key: `give:${id}`, label: t`Give to ${name.split(",")[0]}` });
             }
         }
 
         // (Meat carved from a beast: eaten, or thrown to a beast, as meat bait is: core/wary.js)
         if (stack.toss && !trading) {
-            actions.push({ key: "toss", label: "Throw to a beast" });
+            actions.push({ key: "toss", label: t`Throw to a beast` });
         }
 
         // (A tome's read, not put on a wheel; a spell's scroll can be, to read at an enemy)
         if (stack.use && (stack.use !== "Read" || stack.aimed) && !trading) {
-            actions.push({ key: "onWheel", label: "Put on a wheel" });
+            actions.push({ key: "onWheel", label: t`Put on a wheel` });
         }
 
         if (stack.count > 1) {
-            actions.push({ key: "split", label: "Split" });
+            actions.push({ key: "split", label: t`Split` });
         }
 
         // (A unique's bound to who it was given to: core/rare.js UNIQUES. Not sold, dropped or
         // given; only thrown away, for good, once they've said they're sure)
         if (stack.bound) {
-            actions.push({ key: "discard", label: "Throw away" });
+            actions.push({ key: "discard", label: t`Throw away` });
 
             return actions;
         }
 
         if (trading) {
-            actions.push({ key: "sell", label: `Sell (${stack.price} gold${stack.count > 1 ? " each" : ""})` });
+            actions.push({ key: "sell", label: stack.count > 1 ? t`Sell (${stack.price} gold each)` : t`Sell (${stack.price} gold)` });
         }
 
         // (Marked as junk, to go with the rest at a shop that buys it; or not: core/progress.js
         // markJunk)
         if (stack.junkable) {
-            actions.push({ key: "junk", label: stack.junk ? "Not junk" : "Mark as junk" });
+            actions.push({ key: "junk", label: stack.junk ? t`Not junk` : t`Mark as junk` });
         }
 
-        actions.push({ key: "drop", label: "Drop" }, { key: "discard", label: "Throw away" });
+        actions.push({ key: "drop", label: t`Drop` }, { key: "discard", label: t`Throw away` });
 
         return actions;
     }
@@ -2024,14 +2064,14 @@ export class PackPanel {
         } else if (key === "onWheel") {
             this.onWheel(stack.id);
         } else if (key === "split") {
-            const count = await this.#howMany({ title: `Split ${stack.label}`, verb: "Split off", most: stack.count - 1, value: Math.floor(stack.count / 2) });
+            const count = await this.#howMany({ title: t`Split ${stack.label}`, verb: t`Split off`, most: stack.count - 1, value: Math.floor(stack.count / 2) });
 
             if (count) {
                 this.onCommand({ type: "split", index, count });
             }
         } else if (key === "sell" || key === "drop") {
-            const verb = key === "sell" ? "Sell" : "Drop";
-            const count = stack.count > 1 ? await this.#howMany({ title: `${verb} ${stack.label}`, verb, most: stack.count, value: stack.count, price: key === "sell" ? stack.price : null }) : 1;
+            const verb = key === "sell" ? t`Sell` : t`Drop`;
+            const count = stack.count > 1 ? await this.#howMany({ title: key === "sell" ? t`Sell ${stack.label}` : t`Drop ${stack.label}`, verb, most: stack.count, value: stack.count, price: key === "sell" ? stack.price : null }) : 1;
 
             if (count) {
                 this.onCommand({ type: key, index, count });
@@ -2039,7 +2079,7 @@ export class PackPanel {
         } else if (key === "discard") {
             // (A unique: asked first, being found nowhere else and never given again; the Prior's,
             // graded, his to give again each time he falls, but no two alike)
-            if (stack.bound && !(await this.#sure({ title: `Throw away ${stack.label}?`, text: Number.isFinite(stack.grade) ? "It's found nowhere else: thrown away, it's gone for good. The Prior gives up his mace or his shield each time he falls, but no two ring alike." : "It's found nowhere else: thrown away, it's gone for good, and you'll never be given it again.", verb: "Throw away" }))) {
+            if (stack.bound && !(await this.#sure({ title: t`Throw away ${stack.label}?`, text: Number.isFinite(stack.grade) ? t`It's found nowhere else: thrown away, it's gone for good. The Prior gives up his mace or his shield each time he falls, but no two ring alike.` : t`It's found nowhere else: thrown away, it's gone for good, and you'll never be given it again.`, verb: t`Throw away` }))) {
                 return;
             }
 
@@ -2047,7 +2087,7 @@ export class PackPanel {
         } else if (key === "offer" && this.view.trade) {
             // (As many as they carry of it, exactly as it is, in whichever stacks)
             const most = this.view.pack.reduce((sum, each) => sum + (each && alike(each, stack) ? each.count : 0), 0);
-            const count = most > 1 ? await this.#howMany({ title: `Offer ${stack.label}`, verb: "Offer", most, value: this.#offeredOf(stack) || most }) : 1;
+            const count = most > 1 ? await this.#howMany({ title: t`Offer ${stack.label}`, verb: t`Offer`, most, value: this.#offeredOf(stack) || most }) : 1;
 
             if (count) {
                 this.#reoffer({ item: stack, count });
@@ -2490,7 +2530,7 @@ export class PackPanel {
 
         for (const { key, label } of this.#actionsFor(stack)) {
             slots[PLACES[key]] = key;
-            looks[key] = { label: key === "sell" ? "Sell" : key === "offer" ? "Offer" : key === "junk" ? (stack.junk ? "Not junk" : "Junk") : label, icon: key === "use" ? iconOf(stack) : ICONS[key] };
+            looks[key] = { label: key === "sell" ? t`Sell` : key === "offer" ? t`Offer` : key === "junk" ? (stack.junk ? t`Not junk` : t`Junk`) : label, icon: key === "use" ? iconOf(stack) : ICONS[key] };
         }
 
         // (Held, its middle right under where the finger went down, which the way it's flicked is
@@ -2566,20 +2606,20 @@ export class PackPanel {
             const count = element("output", "pack-ask-count");
             const set = (to) => {
                 range.value = String(Math.max(1, Math.min(most, to)));
-                count.textContent = price === null ? range.value : `${range.value} (${Number(range.value) * price} gold)`;
+                count.textContent = price === null ? range.value : t`${range.value} (${Number(range.value) * price} gold)`;
             };
-            const fewer = button("−", () => set(Number(range.value) - 1), { label: "Fewer", className: "pack-button pack-step" });
-            const more = button("+", () => set(Number(range.value) + 1), { label: "More", className: "pack-button pack-step" });
+            const fewer = button("−", () => set(Number(range.value) - 1), { label: t`Fewer`, className: "pack-button pack-step" });
+            const more = button("+", () => set(Number(range.value) + 1), { label: t`More`, className: "pack-button pack-step" });
             const row = element("div", "pack-ask-row");
             const buttons = element("div", "pack-ask-buttons");
 
-            range.setAttribute("aria-label", "How many");
+            range.setAttribute("aria-label", t`How many`);
             range.addEventListener("input", () => set(Number(range.value)));
             set(value);
             row.append(fewer, range, more);
-            buttons.append(button("Cancel", () => this.#endAsk(null)), button(verb, () => this.#endAsk(Number(range.value)), { className: "pack-button primary" }));
+            buttons.append(button(t`Cancel`, () => this.#endAsk(null)), button(verb, () => this.#endAsk(Number(range.value)), { className: "pack-button primary" }));
             this.ask.replaceChildren(element("h3", "pack-ask-title", title), count, row, buttons);
-            this.ask.setAttribute("aria-label", "How many");
+            this.ask.setAttribute("aria-label", t`How many`);
             this.ask.hidden = false;
             this.asking = resolve;
             range.focus();
@@ -2597,7 +2637,7 @@ export class PackPanel {
             const buttons = element("div", "pack-ask-buttons");
             const yes = button(verb, () => this.#endAsk(true), { className: "pack-button primary" });
 
-            buttons.append(button("Cancel", () => this.#endAsk(false)), yes);
+            buttons.append(button(t`Cancel`, () => this.#endAsk(false)), yes);
             this.ask.replaceChildren(element("h3", "pack-ask-title", title), element("p", "pack-ask-text", text), buttons);
             this.ask.setAttribute("aria-label", title);
             this.ask.hidden = false;
