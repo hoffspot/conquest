@@ -19,6 +19,7 @@ import { SPOILS } from "../core/spoils.js";
 import { gradeOf, itemLabel } from "../core/progress.js";
 import { listed, t, tr } from "../core/words.js";
 import { usedFor } from "./gearinfo.js";
+import { percentSaid } from "./numbers.js";
 
 // Things told one after another with commas between, "a, b, c": the commas the language's own
 const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
@@ -104,7 +105,7 @@ const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 function shareOf(share) {
     const named = [[0.5, t`half`], [0.25, t`a quarter`], [0.75, t`three quarters`], [0.1, t`a tenth`], [1 / 3, t`a third`], [0.2, t`a fifth`]].find(([value]) => Math.abs(value - share) < 0.005);
 
-    return named?.[1] ?? `${Math.round(share * 100)}%`;
+    return named?.[1] ?? percentSaid(Math.round(share * 100));
 }
 
 // How often, from a chance

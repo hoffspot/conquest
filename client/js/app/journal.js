@@ -36,6 +36,7 @@
 // It only shows and asks: what's done is the host's (core/host.js commands), through the game.
 
 import { t, tr } from "../core/words.js";
+import { kilometresSaid, metresSaid, number } from "./numbers.js";
 
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
 
@@ -63,7 +64,7 @@ export function bearing(from, to, near = 60) {
 
     const way = COMPASS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
 
-    return t`${distance < 1000 ? `${Math.round(distance / 10) * 10} m` : `${(distance / 1000).toFixed(1)} km`} ${way}##distance, way`;
+    return t`${distance < 1000 ? metresSaid(Math.round(distance / 10) * 10) : kilometresSaid(number(distance / 1000, 1))} ${way}##distance, way`;
 }
 
 /** Which way alone somewhere is from a point ("north-east"), or null for none or "here". */

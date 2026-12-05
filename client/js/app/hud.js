@@ -20,6 +20,7 @@ import { ICONS, useDefs } from "./icons.js";
 import { HOLD_MS, TAP_SLOP } from "./press.js";
 import { unreadLabel } from "./partypanel.js";
 import { t, tr } from "../core/words.js";
+import { secondsSaid } from "./numbers.js";
 
 // How a fight can look on a plate (core/might.js fightLook)
 const FIGHT_LOOKS = Object.freeze(["easy", "fair", "hard", "deadly"]);
@@ -1738,7 +1739,7 @@ export class Hud {
         };
 
         for (const each of countdowns) {
-            const button = element("button", "button ready-length", `${each} s`);
+            const button = element("button", "button ready-length", secondsSaid(each));
 
             button.type = "button";
             button.dataset.seconds = String(each);

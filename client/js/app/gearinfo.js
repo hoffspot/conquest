@@ -18,6 +18,7 @@ import { BOOSTS, gradeOf, ITEMS, priceOf, QUALITIES } from "../core/progress.js"
 import { UNIQUES } from "../core/rare.js";
 import { WEAPONS } from "../core/weapons.js";
 import { t, tr } from "../core/words.js";
+import { number, percentSaid, secondsSaid } from "./numbers.js";
 
 /** Each make's name as shown (a common one, none), rarest last; and a unique's (core/rare.js). */
 export const MAKES = Object.freeze({ common: t`Common`, fine: t`Fine`, masterwork: t`Masterwork`, rare: t`Rare`, veryRare: t`Very rare`, legendary: t`Legendary`, unique: t`Unique` });
@@ -80,7 +81,7 @@ export const rarityOf = (thing) => (thing?.unique && UNIQUES[thing.unique] ? "un
 /** A bonus as shown: "+12% melee damage", "+5 hit points"; armour: "takes 4% off each blow". */
 export function worded(stat, value) {
     const { label, share, less } = STATS[stat];
-    const amount = share ? `${Math.round(value * 100)}%` : `${Math.round(value)}`;
+    const amount = share ? percentSaid(Math.round(value * 100)) : `${Math.round(value)}`;
 
     // (What's less the better shown less: a charm's "−8% fire's harm")
     return stat === "armor" ? t`Armour: takes ${amount} more off each blow` : t`${value < 0 !== Boolean(less) ? "−" : "+"}${amount.replace("-", "")} ${label.toLowerCase()}`;
@@ -116,7 +117,7 @@ const BLOW_SHORT = Object.freeze({
  * each blow's harm again as fire, setting the foe struck burning as often".
  */
 export function blowWorded(stat, value) {
-    return BLOW_WORDS[stat](`${Math.round(value * 100)}%`);
+    return BLOW_WORDS[stat](percentSaid(Math.round(value * 100)));
 }
 
 /**
@@ -135,7 +136,7 @@ export function rangeWorded(stat, [least, most], { full = false } = {}) {
     }
 
     const [from, to] = [Math.round(least * 100), Math.round(most * 100)];
-    const amount = from === to ? `${from}%` : `${from}–${to}%`;
+    const amount = from === to ? percentSaid(from) : t`${from}–${to}%`;
 
     return full ? BLOW_WORDS[stat](amount) : t`+${amount} ${ON_BLOW[stat].label.toLowerCase()}`;
 }
@@ -185,7 +186,7 @@ export function effectWords(effect, level = 1, weapon = null, grade = null) {
     }
 
     const numbers = effectAt(effect, level, grade);
-    const seconds = (ms) => `${Math.round(ms / 100) / 10} s`;
+    const seconds = (ms) => secondsSaid(number(Math.round(ms / 100) / 10));
 
     // (On every blow, with no charge to it: Greenbrand's witchfire, Kingsplitter's cleave)
     if (def.always && effect === "witchfire") {
@@ -205,7 +206,7 @@ export function effectWords(effect, level = 1, weapon = null, grade = null) {
 
     // (A ward, let loose by the blows its wearer takes: Stoneheart's)
     if (def.ward) {
-        const percent = (share) => `${Math.round(share * 100)}%`;
+        const percent = (share) => percentSaid(Math.round(share * 100));
 
         return t`${def.label}: every blow on you ${percent(numbers.guard)} lighter; every ${WARD_CHARGE.blows} blows you take, your skin stone ${seconds(numbers.skin)}, blows on you ${percent(numbers.harden)} lighter again and none throwing you down`;
     }
@@ -590,7 +591,7 @@ export const REASONS = Object.freeze({
 export function totals(progress, { hp = 50, stamina = 50, might = mightOf(progress) } = {}) {
     const bonus = progress.bonuses();
     const shield = progress.guard(bonus);
-    const pct = (value) => `${Math.round(value * 100)}%`;
+    const pct = (value) => percentSaid(Math.round(value * 100));
     const blows = Object.keys(ON_BLOW).filter((stat) => bonus[stat] > 0);
     const rows = [
         { label: t`Armour`, value: t`${pct(bonus.armor)} off each blow` },

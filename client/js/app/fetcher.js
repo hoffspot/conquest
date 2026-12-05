@@ -34,6 +34,7 @@
 //
 // No Three.js here.
 
+import { w } from "../core/words.js";
 import { hashed } from "./catalog.js";
 
 /** How wanted a file is: now (its stand-in's showing), soon (predicted), later (worth having). */
@@ -675,7 +676,7 @@ export class Fetcher {
                 const bytes = new Uint8Array(await response.arrayBuffer());
 
                 if (!range || Number(range[1]) !== from || !bytes.length) {
-                    throw new Error(`${entry.path}: not the part asked for`);
+                    throw new Error(w`${entry.path}: not the part asked for`);
                 }
 
                 entry.parts.push(bytes);
@@ -692,7 +693,7 @@ export class Fetcher {
                 await this.#whole(entry, response, { keep: wholly });
             } else {
                 this.failed++;
-                this.#settle(entry, new Error(`Couldn't download ${entry.path} (${response.status})`));
+                this.#settle(entry, new Error(w`Couldn't download ${entry.path} (${response.status})`));
             }
         } catch (error) {
             // (Offline, or cut off: tried again a little later, a few times)
@@ -826,7 +827,7 @@ export class Fetcher {
         if (bytes.length !== entry.bytes || (digest && hash !== entry.hash)) {
             this.failed++;
             await this.#unstore(entry);
-            this.#settle(entry, new Error(`${entry.path} isn't the file its hash says: changed on the server`));
+            this.#settle(entry, new Error(w`${entry.path} isn't the file its hash says: changed on the server`));
 
             return;
         }

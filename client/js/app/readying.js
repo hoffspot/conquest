@@ -6,6 +6,7 @@
 // it opens, and what's done when it closes (app/game.js #readyAtDoor).
 
 import { t, tr } from "../core/words.js";
+import { number } from "./numbers.js";
 
 /**
  * How long a wait is before the card shows (ms: what's kept already is read in less, and nothing's
@@ -14,7 +15,7 @@ import { t, tr } from "../core/words.js";
 export const READYING = Object.freeze({ grace: 250, patience: 5000, every: 200 });
 
 // Bytes as megabytes, a decimal place
-const mb = (bytes) => (bytes / (1024 * 1024)).toFixed(1);
+const mb = (bytes) => number(bytes / (1024 * 1024), 1);
 
 /** What the card says of how far it's got: "3.1 of 9.2 MB". A pure function. */
 export function amountOf({ received, bytes }) {

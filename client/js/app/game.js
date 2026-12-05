@@ -21,7 +21,7 @@
 // comes up on the other side. The world outside is drawn a chunk at a time round the player
 // (world/chunks3d.js), as they go.
 
-import { filled, listed, t, tr } from "../core/words.js";
+import { filled, listed, t, tr, worded } from "../core/words.js";
 import * as THREE from "three";
 import { ATTACKS, DRAWS, FALL_LANDS, REACTIONS } from "../characters/actions.js";
 import { Character } from "../characters/character.js";
@@ -37,6 +37,7 @@ import { fetchModel, forgetModels, keptModels, MODEL_LINGER, MODELS, modelOf, mo
 import { herds, makingHerdTemplate } from "../beasts/herd.js";
 import { forget as forgetBodies, kept as keptBodies } from "../beasts/sculpt.js";
 import { MEMORY_GUARD, MemoryGuard } from "./memoryguard.js";
+import { number } from "./numbers.js";
 import { LOOKS as CREATURE_LOOKS, humanoidLook } from "../beasts/looks.js";
 import { AFFLICTIONS } from "../core/afflictions.js";
 import { DAY, daylight, elapsedOf, HOUR, moonPhase, timeOfDay } from "../core/daytime.js";
@@ -880,8 +881,13 @@ const ands = (items) => (items.length ? items.reduce((all, each) => t`${all} and
 const semicolons = (items) => (items.length ? items.reduce((all, each) => t`${all}; ${each}`) : "");
 const sentences = (items) => (items.length ? items.reduce((all, each) => t`${all} ${each}##sentence, sentence`) : "");
 
-// Some of a thing, in words: "a healing draught", "3 healing draughts"
+// Some of a thing, in words: "a healing draught", "3 healing draughts". (More than one, in another
+// language: so many of its name for one, which the language sets down as needs no word for many)
 function thingsOf({ id, quality, count = 1 }) {
+    if (count > 1 && worded()) {
+        return t`${count} ${tr(itemLabel({ id, quality })).toLowerCase()}##so many of a thing`;
+    }
+
     const name = itemLabel({ id, quality }).toLowerCase();
 
     return count > 1 ? t`${count} ${name.endsWith("s") ? name : `${name}s`}##how many, things` : /^[aeiou]/.test(name) ? t`an ${name}` : t`a ${name}`;
@@ -1322,7 +1328,7 @@ const STILL = new Set(["fort", "stakes", "tear", "altar"]);
 function riftCry(crier, rift) {
     const far = Math.hypot(rift.at[0] - crier.x, rift.at[1] - crier.y);
 
-    return t`A hell rift's torn open to the ${compass([crier.x, crier.y], rift.at)}, ${(far / 1000).toFixed(1)} km off! Close it, for pity's sake!`;
+    return t`A hell rift's torn open to the ${compass([crier.x, crier.y], rift.at)}, ${number(far / 1000, 1)} km off! Close it, for pity's sake!`;
 }
 
 // How red the sky's made in a hell rift's land (as a great fire spell makes it: view.js setOmen),
@@ -20875,7 +20881,7 @@ export class Game {
                 const far = out ? Math.hypot(me.x - event.at[0], me.y - event.at[1]) : null;
                 const way = out ? compass([me.x, me.y], event.at) : null;
 
-                this.hud.message(!out ? t`The criers cry it: a hell rift has torn open out in the wilds! Close it within half an hour.` : far < 1000 ? t`The criers cry it: a hell rift has torn open to the ${way}, ${Math.round(far / 50) * 50} m off! Close it within half an hour.` : t`The criers cry it: a hell rift has torn open to the ${way}, ${(far / 1000).toFixed(1)} km off! Close it within half an hour.`, 7);
+                this.hud.message(!out ? t`The criers cry it: a hell rift has torn open out in the wilds! Close it within half an hour.` : far < 1000 ? t`The criers cry it: a hell rift has torn open to the ${way}, ${Math.round(far / 50) * 50} m off! Close it within half an hour.` : t`The criers cry it: a hell rift has torn open to the ${way}, ${number(far / 1000, 1)} km off! Close it within half an hour.`, 7);
                 this.sound?.play("riftTorn");
                 this.sound?.play("newsHeard");
                 break;

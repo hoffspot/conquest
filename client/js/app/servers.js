@@ -26,7 +26,7 @@
 import { newNonce, verifyIdentity } from "../core/identity.js";
 import { Joining, NET_VERSION, SPEAKS, versionWords } from "../core/netplay.js";
 import { Viewing } from "../core/viewing.js";
-import { t, tr } from "../core/words.js";
+import { known, t, tr, w, worded } from "../core/words.js";
 import { addressOf, DEFAULT_PORT, inviteLink, inviteOf } from "./invites.js";
 import { LINK_TIMING, RelayLink } from "./together.js";
 
@@ -138,7 +138,67 @@ export const SERVER_REFUSALS = Object.freeze({
     netcode: t`That world's played in a way this version of the game can't join. Reload this page for the newest version, or open the game from the server itself (it always matches).`,
     replication: t`That world's way of playing is turned off on its server for now. It's saved: try again later, or ask the server's owner.`,
     "made-most": t`Players have made as many worlds on that server as its owner allows. Ask them for a creator key.`,
+    // (What a server says one thing by, as it says it: server/api.js, server/manage.js)
+    "not-found": t`There's nothing here by that name.`,
+    known: t`That new code is someone the server knows already.`,
+    playing: t`Leave the world first: a character's taken home only while you're not in it.`,
+    "copy-stays": t`A copy stays in the world it was copied into: it can't be taken home.`,
 });
+
+/**
+ * What a server says under a code it says more than one thing by, each as it says it
+ * (server/guards.js, server/api.js, server/manage.js, server/access/moderation.js): English,
+ * always, and listed here so that a language says them (tr finds each by its English).
+ */
+export const SERVER_SENTENCES = Object.freeze([
+    w`That isn't a request this server understands.`,
+    w`That's more than this server takes.`,
+    w`There's no such key working in that world.`,
+    w`There's no report by that id.`,
+    w`There's no report by that id in this world.`,
+    w`There's no such player in that world.`,
+    w`The server knows no player by that identity.`,
+    w`They have no heroes kept in that world.`,
+    w`There's no hero of theirs kept there.`,
+    w`They've no hero kept in that world by that number.`,
+    w`That world doesn't keep its heroes: its players' are on their own devices.`,
+    w`That world doesn't keep its characters: its players' are on their own devices.`,
+    w`That isn't a character and their world, as the game sends them to be brought to a server.`,
+    w`Say so plainly to have it deleted: confirm "delete".`,
+    w`This server takes no device tests' results.`,
+    w`Only this server's admin, and a world's owners and moderators, may send it device tests' results.`,
+]);
+
+/**
+ * What each of those codes means, whatever the server said by it: said in another language
+ * where the server's own sentence isn't one it lists (SERVER_SENTENCES; one with a name or a
+ * number in it, or a newer server's). English is always the server's own sentence.
+ */
+export const SERVER_MEANT = Object.freeze({
+    "bad-request": t`That server couldn't make sense of what the game asked of it.`,
+    "too-big": t`That's more than that server takes.`,
+    forbidden: t`That server doesn't allow that.`,
+    confirm: t`That server wants that said plainly before it's done.`,
+    "no-key": t`There's no such key working there.`,
+    "no-report": t`There's no such report there.`,
+    "no-player": t`There's no such player there.`,
+    "no-hero": t`There's no such hero kept there.`,
+    "not-kept": t`That world doesn't keep its players' characters: they're on their own devices.`,
+    "not-a-world": t`That isn't a world that server can take.`,
+});
+
+/**
+ * What a server said in refusing (`message`, under `code`), as its player's shown it: the
+ * game's own words for the code (SERVER_REFUSALS); else the server's sentence, said in the
+ * player's language where it's listed, and what the code means (SERVER_MEANT) where it isn't.
+ */
+export function refusalSaid(code, message) {
+    if (Object.hasOwn(SERVER_REFUSALS, code ?? "")) {
+        return SERVER_REFUSALS[code];
+    }
+
+    return worded() && !known(message) && Object.hasOwn(SERVER_MEANT, code ?? "") ? SERVER_MEANT[code] : tr(message);
+}
 
 /** A world server's refusal (or sending out): `error` its code (SERVER_REFUSALS), `message` what to show. */
 export class ServerRefusal extends Error {
@@ -473,7 +533,7 @@ export class ServerClient {
 
         if (!response.ok || !answer) {
             // (Another version: which is the newer, by the server's version where it says it)
-            const message = answer?.error === "version" ? tr(versionWords(answer.net, { server: true })) : (SERVER_REFUSALS[answer?.error] ?? tr(answer?.message));
+            const message = answer?.error === "version" ? tr(versionWords(answer.net, { server: true })) : refusalSaid(answer?.error, answer?.message);
 
             // (And its version, where it said: the game may have the update to match it already)
             throw new ServerRefusal(answer?.error ?? "unreachable", message, { ...(answer?.wait ? { wait: answer.wait } : {}), ...(Number.isInteger(answer?.net) ? { net: answer.net } : {}) });

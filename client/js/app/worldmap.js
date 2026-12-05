@@ -32,6 +32,7 @@ import { t, tr } from "../core/words.js";
 import { mapFaces } from "../world/faces.js";
 import { drawBuildingIcon, drawMarker, drawMissionMark, drawPartyPin, drawPing, drawSearch, drawTracked, drawWarMark, FORT_ICONS, ICON_NAMES, MARKER_COLOURS } from "./mapicons.js";
 import { FORD_MARK, grassOf, paintPatch, WATER_COLOURS } from "./minimap.js";
+import { kilometresSaid, metresSaid, number } from "./numbers.js";
 import { HOLD_MS } from "./press.js";
 
 // The land's picture: pixels to a cell of the plan (32 metres)
@@ -132,8 +133,8 @@ export function iconAbout({ kind, about = null, finder = null, tracked = false }
 const PIN = { colour: "#64b4ff", glow: "rgba(100, 180, 255, 0.9)", way: "rgba(130, 196, 255, 0.85)" };
 
 /** How far something is, in words: "640 m"; past a kilometre, to a tenth of one ("1.3 km"). */
-export function distanceLabel(metres) {
-    return metres > 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`;
+export function distanceLabel(far) {
+    return far > 1000 ? kilometresSaid(number(far / 1000, 1)) : metresSaid(Math.round(far));
 }
 
 // How far it is along a way ([[x, z], ...] metres)

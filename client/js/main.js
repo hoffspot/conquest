@@ -21,7 +21,7 @@
 // with the code in it (&at= the server it's looked for on).
 
 import { addressWithout, fillLanguages, keepLanguage, LANGUAGES_OFFERED, wordPage } from "./app/language.js";
-import { listed, t, tr } from "./core/words.js";
+import { listed, t, tr, worded } from "./core/words.js";
 import { ASSETS } from "./app/assets.js";
 import { watchShadow } from "./app/shadowing.js";
 import { BLINKERS, WORN } from "./core/blinkers.js";
@@ -36,6 +36,7 @@ import { edgesNote, powerNote } from "./app/graphicsnotes.js";
 import { putOff, suggestHomeScreen } from "./app/homescreen.js";
 import { formatBytes, Loader } from "./app/loader.js";
 import { MANIFEST } from "./app/manifest.js";
+import { dateSaid, dateTimeSaid, kilometresSaid, metresSaid, number, secondsSaid } from "./app/numbers.js";
 import { linkReach, REACH_WORDS } from "./app/multiplayer.js";
 import { Pointer } from "./app/pointer.js";
 import { forgetInWorld, inWorldOf, keepInWorld, lastInWorld, REJOIN, REJOIN_STAGES, rejoinWords, restartTrying, restartWait } from "./app/rejoin.js";
@@ -60,6 +61,12 @@ import { released } from "./world/release.js";
 // and its links to the privacy and rules pages, which are said in it too
 wordPage();
 keepLanguage();
+
+// (What the page is said to be, outside its body: client/index.html's own description, word for
+// word. English is left as the page has it)
+if (worded()) {
+    document.querySelector('meta[name="description"]')?.setAttribute("content", t`Six peoples at war, a world eight kilometres wide, and dungeons that go down into hell. Forge a hero, gather a company and carve your legend.`);
+}
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector("#view");
@@ -292,7 +299,7 @@ async function load() {
     const steps = [];
     const step = (label, share) => {
         steps.push({ label, at: performance.now() });
-        const time = `${(loader.time / 1000).toFixed(1)} s`;
+        const time = secondsSaid(number(loader.time / 1000, 1));
 
         setProgress(DOWNLOAD_SHARE + share * (1 - DOWNLOAD_SHARE), label, loader.kept ? t`${formatBytes(loader.total)} in ${time}: ${formatBytes(loader.downloaded)} downloaded, the rest from this device` : t`${formatBytes(loader.total)} downloaded in ${time}`);
     };
@@ -491,7 +498,7 @@ function describe(save) {
         name: save.hero.name,
         about: Number.isFinite(progress.gold) ? t`${who} · ${weapon} · ${progress.gold} gold` : t`${who} · ${weapon}`,
         where: world ? t`in ${world.name}##a world` : t`in no world yet`,
-        when: t`Last played ${new Date(save.played ?? save.created).toLocaleDateString()}`,
+        when: t`Last played ${dateSaid(save.played ?? save.created)}`,
     };
 }
 
@@ -708,7 +715,7 @@ function openLocalWorlds(mode, save = null) {
             pick.append(
                 Object.assign(document.createElement("span"), { className: "name", textContent: world.name }),
                 Object.assign(document.createElement("span"), { className: "about", textContent: war ? t`The war at turn ${war.turn ?? 0} · ${whose}` : t`Its war not begun · ${whose}` }),
-                Object.assign(document.createElement("span"), { className: "when", textContent: t`Last played ${new Date(world.played ?? world.created).toLocaleDateString()}` }),
+                Object.assign(document.createElement("span"), { className: "when", textContent: t`Last played ${dateSaid(world.played ?? world.created)}` }),
             );
             pick.addEventListener("click", () => {
                 if (mode === "go") {
@@ -1594,7 +1601,7 @@ function failed(error) {
     window.pellagos.playing = false;
     debug.watch({ game: null });
     show("loading");
-    setProgress(0, t`The world couldn't be got ready. Go back to the title and try again, or load the game afresh.`, String(error?.message ?? error));
+    setProgress(0, t`The world couldn't be got ready. Go back to the title and try again, or load the game afresh.`, tr(String(error?.message ?? error)));
 
     const button = (text, primary, onClick) => {
         const element = Object.assign(document.createElement("button"), { type: "button", className: `button${primary ? " primary" : ""}`, textContent: text });
@@ -2059,7 +2066,7 @@ function showLog() {
         const summary = document.createElement("summary");
         const kind = Object.assign(document.createElement("span"), { className: "log-kind", textContent: LOG_KINDS[event.kind] ?? event.kind });
         const text = Object.assign(document.createElement("span"), { textContent: event.summary ?? "" });
-        const time = Object.assign(document.createElement("time"), { dateTime: event.at, textContent: new Date(event.at).toLocaleString() });
+        const time = Object.assign(document.createElement("time"), { dateTime: event.at, textContent: dateTimeSaid(event.at) });
         const detail = Object.assign(document.createElement("pre"), { textContent: JSON.stringify(event, null, 2) });
 
         entry.className = "log-entry";
@@ -2076,7 +2083,7 @@ function showLog() {
     const code = telemetry.code === "dev" ? t`dev (run from the repository)` : telemetry.code;
     const assets = telemetry.build || t`unknown`;
 
-    $("#logversion").textContent = telemetry.built ? t`This copy: code ${code}, put together ${new Date(telemetry.built).toLocaleString()}; assets ${assets}.` : t`This copy: code ${code}; assets ${assets}.`;
+    $("#logversion").textContent = telemetry.built ? t`This copy: code ${code}, put together ${dateTimeSaid(telemetry.built)}; assets ${assets}.` : t`This copy: code ${code}; assets ${assets}.`;
 }
 
 function openLog() {
@@ -2566,7 +2573,7 @@ function mapNote(text, ms = 2800) {
 // takes off it), and whether they have it
 function askTravel(branch, travel) {
     const dialog = $("#portal");
-    const km = branch.metres >= 1000 ? `${(branch.metres / 1000).toFixed(1)} km` : `${Math.round(branch.metres / 10) * 10} m`;
+    const km = branch.metres >= 1000 ? kilometresSaid(number(branch.metres / 1000, 1)) : metresSaid(Math.round(branch.metres / 10) * 10);
 
     // (A ring under a full moon: no fare, the moonlight stepped into)
     if (travel.moon) {
@@ -5312,7 +5319,7 @@ function bringRefusal(error, { server, hero, world, refusals }) {
         case "home":
             return t`${server}'s admin key only works on its own Wi-Fi. From elsewhere, ask its owner for a creator key.`;
         case "version":
-            return t`${error.message} To bring ${world} anyway: export ${hero} here while they're in it (Characters on this device, then Export), open the game from the server itself, import the file there (Characters on this device, then Import from a file), and bring the world that comes with them from there.`;
+            return t`${tr(error.message)} To bring ${world} anyway: export ${hero} here while they're in it (Characters on this device, then Export), open the game from the server itself, import the file there (Characters on this device, then Import from a file), and bring the world that comes with them from there.`;
         case "newer":
             return t`${hero} was saved by a newer version of the game than ${server} plays. It updates itself overnight; or its owner can update it now (management page: Settings, then Updates).`;
         case "too-big":
@@ -6209,7 +6216,7 @@ async function showModeration(said = "") {
         return made;
     };
     const none = (text) => el("li", { className: "none", textContent: text });
-    const when = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : t`for good`);
+    const when = (iso) => (iso ? dateTimeSaid(iso, { dateStyle: "medium", timeStyle: "short" }) : t`for good`);
     // (A button that asks the server for one thing, then shows the lists again)
     const doing = (label, done, ask, { danger = false } = {}) => {
         const button = el("button", { type: "button", className: `button ${danger ? "danger" : "quiet"}`, textContent: label });
@@ -6684,7 +6691,7 @@ $("#youuse").addEventListener("click", () => {
 $("#aboutbutton").addEventListener("click", () => {
     const built = builtAt();
 
-    $("#aboutversion").textContent = codeVersion() === "dev" ? t`Version: a copy run from the repository.` : built ? t`Version ${codeVersion()}, built ${new Date(built).toLocaleDateString(undefined, { dateStyle: "medium" })}.` : t`Version ${codeVersion()}.`;
+    $("#aboutversion").textContent = codeVersion() === "dev" ? t`Version: a copy run from the repository.` : built ? t`Version ${codeVersion()}, built ${dateSaid(built, { dateStyle: "medium" })}.` : t`Version ${codeVersion()}.`;
     openGuide("about");
 });
 $("#aboutclose").addEventListener("click", () => $("#about").close());
@@ -7884,7 +7891,7 @@ async function start() {
         await load();
     } catch (error) {
         console.error(error);
-        setProgress(0, t`Pellagos couldn't load. Check your connection and try again.`, String(error.message ?? error));
+        setProgress(0, t`Pellagos couldn't load. Check your connection and try again.`, tr(String(error.message ?? error)));
 
         const retry = Object.assign(document.createElement("button"), { type: "button", className: "button primary", textContent: t`Try again` });
 

@@ -26,6 +26,7 @@ import { Progress } from "../core/progress.js";
 import { Steps, WAITING } from "../core/steps.js";
 import { listed, t, tr } from "../core/words.js";
 import { guardOf, heroEquipment } from "./game.js";
+import { number } from "./numbers.js";
 import { cleanName, defaultHero, HERO_PEOPLES, heroOfPeople, IRIS_COLOURS, randomHero, suggestName, tonesOf } from "./heroes.js";
 
 const STEPS = ["look", "weapon", "name"];
@@ -267,7 +268,7 @@ export function weaponNumbers(weapon, boots = false) {
         const { damage: [least, most], interval } = attack.either?.[0] ?? attack;
         const close = kind === "melee";
         const damage = range(least, most);
-        const rate = (1000 / interval).toFixed(1);
+        const rate = number(1000 / interval, 1);
 
         if (attack.either) {
             return close ? t`${damage} damage up close (kicks or the weapon)` : t`${damage} damage ${reach} m (kicks or the weapon)`;
