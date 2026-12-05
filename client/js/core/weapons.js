@@ -47,6 +47,8 @@
 //
 // Pure data and arithmetic, no DOM: the battle (battle.js) and the interface both use it.
 
+import { w } from "./words.js";
+
 /** How far melee attacks reach, in squares (the squares touching the attacker's). */
 export const MELEE_REACH = 1;
 
@@ -91,86 +93,86 @@ const bomber = (label, bomb) => ({
  */
 export const WEAPONS = Object.freeze({
     sword: {
-        label: "Sword",
-        school: "Melee",
-        about: "A steel arming sword in one hand, and a round shield in the other to block with. Quick, sure slashes up close.",
+        label: w`Sword`,
+        school: w`Melee`,
+        about: w`A steel arming sword in one hand, and a round shield in the other to block with. Quick, sure slashes up close.`,
         equipment: ["sword"],
         attacks: [melee({ id: "slash", damage: [4, 8], hitAt: 380, duration: 760, interval: 1100, reaction: "slash", animation: "sword" })],
     },
     staff: {
-        label: "Staff",
-        school: "Melee",
-        about: "A long oak staff, held in both hands. Quick, reaching strikes up close, one after another.",
+        label: w`Staff`,
+        school: w`Melee`,
+        about: w`A long oak staff, held in both hands. Quick, reaching strikes up close, one after another.`,
         equipment: ["staff"],
         attacks: [melee({ id: "strike", damage: [5, 9], hitAt: 330, duration: 700, interval: 850, reaction: "strike", animation: "staff" })],
     },
     wand: {
-        label: "Wand",
-        school: "Magic",
-        about: "A crystal-tipped wand in one hand, and a spellward, a mage's shield, in the other to block blows and spells with. The wand makes spells stronger; its own bolts of light, from 7 metres, are weak.",
+        label: w`Wand`,
+        school: w`Magic`,
+        about: w`A crystal-tipped wand in one hand, and a spellward, a mage's shield, in the other to block blows and spells with. The wand makes spells stronger; its own bolts of light, from 7 metres, are weak.`,
         equipment: ["wand"],
         attacks: [ranged({ id: "bolt", reach: 7, damage: [1, 3], hitAt: 300, duration: 620, interval: 1000, reaction: "arcane", animation: "wand", projectile: { kind: "bolt", speed: 14 } })],
     },
     grimoire: {
-        label: "Grimoire",
-        school: "Magic",
-        about: "A book of spells, held open in both hands. Spells cast from it are a quarter stronger than from an equally good wand, but there's no hand free for a spellward. Its own little fireballs reach 7 metres and are weak.",
+        label: w`Grimoire`,
+        school: w`Magic`,
+        about: w`A book of spells, held open in both hands. Spells cast from it are a quarter stronger than from an equally good wand, but there's no hand free for a spellward. Its own little fireballs reach 7 metres and are weak.`,
         equipment: ["grimoire"],
         attacks: [ranged({ id: "fireball", reach: 7, damage: [2, 4], hitAt: 720, duration: 1100, interval: 1800, stagger: 250, reaction: "fire", animation: "grimoire", projectile: { kind: "fireball", speed: 9 } })],
     },
     hammer: {
-        label: "War hammer",
-        school: "Melee",
-        about: "A heavy two-handed hammer. Slow, crushing blows, twice a sword's, that knock back.",
+        label: w`War hammer`,
+        school: w`Melee`,
+        about: w`A heavy two-handed hammer. Slow, crushing blows, twice a sword's, that knock back.`,
         equipment: ["warHammer"],
         attacks: [melee({ id: "smash", damage: [8, 16], hitAt: 640, duration: 1100, interval: 1500, stagger: 450, reaction: "crush", animation: "hammer" })],
     },
     greatsword: {
-        label: "Greatsword",
-        school: "Melee",
-        about: "A long two-handed sword, its grip long enough for both hands. Sweeping cuts, two thirds as much again as a sword's, that check whoever they land on.",
+        label: w`Greatsword`,
+        school: w`Melee`,
+        about: w`A long two-handed sword, its grip long enough for both hands. Sweeping cuts, two thirds as much again as a sword's, that check whoever they land on.`,
         equipment: ["greatsword"],
         attacks: [melee({ id: "cleave", damage: [7, 13], hitAt: 520, duration: 950, interval: 1250, stagger: 300, reaction: "cleave", animation: "hammer" })],
     },
     mace: {
-        label: "Mace",
-        school: "Melee",
-        about: "A flanged steel mace in one hand, and a shield in the other. A little slower than a sword and a little harder, its blows staggering whoever they land on and going partly through their armour.",
+        label: w`Mace`,
+        school: w`Melee`,
+        about: w`A flanged steel mace in one hand, and a shield in the other. A little slower than a sword and a little harder, its blows staggering whoever they land on and going partly through their armour.`,
         equipment: ["mace"],
         attacks: [melee({ id: "bludgeon", damage: [5, 10], hitAt: 460, duration: 880, interval: 1300, stagger: 300, crushing: 0.25, reaction: "bludgeon", animation: "cleaver" })],
     },
     axe: {
-        label: "Battle axe",
-        school: "Melee",
-        about: "A broad-bladed axe on a long haft, in both hands. Slow, heavy chops, more than twice a sword's, that stagger.",
+        label: w`Battle axe`,
+        school: w`Melee`,
+        about: w`A broad-bladed axe on a long haft, in both hands. Slow, heavy chops, more than twice a sword's, that stagger.`,
         equipment: ["battleAxe"],
         attacks: [melee({ id: "chop", damage: [9, 17], hitAt: 700, duration: 1200, interval: 1600, stagger: 400, reaction: "chop", animation: "hammer" })],
     },
     bow: {
-        label: "Bow",
-        school: "Ranged",
-        about: "A yew longbow and a quiver of arrows. Shoots from 13.5 metres.",
+        label: w`Bow`,
+        school: w`Ranged`,
+        about: w`A yew longbow and a quiver of arrows. Shoots from 13.5 metres.`,
         equipment: ["bow", "quiver"],
         attacks: [ranged({ id: "arrow", reach: 13.5, damage: [5, 10], hitAt: 660, duration: 1000, interval: 1400, reaction: "pierce", animation: "bow", projectile: { kind: "arrow", speed: 22 } })],
     },
     gauntlets: {
-        label: "Spiked gauntlets",
-        school: "Melee",
-        about: "Iron gauntlets with spiked knuckles. A flurry of punches, left and right.",
+        label: w`Spiked gauntlets`,
+        school: w`Melee`,
+        about: w`Iron gauntlets with spiked knuckles. A flurry of punches, left and right.`,
         equipment: ["spikedGauntlets", "spikedGauntletLeft"],
         attacks: [melee({ id: "punch", damage: [3, 7], hitAt: 170, duration: 420, interval: 600, stagger: 80, reaction: "punch", animation: "punch" })],
     },
     boots: {
-        label: "Spiked boots",
-        school: "Melee",
-        about: "Iron-shod boots, spiked at the toes and heels. Front, round and side kicks, a stamp and a spinning back kick. Wear them with any weapon, or on their own.",
+        label: w`Spiked boots`,
+        school: w`Melee`,
+        about: w`Iron-shod boots, spiked at the toes and heels. Front, round and side kicks, a stamp and a spinning back kick. Wear them with any weapon, or on their own.`,
         equipment: ["spikedBoots"],
         attacks: [melee({ id: "kick", damage: [3, 7], hitAt: 360, duration: 760, interval: 1050, stagger: 220, reaction: "kick", animation: "kick" })],
     },
     cleaver: {
-        label: "Orc cleaver",
-        school: "Melee",
-        about: "A notched, heavy blade.",
+        label: w`Orc cleaver`,
+        school: w`Melee`,
+        about: w`A notched, heavy blade.`,
         equipment: ["cleaver"],
         attacks: [melee({ id: "hack", damage: [3, 8], hitAt: 520, duration: 900, interval: 1400, stagger: 200, reaction: "hack", animation: "cleaver" })],
     },
@@ -189,27 +191,27 @@ const eitherOf = (a, b) => ({ kind: "melee", reach: MELEE_REACH, either: [a, b] 
 export const NATURAL = Object.freeze({
     // (The fortifications' archers, shooting from a guard tower's loops, or a forward garrison's
     // walls: core/war/forts.js; farther than a bow in hand, from up high)
-    tower: { label: "Arrow loops", attacks: [ranged({ id: "loose", reach: 20, damage: [5, 9], hitAt: 300, duration: 700, interval: 1600, reaction: "pierce", animation: "bow", projectile: { kind: "arrow", speed: 24 } })] },
-    garrison: { label: "Archers on the walls", attacks: [ranged({ id: "volley", reach: 20, damage: [4, 8], hitAt: 300, duration: 700, interval: 1100, reaction: "pierce", animation: "bow", projectile: { kind: "arrow", speed: 24 } })] },
-    rat: { label: "Teeth", attacks: [melee({ id: "bite", damage: [2, 4], hitAt: 300, duration: 650, interval: 1000, reaction: "hack", animation: "melee", afflict: { kind: "disease", chance: 0.1 } })] },
-    porcupine: { label: "Quills", attacks: [melee({ id: "quills", damage: [3, 5], hitAt: 450, duration: 900, interval: 1300, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.2 } })] },
-    slime: { label: "Slime", attacks: [melee({ id: "slam", damage: [2, 5], hitAt: 500, duration: 900, interval: 1200, stagger: 200, reaction: "crush", animation: "melee" })] },
-    bats: { label: "Teeth", attacks: [melee({ id: "bite", damage: [2, 4], hitAt: 250, duration: 600, interval: 900, stagger: 80, reaction: "hack", animation: "melee", afflict: { kind: "disease", chance: 0.1 } })] },
-    wolf: { label: "Fangs", attacks: [melee({ id: "bite", damage: [2, 4], hitAt: 350, duration: 700, interval: 1100, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.15 } })] },
-    boar: { label: "Tusks", attacks: [melee({ id: "gore", damage: [4, 7], hitAt: 450, duration: 900, interval: 1500, stagger: 300, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.25 } })] },
+    tower: { label: w`Arrow loops`, attacks: [ranged({ id: "loose", reach: 20, damage: [5, 9], hitAt: 300, duration: 700, interval: 1600, reaction: "pierce", animation: "bow", projectile: { kind: "arrow", speed: 24 } })] },
+    garrison: { label: w`Archers on the walls`, attacks: [ranged({ id: "volley", reach: 20, damage: [4, 8], hitAt: 300, duration: 700, interval: 1100, reaction: "pierce", animation: "bow", projectile: { kind: "arrow", speed: 24 } })] },
+    rat: { label: w`Teeth`, attacks: [melee({ id: "bite", damage: [2, 4], hitAt: 300, duration: 650, interval: 1000, reaction: "hack", animation: "melee", afflict: { kind: "disease", chance: 0.1 } })] },
+    porcupine: { label: w`Quills`, attacks: [melee({ id: "quills", damage: [3, 5], hitAt: 450, duration: 900, interval: 1300, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.2 } })] },
+    slime: { label: w`Slime`, attacks: [melee({ id: "slam", damage: [2, 5], hitAt: 500, duration: 900, interval: 1200, stagger: 200, reaction: "crush", animation: "melee" })] },
+    bats: { label: w`Teeth`, attacks: [melee({ id: "bite", damage: [2, 4], hitAt: 250, duration: 600, interval: 900, stagger: 80, reaction: "hack", animation: "melee", afflict: { kind: "disease", chance: 0.1 } })] },
+    wolf: { label: w`Fangs`, attacks: [melee({ id: "bite", damage: [2, 4], hitAt: 350, duration: 700, interval: 1100, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.15 } })] },
+    boar: { label: w`Tusks`, attacks: [melee({ id: "gore", damage: [4, 7], hitAt: 450, duration: 900, interval: 1500, stagger: 300, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.25 } })] },
     snake: {
-        label: "Fangs",
+        label: w`Fangs`,
         attacks: [
             melee({ id: "bite", damage: [3, 6], hitAt: 300, duration: 700, interval: 1200, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.5 } }),
             ranged({ id: "spit", reach: 5, damage: [2, 4], hitAt: 450, duration: 900, interval: 1800, reaction: "arcane", animation: "spit", projectile: { kind: "venom", speed: 10 }, afflict: { kind: "poison", chance: 0.6 }, pool: { kind: "venom", ms: 4000, radius: 0.8 } }),
         ],
     },
-    bear: { label: "Claws", attacks: [melee({ id: "maul", damage: [5, 10], hitAt: 600, duration: 1100, interval: 1600, stagger: 400, reaction: "crush", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } })] },
-    direWolf: { label: "Fangs", attacks: [melee({ id: "bite", damage: [3, 6], hitAt: 350, duration: 700, interval: 1100, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.25 } })] },
+    bear: { label: w`Claws`, attacks: [melee({ id: "maul", damage: [5, 10], hitAt: 600, duration: 1100, interval: 1600, stagger: 400, reaction: "crush", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } })] },
+    direWolf: { label: w`Fangs`, attacks: [melee({ id: "bite", damage: [3, 6], hitAt: 350, duration: 700, interval: 1100, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.25 } })] },
     // (A werewolf's: its claws raking, laying a wound open; or a spring on whoever it's after, a
     // heavier blow that staggers, its whole weight behind it)
     werewolf: {
-        label: "Claws and fangs",
+        label: w`Claws and fangs`,
         attacks: [
             eitherOf(
                 melee({ id: "claw", damage: [6, 11], hitAt: 450, duration: 900, interval: 1200, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } }),
@@ -217,27 +219,27 @@ export const NATURAL = Object.freeze({
             ),
         ],
     },
-    skeleton: { label: "Rusty sword", attacks: [melee({ id: "slash", damage: [4, 8], hitAt: 380, duration: 760, interval: 1100, reaction: "slash", animation: "melee", afflict: { kind: "disease", chance: 0.15 } })] },
+    skeleton: { label: w`Rusty sword`, attacks: [melee({ id: "slash", damage: [4, 8], hitAt: 380, duration: 760, interval: 1100, reaction: "slash", animation: "melee", afflict: { kind: "disease", chance: 0.15 } })] },
     // (A hodmedod reaps with its sickle; a draugr hacks with its barrow blade, and lays a curse as
     // the wight lord does, weaker; a mare's weight on whoever it's on staggers and slows them, and
     // it sends them nightmares that wither)
-    hodmedod: { label: "Sickle", attacks: [melee({ id: "reap", damage: [4, 8], hitAt: 420, duration: 850, interval: 1250, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } })] },
+    hodmedod: { label: w`Sickle`, attacks: [melee({ id: "reap", damage: [4, 8], hitAt: 420, duration: 850, interval: 1250, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } })] },
     draugr: {
-        label: "Barrow blade and grave-curse",
+        label: w`Barrow blade and grave-curse`,
         attacks: [
             melee({ id: "slash", damage: [6, 11], hitAt: 420, duration: 850, interval: 1300, stagger: 300, reaction: "slash", animation: "melee", afflict: { kind: "disease", chance: 0.25 } }),
             ranged({ id: "curse", reach: 6, damage: [3, 6], hitAt: 700, duration: 1300, interval: 3600, reaction: "arcane", animation: "curse", projectile: { kind: "curse", speed: 8 }, afflict: { kind: "wither", chance: 0.6 } }),
         ],
     },
     mare: {
-        label: "Weight and nightmares",
+        label: w`Weight and nightmares`,
         attacks: [
             melee({ id: "press", damage: [3, 6], hitAt: 450, duration: 900, interval: 1300, stagger: 350, reaction: "arcane", animation: "melee", afflict: { kind: "slow", chance: 0.45 } }),
             ranged({ id: "nightmare", reach: 6, damage: [2, 5], hitAt: 650, duration: 1300, interval: 3400, reaction: "arcane", animation: "drain", projectile: { kind: "curse", speed: 8 }, afflict: { kind: "wither", chance: 0.6 } }),
         ],
     },
     wyvern: {
-        label: "Fangs and sting",
+        label: w`Fangs and sting`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", damage: [5, 9], hitAt: 400, duration: 800, interval: 1300, reaction: "hack", animation: "melee" }),
@@ -245,11 +247,11 @@ export const NATURAL = Object.freeze({
             ),
         ],
     },
-    blackShuck: { label: "Fangs", attacks: [melee({ id: "bite", damage: [4, 8], hitAt: 350, duration: 750, interval: 1200, reaction: "hack", animation: "melee", afflict: { kind: "wither", chance: 0.3 } })] },
+    blackShuck: { label: w`Fangs`, attacks: [melee({ id: "bite", damage: [4, 8], hitAt: 350, duration: 750, interval: 1200, reaction: "hack", animation: "melee", afflict: { kind: "wither", chance: 0.3 } })] },
     // (A goblin bomber's: lit bombs lobbed at whoever's further off than its claws reach, bursting
     // round where they stood: battle.js BOMBS)
     goblinBomber: {
-        label: "Claws and bombs",
+        label: w`Claws and bombs`,
         attacks: [
             melee({ id: "claw", damage: [2, 4], hitAt: 170, duration: 420, interval: 900, stagger: 80, reaction: "slash", animation: "punch" }),
             ranged({ id: "bomb", reach: 10, damage: [5, 10], hitAt: 650, duration: 1200, interval: 3800, stagger: 300, reaction: "crush", animation: "throw", bomb: "goblinBomb" }),
@@ -260,23 +262,23 @@ export const NATURAL = Object.freeze({
     // whoever's further off: battle.js BOMBS. The orcs' goblin bombs; the humans' black-powder
     // grenadoes; the elves' starfire seed pods; the dark elves' shadowfire orbs in spider silk; the
     // cat folk's clay sun jars of desert naphtha; the lizard folk's swamp-gas bladders)
-    bombardier: bomber("Sword and goblin bombs", "goblinBomb"),
-    grenadier: bomber("Sword and grenadoes", "grenado"),
-    starfireSower: bomber("Sword and starfire seed pods", "starfirePod"),
-    shadowfireSlinger: bomber("Sword and shadowfire orbs", "shadowfireOrb"),
-    naphthaThrower: bomber("Sword and sun jars", "sunJar"),
-    bladderThrower: bomber("Sword and swamp-gas bladders", "gasBladder"),
+    bombardier: bomber(w`Sword and goblin bombs`, "goblinBomb"),
+    grenadier: bomber(w`Sword and grenadoes`, "grenado"),
+    starfireSower: bomber(w`Sword and starfire seed pods`, "starfirePod"),
+    shadowfireSlinger: bomber(w`Sword and shadowfire orbs`, "shadowfireOrb"),
+    naphthaThrower: bomber(w`Sword and sun jars`, "sunJar"),
+    bladderThrower: bomber(w`Sword and swamp-gas bladders`, "gasBladder"),
     // (A town's siege engines, rolled out against the Behemoth of the Rift: core/invasions.js
     // ENGINES. A catapult hurling a pot of burning pitch far over the line, bursting in fire where
     // it lands (battle.js BOMBS firePot); a ballista loosing a bolt as long as a man, hard. Nothing
     // up close: their crews fight for them there)
     catapult: {
-        label: "Catapult",
+        label: w`Catapult`,
         equipment: [],
         attacks: [ranged({ id: "firePot", reach: 30, damage: [48, 72], hitAt: 1400, duration: 2600, interval: 9000, stagger: 400, reaction: "fire", animation: "launch", bomb: "firePot" })],
     },
     ballista: {
-        label: "Ballista",
+        label: w`Ballista`,
         equipment: [],
         attacks: [ranged({ id: "bolt", reach: 28, damage: [36, 54], hitAt: 700, duration: 1400, interval: 6500, stagger: 500, reaction: "pierce", animation: "loose", projectile: { kind: "ballistaBolt", speed: 34 } })],
     },
@@ -284,7 +286,7 @@ export const NATURAL = Object.freeze({
     // one thrown, end over end, at whoever's further off; and the Ashen Cult's high priests, as
     // the cult's leader in its ruins: a staff, and hellfire hurled)
     throwingAxes: {
-        label: "Throwing axes",
+        label: w`Throwing axes`,
         equipment: ["cleaver"],
         attacks: [
             melee({ id: "hack", damage: [3, 8], hitAt: 520, duration: 900, interval: 1400, stagger: 200, reaction: "hack", animation: "cleaver" }),
@@ -292,21 +294,21 @@ export const NATURAL = Object.freeze({
         ],
     },
     ashenPriest: {
-        label: "Staff and hellfire",
+        label: w`Staff and hellfire`,
         equipment: ["staff"],
         attacks: [
             melee({ id: "strike", damage: [6, 11], hitAt: 330, duration: 700, interval: 1100, reaction: "strike", animation: "staff" }),
             ranged({ id: "hellfire", reach: 9, damage: [6, 10], hitAt: 600, duration: 1100, interval: 2600, stagger: 200, reaction: "fire", animation: "wand", projectile: { kind: "fireball", speed: 12 }, afflict: { kind: "burn", chance: 0.6 } }),
         ],
     },
-    boggart: { label: "Claws", attacks: [melee({ id: "claw", damage: [3, 6], hitAt: 170, duration: 420, interval: 900, stagger: 80, reaction: "slash", animation: "punch", afflict: { kind: "disease", chance: 0.15 } })] },
-    badger: { label: "Teeth and claws", attacks: [melee({ id: "bite", damage: [3, 5], hitAt: 350, duration: 750, interval: 1150, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.2 } })] },
-    wildBull: { label: "Horns", attacks: [melee({ id: "gore", damage: [5, 9], hitAt: 500, duration: 1000, interval: 1600, stagger: 400, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.2 } })] },
+    boggart: { label: w`Claws`, attacks: [melee({ id: "claw", damage: [3, 6], hitAt: 170, duration: 420, interval: 900, stagger: 80, reaction: "slash", animation: "punch", afflict: { kind: "disease", chance: 0.15 } })] },
+    badger: { label: w`Teeth and claws`, attacks: [melee({ id: "bite", damage: [3, 5], hitAt: 350, duration: 750, interval: 1150, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.2 } })] },
+    wildBull: { label: w`Horns`, attacks: [melee({ id: "gore", damage: [5, 9], hitAt: 500, duration: 1000, interval: 1600, stagger: 400, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.2 } })] },
     // (A hart's antlers gore; a kelpie bites and drags whoever it has towards the water, slowing
     // them, or rears and strikes down with its hooves, knocking them off their feet)
-    hart: { label: "Antlers", attacks: [melee({ id: "gore", damage: [4, 8], hitAt: 450, duration: 900, interval: 1400, stagger: 350, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.2 } })] },
+    hart: { label: w`Antlers`, attacks: [melee({ id: "gore", damage: [4, 8], hitAt: 450, duration: 900, interval: 1400, stagger: 350, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.2 } })] },
     kelpie: {
-        label: "Teeth and hooves",
+        label: w`Teeth and hooves`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", damage: [5, 9], hitAt: 400, duration: 850, interval: 1400, reaction: "hack", animation: "melee", afflict: { kind: "slow", chance: 0.4 } }),
@@ -314,16 +316,16 @@ export const NATURAL = Object.freeze({
             ),
         ],
     },
-    rookFlock: { label: "Beaks", attacks: [melee({ id: "peck", damage: [2, 4], hitAt: 250, duration: 600, interval: 900, stagger: 80, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.1 } })] },
+    rookFlock: { label: w`Beaks`, attacks: [melee({ id: "peck", damage: [2, 4], hitAt: 250, duration: 600, interval: 900, stagger: 80, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.1 } })] },
     wisp: {
-        label: "Light",
+        label: w`Light`,
         attacks: [
             melee({ id: "flare", damage: [2, 4], hitAt: 400, duration: 800, interval: 1200, reaction: "arcane", animation: "melee" }),
             ranged({ id: "bolt", reach: 7, damage: [3, 6], hitAt: 500, duration: 1000, interval: 1600, reaction: "arcane", animation: "bolt", projectile: { kind: "wisp", speed: 9 } }),
         ],
     },
     treant: {
-        label: "Limbs",
+        label: w`Limbs`,
         attacks: [
             melee({ id: "slam", damage: [6, 12], hitAt: 700, duration: 1200, interval: 1800, stagger: 450, reaction: "crush", animation: "melee" }),
             ranged({ id: "roots", reach: 6, damage: [2, 5], hitAt: 600, duration: 1100, interval: 2600, stagger: 600, reaction: "crush", animation: "roots", projectile: { kind: "roots", speed: 7 }, afflict: { kind: "slow", chance: 1, look: "roots" } }),
@@ -332,41 +334,41 @@ export const NATURAL = Object.freeze({
     // (A mandrake scratches, and shrieks now and then at whoever's near, staggering them, its arms
     // flung up as a treant's are calling up roots)
     mandrake: {
-        label: "Twigs and shriek",
+        label: w`Twigs and shriek`,
         attacks: [
             melee({ id: "scratch", damage: [2, 4], hitAt: 400, duration: 800, interval: 1200, reaction: "slash", animation: "melee" }),
             ranged({ id: "shriek", reach: 4, damage: [1, 3], hitAt: 600, duration: 1200, interval: 3600, stagger: 450, reaction: "arcane", animation: "roots", projectile: { kind: "wail", speed: 9 } }),
         ],
     },
-    cwnAnnwn: { label: "Fangs", attacks: [melee({ id: "bite", damage: [3, 6], hitAt: 350, duration: 700, interval: 1100, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.2 } })] },
+    cwnAnnwn: { label: w`Fangs`, attacks: [melee({ id: "bite", damage: [3, 6], hitAt: 350, duration: 700, interval: 1100, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.2 } })] },
     // (Pixies prick, and now and then dazzle whoever's near with their light, staggering and
     // slowing them: led astray)
     pixies: {
-        label: "Pricks and dazzle",
+        label: w`Pricks and dazzle`,
         attacks: [
             melee({ id: "prick", damage: [1, 3], hitAt: 250, duration: 600, interval: 900, reaction: "pierce", animation: "melee" }),
             ranged({ id: "dazzle", reach: 5, damage: [1, 2], hitAt: 500, duration: 1000, interval: 3200, stagger: 400, reaction: "arcane", animation: "swirl", projectile: { kind: "wisp", speed: 9 }, afflict: { kind: "slow", chance: 0.6 } }),
         ],
     },
     caveSpider: {
-        label: "Fangs",
+        label: w`Fangs`,
         attacks: [
             melee({ id: "bite", damage: [3, 5], hitAt: 300, duration: 700, interval: 1100, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.35 } }),
             ranged({ id: "web", reach: 6, damage: [1, 2], hitAt: 450, duration: 900, interval: 2400, stagger: 500, reaction: "punch", animation: "web", projectile: { kind: "web", speed: 11 }, afflict: { kind: "slow", chance: 1, look: "web" } }),
         ],
     },
-    puma: { label: "Claws", attacks: [melee({ id: "rake", damage: [3, 7], hitAt: 350, duration: 750, interval: 1150, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.25 } })] },
-    shadowStalker: { label: "Claws", attacks: [melee({ id: "rake", damage: [5, 9], hitAt: 350, duration: 750, interval: 1100, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } })] },
-    olm: { label: "Jaws", attacks: [melee({ id: "bite", damage: [2, 5], hitAt: 400, duration: 800, interval: 1200, reaction: "hack", animation: "melee", afflict: { kind: "disease", chance: 0.1 } })] },
+    puma: { label: w`Claws`, attacks: [melee({ id: "rake", damage: [3, 7], hitAt: 350, duration: 750, interval: 1150, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.25 } })] },
+    shadowStalker: { label: w`Claws`, attacks: [melee({ id: "rake", damage: [5, 9], hitAt: 350, duration: 750, interval: 1100, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } })] },
+    olm: { label: w`Jaws`, attacks: [melee({ id: "bite", damage: [2, 5], hitAt: 400, duration: 800, interval: 1200, reaction: "hack", animation: "melee", afflict: { kind: "disease", chance: 0.1 } })] },
     // (A giant centipede's fangs are venomous)
-    centipede: { label: "Venomous fangs", attacks: [melee({ id: "bite", damage: [3, 5], hitAt: 300, duration: 650, interval: 1100, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.4 } })] },
+    centipede: { label: w`Venomous fangs`, attacks: [melee({ id: "bite", damage: [3, 5], hitAt: 300, duration: 650, interval: 1100, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.4 } })] },
     // (The ants' nests' own: a giant ant's mandibles, their bite burning with its acid; a great
     // centipede's fangs, or it rears and strikes down the harder, staggering whoever it strikes;
     // the Ant Monster's mandibles, or rearing to slam its weight down, and its acid spat at whoever
     // keeps off, a pool of it left burning where it lands)
-    ant: { label: "Mandibles", attacks: [melee({ id: "bite", damage: [3, 6], hitAt: 900, duration: 1500, interval: 1700, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.25 } })] },
+    ant: { label: w`Mandibles`, attacks: [melee({ id: "bite", damage: [3, 6], hitAt: 900, duration: 1500, interval: 1700, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.25 } })] },
     greatCentipede: {
-        label: "Venomous fangs",
+        label: w`Venomous fangs`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", damage: [6, 11], hitAt: 500, duration: 1000, interval: 1300, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.45 } }),
@@ -378,7 +380,7 @@ export const NATURAL = Object.freeze({
     // and its web spat to slow them; an elite dungeon spider's fangs the heavier, or its sting
     // brought over, staggering, and its web sprayed from its spinnerets)
     dungeonSpider: {
-        label: "Fangs and web",
+        label: w`Fangs and web`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", damage: [4, 8], hitAt: 650, duration: 1400, interval: 1500, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.35 } }),
@@ -388,7 +390,7 @@ export const NATURAL = Object.freeze({
         ],
     },
     eliteDungeonSpider: {
-        label: "Fangs, sting and web",
+        label: w`Fangs, sting and web`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", reach: 1.6, damage: [8, 14], hitAt: 700, duration: 1300, interval: 1600, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.4 } }),
@@ -401,7 +403,7 @@ export const NATURAL = Object.freeze({
     // giant cockroach's bite, carrying sickness, or rearing up to strike down; a dungeon wasp's
     // sting, or diving in to drive it home)
     dungeonScorpion: {
-        label: "Pincers and sting",
+        label: w`Pincers and sting`,
         attacks: [
             eitherOf(
                 melee({ id: "pinch", reach: 1.6, damage: [7, 12], hitAt: 800, duration: 1500, interval: 1700, reaction: "slash", animation: "melee" }),
@@ -410,7 +412,7 @@ export const NATURAL = Object.freeze({
         ],
     },
     giantCockroach: {
-        label: "Mandibles",
+        label: w`Mandibles`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", damage: [3, 6], hitAt: 550, duration: 1100, interval: 1300, reaction: "pierce", animation: "melee", afflict: { kind: "disease", chance: 0.2 } }),
@@ -419,7 +421,7 @@ export const NATURAL = Object.freeze({
         ],
     },
     dungeonWasp: {
-        label: "Sting",
+        label: w`Sting`,
         attacks: [
             eitherOf(
                 melee({ id: "sting", damage: [4, 8], hitAt: 700, duration: 1300, interval: 1400, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.5 } }),
@@ -430,7 +432,7 @@ export const NATURAL = Object.freeze({
     // (A black widow's fangs, rearing up to bite, or pouncing on whoever it's after (its Attack 3,
     // a leap of two metres and back), each with its venom, a venom of its own)
     blackWidow: {
-        label: "Fangs and venom",
+        label: w`Fangs and venom`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", reach: 1.5, damage: [7, 12], hitAt: 450, duration: 1500, interval: 1500, reaction: "pierce", animation: "melee", afflict: { kind: "venom", chance: 0.6 } }),
@@ -439,7 +441,7 @@ export const NATURAL = Object.freeze({
         ],
     },
     antMonster: {
-        label: "Mandibles and acid",
+        label: w`Mandibles and acid`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", reach: 1.8, damage: [10, 18], hitAt: 700, duration: 1300, interval: 1700, stagger: 300, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } }),
@@ -451,29 +453,29 @@ export const NATURAL = Object.freeze({
     // (A basilisk bites; and its glare, the stare said to turn to stone, staggers whoever meets
     // it and slows them)
     basilisk: {
-        label: "Fangs and glare",
+        label: w`Fangs and glare`,
         attacks: [
             melee({ id: "bite", damage: [4, 7], hitAt: 350, duration: 750, interval: 1300, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.5 } }),
             ranged({ id: "glare", reach: 6, damage: [2, 4], hitAt: 600, duration: 1200, interval: 3400, stagger: 500, reaction: "arcane", animation: "spit", projectile: { kind: "curse", speed: 9 }, afflict: { kind: "slow", chance: 0.8 } }),
         ],
     },
-    hyena: { label: "Jaws", attacks: [melee({ id: "bite", damage: [2, 5], hitAt: 300, duration: 700, interval: 1000, reaction: "hack", animation: "melee", afflict: { kind: "disease", chance: 0.2 } })] },
-    jackal: { label: "Teeth", attacks: [melee({ id: "bite", damage: [2, 4], hitAt: 300, duration: 650, interval: 950, reaction: "hack", animation: "melee", afflict: { kind: "disease", chance: 0.1 } })] },
-    locustSwarm: { label: "Mandibles", attacks: [melee({ id: "bite", damage: [1, 3], hitAt: 200, duration: 500, interval: 700, reaction: "slash", animation: "melee" })] },
+    hyena: { label: w`Jaws`, attacks: [melee({ id: "bite", damage: [2, 5], hitAt: 300, duration: 700, interval: 1000, reaction: "hack", animation: "melee", afflict: { kind: "disease", chance: 0.2 } })] },
+    jackal: { label: w`Teeth`, attacks: [melee({ id: "bite", damage: [2, 4], hitAt: 300, duration: 650, interval: 950, reaction: "hack", animation: "melee", afflict: { kind: "disease", chance: 0.1 } })] },
+    locustSwarm: { label: w`Mandibles`, attacks: [melee({ id: "bite", damage: [1, 3], hitAt: 200, duration: 500, interval: 700, reaction: "slash", animation: "melee" })] },
     // (A spitting cobra spits its venom at the eyes, staggering whoever it catches; no pool of it
     // left lying, as an adder's is)
     spittingCobra: {
-        label: "Fangs and venom",
+        label: w`Fangs and venom`,
         attacks: [
             melee({ id: "bite", damage: [3, 6], hitAt: 300, duration: 700, interval: 1200, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.5 } }),
             ranged({ id: "spit", reach: 6, damage: [1, 3], hitAt: 450, duration: 900, interval: 2200, stagger: 300, reaction: "arcane", animation: "spit", projectile: { kind: "venom", speed: 11 }, afflict: { kind: "poison", chance: 0.5 } }),
         ],
     },
     // (A buffalo's charge, as a rock tusker's, knocks whoever it catches off their feet)
-    capeBuffalo: { label: "Horns", attacks: [melee({ id: "gore", damage: [6, 11], hitAt: 500, duration: 1000, interval: 1600, stagger: 450, knockdown: 1200, reaction: "pierce", animation: "melee" })] },
-    nandiBear: { label: "Claws", attacks: [melee({ id: "maul", damage: [6, 11], hitAt: 600, duration: 1100, interval: 1600, stagger: 400, reaction: "crush", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } })] },
+    capeBuffalo: { label: w`Horns`, attacks: [melee({ id: "gore", damage: [6, 11], hitAt: 500, duration: 1000, interval: 1600, stagger: 450, knockdown: 1200, reaction: "pierce", animation: "melee" })] },
+    nandiBear: { label: w`Claws`, attacks: [melee({ id: "maul", damage: [6, 11], hitAt: 600, duration: 1100, interval: 1600, stagger: 400, reaction: "crush", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } })] },
     scorpion: {
-        label: "Pincers and sting",
+        label: w`Pincers and sting`,
         attacks: [
             eitherOf(
                 melee({ id: "pinch", damage: [3, 5], hitAt: 350, duration: 750, interval: 1200, reaction: "slash", animation: "melee" }),
@@ -482,20 +484,20 @@ export const NATURAL = Object.freeze({
         ],
     },
     bogFrog: {
-        label: "Tongue",
+        label: w`Tongue`,
         attacks: [
             // (Its tongue shot out at whoever's up to two squares off)
             melee({ id: "tongue", reach: 2, damage: [2, 5], hitAt: 350, duration: 750, interval: 1100, reaction: "punch", animation: "melee" }),
             ranged({ id: "spit", reach: 5, damage: [2, 4], hitAt: 450, duration: 900, interval: 2000, reaction: "arcane", animation: "spit", projectile: { kind: "venom", speed: 10 }, afflict: { kind: "poison", chance: 0.5 }, pool: { kind: "venom", ms: 4000, radius: 0.8 } }),
         ],
     },
-    crocodile: { label: "Jaws", attacks: [melee({ id: "bite", damage: [5, 9], hitAt: 500, duration: 1000, interval: 1600, stagger: 350, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } })] },
-    giantLeech: { label: "Sucker", attacks: [melee({ id: "bite", damage: [2, 4], hitAt: 400, duration: 800, interval: 1100, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } })] },
-    bloodflies: { label: "Stingers", attacks: [melee({ id: "bite", damage: [1, 3], hitAt: 200, duration: 500, interval: 750, reaction: "pierce", animation: "melee", afflict: { kind: "disease", chance: 0.25 } })] },
-    jaguar: { label: "Fangs and claws", attacks: [melee({ id: "bite", damage: [4, 8], hitAt: 350, duration: 750, interval: 1200, stagger: 200, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } })] },
+    crocodile: { label: w`Jaws`, attacks: [melee({ id: "bite", damage: [5, 9], hitAt: 500, duration: 1000, interval: 1600, stagger: 350, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } })] },
+    giantLeech: { label: w`Sucker`, attacks: [melee({ id: "bite", damage: [2, 4], hitAt: 400, duration: 800, interval: 1100, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } })] },
+    bloodflies: { label: w`Stingers`, attacks: [melee({ id: "bite", damage: [1, 3], hitAt: 200, duration: 500, interval: 750, reaction: "pierce", animation: "melee", afflict: { kind: "disease", chance: 0.25 } })] },
+    jaguar: { label: w`Fangs and claws`, attacks: [melee({ id: "bite", damage: [4, 8], hitAt: 350, duration: 750, interval: 1200, stagger: 200, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } })] },
     // (A boa bites, or throws its coils round whoever it's after, crushing and holding them)
     boa: {
-        label: "Jaws and coils",
+        label: w`Jaws and coils`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", damage: [4, 8], hitAt: 350, duration: 750, interval: 1300, reaction: "pierce", animation: "melee" }),
@@ -506,7 +508,7 @@ export const NATURAL = Object.freeze({
     // (An ahuizotl bites, or takes hold with the hand at its tail's tip and drags whoever it has
     // under, slowing them)
     ahuizotl: {
-        label: "Jaws and tail-hand",
+        label: w`Jaws and tail-hand`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", damage: [4, 7], hitAt: 350, duration: 750, interval: 1200, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } }),
@@ -517,7 +519,7 @@ export const NATURAL = Object.freeze({
     // (A knucker, the water dragon of the Sussex pools, bites or throws its coils round whoever
     // it's after, as a boa does, and spits venom that lies a while)
     knucker: {
-        label: "Jaws, coils and venom",
+        label: w`Jaws, coils and venom`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", damage: [5, 9], hitAt: 450, duration: 900, interval: 1400, stagger: 300, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } }),
@@ -527,20 +529,20 @@ export const NATURAL = Object.freeze({
         ],
     },
     magmaSlime: {
-        label: "Molten rock",
+        label: w`Molten rock`,
         attacks: [
             melee({ id: "slam", damage: [4, 8], hitAt: 500, duration: 900, interval: 1400, stagger: 250, reaction: "fire", animation: "melee", afflict: { kind: "burn", chance: 0.4 } }),
             ranged({ id: "lava", reach: 5, damage: [3, 6], hitAt: 500, duration: 1000, interval: 2200, reaction: "fire", animation: "spit", projectile: { kind: "lava", speed: 8 }, afflict: { kind: "burn", chance: 0.8 }, pool: { kind: "lava", ms: 4000, radius: 0.9 } }),
         ],
     },
     // (Its charge knocks whoever it catches off their feet)
-    rockTusker: { label: "Tusks", attacks: [melee({ id: "gore", damage: [6, 11], hitAt: 500, duration: 1000, interval: 1600, stagger: 450, knockdown: 1500, reaction: "pierce", animation: "melee" })] },
-    gilaMonster: { label: "Venomous bite", attacks: [melee({ id: "bite", damage: [3, 5], hitAt: 400, duration: 850, interval: 1300, reaction: "hack", animation: "melee", afflict: { kind: "poison", chance: 0.5 } })] },
-    vultureFlock: { label: "Beaks and talons", attacks: [melee({ id: "rip", damage: [3, 5], hitAt: 350, duration: 800, interval: 1100, stagger: 100, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.25 } })] },
+    rockTusker: { label: w`Tusks`, attacks: [melee({ id: "gore", damage: [6, 11], hitAt: 500, duration: 1000, interval: 1600, stagger: 450, knockdown: 1500, reaction: "pierce", animation: "melee" })] },
+    gilaMonster: { label: w`Venomous bite`, attacks: [melee({ id: "bite", damage: [3, 5], hitAt: 400, duration: 850, interval: 1300, reaction: "hack", animation: "melee", afflict: { kind: "poison", chance: 0.5 } })] },
+    vultureFlock: { label: w`Beaks and talons`, attacks: [melee({ id: "rip", damage: [3, 5], hitAt: 350, duration: 800, interval: 1100, stagger: 100, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.25 } })] },
     // (A chimera mauls with a lion's claws, or its serpent tail strikes, venomous; and it breathes
     // fire, as a dragon does)
     chimera: {
-        label: "Claws, serpent and fire",
+        label: w`Claws, serpent and fire`,
         attacks: [
             eitherOf(
                 melee({ id: "maul", damage: [7, 12], hitAt: 550, duration: 1050, interval: 1600, stagger: 400, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } }),
@@ -552,21 +554,21 @@ export const NATURAL = Object.freeze({
     // (A salamander's bite burns, and it spits fire that lies burning a while, as a magma slime's
     // lava does)
     salamander: {
-        label: "Jaws and fire",
+        label: w`Jaws and fire`,
         attacks: [
             melee({ id: "bite", damage: [3, 6], hitAt: 350, duration: 750, interval: 1200, reaction: "fire", animation: "melee", afflict: { kind: "burn", chance: 0.3 } }),
             ranged({ id: "flame", reach: 5, damage: [2, 5], hitAt: 500, duration: 1000, interval: 2400, reaction: "fire", animation: "spit", projectile: { kind: "lava", speed: 8 }, afflict: { kind: "burn", chance: 0.6 }, pool: { kind: "lava", ms: 3000, radius: 0.7 } }),
         ],
     },
     deathWorm: {
-        label: "Maw and acid",
+        label: w`Maw and acid`,
         attacks: [
             melee({ id: "bite", damage: [4, 7], hitAt: 400, duration: 800, interval: 1300, reaction: "pierce", animation: "melee", afflict: { kind: "poison", chance: 0.4 } }),
             ranged({ id: "spit", reach: 5, damage: [3, 5], hitAt: 450, duration: 900, interval: 2200, reaction: "arcane", animation: "spit", projectile: { kind: "venom", speed: 10 }, afflict: { kind: "poison", chance: 0.6 }, pool: { kind: "venom", ms: 4000, radius: 0.9 } }),
         ],
     },
     dragon: {
-        label: "Fangs and fire",
+        label: w`Fangs and fire`,
         attacks: [
             melee({ id: "bite", damage: [8, 14], hitAt: 500, duration: 1000, interval: 1600, stagger: 400, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.4 } }),
             ranged({ id: "breath", reach: 6, damage: [6, 12], hitAt: 700, duration: 1400, interval: 3000, stagger: 300, reaction: "fire", animation: "breath", projectile: { kind: "flame", speed: 14 }, afflict: { kind: "burn", chance: 1 } }),
@@ -574,7 +576,7 @@ export const NATURAL = Object.freeze({
     },
     // (The Moonfang's: a werewolf's, the heavier, its spring reaching further and knocking down)
     moonfang: {
-        label: "Great claws and fangs",
+        label: w`Great claws and fangs`,
         attacks: [
             eitherOf(
                 melee({ id: "claw", reach: 1.6, damage: [10, 17], hitAt: 450, duration: 900, interval: 1200, stagger: 200, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.45 } }),
@@ -585,7 +587,7 @@ export const NATURAL = Object.freeze({
     // (The Dreadthorn's: greater than a drake's, its bite reaching further and laying a wound open,
     // its fire a long breath that sets whatever it reaches burning)
     dreadthorn: {
-        label: "Jaws and dragonfire",
+        label: w`Jaws and dragonfire`,
         attacks: [
             melee({ id: "bite", reach: 2, damage: [12, 20], hitAt: 720, duration: 1600, interval: 2000, stagger: 500, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.5 } }),
             ranged({ id: "breath", reach: 9, damage: [10, 18], hitAt: 1100, duration: 3400, interval: 6000, stagger: 400, reaction: "fire", animation: "breath", projectile: { kind: "flame", speed: 14 }, afflict: { kind: "burn", chance: 1 } }),
@@ -594,30 +596,30 @@ export const NATURAL = Object.freeze({
     // (A ghost's touch is the grave's cold, slowing; its wail staggers whoever hears it. A wraith
     // rakes with its claws, and draws the life out of whoever it holds its hand out to)
     ghost: {
-        label: "Grave-cold touch and wail",
+        label: w`Grave-cold touch and wail`,
         attacks: [
             melee({ id: "touch", damage: [3, 6], hitAt: 450, duration: 900, interval: 1300, reaction: "arcane", animation: "melee", afflict: { kind: "slow", chance: 0.35, look: "frost" } }),
             ranged({ id: "wail", reach: 5, damage: [2, 4], hitAt: 600, duration: 1200, interval: 3600, stagger: 450, reaction: "arcane", animation: "wail", projectile: { kind: "wail", speed: 9 } }),
         ],
     },
     wraith: {
-        label: "Claws and draining",
+        label: w`Claws and draining`,
         attacks: [
             melee({ id: "rake", damage: [5, 9], hitAt: 400, duration: 850, interval: 1250, reaction: "slash", animation: "melee", afflict: { kind: "wither", chance: 0.3 } }),
             ranged({ id: "drain", reach: 6, damage: [4, 7], hitAt: 650, duration: 1300, interval: 3000, reaction: "arcane", animation: "drain", projectile: { kind: "drain", speed: 8 }, afflict: { kind: "wither", chance: 0.6 } }),
         ],
     },
     wightLord: {
-        label: "Greatsword and curse",
+        label: w`Greatsword and curse`,
         attacks: [
             melee({ id: "cleave", damage: [6, 11], hitAt: 600, duration: 1100, interval: 1500, stagger: 350, reaction: "slash", animation: "melee" }),
             ranged({ id: "curse", reach: 7, damage: [4, 8], hitAt: 700, duration: 1300, interval: 3200, reaction: "arcane", animation: "curse", projectile: { kind: "curse", speed: 8 }, afflict: { kind: "wither", chance: 1 } }),
         ],
     },
-    frostTroll: { label: "Frozen club", attacks: [melee({ id: "smash", damage: [6, 12], hitAt: 640, duration: 1100, interval: 1700, stagger: 450, reaction: "crush", animation: "hammer", afflict: { kind: "slow", chance: 0.4, look: "frost" } })] },
+    frostTroll: { label: w`Frozen club`, attacks: [melee({ id: "smash", damage: [6, 12], hitAt: 640, duration: 1100, interval: 1700, stagger: 450, reaction: "crush", animation: "hammer", afflict: { kind: "slow", chance: 0.4, look: "frost" } })] },
     // (A cult's high priest's: its staff swung, and hellfire called down out of the dark)
     cultLeader: {
-        label: "Staff and hellfire",
+        label: w`Staff and hellfire`,
         attacks: [
             melee({ id: "strike", damage: [6, 11], hitAt: 330, duration: 700, interval: 1100, reaction: "strike", animation: "staff" }),
             ranged({ id: "hellfire", reach: 9, damage: [6, 10], hitAt: 600, duration: 1100, interval: 2600, stagger: 200, reaction: "fire", animation: "wand", projectile: { kind: "fireball", speed: 12 }, afflict: { kind: "burn", chance: 0.6 } }),
@@ -626,7 +628,7 @@ export const NATURAL = Object.freeze({
     // (A fiend's: its claws raked, or a spring on whoever it's after, its wings spread, that
     // staggers them and sears)
     fiend: {
-        label: "Claws and spring",
+        label: w`Claws and spring`,
         attacks: [
             eitherOf(
                 melee({ id: "claw", damage: [7, 12], hitAt: 450, duration: 950, interval: 1300, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } }),
@@ -640,7 +642,7 @@ export const NATURAL = Object.freeze({
     // burning. Each timed to its clip (beasts/model.js MODELS kaiju), its breath fired from 1.3
     // seconds in for `lasts` ms; none of them a blow at one alone, but at the ground)
     kaiju: {
-        label: "Atomic breath, jaws and roar",
+        label: w`Atomic breath, jaws and roar`,
         attacks: [
             { id: "slam", kind: "colossal", reach: 0, damage: [26, 38], hitAt: 1100, duration: 1600, interval: 1600, stagger: 400, reaction: "crush", animation: "slam" },
             { id: "roar", kind: "colossal", reach: 0, damage: [4, 7], hitAt: 3600, duration: 7600, interval: 7600, stagger: 400, reaction: "crush", animation: "roar" },
@@ -651,11 +653,11 @@ export const NATURAL = Object.freeze({
     // jaws, laying a wound open; a rift stalker's, and the rift's green fire breathed on whoever
     // stands before it, a roaring stream as a drake's: app/game.js BREATHED)
     riftling: {
-        label: "Jaws",
+        label: w`Jaws`,
         attacks: [melee({ id: "bite", damage: [6, 11], hitAt: 450, duration: 900, interval: 1300, stagger: 200, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } })],
     },
     riftStalker: {
-        label: "Jaws and the rift's fire",
+        label: w`Jaws and the rift's fire`,
         attacks: [
             melee({ id: "bite", damage: [10, 17], hitAt: 500, duration: 1000, interval: 1500, stagger: 300, reaction: "pierce", animation: "melee", afflict: { kind: "bleed", chance: 0.4 } }),
             ranged({ id: "riftFire", reach: 7, damage: [12, 20], hitAt: 1300, duration: 3000, interval: 6000, stagger: 400, reaction: "fire", animation: "breath", projectile: { kind: "riftFire", speed: 14 }, afflict: { kind: "burn", chance: 0.6 } }),
@@ -664,31 +666,31 @@ export const NATURAL = Object.freeze({
     // (A demon lord's: its burning fists, and hellfire hurled from its hand)
     // (A hell's flayed: creatures.js)
     flayling: {
-        label: "Raw claws",
+        label: w`Raw claws`,
         attacks: [eitherOf(
             melee({ id: "rake", damage: [3, 6], hitAt: 400, duration: 850, interval: 1150, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } }),
             melee({ id: "lunge", reach: 2, damage: [5, 9], hitAt: 700, duration: 1200, interval: 2400, stagger: 300, reaction: "pierce", animation: "lunge", afflict: { kind: "bleed", chance: 0.6 } }))],
     },
     cinderHusk: {
-        label: "Smouldering grasp",
+        label: w`Smouldering grasp`,
         attacks: [melee({ id: "grasp", damage: [5, 9], hitAt: 550, duration: 1050, interval: 1600, stagger: 250, reaction: "fire", animation: "melee", afflict: { kind: "burn", chance: 0.5 } })],
     },
     pyreAcolyte: {
-        label: "Staff and pyre",
+        label: w`Staff and pyre`,
         attacks: [
             melee({ id: "sweep", damage: [3, 6], hitAt: 700, duration: 1300, interval: 1600, reaction: "crush", animation: "melee" }),
             ranged({ id: "pyre", reach: 8, damage: [4, 8], hitAt: 800, duration: 1600, interval: 2600, reaction: "fire", animation: "cast", projectile: { kind: "fireball", speed: 9 }, afflict: { kind: "burn", chance: 0.5 }, pool: { kind: "lava", ms: 3000, radius: 0.8 } }),
         ],
     },
     ossuaryPriest: {
-        label: "Staff and grave-rot",
+        label: w`Staff and grave-rot`,
         attacks: [
             melee({ id: "sweep", damage: [4, 7], hitAt: 700, duration: 1300, interval: 1700, reaction: "crush", animation: "melee", afflict: { kind: "disease", chance: 0.25 } }),
             ranged({ id: "rot", reach: 7, damage: [3, 6], hitAt: 800, duration: 1600, interval: 2800, reaction: "arcane", animation: "curse", projectile: { kind: "curse", speed: 7 }, afflict: { kind: "disease", chance: 0.6 } }),
         ],
     },
     dirgeWarden: {
-        label: "Halberd and dirge",
+        label: w`Halberd and dirge`,
         attacks: [
             eitherOf(
                 melee({ id: "sweep", reach: 2, damage: [8, 13], hitAt: 900, duration: 1700, interval: 2300, stagger: 400, knockdown: 900, reaction: "cleave", animation: "melee" }),
@@ -697,7 +699,7 @@ export const NATURAL = Object.freeze({
         ],
     },
     flayedHierarch: {
-        label: "Gilded staff and flaying curse",
+        label: w`Gilded staff and flaying curse`,
         attacks: [
             melee({ id: "sweep", damage: [8, 13], hitAt: 800, duration: 1500, interval: 2000, stagger: 300, reaction: "crush", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } }),
             ranged({ id: "flay", reach: 7, damage: [5, 9], hitAt: 850, duration: 1600, interval: 3200, reaction: "arcane", animation: "drain", projectile: { kind: "drain", speed: 8 }, afflict: { kind: "wither", chance: 0.6 }, drain: 0.6 }),
@@ -705,39 +707,39 @@ export const NATURAL = Object.freeze({
     },
     // (A hell's gorgers: creatures.js. Their maws bite ("bite"), spew ("spew") and roar)
     slagGorger: {
-        label: "Maw and slag",
+        label: w`Maw and slag`,
         attacks: [
             melee({ id: "bite", damage: [6, 10], hitAt: 550, duration: 1300, interval: 1600, reaction: "pierce", animation: "bite", afflict: { kind: "burn", chance: 0.35 } }),
             ranged({ id: "slag", reach: 6, damage: [4, 8], hitAt: 750, duration: 1800, interval: 3200, reaction: "fire", animation: "spew", projectile: { kind: "lava", speed: 7 }, afflict: { kind: "burn", chance: 0.7 }, pool: { kind: "lava", ms: 4000, radius: 1 } }),
         ],
     },
     forgeBrute: {
-        label: "Club and maw",
+        label: w`Club and maw`,
         attacks: [eitherOf(
             melee({ id: "smash", reach: 1.6, damage: [9, 15], hitAt: 1100, duration: 2500, interval: 2600, stagger: 450, knockdown: 1200, reaction: "crush", animation: "melee", afflict: { kind: "burn", chance: 0.4 } }),
             melee({ id: "bite", damage: [6, 10], hitAt: 550, duration: 1300, interval: 1600, reaction: "pierce", animation: "bite" }))],
     },
     chainedGlutton: {
-        label: "Spiked club and devouring maw",
+        label: w`Spiked club and devouring maw`,
         attacks: [eitherOf(
             melee({ id: "smash", reach: 1.6, damage: [10, 16], hitAt: 1100, duration: 2500, interval: 2600, stagger: 450, reaction: "crush", animation: "melee", afflict: { kind: "bleed", chance: 0.4 } }),
             melee({ id: "devour", damage: [8, 13], hitAt: 550, duration: 1300, interval: 1900, stagger: 300, reaction: "pierce", animation: "bite", afflict: { kind: "bleed", chance: 0.5 }, drain: 0.5 }))],
     },
     bloatGorger: {
-        label: "Maw and bile",
+        label: w`Maw and bile`,
         attacks: [
             melee({ id: "bite", damage: [5, 9], hitAt: 550, duration: 1300, interval: 1700, reaction: "pierce", animation: "bite", afflict: { kind: "disease", chance: 0.35 } }),
             ranged({ id: "bile", reach: 6, damage: [3, 6], hitAt: 750, duration: 1800, interval: 3000, reaction: "arcane", animation: "spew", projectile: { kind: "venom", speed: 7 }, afflict: { kind: "poison", chance: 0.8 }, pool: { kind: "venom", ms: 4000, radius: 1 } }),
         ],
     },
     pitRavager: {
-        label: "Club and teeth",
+        label: w`Club and teeth`,
         attacks: [eitherOf(
             melee({ id: "rend", reach: 1.6, damage: [8, 13], hitAt: 1100, duration: 2500, interval: 2500, stagger: 300, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.5 } }),
             melee({ id: "bite", damage: [6, 10], hitAt: 550, duration: 1300, interval: 1400, reaction: "pierce", animation: "bite", afflict: { kind: "bleed", chance: 0.4 } }))],
     },
     gorgerWarlord: {
-        label: "Spiked club and maw",
+        label: w`Spiked club and maw`,
         attacks: [eitherOf(
             melee({ id: "smash", reach: 1.8, damage: [12, 19], hitAt: 1100, duration: 2500, interval: 2600, stagger: 500, knockdown: 1400, reaction: "crush", animation: "melee" }),
             melee({ id: "bite", damage: [9, 14], hitAt: 550, duration: 1300, interval: 1700, reaction: "pierce", animation: "bite", afflict: { kind: "bleed", chance: 0.4 } }))],
@@ -745,20 +747,20 @@ export const NATURAL = Object.freeze({
     // (The Lord of the Pit's henchmen: creatures.js. Their claws rend, the blow landing two fifths of
     // the way through it, as their model's clip has it)
     henchman: {
-        label: "Claws",
+        label: w`Claws`,
         attacks: [melee({ id: "rend", damage: [9, 15], hitAt: 780, duration: 2000, interval: 2300, stagger: 350, reaction: "hack", animation: "melee", afflict: { kind: "bleed", chance: 0.35 } })],
     },
     // (A hell's walkers, each level's: creatures.js. Their claws rake, the blow landing three tenths
     // of the way through it, as their model's clip has it)
     hellwalker: {
-        label: "Raking claws",
+        label: w`Raking claws`,
         attacks: [melee({ id: "rake", damage: [7, 12], hitAt: 560, duration: 1900, interval: 1900, reaction: "slash", animation: "melee", afflict: { kind: "bleed", chance: 0.3 } })],
     },
     // (The Lord of the Pit, the Infernal Demon: its claws swept, the blow landing a third of the
     // way through, as its model's clips have it; hellfire flung from its hands as they open, six
     // tenths of the way through its spell)
     demonLord: {
-        label: "Burning claws and hellfire",
+        label: w`Burning claws and hellfire`,
         attacks: [
             melee({ id: "smash", damage: [9, 15], hitAt: 500, duration: 1500, interval: 1800, stagger: 450, reaction: "crush", animation: "hammer", afflict: { kind: "burn", chance: 0.5 } }),
             ranged({ id: "hellfire", reach: 8, damage: [7, 12], hitAt: 900, duration: 1500, interval: 3200, stagger: 250, reaction: "fire", animation: "wand", projectile: { kind: "fireball", speed: 12 }, afflict: { kind: "burn", chance: 0.8 } }),
@@ -769,7 +771,7 @@ export const NATURAL = Object.freeze({
     // (riftFire, as the rift's own is), six tenths of the way through his spell, further than the
     // Lord's hellfire. His wings and his ring of green fire are moves of his own (creatures.js `moves`))
     vharzul: {
-        label: "Burning claws and green fire",
+        label: w`Burning claws and green fire`,
         attacks: [
             melee({ id: "smash", damage: [10, 16], hitAt: 500, duration: 1500, interval: 1800, stagger: 450, reaction: "crush", animation: "hammer", afflict: { kind: "burn", chance: 0.5 } }),
             ranged({ id: "greenfire", reach: 10, damage: [8, 13], hitAt: 900, duration: 1500, interval: 3400, stagger: 250, reaction: "fire", animation: "wand", projectile: { kind: "riftFire", speed: 13 }, afflict: { kind: "burn", chance: 0.8 } }),
@@ -783,7 +785,7 @@ export const NATURAL = Object.freeze({
     // MODELS cerberus `fire`), setting whoever it reaches burning. All three heads' fire at once is a
     // move of its own (creatures.js HOUND_INFERNO))
     cerberus: {
-        label: "Three jaws and hellfire",
+        label: w`Three jaws and hellfire`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", damage: [8, 13], hitAt: 650, duration: 1150, interval: 1700, stagger: 300, reaction: "hack", animation: "bite", afflict: { kind: "bleed", chance: 0.35 } }),
@@ -796,7 +798,7 @@ export const NATURAL = Object.freeze({
     // its fire setting whoever it reaches burning every time. Its leap and its three heads' fire at
     // once are moves of its own (creatures.js `moves`))
     ashmaw: {
-        label: "Three jaws and hellfire",
+        label: w`Three jaws and hellfire`,
         attacks: [
             eitherOf(
                 melee({ id: "bite", damage: [11, 17], hitAt: 650, duration: 1150, interval: 1600, stagger: 350, reaction: "hack", animation: "bite", afflict: { kind: "bleed", chance: 0.4 } }),
@@ -813,7 +815,7 @@ export const NATURAL = Object.freeze({
     // setting them burning. Its leap and its hellfire's flare are moves of its own (creatures.js
     // DEMON_LEAP, DEMON_FLARE))
     demonBoss: {
-        label: "Burning claws",
+        label: w`Burning claws`,
         attacks: [
             {
                 kind: "melee",
@@ -831,7 +833,7 @@ export const NATURAL = Object.freeze({
     // chilling whoever it lays low, slowing them. Its leap and its frost's flare are moves of its own
     // (creatures.js `moves`))
     ashkhar: {
-        label: "Frozen claws",
+        label: w`Frozen claws`,
         attacks: [
             {
                 kind: "melee",
@@ -854,7 +856,7 @@ export const NATURAL = Object.freeze({
     // let go seven tenths of the way through, landing where its target stood as it let go
     // (battle.js BOMBS boulder): out of the way of it, it misses)
     stoneGolem: {
-        label: "Hammer and boulders",
+        label: w`Hammer and boulders`,
         attacks: [
             {
                 kind: "melee",
@@ -872,7 +874,7 @@ export const NATURAL = Object.freeze({
     // they were, a little less hard, its hit points a master's three times: dungeons/play.js
     // CHAMPIONS)
     greaterDemon: {
-        label: "Burning fists and hellfire",
+        label: w`Burning fists and hellfire`,
         attacks: [
             melee({ id: "smash", damage: [8, 13], hitAt: 640, duration: 1100, interval: 1600, stagger: 450, reaction: "crush", animation: "hammer", afflict: { kind: "burn", chance: 0.5 } }),
             ranged({ id: "hellfire", reach: 8, damage: [6, 10], hitAt: 700, duration: 1300, interval: 3200, stagger: 250, reaction: "fire", animation: "wand", projectile: { kind: "fireball", speed: 12 }, afflict: { kind: "burn", chance: 0.8 } }),
@@ -883,12 +885,12 @@ export const NATURAL = Object.freeze({
     // clips have it; their stand-ins holding a battle axe. The Warlord's the heavier, the Reaver's
     // the quicker)
     orcWarlord: {
-        label: "Great axe",
+        label: w`Great axe`,
         equipment: ["battleAxe"],
         attacks: [melee({ id: "cleave", damage: [10, 17], hitAt: 720, duration: 1900, interval: 2100, stagger: 400, reaction: "chop", animation: "hammer", afflict: { kind: "bleed", chance: 0.3 } })],
     },
     orcReaver: {
-        label: "Great axe",
+        label: w`Great axe`,
         equipment: ["battleAxe"],
         attacks: [melee({ id: "hack", damage: [8, 14], hitAt: 640, duration: 1700, interval: 1800, stagger: 300, reaction: "chop", animation: "hammer", afflict: { kind: "bleed", chance: 0.35 } })],
     },
@@ -898,7 +900,7 @@ export const NATURAL = Object.freeze({
     // in a kick that throws; or a kick alone, throwing whoever it lands on back (`toss`). His leap
     // and his spin are moves of his own (creatures.js `moves`))
     orcKing: {
-        label: "Great axe",
+        label: w`Great axe`,
         equipment: ["battleAxe"],
         attacks: [
             {
@@ -918,7 +920,7 @@ export const NATURAL = Object.freeze({
     // (His champions (creatures.js orcIronjaw, orcBloodtusk), drawn from his model: their axes swept
     // and chopped as his are, a kick that throws now and then)
     orcChampion: {
-        label: "Great axe",
+        label: w`Great axe`,
         equipment: ["battleAxe"],
         attacks: [
             {
@@ -934,7 +936,7 @@ export const NATURAL = Object.freeze({
     },
     // (His raiders (creatures.js orcRaider): a cleaver each, hacked as a goblin's is, harder)
     orcRaider: {
-        label: "Orc cleaver",
+        label: w`Orc cleaver`,
         equipment: ["cleaver"],
         attacks: [melee({ id: "hack", damage: [6, 11], hitAt: 520, duration: 900, interval: 1400, stagger: 250, reaction: "hack", animation: "cleaver", afflict: { kind: "bleed", chance: 0.15 } })],
     },
@@ -948,7 +950,7 @@ export const NATURAL = Object.freeze({
     // than a brother's. Their stand-ins holding a cleaver, a sword, a staff for a spear, a bow, a war
     // hammer)
     bellKnife: {
-        label: "Knife",
+        label: w`Knife`,
         equipment: ["cleaver"],
         attacks: [
             {
@@ -963,7 +965,7 @@ export const NATURAL = Object.freeze({
         ],
     },
     bellSword: {
-        label: "Sword and shield",
+        label: w`Sword and shield`,
         equipment: ["sword", "kiteShield"],
         attacks: [
             {
@@ -982,7 +984,7 @@ export const NATURAL = Object.freeze({
     // through armour, staggering longer; his shield driven into whoever's before him as a
     // brother's is)
     bellMace: {
-        label: "Morning star and shield",
+        label: w`Morning star and shield`,
         equipment: ["mace", "kiteShield"],
         attacks: [
             {
@@ -998,7 +1000,7 @@ export const NATURAL = Object.freeze({
         ],
     },
     bellSpear: {
-        label: "Spear and shield",
+        label: w`Spear and shield`,
         equipment: ["staff", "kiteShield"],
         attacks: [
             {
@@ -1017,7 +1019,7 @@ export const NATURAL = Object.freeze({
     // it played (beasts/model.js `spans`); reaching further than a man on foot does, from up there.
     // The Black Choir's rider's harder)
     riderSword: {
-        label: "Sword from the saddle",
+        label: w`Sword from the saddle`,
         equipment: ["sword", "kiteShield"],
         attacks: [
             {
@@ -1031,7 +1033,7 @@ export const NATURAL = Object.freeze({
         ],
     },
     choirRiderSword: {
-        label: "Sword from the saddle",
+        label: w`Sword from the saddle`,
         equipment: ["sword", "kiteShield"],
         attacks: [
             {
@@ -1045,12 +1047,12 @@ export const NATURAL = Object.freeze({
         ],
     },
     bellBow: {
-        label: "Longbow",
+        label: w`Longbow`,
         equipment: ["bow", "quiver"],
         attacks: [ranged({ id: "arrow", reach: 13.5, damage: [7, 12], hitAt: 1200, duration: 1700, interval: 2300, stagger: 200, reaction: "pierce", animation: "shoot", projectile: { kind: "arrow", speed: 22 } })],
     },
     choirMace: {
-        label: "Morning star and shield",
+        label: w`Morning star and shield`,
         equipment: ["warHammer", "kiteShield"],
         attacks: [
             {
@@ -1072,7 +1074,7 @@ export const NATURAL = Object.freeze({
     // land as hard over a fight as the Choir's morning star did in his hand. His toll is a move of
     // his own (creatures.js `moves`))
     priorMace: {
-        label: "War mace and shield",
+        label: w`War mace and shield`,
         equipment: ["warHammer", "kiteShield"],
         attacks: [
             {

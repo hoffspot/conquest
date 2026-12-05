@@ -11,6 +11,7 @@
 
 import { bonusCount, levelFactor, levelOf, ROLLS } from "./gear.js";
 import { SCHOOLS, SPELLS } from "./spells.js";
+import { w } from "./words.js";
 
 // A boon in a bottle (host.js #use: on the drinker a while, one of each at a time)
 const boon = (id, label, ms, effect) => ({ boon: { id, label, ms, ...effect } });
@@ -28,32 +29,32 @@ const MINUTES = 60000;
  * and the rarest, an alchemist's daily special: an Elixir of Heroes, a phoenix draught.
  */
 export const BREWS = Object.freeze({
-    greaterPotion: { label: "Greater healing draught", about: "Heals 60 hit points.", use: { heal: 60 }, price: 45, rarity: "fine", colour: "#d8203a" },
-    superiorPotion: { label: "Superior healing draught", about: "Heals 150 hit points.", use: { heal: 150 }, price: 120, rarity: "masterwork", colour: "#ff3a5a" },
-    staminaDraught: { label: "Stamina draught", about: "Gives you back 40 stamina, at once.", use: { stamina: 40 }, price: 10, rarity: "common", colour: "#d87414" },
-    greaterStaminaDraught: { label: "Greater stamina draught", about: "Gives you back 100 stamina, at once.", use: { stamina: 100 }, price: 30, rarity: "fine", colour: "#ec8a1c" },
-    superiorStaminaDraught: { label: "Superior stamina draught", about: "Fills your stamina, at once.", use: { stamina: 1000 }, price: 75, rarity: "masterwork", colour: "#ffad3a" },
-    enduranceDraught: { label: "Draught of Endurance", about: "Your breath comes back half again as fast, ten minutes.", use: boon("endurance", "Enduring", 10 * MINUTES, { recoveryTimes: 1.6 }), price: 30, rarity: "fine", colour: "#e8a020" },
-    elixirOfStrength: { label: "Elixir of Strength", about: "Your blows 15% stronger, ten minutes.", use: boon("strength", "Strength", 10 * MINUTES, { melee: 0.15 }), price: 55, rarity: "fine", colour: "#c83a1a" },
-    elixirOfTheHawk: { label: "Elixir of the Hawk", about: "Your shots 15% stronger, ten minutes.", use: boon("hawk", "Hawk-eyed", 10 * MINUTES, { ranged: 0.15 }), price: 55, rarity: "fine", colour: "#d8c040" },
-    elixirOfSorcery: { label: "Elixir of Sorcery", about: "Your spells 15% stronger, ten minutes.", use: boon("sorcery", "Sorcery", 10 * MINUTES, { spell: 0.15 }), price: 65, rarity: "masterwork", colour: "#7a4ae8" },
-    elixirOfIronskin: { label: "Elixir of Ironskin", about: "Your skin as hard as mail: 5% more armour, ten minutes.", use: boon("ironskin", "Ironskin", 10 * MINUTES, { armor: 0.05 }), price: 65, rarity: "masterwork", colour: "#8a9aa8" },
-    elixirOfMending: { label: "Elixir of Mending", about: "Your healing 20% stronger, ten minutes.", use: boon("mending", "Mending", 10 * MINUTES, { heal: 0.2 }), price: 50, rarity: "fine", colour: "#3ad06a" },
-    elixirOfFireWarding: { label: "Elixir of Fire Warding", about: "Resist Fire's ward on you, half an hour.", use: { ward: "resistFire", ms: 30 * MINUTES }, price: 35, rarity: "fine", colour: "#ff6a1a" },
-    elixirOfFrostWarding: { label: "Elixir of Frost Warding", about: "Resist Water's ward on you, half an hour.", use: { ward: "resistWater", ms: 30 * MINUTES }, price: 35, rarity: "fine", colour: "#4ab0ff" },
-    elixirOfStormWarding: { label: "Elixir of Storm Warding", about: "Resist Air's ward on you, half an hour.", use: { ward: "resistAir", ms: 30 * MINUTES }, price: 35, rarity: "fine", colour: "#c8e8ff" },
-    elixirOfStoneWarding: { label: "Elixir of Stone Warding", about: "Resist Earth's ward on you, half an hour.", use: { ward: "resistEarth", ms: 30 * MINUTES }, price: 35, rarity: "fine", colour: "#a8804a" },
-    elixirOfSpellWarding: { label: "Elixir of Spell Warding", about: "Resist Magic's ward on you, half an hour.", use: { ward: "resistMagic", ms: 30 * MINUTES }, price: 70, rarity: "masterwork", colour: "#b07cff" },
-    elixirOfVenomWarding: { label: "Elixir of Venom Warding", about: "Resist Poison's ward on you, half an hour.", use: { ward: "resistPoison", ms: 30 * MINUTES }, price: 30, rarity: "fine", colour: "#6ab018" },
-    elixirOfPlagueWarding: { label: "Elixir of Plague Warding", about: "Resist Disease's ward on you, half an hour.", use: { ward: "resistDisease", ms: 30 * MINUTES }, price: 30, rarity: "fine", colour: "#a8b04a" },
-    phialOfShadows: { label: "Phial of Shadows", about: "Unseen a minute, or till you strike, cast, talk, trade or use anything (Invisibility's).", use: { buff: "invisibility", ms: MINUTES }, price: 150, rarity: "rare", colour: "#2a2a3a" },
-    glowcapDraught: { label: "Glowcap draught", about: "A globe of light over your shoulder, a quarter of an hour (Light's).", use: { buff: "light", ms: 15 * MINUTES }, price: 12, rarity: "common", colour: "#e8f0a0" },
-    fireOil: { label: "Fire oil", about: "Rubbed on your weapon: a blow or shot in four may set them burning, five minutes. One oil at a time.", use: boon("fireOil", "Fire oil", 5 * MINUTES, { oil: { kind: "burn", chance: 0.25 } }), price: 40, rarity: "fine", colour: "#ff8a2a", oil: true },
-    frostOil: { label: "Frost oil", about: "Rubbed on your weapon: a blow or shot in four may chill them, slowing them, five minutes. One oil at a time.", use: boon("frostOil", "Frost oil", 5 * MINUTES, { oil: { kind: "slow", look: "frost", chance: 0.25 } }), price: 40, rarity: "fine", colour: "#9ad8ff", oil: true },
-    venomOil: { label: "Venom oil", about: "Rubbed on your weapon: a blow or shot in four may poison them, five minutes. One oil at a time.", use: boon("venomOil", "Venom oil", 5 * MINUTES, { oil: { kind: "poison", chance: 0.25 } }), price: 40, rarity: "fine", colour: "#7ac030", oil: true },
+    greaterPotion: { label: w`Greater healing draught`, about: w`Heals 60 hit points.`, use: { heal: 60 }, price: 45, rarity: "fine", colour: "#d8203a" },
+    superiorPotion: { label: w`Superior healing draught`, about: w`Heals 150 hit points.`, use: { heal: 150 }, price: 120, rarity: "masterwork", colour: "#ff3a5a" },
+    staminaDraught: { label: w`Stamina draught`, about: w`Gives you back 40 stamina, at once.`, use: { stamina: 40 }, price: 10, rarity: "common", colour: "#d87414" },
+    greaterStaminaDraught: { label: w`Greater stamina draught`, about: w`Gives you back 100 stamina, at once.`, use: { stamina: 100 }, price: 30, rarity: "fine", colour: "#ec8a1c" },
+    superiorStaminaDraught: { label: w`Superior stamina draught`, about: w`Fills your stamina, at once.`, use: { stamina: 1000 }, price: 75, rarity: "masterwork", colour: "#ffad3a" },
+    enduranceDraught: { label: w`Draught of Endurance`, about: w`Your breath comes back half again as fast, ten minutes.`, use: boon("endurance", w`Enduring`, 10 * MINUTES, { recoveryTimes: 1.6 }), price: 30, rarity: "fine", colour: "#e8a020" },
+    elixirOfStrength: { label: w`Elixir of Strength`, about: w`Your blows 15% stronger, ten minutes.`, use: boon("strength", w`Strength`, 10 * MINUTES, { melee: 0.15 }), price: 55, rarity: "fine", colour: "#c83a1a" },
+    elixirOfTheHawk: { label: w`Elixir of the Hawk`, about: w`Your shots 15% stronger, ten minutes.`, use: boon("hawk", w`Hawk-eyed`, 10 * MINUTES, { ranged: 0.15 }), price: 55, rarity: "fine", colour: "#d8c040" },
+    elixirOfSorcery: { label: w`Elixir of Sorcery`, about: w`Your spells 15% stronger, ten minutes.`, use: boon("sorcery", w`Sorcery`, 10 * MINUTES, { spell: 0.15 }), price: 65, rarity: "masterwork", colour: "#7a4ae8" },
+    elixirOfIronskin: { label: w`Elixir of Ironskin`, about: w`Your skin as hard as mail: 5% more armour, ten minutes.`, use: boon("ironskin", w`Ironskin`, 10 * MINUTES, { armor: 0.05 }), price: 65, rarity: "masterwork", colour: "#8a9aa8" },
+    elixirOfMending: { label: w`Elixir of Mending`, about: w`Your healing 20% stronger, ten minutes.`, use: boon("mending", w`Mending`, 10 * MINUTES, { heal: 0.2 }), price: 50, rarity: "fine", colour: "#3ad06a" },
+    elixirOfFireWarding: { label: w`Elixir of Fire Warding`, about: w`Resist Fire's ward on you, half an hour.`, use: { ward: "resistFire", ms: 30 * MINUTES }, price: 35, rarity: "fine", colour: "#ff6a1a" },
+    elixirOfFrostWarding: { label: w`Elixir of Frost Warding`, about: w`Resist Water's ward on you, half an hour.`, use: { ward: "resistWater", ms: 30 * MINUTES }, price: 35, rarity: "fine", colour: "#4ab0ff" },
+    elixirOfStormWarding: { label: w`Elixir of Storm Warding`, about: w`Resist Air's ward on you, half an hour.`, use: { ward: "resistAir", ms: 30 * MINUTES }, price: 35, rarity: "fine", colour: "#c8e8ff" },
+    elixirOfStoneWarding: { label: w`Elixir of Stone Warding`, about: w`Resist Earth's ward on you, half an hour.`, use: { ward: "resistEarth", ms: 30 * MINUTES }, price: 35, rarity: "fine", colour: "#a8804a" },
+    elixirOfSpellWarding: { label: w`Elixir of Spell Warding`, about: w`Resist Magic's ward on you, half an hour.`, use: { ward: "resistMagic", ms: 30 * MINUTES }, price: 70, rarity: "masterwork", colour: "#b07cff" },
+    elixirOfVenomWarding: { label: w`Elixir of Venom Warding`, about: w`Resist Poison's ward on you, half an hour.`, use: { ward: "resistPoison", ms: 30 * MINUTES }, price: 30, rarity: "fine", colour: "#6ab018" },
+    elixirOfPlagueWarding: { label: w`Elixir of Plague Warding`, about: w`Resist Disease's ward on you, half an hour.`, use: { ward: "resistDisease", ms: 30 * MINUTES }, price: 30, rarity: "fine", colour: "#a8b04a" },
+    phialOfShadows: { label: w`Phial of Shadows`, about: w`Unseen a minute, or till you strike, cast, talk, trade or use anything (Invisibility's).`, use: { buff: "invisibility", ms: MINUTES }, price: 150, rarity: "rare", colour: "#2a2a3a" },
+    glowcapDraught: { label: w`Glowcap draught`, about: w`A globe of light over your shoulder, a quarter of an hour (Light's).`, use: { buff: "light", ms: 15 * MINUTES }, price: 12, rarity: "common", colour: "#e8f0a0" },
+    fireOil: { label: w`Fire oil`, about: w`Rubbed on your weapon: a blow or shot in four may set them burning, five minutes. One oil at a time.`, use: boon("fireOil", w`Fire oil`, 5 * MINUTES, { oil: { kind: "burn", chance: 0.25 } }), price: 40, rarity: "fine", colour: "#ff8a2a", oil: true },
+    frostOil: { label: w`Frost oil`, about: w`Rubbed on your weapon: a blow or shot in four may chill them, slowing them, five minutes. One oil at a time.`, use: boon("frostOil", w`Frost oil`, 5 * MINUTES, { oil: { kind: "slow", look: "frost", chance: 0.25 } }), price: 40, rarity: "fine", colour: "#9ad8ff", oil: true },
+    venomOil: { label: w`Venom oil`, about: w`Rubbed on your weapon: a blow or shot in four may poison them, five minutes. One oil at a time.`, use: boon("venomOil", w`Venom oil`, 5 * MINUTES, { oil: { kind: "poison", chance: 0.25 } }), price: 40, rarity: "fine", colour: "#7ac030", oil: true },
     // (The rarest: an alchemist's daily special)
-    elixirOfHeroes: { label: "Elixir of Heroes", about: "Your blows, shots, spells and healing 20% stronger, a quarter of an hour.", use: boon("heroes", "Heroic", 15 * MINUTES, { melee: 0.2, ranged: 0.2, spell: 0.2, heal: 0.2 }), price: 380, rarity: "veryRare", colour: "#ffd040" },
-    phoenixDraught: { label: "Phoenix draught", about: "All your hurts healed and your breath back, at once.", use: { heal: 1000, stamina: 1000 }, price: 650, rarity: "legendary", colour: "#ff7a1a" },
+    elixirOfHeroes: { label: w`Elixir of Heroes`, about: w`Your blows, shots, spells and healing 20% stronger, a quarter of an hour.`, use: boon("heroes", w`Heroic`, 15 * MINUTES, { melee: 0.2, ranged: 0.2, spell: 0.2, heal: 0.2 }), price: 380, rarity: "veryRare", colour: "#ffd040" },
+    phoenixDraught: { label: w`Phoenix draught`, about: w`All your hurts healed and your breath back, at once.`, use: { heal: 1000, stamina: 1000 }, price: 650, rarity: "legendary", colour: "#ff7a1a" },
 });
 
 /**
@@ -66,19 +67,19 @@ export const BREWS = Object.freeze({
  * goods rolled on it as it's made (rollCharm), most likely those that suit it (`kin`).
  */
 export const CHARMS = Object.freeze({
-    rabbitsFoot: { label: "Rabbit's foot", about: "Luck in a bargain.", charm: { haggle: 0.03 }, kin: ["fortune", "endurance", "stamina"], price: 50, look: "foot" },
-    luckyCoin: { label: "Lucky coin", about: "More gold found on the fallen.", charm: { fortune: 0.08 }, kin: ["haggle", "wardMagic", "hp"], price: 70, look: "coin" },
-    wolfTooth: { label: "Wolf-tooth charm", about: "A hunter's bite in your blows.", charm: { melee: 0.03 }, kin: ["hp", "stamina", "endurance"], price: 70, look: "tooth" },
-    hawkFeather: { label: "Hawk-feather charm", about: "A hawk's eye for your shots.", charm: { ranged: 0.03 }, kin: ["endurance", "wardAir", "stamina"], price: 70, look: "feather" },
-    moonstone: { label: "Moonstone charm", about: "Your spells a little stronger.", charm: { spell: 0.03 }, kin: ["heal", "wardMagic", "wardWater"], price: 80, look: "moonstone" },
-    oakHeart: { label: "Heart of oak", about: "A sliver of an old oak's heart: more hit points.", charm: { hp: 8 }, kin: ["heal", "wardEarth", "stamina"], price: 60, look: "oak" },
-    swiftwind: { label: "Swiftwind charm", about: "Running tires you less.", charm: { endurance: 0.12 }, kin: ["stamina", "ranged", "wardAir"], price: 60, look: "whistle" },
-    saintsToken: { label: "Saint's token", about: "Your healing a little stronger.", charm: { heal: 0.05 }, kin: ["hp", "wardMagic", "spell"], price: 60, look: "token" },
-    emberStone: { label: "Ember stone", about: "Fire hurts you a little less.", charm: { wardFire: 0.08 }, kin: ["wardEarth", "stamina", "melee"], price: 65, look: "ember" },
-    rimeStone: { label: "Rime stone", about: "Water and frost hurt you a little less.", charm: { wardWater: 0.08 }, kin: ["wardAir", "hp", "endurance"], price: 65, look: "rime" },
-    stormGlass: { label: "Storm glass", about: "Wind and lightning hurt you a little less.", charm: { wardAir: 0.08 }, kin: ["wardWater", "endurance", "stamina"], price: 65, look: "storm" },
-    hagStone: { label: "Hag stone", about: "Stone and earth hurt you a little less.", charm: { wardEarth: 0.08 }, kin: ["wardMagic", "wardFire", "hp"], price: 65, look: "hag" },
-    witchEye: { label: "Witch's eye", about: "Every spell hurts you a little less.", charm: { wardMagic: 0.05 }, kin: ["spell", "wardFire", "wardWater"], price: 110, look: "eye" },
+    rabbitsFoot: { label: w`Rabbit's foot`, about: w`Luck in a bargain.`, charm: { haggle: 0.03 }, kin: ["fortune", "endurance", "stamina"], price: 50, look: "foot" },
+    luckyCoin: { label: w`Lucky coin`, about: w`More gold found on the fallen.`, charm: { fortune: 0.08 }, kin: ["haggle", "wardMagic", "hp"], price: 70, look: "coin" },
+    wolfTooth: { label: w`Wolf-tooth charm`, about: w`A hunter's bite in your blows.`, charm: { melee: 0.03 }, kin: ["hp", "stamina", "endurance"], price: 70, look: "tooth" },
+    hawkFeather: { label: w`Hawk-feather charm`, about: w`A hawk's eye for your shots.`, charm: { ranged: 0.03 }, kin: ["endurance", "wardAir", "stamina"], price: 70, look: "feather" },
+    moonstone: { label: w`Moonstone charm`, about: w`Your spells a little stronger.`, charm: { spell: 0.03 }, kin: ["heal", "wardMagic", "wardWater"], price: 80, look: "moonstone" },
+    oakHeart: { label: w`Heart of oak`, about: w`A sliver of an old oak's heart: more hit points.`, charm: { hp: 8 }, kin: ["heal", "wardEarth", "stamina"], price: 60, look: "oak" },
+    swiftwind: { label: w`Swiftwind charm`, about: w`Running tires you less.`, charm: { endurance: 0.12 }, kin: ["stamina", "ranged", "wardAir"], price: 60, look: "whistle" },
+    saintsToken: { label: w`Saint's token`, about: w`Your healing a little stronger.`, charm: { heal: 0.05 }, kin: ["hp", "wardMagic", "spell"], price: 60, look: "token" },
+    emberStone: { label: w`Ember stone`, about: w`Fire hurts you a little less.`, charm: { wardFire: 0.08 }, kin: ["wardEarth", "stamina", "melee"], price: 65, look: "ember" },
+    rimeStone: { label: w`Rime stone`, about: w`Water and frost hurt you a little less.`, charm: { wardWater: 0.08 }, kin: ["wardAir", "hp", "endurance"], price: 65, look: "rime" },
+    stormGlass: { label: w`Storm glass`, about: w`Wind and lightning hurt you a little less.`, charm: { wardAir: 0.08 }, kin: ["wardWater", "endurance", "stamina"], price: 65, look: "storm" },
+    hagStone: { label: w`Hag stone`, about: w`Stone and earth hurt you a little less.`, charm: { wardEarth: 0.08 }, kin: ["wardMagic", "wardFire", "hp"], price: 65, look: "hag" },
+    witchEye: { label: w`Witch's eye`, about: w`Every spell hurts you a little less.`, charm: { wardMagic: 0.05 }, kin: ["spell", "wardFire", "wardWater"], price: 110, look: "eye" },
 });
 
 /** How much stronger a charm is for each make (progress.js QUALITIES), than a common one. */
@@ -219,7 +220,26 @@ export const SCROLLS = Object.freeze(
             const def = SPELLS[spell];
             const { rarity, price } = def.tier ? TIER_SCROLLS[def.tier - 1] : (HEX_SCROLLS[spell] ?? TOME_SCROLLS[def.tome]);
 
-            return [scrollOf(spell), { label: `Scroll of ${def.label}`, about: `Read it to cast ${def.label} once, though you've never learnt it. ${def.about ?? ""}`.trim(), scroll: true, use: { cast: spell }, price, rarity, spell }];
+            // (Worded as they're read, not once as the table's made: what's worded with a slot in
+            // it is remembered only a while, core/words.js)
+            return [
+                scrollOf(spell),
+                {
+                    get label() {
+                        return w`Scroll of ${def.label}`;
+                    },
+                    get about() {
+                        const reads = w`Read it to cast ${def.label} once, though you've never learnt it.`;
+
+                        return def.about ? w`${reads} ${def.about}##sentence, sentence` : reads;
+                    },
+                    scroll: true,
+                    use: { cast: spell },
+                    price,
+                    rarity,
+                    spell,
+                },
+            ];
         }),
     ),
 );

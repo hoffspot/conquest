@@ -6,6 +6,8 @@
 //
 // Pure data, no DOM.
 
+import { w } from "./words.js";
+
 /** How many a player may have at once (`most`), and how many letters their words may run to (`words`). */
 export const MARKERS = Object.freeze({ most: 10, words: 24 });
 
@@ -17,7 +19,7 @@ export const MARKERS = Object.freeze({ most: 10, words: 24 });
 export const MARKER_ICONS = Object.freeze(["flag", "star", "danger", "loot", "camp", "sight", "herbs", "mystery"]);
 
 /** What each is called, on the chooser and in what's said. */
-export const MARKER_NAMES = Object.freeze({ flag: "Flag", star: "Star", danger: "Danger", loot: "Loot", camp: "Camp", sight: "Sight", herbs: "Herbs", mystery: "Mystery" });
+export const MARKER_NAMES = Object.freeze({ flag: w`Flag`, star: w`Star`, danger: w`Danger`, loot: w`Loot`, camp: w`Camp`, sight: w`Sight`, herbs: w`Herbs`, mystery: w`Mystery` });
 
 /**
  * A marker's words as they're kept, as a line said in a party is (core/netplay.js chatLine):
