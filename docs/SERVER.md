@@ -947,6 +947,11 @@ happen:
   (who gave whom what, under a key of its own) are written to the database in one transaction,
   in the step the trade's made in and before either game's told it's done. All of it is kept or
   none of it, and the same key twice changes nothing. The heroes' files are written just after.
+- **Its files follow.** The heroes' files are written after, one after another. A world that
+  stops dead between the two has them in the database and not yet in their files: its files are
+  made sure of from the ledger when it's next opened, and before that whenever one of its
+  players asks which heroes they have there (`POST /enter` of a world not going: `store.settle`),
+  so a hero is never missing from their list meanwhile.
 - **A trade that can't be kept stops the world.** If the database refuses the commit (a full
   disk, a spoilt file), the world's thread ends there: its journal says *A trade couldn't be
   kept*, the players in it are sent out (their games say the world broke), and it opens again
