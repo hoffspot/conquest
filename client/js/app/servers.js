@@ -26,6 +26,7 @@
 import { newNonce, verifyIdentity } from "../core/identity.js";
 import { Joining, NET_VERSION, SPEAKS, versionWords } from "../core/netplay.js";
 import { Viewing } from "../core/viewing.js";
+import { t, tr } from "../core/words.js";
 import { addressOf, DEFAULT_PORT, inviteLink, inviteOf } from "./invites.js";
 import { LINK_TIMING, RelayLink } from "./together.js";
 
@@ -81,67 +82,67 @@ const EXPORTED = "pellagos-servers.1.";
 
 /** Why a world server turned the game away, or sent it out: shown to its player (server/access/policy.js REFUSED, server/play.js). */
 export const SERVER_REFUSALS = Object.freeze({
-    "no-world": "There's no such world on that server.",
-    key: "That key doesn't open this world (or no longer does).",
-    banned: "You've been banned from this world.",
-    banished: "You've been banned from this server.",
-    name: "The name you go by can't be used in that world: change it under You, on the title page.",
-    locked: "That world's locked: only its owner can come in just now.",
-    offline: "That world's offline for upkeep: try again later.",
-    home: "That key only works at home, on the server's own Wi-Fi.",
-    role: "Only the world's owner can do that.",
-    outranked: "You can't do that to an owner or another moderator of this world.",
-    long: "A moderator's ban or mute is for a day at most: ask the world's owner for longer.",
-    full: "That world's full.",
-    version: versionWords(undefined, { server: true }),
-    code: "That code doesn't open anything here (or no longer does).",
-    wait: "Too many tries: wait a moment, then try again.",
-    busy: "Too many newcomers have come into that world lately: try again in an hour or so.",
-    "too-many": "You're already in that world on too many devices.",
-    newer: "That world was kept by a newer version of the server.",
-    broken: "That world couldn't be opened just now. Try again soon.",
-    gone: "Your place in that world wasn't kept.",
-    kicked: "You were sent out of the world.",
-    afk: "You were away too long, so you were sent out of the world.",
-    flood: "Your game was sending far more than it should, so the server let go of it. Come back in when you're ready.",
-    elsewhere: "You went into this world on another device, so this one has let go.",
+    "no-world": t`There's no such world on that server.`,
+    key: t`That key doesn't open this world (or no longer does).`,
+    banned: t`You've been banned from this world.`,
+    banished: t`You've been banned from this server.`,
+    name: t`The name you go by can't be used in that world: change it under You, on the title page.`,
+    locked: t`That world's locked: only its owner can come in just now.`,
+    offline: t`That world's offline for upkeep: try again later.`,
+    home: t`That key only works at home, on the server's own Wi-Fi.`,
+    role: t`Only the world's owner can do that.`,
+    outranked: t`You can't do that to an owner or another moderator of this world.`,
+    long: t`A moderator's ban or mute is for a day at most: ask the world's owner for longer.`,
+    full: t`That world's full.`,
+    version: tr(versionWords(undefined, { server: true })),
+    code: t`That code doesn't open anything here (or no longer does).`,
+    wait: t`Too many tries: wait a moment, then try again.`,
+    busy: t`Too many newcomers have come into that world lately: try again in an hour or so.`,
+    "too-many": t`You're already in that world on too many devices.`,
+    newer: t`That world was kept by a newer version of the server.`,
+    broken: t`That world couldn't be opened just now. Try again soon.`,
+    gone: t`Your place in that world wasn't kept.`,
+    kicked: t`You were sent out of the world.`,
+    afk: t`You were away too long, so you were sent out of the world.`,
+    flood: t`Your game was sending far more than it should, so the server let go of it. Come back in when you're ready.`,
+    elsewhere: t`You went into this world on another device, so this one has let go.`,
     // (A replicated world's, when its server's replication's turned off while they're in it;
     // /enter's refusal of the same name, below, says as much to one coming in)
-    "key-revoked": "The key you came in by was revoked.",
-    "world-deleted": "That world was deleted.",
-    "set-aside": "The world's owner set it aside for now: it's saved, and you can come back in.",
-    "server-stopping": "The server's stopping.",
+    "key-revoked": t`The key you came in by was revoked.`,
+    "world-deleted": t`That world was deleted.`,
+    "set-aside": t`The world's owner set it aside for now: it's saved, and you can come back in.`,
+    "server-stopping": t`The server's stopping.`,
     // (It's to start again, after its notice: said of a link it closed, and of a world it won't
     // let anyone into meanwhile; a game sent out so goes back in by itself, app/rejoin.js RESTART)
-    "server-restarting": "The server's restarting: try again in a minute.",
-    internet: "That server only answers its own Wi-Fi.",
-    secure: "From the internet, that server takes secure connections alone: use its https:// address.",
-    "internet-closed": "The server's owner closed it to the internet.",
-    "public-off": "The server's owner has closed its public worlds for now. Your hero's kept: come back later.",
-    host: "That address isn't one the server answers to.",
-    origin: "That server won't take games opened from this page. Open the game from the server's own page.",
-    unreachable: "Couldn't reach that server.",
-    walled: "This page was opened over https, and browsers won't let it reach a server at home over plain http. Open the game from the server instead.",
-    identity: "This isn't the server you played on before. Nothing was sent to it. If it should be, follow a fresh invite link from its owner.",
-    proof: "That server couldn't prove who it is, so nothing was sent to it.",
-    maker: "Making worlds on that server needs a creator key from its owner, or its admin key on its own Wi-Fi.",
-    unproved: "That server needs your player identity for that, and the game couldn't show it: reload the game and try again.",
-    publicOff: "Public worlds are closed on that server for now. Try again later.",
-    network: "Nobody new can come into public worlds from your network just now. Try again tomorrow.",
-    manyNew: "Too many new players have come from your network address today. Try again tomorrow.",
-    ageAsked: "That's a public world: it asks when you were born before you first go in. Go in from Multiplayer, Join a World Hosted on a Server.",
-    tooYoung: "You can't go into public worlds. You can still play on your own, or in a world someone you know invites you to.",
-    born: "Choose the month and the year you were born.",
-    rules: "A public world needs your word that you'll keep to its rules.",
-    "made-each": "You've made as many worlds on that server as each player may. Ask its owner for a creator key to make more.",
-    netcode: "That world's played in a way this version of the game can't join. Reload this page for the newest version, or open the game from the server itself (it always matches).",
-    replication: "That world's way of playing is turned off on its server for now. It's saved: try again later, or ask the server's owner.",
-    "made-most": "Players have made as many worlds on that server as its owner allows. Ask them for a creator key.",
+    "server-restarting": t`The server's restarting: try again in a minute.`,
+    internet: t`That server only answers its own Wi-Fi.`,
+    secure: t`From the internet, that server takes secure connections alone: use its https:// address.`,
+    "internet-closed": t`The server's owner closed it to the internet.`,
+    "public-off": t`The server's owner has closed its public worlds for now. Your hero's kept: come back later.`,
+    host: t`That address isn't one the server answers to.`,
+    origin: t`That server won't take games opened from this page. Open the game from the server's own page.`,
+    unreachable: t`Couldn't reach that server.`,
+    walled: t`This page was opened over https, and browsers won't let it reach a server at home over plain http. Open the game from the server instead.`,
+    identity: t`This isn't the server you played on before. Nothing was sent to it. If it should be, follow a fresh invite link from its owner.`,
+    proof: t`That server couldn't prove who it is, so nothing was sent to it.`,
+    maker: t`Making worlds on that server needs a creator key from its owner, or its admin key on its own Wi-Fi.`,
+    unproved: t`That server needs your player identity for that, and the game couldn't show it: reload the game and try again.`,
+    publicOff: t`Public worlds are closed on that server for now. Try again later.`,
+    network: t`Nobody new can come into public worlds from your network just now. Try again tomorrow.`,
+    manyNew: t`Too many new players have come from your network address today. Try again tomorrow.`,
+    ageAsked: t`That's a public world: it asks when you were born before you first go in. Go in from Multiplayer, Join a World Hosted on a Server.`,
+    tooYoung: t`You can't go into public worlds. You can still play on your own, or in a world someone you know invites you to.`,
+    born: t`Choose the month and the year you were born.`,
+    rules: t`A public world needs your word that you'll keep to its rules.`,
+    "made-each": t`You've made as many worlds on that server as each player may. Ask its owner for a creator key to make more.`,
+    netcode: t`That world's played in a way this version of the game can't join. Reload this page for the newest version, or open the game from the server itself (it always matches).`,
+    replication: t`That world's way of playing is turned off on its server for now. It's saved: try again later, or ask the server's owner.`,
+    "made-most": t`Players have made as many worlds on that server as its owner allows. Ask them for a creator key.`,
 });
 
 /** A world server's refusal (or sending out): `error` its code (SERVER_REFUSALS), `message` what to show. */
 export class ServerRefusal extends Error {
-    constructor(error, message = SERVER_REFUSALS[error] ?? "That server refused.", extra = {}) {
+    constructor(error, message = SERVER_REFUSALS[error] ?? t`That server refused.`, extra = {}) {
         super(message);
         Object.assign(this, { error, ...extra });
     }
@@ -472,7 +473,7 @@ export class ServerClient {
 
         if (!response.ok || !answer) {
             // (Another version: which is the newer, by the server's version where it says it)
-            const message = answer?.error === "version" ? versionWords(answer.net, { server: true }) : (SERVER_REFUSALS[answer?.error] ?? answer?.message);
+            const message = answer?.error === "version" ? tr(versionWords(answer.net, { server: true })) : (SERVER_REFUSALS[answer?.error] ?? tr(answer?.message));
 
             // (And its version, where it said: the game may have the update to match it already)
             throw new ServerRefusal(answer?.error ?? "unreachable", message, { ...(answer?.wait ? { wait: answer.wait } : {}), ...(Number.isInteger(answer?.net) ? { net: answer.net } : {}) });

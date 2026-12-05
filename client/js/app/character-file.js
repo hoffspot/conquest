@@ -25,6 +25,7 @@ import { ITEMS, TREES } from "../core/progress.js";
 import { RENAMED, SCHOOLS, SPELLS } from "../core/spells.js";
 import { WAR_VERSION } from "../core/war/war.js";
 import { decode, encode } from "../core/wire.js";
+import { listed, t } from "../core/words.js";
 import { cleanName, defaultHero, HERO_PEOPLES } from "./hero-basics.js";
 import { ExportError, exportCharacter, forwardExport, importCharacter, newSeed, PROGRESS_FORMAT, SAVE_VERSION, SOLO_KIND, SOLO_VERSION } from "./save.js";
 import { codeVersion } from "./version.js";
@@ -53,9 +54,6 @@ const isObject = (value) => value !== null && typeof value === "object" && !Arra
 
 // An id as said: "oldBlade" as "old blade"
 const wordsOf = (id) => String(id).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
-
-// Names as said in a list: "a, b and c"
-const listOf = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
 
 /**
  * Characters (saves, as loadCharacters gives them) as a file: { name, text, count }. Its name is
@@ -86,30 +84,30 @@ export function readCharacterFile(text) {
     try {
         file = decode(String(text));
     } catch {
-        throw new CharacterFileError("That isn't a character file: it doesn't read.");
+        throw new CharacterFileError(t`That isn't a character file: it doesn't read.`);
     }
 
     const format = /^pellagos\.character\.(\d+)$/.exec(file?.format ?? "");
 
     if (format && Number(format[1]) > 1) {
-        throw new CharacterFileError(`That character file is in a newer format (${file.format}), from a newer version of the game: bring it in there, or once this one's updated.`, { newer: true });
+        throw new CharacterFileError(t`That character file is in a newer format (${file.format}), from a newer version of the game: bring it in there, or once this one's updated.`, { newer: true });
     }
 
     const characters = format ? file.characters : file?.kind === SOLO_KIND ? [file] : null;
 
     if (!Array.isArray(characters)) {
-        throw new CharacterFileError("That isn't a character file.");
+        throw new CharacterFileError(t`That isn't a character file.`);
     }
 
     return characters.map((exported) => {
-        const name = cleanName(exported?.save?.hero?.name) || "A character";
+        const name = cleanName(exported?.save?.hero?.name) || t`A character`;
 
         try {
             const { exported: salvaged, left } = salvage(forwardExport(exported));
 
             return { name: salvaged.save.hero.name, exported: salvaged, left };
         } catch (error) {
-            return { name, error: error instanceof ExportError ? error.message : `It couldn't be read (${error.message}).` };
+            return { name, error: error instanceof ExportError ? error.message : t`It couldn't be read (${error.message}).` };
         }
     });
 }
@@ -125,7 +123,7 @@ export function salvage(given) {
     const save = exported.save;
 
     if (!isObject(save.hero)) {
-        throw new ExportError("It has no hero.");
+        throw new ExportError(t`It has no hero.`);
     }
 
     save.hero = heroOf(save.hero, left);
@@ -137,7 +135,7 @@ export function salvage(given) {
     // (The world they lived in, which can't be found again: a new one, and what was of the old let go)
     if (!Number.isInteger(save.seed) || save.seed < 1) {
         save.seed = newSeed();
-        left.push("The world they lived in, which couldn't be read: they start in a new one, with what they carry and their skills.");
+        left.push(t`The world they lived in, which couldn't be read: they start in a new one, with what they carry and their skills.`);
 
         for (const kind of WORLDLY) {
             exported[kind] = null;
@@ -156,7 +154,9 @@ export function salvage(given) {
         exported.followers.followers = exported.followers.followers.filter(kept);
 
         if (gone.length) {
-            left.push(`${listOf(gone.map((one) => `${typeof one?.name === "string" ? one.name : "A follower"} (${wordsOf(one?.calling ?? "nobody")})`))}, who ${gone.length > 1 ? "follow" : "follows"} no more: the game has no such callings now.`);
+            const who = listed(gone.map((one) => t`${typeof one?.name === "string" ? one.name : t`A follower`} (${one?.calling === undefined || one?.calling === null ? t`nobody` : wordsOf(one.calling)})`));
+
+            left.push(gone.length > 1 ? t`${who}, who follow no more: the game has no such callings now.` : t`${who}, who follows no more: the game has no such callings now.`);
         }
     }
 
@@ -165,7 +165,7 @@ export function salvage(given) {
 
     if (war && !(Number.isInteger(war.version) && war.version >= 1 && war.version <= WAR_VERSION)) {
         exported.world = null;
-        left.push(`Their world's war${Number.isInteger(war.version) && war.version > WAR_VERSION ? ", kept by a newer version of the game," : ", which couldn't be read,"} starts again, in the same land.`);
+        left.push(Number.isInteger(war.version) && war.version > WAR_VERSION ? t`Their world's war, kept by a newer version of the game, starts again, in the same land.` : t`Their world's war, which couldn't be read, starts again, in the same land.`);
     }
 
     // (Each kind of what's kept of them told it's theirs: of the world they're in now, started when they were)
@@ -189,19 +189,19 @@ function heroOf(given, left) {
     let weapon = hero.weapon;
 
     if (!name) {
-        left.push("Their name, which couldn't be read: they're called Wanderer.");
+        left.push(t`Their name, which couldn't be read: they're called Wanderer.`);
     } else if (name !== hero.name) {
-        left.push(`Their name, as the game keeps names: ${name}.`);
+        left.push(t`Their name, as the game keeps names: ${name}.`);
     }
 
     if (!HERO_PEOPLES.some(({ id }) => id === race)) {
-        left.push(`Their people (${wordsOf(race)}), whom the game no longer has: they're human now.`);
+        left.push(t`Their people (${wordsOf(race)}), whom the game no longer has: they're human now.`);
         race = "human";
         parts = [];
     }
 
     if (!STARTING_WEAPONS.includes(weapon)) {
-        left.push(`The weapon they started with (${wordsOf(weapon ?? "none")}), which the game no longer has: a sword.`);
+        left.push(t`The weapon they started with (${weapon === undefined || weapon === null ? t`none` : wordsOf(weapon)}), which the game no longer has: a sword.`);
         weapon = "sword";
     }
 
@@ -210,7 +210,7 @@ function heroOf(given, left) {
     const missing = [isObject(shape.macro), isObject(look.skin), isObject(look.eyes), isObject(look.hair)].some((there) => !there);
 
     if (missing) {
-        left.push("Parts of their look, which were missing: as a new hero's.");
+        left.push(t`Parts of their look, which were missing: as a new hero's.`);
     }
 
     return {
@@ -259,7 +259,9 @@ function progressOf(progress, left) {
     if (things.size) {
         const count = [...things.values()].reduce((sum, each) => sum + each, 0);
 
-        left.push(`${count} ${count === 1 ? "thing" : "things"} the game no longer has: ${listOf([...things].map(([id, n]) => (n > 1 ? `${wordsOf(id)} ×${n}` : wordsOf(id))))}.`);
+        const which = listed([...things].map(([id, n]) => (n > 1 ? t`${wordsOf(id)} ×${n}` : wordsOf(id))));
+
+        left.push(count === 1 ? t`${count} thing the game no longer has: ${which}.` : t`${count} things the game no longer has: ${which}.`);
     }
 
     if (Array.isArray(progress.spells)) {
@@ -269,7 +271,7 @@ function progressOf(progress, left) {
         progress.spells = [...new Set(spells.filter((id) => SPELLS[id]))];
 
         if (lost.length) {
-            left.push(`The ${lost.length > 1 ? "spells" : "spell"} ${listOf(lost.map(wordsOf))}, which the game no longer has.`);
+            left.push(lost.length > 1 ? t`The spells ${listed(lost.map(wordsOf))}, which the game no longer has.` : t`The spell ${listed(lost.map(wordsOf))}, which the game no longer has.`);
         }
     }
 
@@ -290,7 +292,7 @@ function progressOf(progress, left) {
     }
 
     if (skills.length || schools.length) {
-        left.push(`What they'd learnt of ${listOf([...skills, ...schools].map(wordsOf))}, which the game no longer teaches.`);
+        left.push(t`What they'd learnt of ${listed([...skills, ...schools].map(wordsOf))}, which the game no longer teaches.`);
     }
 
     return progress;
@@ -339,7 +341,7 @@ export function keptOfExport(exported) {
     const read = importCharacter(exported);
 
     if (!read) {
-        throw new ExportError("It couldn't be read.");
+        throw new ExportError(t`It couldn't be read.`);
     }
 
     const { hero, talks, explored, progress, standing, followers, roll, place, vitals } = read;

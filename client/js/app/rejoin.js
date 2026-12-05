@@ -10,6 +10,8 @@
 //
 // Pure: main.js keeps it, reads it and follows it (its storage handed in).
 
+import { t } from "../core/words.js";
+
 /** How long after it was last written a world's gone back into (`within`, ms), how often it's written while playing (`every`), and where (`key`). */
 export const REJOIN = Object.freeze({ within: 30 * 60 * 1000, every: 10000, key: "pellagos.inworld" });
 
@@ -19,20 +21,20 @@ export const REJOIN = Object.freeze({ within: 30 * 60 * 1000, every: 10000, key:
  */
 export const REJOIN_STAGES = Object.freeze({
     server: Object.freeze([
-        ["reach", "Reaching the server"],
-        ["prove", "Showing who you are"],
-        ["enter", "Finding your place in the world"],
-        ["open", "Opening the way in"],
-        ["ask", "Coming in, and the world sent"],
+        ["reach", t`Reaching the server`],
+        ["prove", t`Showing who you are`],
+        ["enter", t`Finding your place in the world`],
+        ["open", t`Opening the way in`],
+        ["ask", t`Coming in, and the world sent`],
     ]),
     friend: Object.freeze([
-        ["reach", "Reaching the server"],
-        ["find", "Finding the world by its code"],
-        ["ask", "Coming in, and the world sent"],
+        ["reach", t`Reaching the server`],
+        ["find", t`Finding the world by its code`],
+        ["ask", t`Coming in, and the world sent`],
     ]),
     hosting: Object.freeze([
-        ["load", "Loading your world"],
-        ["reopen", "Opening it to your friends again"],
+        ["load", t`Loading your world`],
+        ["reopen", t`Opening it to your friends again`],
     ]),
 });
 
@@ -140,15 +142,20 @@ export function forgetInWorld(storage) {
  * your friends again, under its code, ABCD, as Ada." } in their own.
  */
 export function rejoinWords(record) {
-    const as = record.name ? `, as ${record.name}` : "";
+    const named = Boolean(record.name);
 
     if (record.kind === "hosting") {
-        return { title: "Back into your world", about: `Opening it to your friends again, under its code, ${record.code}${as}.` };
+        return { title: t`Back into your world`, about: named ? t`Opening it to your friends again, under its code, ${record.code}, as ${record.name}.` : t`Opening it to your friends again, under its code, ${record.code}.` };
     }
 
     if (record.kind === "server") {
-        return { title: `Back into ${record.worldName ?? "your world"}`, about: `On ${record.serverName ?? "its server"}${as}.` };
+        const server = record.serverName ?? null;
+
+        return {
+            title: record.worldName === null || record.worldName === undefined ? t`Back into your world` : t`Back into ${record.worldName}`,
+            about: server === null ? (named ? t`On its server, as ${record.name}.` : t`On its server.`) : named ? t`On ${server}, as ${record.name}.` : t`On ${server}.`,
+        };
     }
 
-    return { title: `Back into ${record.host ? `${record.host}'s world` : "your friend's world"}`, about: `By its code, ${record.code}${as}.` };
+    return { title: record.host ? t`Back into ${record.host}'s world` : t`Back into your friend's world`, about: named ? t`By its code, ${record.code}, as ${record.name}.` : t`By its code, ${record.code}.` };
 }

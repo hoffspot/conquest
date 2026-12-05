@@ -9,6 +9,7 @@
 
 import { characterFrom, Hosting, Joining, NETCODES } from "../core/netplay.js";
 import { Viewing } from "../core/viewing.js";
+import { t } from "../core/words.js";
 import { BROKER_ERRORS, BrokerHost, BrokerJoin, frameOf, frameText, reachability } from "./peer.js";
 
 export { lockstepNotice, NET_KICKS, NET_REFUSALS, queuedWords, versionWords } from "../core/netplay.js";
@@ -73,11 +74,11 @@ const RECONNECTING = 4000;
 /** Why the relay (or a broker) turned a game away: shown to its player. */
 export const RELAY_ERRORS = Object.freeze({
     ...BROKER_ERRORS,
-    "no-room": "There's no world open with that code.",
-    full: "That world's full.",
-    busy: "Too many worlds are open just now. Try again soon.",
-    away: "That world's host has lost their link for a moment. Try again soon.",
-    unreachable: "Couldn't reach the relay that games play together through.",
+    "no-room": t`There's no world open with that code.`,
+    full: t`That world's full.`,
+    busy: t`Too many worlds are open just now. Try again soon.`,
+    away: t`That world's host has lost their link for a moment. Try again soon.`,
+    unreachable: t`Couldn't reach the relay that games play together through.`,
 });
 
 /**
