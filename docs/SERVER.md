@@ -1221,6 +1221,56 @@ against 8.7), because a party held at its door stands out of doors, where the wi
 awake for it. So the share isn't read from two runs' difference, which is what the plan first
 asked for, but from the battle's own count.
 
+**A hundred players, measured again** (the scaling plan's 4-1: what its instance threads would
+take, and what they wouldn't). Every load's report now says the battle's step three ways (`maps`):
+the characters' out of doors, those in buildings, and those on the levels of dungeons, hells and
+keeps, which is all a thread for each would take (buildings stay with the world). And both soaks
+say how late the supervisor's own event loop ran (`loop`, each minute's in `samples`).
+
+`npm run load`, 100 players, 120 s, each in a place of their own across the world (`spread`):
+
+| What they do | A step, ms (99th percentile) | The battle's | Out of doors | In buildings | On levels | No one's |
+|---|---|---|---|---|---|---|
+| Walking | 9.4 (29.6) | 6.33 | 6.05 | 0.01 | 0 | 0.27 |
+| Fights, an invasion and night, seed 2 | 12.7 (40.0) | 8.45 | 7.91 | 0.01 | 0 | 0.52 |
+| The same, seed 7 | 12.6 (37.5) | 8.39 | 7.92 | 0.01 | 0 | 0.46 |
+| Every one of them in a dungeon or a tavern | 4.7 | 3.05 | 1.86 | 0.51 | 0.54 | 0.13 |
+
+`npm run soak:view -- --fights`, a replicated world on a real server, its players sent views,
+each people's players by their own town (six towns between them, so many near one another):
+
+| Players | The view feed, ms a step | All the thread's passes | Of them the feed | Worst minute's p99 step | Pace | Each knows of | Made for each, KB/s | Supervisor's loop late: mean, p99, worst (ms) |
+|---|---|---|---|---|---|---|---|---|
+| 25 | 2.7 | 3.5 | 76% | 8.7 ms | 1.000 | 30 | 15.7 | 0.12, 1.0, 6.6 |
+| 50 | 6.2 | 7.5 | 82% | 12.2 ms | 1.000 | 42 | 22.2 | 0.12, 1.0, 20.4 |
+| 100 | 19.9 | 22.6 | 88% | 50.2 ms | 0.886 | 77 | 40.7 | 0.09, 1.3, 81.4 |
+
+(A 4-core Linux container with other work on it, 5 December 2026; the soak's players' own
+process shares its cores. The 25 and 50 ran 4 minutes, the 100 ran 6; a ten-minute run of 100
+gave 22.9 ms for the feed and a pace of 0.863. The owner's Mac will say other numbers; the
+shape is what's read here.)
+
+What they say:
+
+- **Threads for dungeons take little.** Spread over the world, none of a step is on a
+  dungeon's level; with every player in a dungeon or a tavern, 0.54 ms of 4.7 is (11%), and as
+  much again is in buildings, which stay. The battle out of doors is what a step is: 6 to 8 ms
+  of 9 to 13.
+- **The supervisor isn't the limit.** Its loop ran 1.0 to 1.3 ms late at the 99th percentile
+  with 100 sockets each sent 20 frames a second; the plan's net threads (`4-11`) are for more
+  than 10.
+- **Sent views, the view feed is the thread's work.** It's three quarters and more of every
+  pass's time together, and it grows faster than the players do: 0.11 ms for each player's
+  frame at 25, 0.12 at 50, 0.20 at 100, as each comes to know of more. At 100 in six towns it's
+  20 ms of a step's 50, and the world fell behind its clock on this machine.
+- **And at 100 the frames themselves went wrong.** Every 4.5 s each player was sent a frame of
+  about 125 KB, which none could read: a section of a frame says its length in 16 bits
+  (`core/view.js` `encodeFrame`), and one of them had outgrown that. A frame that can't be read
+  loses whoever it introduced, so each mirror was then told of characters it had never met,
+  thousands of times. Nothing of it at 25 or 50. That's a fault to put right before any world
+  takes that many (it's looked into next), and it means the 100's numbers above are of a feed
+  that was sending more than it should.
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run
