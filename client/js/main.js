@@ -21,6 +21,7 @@
 // with the code in it (&at= the server it's looked for on).
 
 import { addressWithout, fillLanguages, LANGUAGES_OFFERED, wordPage } from "./app/language.js";
+import { listed, t, tr } from "./core/words.js";
 import { ASSETS } from "./app/assets.js";
 import { watchShadow } from "./app/shadowing.js";
 import { BLINKERS, WORN } from "./core/blinkers.js";
@@ -4965,7 +4966,7 @@ function hostServerPane(pane) {
     $("#hostserverform").hidden = pane !== "form";
     $("#hostserverdone").hidden = pane !== "done";
     $("#hostservergoin").hidden = pane !== "done";
-    $("#hostserverback").textContent = pane === "form" ? "Back to the servers" : pane === "done" ? "Done" : "Back";
+    $("#hostserverback").textContent = pane === "form" ? t`Back to the servers` : pane === "done" ? t`Done` : t`Back`;
     $("#hostserver").dataset.pane = pane;
 }
 
@@ -4980,9 +4981,9 @@ function showHostServerList() {
         return rowOf(
             worldCard({
                 name: now.name,
-                badge: state.servers.isDefault(record.key) ? "The default server" : "",
-                about: up ? (makers ? `Anyone may make worlds here: ${makers.each} each${makers.left ? "" : " (none left just now)"}` : "Makes worlds for those with a creator key from its owner") : statusWords(now),
-                when: up ? `Make a world on ${now.name}` : now.state === "checking" ? "" : "Can't be chosen now",
+                badge: state.servers.isDefault(record.key) ? t`The default server` : "",
+                about: up ? (makers ? (makers.left ? t`Anyone may make worlds here: ${makers.each} each` : t`Anyone may make worlds here: ${makers.each} each (none left just now)`) : t`Makes worlds for those with a creator key from its owner`) : statusWords(now),
+                when: up ? t`Make a world on ${now.name}` : now.state === "checking" ? "" : t`Can't be chosen now`,
                 className: up ? "" : "unmatched",
                 disabled: !up,
                 onClick: () => hostServerForm(record, "new"),
@@ -5016,12 +5017,12 @@ async function hostServerForm(record, kind = "new") {
     const makers = now.card?.server?.makers;
     const kept = loadCharacters(WEAPONS);
     const pairs = loadWorlds().flatMap((world) => kept.filter((save) => world.places[save.id]).map((save) => ({ world, save })));
-    const key = textField("hostserverkey", { type: "password", value: record.maker ?? "", placeholder: makers ? "Not needed here" : "A creator key, or its admin key" });
-    const keyLabel = makers ? "Creator key (if you have one: the world isn't counted against you)" : "Creator key (or the server's admin key, on its own Wi-Fi)";
+    const key = textField("hostserverkey", { type: "password", value: record.maker ?? "", placeholder: makers ? t`Not needed here` : t`A creator key, or its admin key` });
+    const keyLabel = makers ? t`Creator key (if you have one: the world isn't counted against you)` : t`Creator key (or the server's admin key, on its own Wi-Fi)`;
     // (As many at once as that server lets a world take, as it says; one that doesn't say, 8)
     const ceiling = Number.isInteger(now.card?.server?.mostPlayers) ? Math.max(1, Math.min(8, now.card.server.mostPlayers)) : 8;
-    const most = selectField("hostservermost", Array.from({ length: ceiling }, (_, k) => ceiling - k).map((count) => [String(count), count === 1 ? "1: you alone" : `${count} at once`]));
-    const rules = [switchField("hostserverlisted", "Listed on the server", "Anyone who opens the server sees it among its worlds"), switchField("hostserveropen", "Open to anyone", "Whoever opens the server can join it with a tap, no link needed")];
+    const most = selectField("hostservermost", Array.from({ length: ceiling }, (_, k) => ceiling - k).map((count) => [String(count), count === 1 ? t`1: you alone` : t`${count} at once`]));
+    const rules = [switchField("hostserverlisted", t`Listed on the server`, t`Anyone who opens the server sees it among its worlds`), switchField("hostserveropen", t`Open to anyone`, t`Whoever opens the server can join it with a tap, no link needed`)];
     let fields;
 
     state.hostOn = record;
@@ -5029,52 +5030,52 @@ async function hostServerForm(record, kind = "new") {
     state.hostPairs = pairs;
     $("#hostservernew").setAttribute("aria-checked", String(kind === "new"));
     $("#hostserverbring").setAttribute("aria-checked", String(kind === "bring"));
-    $("#hostserverwhere").textContent = `On ${now.name}. ${makers ? `Anyone may make worlds here, ${makers.each} each; a creator key from its owner makes them without counting.` : "Making a world here needs a creator key from its owner (Settings, Creator keys, on its management page), or its admin key on its own Wi-Fi."}`;
+    $("#hostserverwhere").textContent = makers ? t`On ${now.name}. Anyone may make worlds here, ${makers.each} each; a creator key from its owner makes them without counting.` : t`On ${now.name}. Making a world here needs a creator key from its owner (Settings, Creator keys, on its management page), or its admin key on its own Wi-Fi.`;
 
     if (kind === "new") {
-        const people = selectField("hostserverpeople", RACES.map((race) => [race.id, race.name]));
+        const people = selectField("hostserverpeople", RACES.map((race) => [race.id, tr(race.name)]));
 
         people.value = state.joinAs?.hero.race ?? state.save?.hero.race ?? "human";
         fields = [
-            worldField("World's name", textField("hostservername", { maxLength: 60, placeholder: "Thornwick", autocapitalize: "words" })),
-            worldField("What it's about (on its card; may be left empty)", textField("hostserverabout", { maxLength: 200, placeholder: "A slow war, every Friday" })),
-            worldField("Whose town it starts in", people),
-            worldField("Characters", selectField("hostservercharacters", RULE_CHOICES)),
-            worldField("Most players", most),
+            worldField(t`World's name`, textField("hostservername", { maxLength: 60, placeholder: "Thornwick", autocapitalize: "words" })),
+            worldField(t`What it's about (on its card; may be left empty)`, textField("hostserverabout", { maxLength: 200, placeholder: t`A slow war, every Friday` })),
+            worldField(t`Whose town it starts in`, people),
+            worldField(t`Characters`, selectField("hostservercharacters", RULE_CHOICES)),
+            worldField(t`Most players`, most),
             ...rules,
-            worldField("Its land's seed (empty: any, at random)", textField("hostserverseed", { inputMode: "numeric", placeholder: "Any" })),
+            worldField(t`Its land's seed (empty: any, at random)`, textField("hostserverseed", { inputMode: "numeric", placeholder: t`Any` })),
             worldField(keyLabel, key),
         ];
     } else if (pairs.length) {
         const which = selectField(
             "hostserverwhich",
-            pairs.map(({ world, save }, index) => [String(index), `${world.name}, as ${save.hero.name}`]),
+            pairs.map(({ world, save }, index) => [String(index), t`${world.name}, as ${save.hero.name}`]),
         );
         const name = textField("hostservername", { maxLength: 60, value: pairs[0].world.name, autocapitalize: "words" });
 
         which.addEventListener("change", () => (name.value = pairs[Number(which.value)].world.name));
         fields = [
-            helpBlock("A world from this device", ["Its land and its war as they stand now, made a world of the server's, and a copy of the character with it, kept there as your first character. Both stay on this device as they are."]),
-            worldField("Which world, and who goes with it", which),
-            worldField("World's name", name),
+            helpBlock(t`A world from this device`, [t`Its land and its war as they stand now, made a world of the server's, and a copy of the character with it, kept there as your first character. Both stay on this device as they are.`]),
+            worldField(t`Which world, and who goes with it`, which),
+            worldField(t`World's name`, name),
             worldField(
-                "Other players' characters",
+                t`Other players' characters`,
                 selectField("hostserverfirst", [
-                    ["new", "Others make new characters here, the world's own"],
-                    ["bring", "Others may copy one of theirs in, once each, the copy staying here"],
+                    ["new", t`Others make new characters here, the world's own`],
+                    ["bring", t`Others may copy one of theirs in, once each, the copy staying here`],
                 ]),
             ),
-            worldField("Most players", most),
+            worldField(t`Most players`, most),
             ...rules,
             worldField(keyLabel, key),
         ];
     } else {
-        fields = [helpBlock("No worlds on this device yet", ["Play a character in a world first, or import one from a file (Characters on this device, then Import from a file): their world comes with them."])];
+        fields = [helpBlock(t`No worlds on this device yet`, [t`Play a character in a world first, or import one from a file (Characters on this device, then Import from a file): their world comes with them.`])];
     }
 
     $("#hostserverfields").replaceChildren(...fields);
     $("#hostservergo").hidden = kind === "bring" && !pairs.length;
-    $("#hostservergo").textContent = kind === "new" ? "Make the world" : "Bring it to the server";
+    $("#hostservergo").textContent = kind === "new" ? t`Make the world` : t`Bring it to the server`;
     $("#hostserverstatus").textContent = "";
     hostServerPane("form");
     $("#hostserverfields").querySelector("input, select")?.focus();
@@ -5099,7 +5100,7 @@ $("#hostserverform").addEventListener("submit", async (event) => {
     const client = new ServerClient(record, { servers: state.servers, player: state.you?.proving });
 
     if (!name) {
-        status.textContent = "Give the world a name.";
+        status.textContent = t`Give the world a name.`;
 
         return;
     }
@@ -5107,7 +5108,7 @@ $("#hostserverform").addEventListener("submit", async (event) => {
     const seed = value("hostserverseed");
 
     if (seed && !(Number.isSafeInteger(Number(seed)) && Number(seed) >= 0)) {
-        status.textContent = "A seed is a whole number, or left empty.";
+        status.textContent = t`A seed is a whole number, or left empty.`;
 
         return;
     }
@@ -5118,19 +5119,19 @@ $("#hostserverform").addEventListener("submit", async (event) => {
 
     try {
         if (state.hostKind === "new") {
-            status.textContent = `Making ${name} on ${server}…`;
+            status.textContent = t`Making ${name} on ${server}…`;
             made = await client.makeWorld(key, { name, race: value("hostserverpeople"), characters: value("hostservercharacters"), description: value("hostserverabout"), settings, ...(seed ? { seed: Number(seed) } : {}) });
         } else {
             const { world, save } = state.hostPairs[Number(value("hostserverwhich"))];
             const character = exportCharacter(save, { world: world.id });
 
             if (!character) {
-                status.textContent = `${save.hero.name} couldn't be read from this device.`;
+                status.textContent = t`${save.hero.name} couldn't be read from this device.`;
 
                 return;
             }
 
-            status.textContent = `Bringing ${world.name} to ${server}… Making its land can take a minute.`;
+            status.textContent = t`Bringing ${world.name} to ${server}… Making its land can take a minute.`;
 
             try {
                 made = await client.bringWorld(key, { character, name, firstHero: value("hostserverfirst") });
@@ -5147,7 +5148,7 @@ $("#hostserverform").addEventListener("submit", async (event) => {
 
         await showHosted(state.servers.get(record.key), made, { settings: state.hostKind === "bring" ? settings : null });
     } catch (error) {
-        status.textContent = error.message;
+        status.textContent = tr(error.message);
     } finally {
         $("#hostservergo").disabled = false;
     }
@@ -5162,7 +5163,7 @@ async function showHosted(record, made, { settings = null } = {}) {
     const client = new ServerClient(record, { servers: state.servers, player: state.you?.proving });
     const status = $("#hostserverstatus");
 
-    status.textContent = "Getting its invite link…";
+    status.textContent = t`Getting its invite link…`;
 
     const entered = await client.enter({ world: made.world });
 
@@ -5171,17 +5172,21 @@ async function showHosted(record, made, { settings = null } = {}) {
     }
 
     const invite = await client.invite(made.world, entered.session);
-    const brought = made.hero ? ` ${made.name} came with its land${made.turn === null ? ", its war begun afresh" : ` and its war, at turn ${made.turn}`}, and ${made.hero} is kept there for you.${made.left?.length ? ` This version of the game plays them a little differently: ${made.left.join(" ")}` : ""}` : "";
+    const owned = t`${made.name} is on ${server}, and it's yours: you're its owner.`;
+    const came = made.turn === null ? t`${made.name} came with its land, its war begun afresh, and ${made.hero} is kept there for you.` : t`${made.name} came with its land and its war, at turn ${made.turn}, and ${made.hero} is kept there for you.`;
+    const send = t`Send its invite link to whoever you'd like to come: it opens the game from the server and takes them in.`;
+    // (What a world brought was changed in, each a sentence of the server's)
+    const left = made.left?.length ? t`This version of the game plays them a little differently: ${made.left.map((line) => tr(line)).join(" ")}` : "";
 
     state.hosted = { record, client, entered, made, invite };
     status.textContent = "";
-    $("#hostserverdonenote").textContent = `${made.name} is on ${server}, and it's yours: you're its owner.${brought} Send its invite link to whoever you'd like to come: it opens the game from the server and takes them in.`;
+    $("#hostserverdonenote").textContent = !made.hero ? t`${owned} ${send}` : left ? t`${owned} ${came} ${left} ${send}` : t`${owned} ${came} ${send}`;
     $("#hostserverlink").href = invite.link;
     $("#hostserverlink").textContent = invite.link;
-    $("#hostserverreach").textContent = invite.everywhere ? "It works from anywhere, a phone on its mobile data too." : "It works only on the server's own Wi-Fi, as the server isn't open to the internet. Its owner can open it from the server's management page (The internet).";
+    $("#hostserverreach").textContent = invite.everywhere ? t`It works from anywhere, a phone on its mobile data too.` : t`It works only on the server's own Wi-Fi, as the server isn't open to the internet. Its owner can open it from the server's management page (The internet).`;
     $("#hostserverqr").src = await qrOf(invite.link);
-    $("#hostserverqr").alt = `QR code of the invite link to ${made.name}`;
-    $("#hostservercopy").textContent = "Copy the link";
+    $("#hostserverqr").alt = t`QR code of the invite link to ${made.name}`;
+    $("#hostservercopy").textContent = t`Copy the link`;
     $("#hostservershare").hidden = typeof navigator.share !== "function";
     $("#hostservershort").hidden = true;
     $("#hostservershortnote").hidden = true;
@@ -5191,15 +5196,15 @@ async function showHosted(record, made, { settings = null } = {}) {
 
 $("#hostservercopy").addEventListener("click", () => {
     navigator.clipboard?.writeText($("#hostserverlink").href).then(
-        () => ($("#hostservercopy").textContent = "Copied"),
-        () => ($("#hostservercopy").textContent = "Select it and copy"),
+        () => ($("#hostservercopy").textContent = t`Copied`),
+        () => ($("#hostservercopy").textContent = t`Select it and copy`),
     );
 });
 
 $("#hostservershare").addEventListener("click", () => {
-    const name = state.hosted?.made.name ?? "my world";
+    const name = state.hosted?.made.name ?? t`my world`;
 
-    navigator.share?.({ title: `Join ${name} in Pellagos`, text: `Come and play in ${name}: this opens the game and takes you in.`, url: $("#hostserverlink").href }).catch(() => {});
+    navigator.share?.({ title: t`Join ${name} in Pellagos`, text: t`Come and play in ${name}: this opens the game and takes you in.`, url: $("#hostserverlink").href }).catch(() => {});
 });
 
 // A short code for the world's players' key (the one its invite link carries): works once, for half an hour
@@ -5220,7 +5225,7 @@ $("#hostservercode").addEventListener("click", async () => {
         $("#hostservershortnote").hidden = false;
         $("#hostserverstatus").textContent = "";
     } catch (error) {
-        $("#hostserverstatus").textContent = error.message;
+        $("#hostserverstatus").textContent = tr(error.message);
     }
 });
 
@@ -5268,17 +5273,17 @@ function bringRefusal(error, { server, hero, world, refusals }) {
     switch (error.error) {
         case "key":
         case "role":
-            return `That key doesn't make worlds on ${server}: give its admin key, or a creator key its owner made for you.`;
+            return t`That key doesn't make worlds on ${server}: give its admin key, or a creator key its owner made for you.`;
         case "home":
-            return `${server}'s admin key only works on its own Wi-Fi. From elsewhere, ask its owner for a creator key.`;
+            return t`${server}'s admin key only works on its own Wi-Fi. From elsewhere, ask its owner for a creator key.`;
         case "version":
-            return `${error.message} To bring ${world} anyway: export ${hero} here while they're in it (Characters on this device, then Export), open the game from the server itself, import the file there (Characters on this device, then Import from a file), and bring the world that comes with them from there.`;
+            return t`${error.message} To bring ${world} anyway: export ${hero} here while they're in it (Characters on this device, then Export), open the game from the server itself, import the file there (Characters on this device, then Import from a file), and bring the world that comes with them from there.`;
         case "newer":
-            return `${hero} was saved by a newer version of the game than ${server} plays. It updates itself overnight; or its owner can update it now (management page: Settings, then Updates).`;
+            return t`${hero} was saved by a newer version of the game than ${server} plays. It updates itself overnight; or its owner can update it now (management page: Settings, then Updates).`;
         case "too-big":
-            return `${world} is too big to send to ${server}.`;
+            return t`${world} is too big to send to ${server}.`;
         default:
-            return error.message ?? refusals[error.error] ?? `${world} couldn't be brought to ${server}.`;
+            return tr(error.message) ?? refusals[error.error] ?? t`${world} couldn't be brought to ${server}.`;
     }
 }
 
@@ -5290,10 +5295,10 @@ async function askCarry() {
     const code = Object.assign(document.createElement("textarea"), { id: "worldaskcarry", value: carried, spellcheck: false });
 
     askWorld({
-        title: "My servers and tickets",
-        note: "Copy this code to carry your servers, keys and tickets to another page or device (or to keep them safe), or paste one here and take it in. It opens your worlds: keep it to yourself.",
+        title: t`My servers and tickets`,
+        note: t`Copy this code to carry your servers, keys and tickets to another page or device (or to keep them safe), or paste one here and take it in. It opens your worlds: keep it to yourself.`,
         fields: [code],
-        go: "Take it in",
+        go: t`Take it in`,
         onGo: async () => {
             if (code.value.trim() === carried) {
                 return true;
@@ -5302,12 +5307,21 @@ async function askCarry() {
             const taken = state.servers.import(code.value);
 
             if (!taken) {
-                $("#worldaskstatus").textContent = "That isn't a code of servers and tickets.";
+                $("#worldaskstatus").textContent = t`That isn't a code of servers and tickets.`;
 
                 return false;
             }
 
-            $("#serversstatus").textContent = `${taken.added.length + taken.merged.length} server${taken.added.length + taken.merged.length === 1 ? "" : "s"} taken in.${taken.conflicts.length ? ` ${taken.conflicts.join(", ")} already known as another server: kept as it was.` : ""}`;
+            const count = taken.added.length + taken.merged.length;
+            const others = taken.conflicts.join(", ");
+
+            $("#serversstatus").textContent = taken.conflicts.length
+                ? count === 1
+                    ? t`${count} server taken in. ${others} already known as another server: kept as it was.`
+                    : t`${count} servers taken in. ${others} already known as another server: kept as it was.`
+                : count === 1
+                  ? t`${count} server taken in.`
+                  : t`${count} servers taken in.`;
             redrawServers();
             refreshServers();
 
@@ -5333,7 +5347,7 @@ async function enterServerWorld(record, world, { key = null, code = null, ticket
     const { ServerClient } = await serversOf();
     const client = new ServerClient(record, { servers: state.servers, player: state.you?.proving, expect });
 
-    $("#worldsstatus").textContent = "Asking the server…";
+    $("#worldsstatus").textContent = t`Asking the server…`;
 
     let entered;
 
@@ -5356,7 +5370,7 @@ async function enterServerWorld(record, world, { key = null, code = null, ticket
             return;
         }
 
-        $("#worldsstatus").textContent = error.error === "ageAsked" ? TOO_YOUNG_WORDS : error.message;
+        $("#worldsstatus").textContent = error.error === "ageAsked" ? TOO_YOUNG_WORDS : tr(error.message);
         showWorlds();
 
         return;
@@ -5372,20 +5386,20 @@ async function enterServerWorld(record, world, { key = null, code = null, ticket
 const ruleOfCard = (card) => card?.characters ?? (card?.heroes !== "kept" ? "visiting" : card?.firstHero === "bring" ? "copies" : "own");
 
 /** Each character rule in a few words, as the worlds' lists badge them. */
-const RULE_BADGES = Object.freeze({ visiting: "Visit as your own", copies: "Copies stay here", own: "Made here" });
+const RULE_BADGES = Object.freeze({ visiting: t`Visit as your own`, copies: t`Copies stay here`, own: t`Made here` });
 
 // A world's badge in a list: its character rule, and that it's experimental if its owner's marked it so (a world server's WORLD_SETTINGS)
-const badgeOf = (card) => `${RULE_BADGES[ruleOfCard(card)]}${card?.experimental === true ? " · Experimental" : ""}${card?.public === true ? " · Public" : ""}`;
+const badgeOf = (card) => `${RULE_BADGES[ruleOfCard(card)]}${card?.experimental === true ? ` · ${t`Experimental`}` : ""}${card?.public === true ? ` · ${t`Public`}` : ""}`;
 
 // Each character rule, as a world's maker chooses it
 const RULE_CHOICES = Object.freeze([
-    ["own", "Made here: characters belong to the world (one taken home leaves it)"],
-    ["copies", "Copied in: each character copied in once, the copy staying here"],
-    ["visiting", "Visiting: players bring their own, kept on their device as they play"],
+    ["own", t`Made here: characters belong to the world (one taken home leaves it)`],
+    ["copies", t`Copied in: each character copied in once, the copy staying here`],
+    ["visiting", t`Visiting: players bring their own, kept on their device as they play`],
 ]);
 
 // A world's copy of one of their characters, by name: "Ada · Ashvale's copy"
-const copyName = (hero, world) => (hero.origin ? `${hero.name} · ${world}'s copy` : hero.name);
+const copyName = (hero, world) => (hero.origin ? t`${hero.name} · ${world}'s copy` : hero.name);
 
 // Who goes into the world, by what it does with its players' characters (ruleOfCard), each told
 // plainly first:
@@ -5399,7 +5413,7 @@ const copyName = (hero, world) => (hero.origin ? `${hero.name} · ${world}'s cop
 function chooseHero(client, entered) {
     // (A public world, where they're known by their player code alone: saved first, asked once)
     if (entered.card?.public === true && !state.you.codeSaved()) {
-        askToSaveCode(entered.card.name ?? "this world", () => chooseHero(client, entered));
+        askToSaveCode(entered.card.name ?? t`this world`, () => chooseHero(client, entered));
 
         return;
     }
@@ -5413,8 +5427,8 @@ function chooseHero(client, entered) {
     // (A new one: made with the look of who they'd come as; with nobody kept here, made first)
     const fresh = (about) =>
         worldCard({
-            name: "A new character",
-            about: save ? about : "Made in the character maker first",
+            name: t`A new character`,
+            about: save ? about : t`Made in the character maker first`,
             onClick: () => {
                 $("#worldask").close();
 
@@ -5442,10 +5456,10 @@ function chooseHero(client, entered) {
             return;
         }
 
-        const choices = kept.map((one) => worldCard({ name: one.hero.name, about: `${peopleOf(one.hero)} · on this device`, onClick: () => ($("#worldask").close(), (state.joinAs = one), playServerWorld(client, entered, { save: one })) }));
+        const choices = kept.map((one) => worldCard({ name: one.hero.name, about: t`${peopleOf(one.hero)} · on this device`, onClick: () => ($("#worldask").close(), (state.joinAs = one), playServerWorld(client, entered, { save: one })) }));
 
-        choices.push(worldCard({ name: "A new character", about: "Made in the character maker first, kept on this device", onClick: () => ($("#worldask").close(), makeFirst({})) }));
-        askWorld({ title: `Who visits ${name}?`, note: `You visit ${name} as one of the characters on this device. What they gain there stays with them, kept as you play; when you leave, they leave ${name} with you.`, choices, go: null });
+        choices.push(worldCard({ name: t`A new character`, about: t`Made in the character maker first, kept on this device`, onClick: () => ($("#worldask").close(), makeFirst({})) }));
+        askWorld({ title: t`Who visits ${name}?`, note: t`You visit ${name} as one of the characters on this device. What they gain there stays with them, kept as you play; when you leave, they leave ${name} with you.`, choices, go: null });
 
         return;
     }
@@ -5458,7 +5472,7 @@ function chooseHero(client, entered) {
         return;
     }
 
-    const choices = heroes.map((hero) => worldCard({ name: copyName(hero, name), about: `${peopleOf(hero)} · ${hero.origin ? `a copy, ${name}'s own` : `kept by ${name}`}`, onClick: () => ($("#worldask").close(), playServerWorld(client, entered, { save, hero: hero.slot })) }));
+    const choices = heroes.map((hero) => worldCard({ name: copyName(hero, name), about: hero.origin ? t`${peopleOf(hero)} · a copy, ${name}'s own` : t`${peopleOf(hero)} · kept by ${name}`, onClick: () => ($("#worldask").close(), playServerWorld(client, entered, { save, hero: hero.slot })) }));
     const room = heroes.length < 6;
 
     if (rule === "copies") {
@@ -5470,14 +5484,14 @@ function chooseHero(client, entered) {
 
             choices.push(
                 worldCard({
-                    name: done ? `${one.hero.name}: copied in already` : `Copy ${one.hero.name} in`,
-                    about: done ? `Play their copy above` : `${peopleOf(one.hero)} · a copy comes in and stays in ${name}`,
+                    name: done ? t`${one.hero.name}: copied in already` : t`Copy ${one.hero.name} in`,
+                    about: done ? t`Play their copy above` : t`${peopleOf(one.hero)} · a copy comes in and stays in ${name}`,
                     disabled: done || !room,
                     onClick: () =>
                         askWorld({
-                            title: `Copy ${one.hero.name} into ${name}?`,
-                            note: `A copy of ${one.hero.name} comes into ${name} as they are now, and stays there, ${name}'s own: in the list as "${one.hero.name} · ${name}'s copy". ${one.hero.name} on this device carries on as they are: nothing the copy does in ${name} comes back to them, and the copy can't be taken out again. A character's copied into ${name} once.`,
-                            go: `Copy ${one.hero.name} in`,
+                            title: t`Copy ${one.hero.name} into ${name}?`,
+                            note: t`A copy of ${one.hero.name} comes into ${name} as they are now, and stays there, ${name}'s own: in the list as "${one.hero.name} · ${name}'s copy". ${one.hero.name} on this device carries on as they are: nothing the copy does in ${name} comes back to them, and the copy can't be taken out again. A character's copied into ${name} once.`,
+                            go: t`Copy ${one.hero.name} in`,
                             onGo: async () => (playServerWorld(client, entered, { save: one, hero: "copy" }), true),
                         }),
                 }),
@@ -5485,11 +5499,11 @@ function chooseHero(client, entered) {
         }
 
         if (room) {
-            choices.push(worldCard({ name: "Copy one from a file", about: `A character the game exported: a copy comes in and stays in ${name}`, onClick: () => bringFromFile(client, entered) }));
-            choices.push(fresh(`Made new here, ${name}'s own, looking as ${save?.hero.name} does`));
+            choices.push(worldCard({ name: t`Copy one from a file`, about: t`A character the game exported: a copy comes in and stays in ${name}`, onClick: () => bringFromFile(client, entered) }));
+            choices.push(fresh(t`Made new here, ${name}'s own, looking as ${save?.hero.name} does`));
         }
 
-        askWorld({ title: `Who goes into ${name}?`, note: `${name} keeps a copy of each character brought in, once each. A copy is ${name}'s own: what it does there never comes back to the character on your device, and it stays in ${name}.`, choices, go: null });
+        askWorld({ title: t`Who goes into ${name}?`, note: t`${name} keeps a copy of each character brought in, once each. A copy is ${name}'s own: what it does there never comes back to the character on your device, and it stays in ${name}.`, choices, go: null });
 
         return;
     }
@@ -5501,13 +5515,13 @@ function chooseHero(client, entered) {
     if (homeable.length) {
         choices.push(
             worldCard({
-                name: "Take one home",
-                about: `Moved out of ${name} for good, to the characters on this device`,
+                name: t`Take one home`,
+                about: t`Moved out of ${name} for good, to the characters on this device`,
                 onClick: () =>
                     askWorld({
-                        title: "Take which character home?",
-                        note: `They leave ${name} for good and become one of the characters kept on this device, in ${name}'s land, to play by yourself or bring into another world.`,
-                        choices: homeable.map((hero) => worldCard({ name: hero.name, about: `${peopleOf(hero)} · kept by ${name}`, onClick: () => askTakeHome(client, entered, hero) })),
+                        title: t`Take which character home?`,
+                        note: t`They leave ${name} for good and become one of the characters kept on this device, in ${name}'s land, to play by yourself or bring into another world.`,
+                        choices: homeable.map((hero) => worldCard({ name: hero.name, about: t`${peopleOf(hero)} · kept by ${name}`, onClick: () => askTakeHome(client, entered, hero) })),
                         go: null,
                     }),
             }),
@@ -5515,10 +5529,10 @@ function chooseHero(client, entered) {
     }
 
     if (room) {
-        choices.push(fresh(`Made new here, ${name}'s own, looking as ${save?.hero.name} does`));
+        choices.push(fresh(t`Made new here, ${name}'s own, looking as ${save?.hero.name} does`));
     }
 
-    askWorld({ title: `Who goes into ${name}?`, note: heroes.length ? `Characters in ${name} are ${name}'s own, made there: choose one of yours, or start a new one.` : `Characters in ${name} are ${name}'s own, made there. This is your first time in.`, choices, go: null });
+    askWorld({ title: t`Who goes into ${name}?`, note: heroes.length ? t`Characters in ${name} are ${name}'s own, made there: choose one of yours, or start a new one.` : t`Characters in ${name} are ${name}'s own, made there. This is your first time in.`, choices, go: null });
 }
 
 // Asked first, a character of theirs taken home from a world whose characters are its own: moved
@@ -5528,29 +5542,29 @@ function askTakeHome(client, entered, hero) {
     const name = entered.card?.name ?? entered.world;
 
     if (loadCharacters(WEAPONS).length >= MOST_CHARACTERS) {
-        $("#worldaskstatus").textContent = `${MOST_CHARACTERS} characters are kept on this device, the most there can be: delete one first to make room.`;
+        $("#worldaskstatus").textContent = t`${MOST_CHARACTERS} characters are kept on this device, the most there can be: delete one first to make room.`;
 
         return;
     }
 
     // (They come with a copy of the world as it is, a world of this device's)
     if (loadWorlds().length >= MOST_WORLDS) {
-        $("#worldaskstatus").textContent = `${MOST_WORLDS} worlds are kept on this device, the most there can be, and ${hero.name} comes with a copy of ${name}: delete one first to make room (Worlds on this device).`;
+        $("#worldaskstatus").textContent = t`${MOST_WORLDS} worlds are kept on this device, the most there can be, and ${hero.name} comes with a copy of ${name}: delete one first to make room (Worlds on this device).`;
 
         return;
     }
 
     askWorld({
-        title: `Take ${hero.name} home?`,
-        note: `${hero.name} will leave ${name} for good and be kept on this device instead. A copy of ${name} as it is now comes with them, as one of the worlds on this device. This can't be undone.`,
-        go: `Take ${hero.name} home`,
+        title: t`Take ${hero.name} home?`,
+        note: t`${hero.name} will leave ${name} for good and be kept on this device instead. A copy of ${name} as it is now comes with them, as one of the worlds on this device. This can't be undone.`,
+        go: t`Take ${hero.name} home`,
         onGo: async () => {
             let file;
 
             try {
                 file = await client.takeHome({ world: entered.world, session: entered.session, slot: hero.slot });
             } catch (error) {
-                $("#worldaskstatus").textContent = error.message;
+                $("#worldaskstatus").textContent = tr(error.message);
 
                 return false;
             }
@@ -5559,7 +5573,7 @@ function askTakeHome(client, entered, hero) {
 
             if (!(await keepFromFile(file.text))) {
                 download(file.name, file.text);
-                $("#importednote").textContent = `${hero.name} left ${name}, but this device wouldn't keep them: they're saved as a file (${file.name}) instead. Bring it in from Characters on this device.`;
+                $("#importednote").textContent = t`${hero.name} left ${name}, but this device wouldn't keep them: they're saved as a file (${file.name}) instead. Bring it in from Characters on this device.`;
             }
 
             return true;
@@ -5579,12 +5593,12 @@ function bringFromFile(client, entered) {
 
         try {
             if (!file || file.size > CHARACTER_LIMIT) {
-                throw new Error("That isn't a character file.");
+                throw new Error(t`That isn't a character file.`);
             }
 
             read = readCharacterFile(await file.text()).filter((one) => !one.error);
         } catch (error) {
-            $("#worldaskstatus").textContent = error.message;
+            $("#worldaskstatus").textContent = tr(error.message);
 
             return;
         }
@@ -5592,18 +5606,18 @@ function bringFromFile(client, entered) {
         const world = entered.card?.name ?? entered.world;
         const bring = ({ name, exported, left }) =>
             askWorld({
-                title: `Copy ${name} into ${world}?`,
-                note: `A copy of ${name} comes into ${world} and stays there, ${world}'s own: it can't be taken out again.${left.length ? ` Changed to suit this version of the game: ${left.join(" ")}` : ""}`,
-                go: `Copy ${name} in`,
+                title: t`Copy ${name} into ${world}?`,
+                note: left.length ? t`A copy of ${name} comes into ${world} and stays there, ${world}'s own: it can't be taken out again. Changed to suit this version of the game: ${left.join(" ")}` : t`A copy of ${name} comes into ${world} and stays there, ${world}'s own: it can't be taken out again.`,
+                go: t`Copy ${name} in`,
                 onGo: async () => (playServerWorld(client, entered, { character: keptOfExport(exported), hero: "copy" }), true),
             });
 
         if (!read.length) {
-            $("#worldaskstatus").textContent = "There's no one in that file who can be brought in.";
+            $("#worldaskstatus").textContent = t`There's no one in that file who can be brought in.`;
         } else if (read.length === 1) {
             bring(read[0]);
         } else {
-            askWorld({ title: "Bring who in?", choices: read.map((one) => worldCard({ name: one.name, about: "From the file", onClick: () => bring(one) })), go: null });
+            askWorld({ title: t`Bring who in?`, choices: read.map((one) => worldCard({ name: one.name, about: t`From the file`, onClick: () => bring(one) })), go: null });
         }
     });
     input.click();
@@ -5636,7 +5650,7 @@ async function playServerWorld(client, entered, { save = null, hero = undefined,
             hero,
             // (How the world's played, as its card says: core/netplay.js NETCODES)
             netcode: entered.card?.netcode ?? "lockstep",
-            onWaiting: (place) => tell.waiting(`The server's running as many worlds as it can: yours is ${place === 1 ? "next" : `number ${place}`} in line to open…`),
+            onWaiting: (place) => tell.waiting(place === 1 ? t`The server's running as many worlds as it can: yours is next in line to open…` : t`The server's running as many worlds as it can: yours is number ${place} in line to open…`),
             onClosed: (reason) => {
                 // (Deleted: nothing to come back to, so what was held for it here's forgotten; and
                 // by this game's own owner, said as their doing once the server's answered)
@@ -5650,12 +5664,12 @@ async function playServerWorld(client, entered, { save = null, hero = undefined,
 
                 // (The server's restarting, after its notice: straight back in, tried till it's up)
                 if (reason === "server-restarting") {
-                    leftWorld("The server's restarting: you'll be taken back in as soon as it's up.", { again: true, restart: Date.now() });
+                    leftWorld(t`The server's restarting: you'll be taken back in as soon as it's up.`, { again: true, restart: Date.now() });
 
                     return;
                 }
 
-                leftWorld(SERVER_REFUSALS[reason] ?? "You were sent out of the world.");
+                leftWorld(SERVER_REFUSALS[reason] ?? t`You were sent out of the world.`);
             },
             onLink: (link) => {
                 holdForLink(link);
@@ -5664,11 +5678,11 @@ async function playServerWorld(client, entered, { save = null, hero = undefined,
                     state.game.link = link;
                 }
             },
-            onDrop: () => leftWorld("The link to the world was lost.", { again: true }),
+            onDrop: () => leftWorld(t`The link to the world was lost.`, { again: true }),
         });
     } catch (error) {
         fetcher.release("joining");
-        tell.problem(error.message);
+        tell.problem(tr(error.message));
 
         return;
     }
@@ -5696,13 +5710,13 @@ async function playServerWorld(client, entered, { save = null, hero = undefined,
         joined.close();
         setTogether(null);
         state.onServer = null;
-        tell.problem(reason === "version" && updatesFor(said?.net) ? UPDATING_WORDS : reason === "version" ? versionWords(said?.net, { server: true }) : (NET_REFUSALS[reason] ?? SERVER_REFUSALS[reason] ?? "You couldn't go into that world."));
+        tell.problem(reason === "version" && updatesFor(said?.net) ? UPDATING_WORDS : reason === "version" ? tr(versionWords(said?.net, { server: true })) : (tr(NET_REFUSALS[reason]) ?? SERVER_REFUSALS[reason] ?? t`You couldn't go into that world.`));
     };
     // (Others coming into the world before them, each sent the whole of it: their place in the line)
-    joined.joining.onQueued = (place) => tell.waiting?.(queuedWords(place));
+    joined.joining.onQueued = (place) => tell.waiting?.(tr(queuedWords(place)));
     joined.joining.onKicked = (reason) => {
         joined.close();
-        leftWorld(NET_KICKS[reason] ?? "You were sent out of the world.");
+        leftWorld(tr(NET_KICKS[reason]) ?? t`You were sent out of the world.`);
     };
     joined.joining.onWelcome = (welcome) => {
         tell.done();
@@ -5866,7 +5880,7 @@ function worldsTell() {
                     $("#worlds").showModal();
                 }
 
-                $("#worldsstatus").textContent = "Going in…";
+                $("#worldsstatus").textContent = t`Going in…`;
             }
         },
         waiting: (words) => ($("#worldsstatus").textContent = words),
@@ -5886,13 +5900,13 @@ async function openWorldPanel() {
     const owner = entered.role === "owner" || entered.role === "moderator" || entered.role === "trusted";
 
     $("#menu").close();
-    $("#worldpaneltitle").textContent = entered.card?.name ?? "World";
-    $("#worldpanelnote").textContent = `On ${client.record.name ?? client.record.key}. You came in as its ${entered.role}. It goes on while anyone's in it, and waits, still, while no one is.`;
+    $("#worldpaneltitle").textContent = entered.card?.name ?? t`World`;
+    $("#worldpanelnote").textContent = t`On ${client.record.name ?? client.record.key}. You came in as its ${entered.role}. It goes on while anyone's in it, and waits, still, while no one is.`;
     $("#worldpanelpeople").replaceChildren(
         ...[{ name: state.game.hero.name, people: "you" }, ...state.game.others()].map(({ name, people, hostile }) => {
             const row = document.createElement("li");
 
-            row.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("span"), { className: `people${hostile ? " hostile" : ""}`, textContent: people === "you" ? "(you)" : `the ${people}${hostile ? ", at war with yours" : ""}` }));
+            row.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("span"), { className: `people${hostile ? " hostile" : ""}`, textContent: people === "you" ? t`(you)` : hostile ? t`the ${people}, at war with yours` : t`the ${people}` }));
 
             return row;
         }),
@@ -5916,15 +5930,21 @@ async function openWorldPanel() {
 // with it said first, then its name typed to be sure
 function showWorldDelete() {
     const { client, entered } = state.onServer;
-    const name = entered.card?.name ?? "this world";
+    const name = entered.card?.name ?? t`this world`;
     const others = state.game?.others().length ?? 0;
 
     $("#worldpaneldeleting").hidden = entered.role !== "owner";
-    $("#worldpaneldeletenote").textContent = `${name} goes from ${client.record.name ?? client.record.key} for good: ${others ? `the ${others === 1 ? "one" : others} playing in it with you sent out, ` : ""}its land, its war and the heroes it keeps gone with it, and every key and invite to it stopped. The server keeps a backup of it, which only the server's owner can bring back.`;
+    const server = client.record.name ?? client.record.key;
+
+    $("#worldpaneldeletenote").textContent = !others
+        ? t`${name} goes from ${server} for good: its land, its war and the heroes it keeps gone with it, and every key and invite to it stopped. The server keeps a backup of it, which only the server's owner can bring back.`
+        : others === 1
+          ? t`${name} goes from ${server} for good: the one playing in it with you sent out, its land, its war and the heroes it keeps gone with it, and every key and invite to it stopped. The server keeps a backup of it, which only the server's owner can bring back.`
+          : t`${name} goes from ${server} for good: the ${others} playing in it with you sent out, its land, its war and the heroes it keeps gone with it, and every key and invite to it stopped. The server keeps a backup of it, which only the server's owner can bring back.`;
     $("#worldpaneldelete").hidden = false;
     $("#worldpaneldeleteform").hidden = true;
     $("#worldpaneldeletename").value = "";
-    $("#worldpaneldeletelabel").textContent = `Type its name, “${name}”, to delete it`;
+    $("#worldpaneldeletelabel").textContent = t`Type its name, “${name}”, to delete it`;
 }
 
 $("#worldpaneldelete").addEventListener("click", () => {
@@ -5949,7 +5969,7 @@ $("#worldpaneldeleteform").addEventListener("submit", async (event) => {
     }
 
     if (typed !== name) {
-        $("#worldpanelstatus").textContent = `That isn't its name: type “${name}” exactly.`;
+        $("#worldpanelstatus").textContent = t`That isn't its name: type “${name}” exactly.`;
 
         return;
     }
@@ -5959,10 +5979,10 @@ $("#worldpaneldeleteform").addEventListener("submit", async (event) => {
 
     try {
         await client.deleteWorld(entered.world, entered.session, typed);
-        leftWorld(`${name} was deleted. The server keeps a backup of it, for its owner.`);
+        leftWorld(t`${name} was deleted. The server keeps a backup of it, for its owner.`);
     } catch (error) {
         state.deleting = null;
-        $("#worldpanelstatus").textContent = error.message;
+        $("#worldpanelstatus").textContent = tr(error.message);
     } finally {
         $("#worldpaneldeletego").disabled = false;
     }
@@ -5988,17 +6008,17 @@ async function showWorldKeys() {
             ...keys.map((key) => {
                 const row = document.createElement("li");
 
-                row.append(worldCard({ name: key.label ?? key.id, about: `${key.role} · ${key.id}`, when: key.revoked ? "Revoked" : `Used ${key.used ?? 0} times`, onClick: () => {} }));
+                row.append(worldCard({ name: key.label ?? key.id, about: t`${key.role} · ${key.id}`, when: key.revoked ? t`Revoked` : t`Used ${key.used ?? 0} times`, onClick: () => {} }));
 
                 if (key.role !== "owner" && !key.revoked) {
-                    const revoke = Object.assign(document.createElement("button"), { type: "button", className: "forget", textContent: "Revoke" });
+                    const revoke = Object.assign(document.createElement("button"), { type: "button", className: "forget", textContent: t`Revoke` });
 
                     revoke.addEventListener("click", async () => {
                         try {
                             await client.revokeKey(entered.world, entered.session, key.id);
                             showWorldKeys();
                         } catch (error) {
-                            $("#worldpanelstatus").textContent = error.message;
+                            $("#worldpanelstatus").textContent = tr(error.message);
                         }
                     });
                     row.append(revoke);
@@ -6008,7 +6028,7 @@ async function showWorldKeys() {
             }),
         );
     } catch (error) {
-        $("#worldpanelstatus").textContent = error.message;
+        $("#worldpanelstatus").textContent = tr(error.message);
     }
 }
 
@@ -6040,15 +6060,17 @@ async function showWorldInvite({ replace = false } = {}) {
 
     anchor.href = made.link;
     anchor.textContent = made.link;
-    $("#worldpanelwhere").textContent = `${replace ? "A new link: the old one lets nobody else in, but those who came by it can still come back. " : ""}${made.everywhere ? "It works from anywhere, a phone on its mobile data too." : "It works only on the server's own Wi-Fi, as the server isn't open to the internet. Its owner can open it from the server's management page (The internet)."}`;
+    const reach = made.everywhere ? t`It works from anywhere, a phone on its mobile data too.` : t`It works only on the server's own Wi-Fi, as the server isn't open to the internet. Its owner can open it from the server's management page (The internet).`;
+
+    $("#worldpanelwhere").textContent = replace ? t`A new link: the old one lets nobody else in, but those who came by it can still come back. ${reach}` : reach;
     $("#worldpanelqr").src = await qrOf(made.link);
-    $("#worldpanelqr").alt = `QR code of the invite link to ${entered.card?.name ?? "this world"}`;
+    $("#worldpanelqr").alt = t`QR code of the invite link to ${entered.card?.name ?? t`this world`}`;
     $("#worldpanelshare").hidden = typeof navigator.share !== "function";
     $("#worldpanelreplace").hidden = entered.role !== "owner";
-    $("#worldpanelreplace").textContent = "Replace the link";
-    $("#worldpanelcopy").textContent = "Copy the link";
+    $("#worldpanelreplace").textContent = t`Replace the link`;
+    $("#worldpanelcopy").textContent = t`Copy the link`;
     $("#worldpanelinvite").hidden = false;
-    navigator.clipboard?.writeText(made.link).then(() => ($("#worldpanelcopy").textContent = "Copied"), () => {});
+    navigator.clipboard?.writeText(made.link).then(() => ($("#worldpanelcopy").textContent = t`Copied`), () => {});
 
     return made;
 }
@@ -6058,21 +6080,21 @@ $("#worldpanellink").addEventListener("click", async () => {
         $("#worldpanelstatus").textContent = "";
         await showWorldInvite();
     } catch (error) {
-        $("#worldpanelstatus").textContent = error.message;
+        $("#worldpanelstatus").textContent = tr(error.message);
     }
 });
 
 $("#worldpanelcopy").addEventListener("click", () => {
     navigator.clipboard?.writeText($("#worldpanelinvitelink").href).then(
-        () => ($("#worldpanelcopy").textContent = "Copied"),
-        () => ($("#worldpanelcopy").textContent = "Select it and copy"),
+        () => ($("#worldpanelcopy").textContent = t`Copied`),
+        () => ($("#worldpanelcopy").textContent = t`Select it and copy`),
     );
 });
 
 $("#worldpanelshare").addEventListener("click", () => {
-    const name = state.onServer?.entered.card?.name ?? "my world";
+    const name = state.onServer?.entered.card?.name ?? t`my world`;
 
-    navigator.share?.({ title: `Join ${name} in Pellagos`, text: `Come and play in ${name}: this opens the game and takes you in.`, url: $("#worldpanelinvitelink").href }).catch(() => {});
+    navigator.share?.({ title: t`Join ${name} in Pellagos`, text: t`Come and play in ${name}: this opens the game and takes you in.`, url: $("#worldpanelinvitelink").href }).catch(() => {});
 });
 
 // (Asked again first: the old link stops letting anyone new in)
@@ -6081,7 +6103,7 @@ $("#worldpanelreplace").addEventListener("click", async (event) => {
 
     if (button.dataset.sure !== "yes") {
         button.dataset.sure = "yes";
-        button.textContent = "Replace it: the old link stops working";
+        button.textContent = t`Replace it: the old link stops working`;
 
         return;
     }
@@ -6091,7 +6113,7 @@ $("#worldpanelreplace").addEventListener("click", async (event) => {
     try {
         await showWorldInvite({ replace: true });
     } catch (error) {
-        $("#worldpanelstatus").textContent = error.message;
+        $("#worldpanelstatus").textContent = tr(error.message);
     }
 });
 
@@ -6103,11 +6125,11 @@ $("#worldpanelopen").addEventListener("change", async (event) => {
     try {
         await client.changeWorld(entered.world, entered.session, { open });
         entered.card = { ...entered.card, open };
-        $("#worldpanelstatus").textContent = open ? "Open to anyone: whoever opens this server can join it." : "No longer open: newcomers need the invite link, and those already in can still come back.";
+        $("#worldpanelstatus").textContent = open ? t`Open to anyone: whoever opens this server can join it.` : t`No longer open: newcomers need the invite link, and those already in can still come back.`;
         showWorldKeys();
     } catch (error) {
         event.target.checked = !open;
-        $("#worldpanelstatus").textContent = error.message;
+        $("#worldpanelstatus").textContent = tr(error.message);
     }
 });
 
@@ -6125,15 +6147,15 @@ $("#worldpanelcode").addEventListener("click", async () => {
         $("#worldpanelstatus").textContent = "";
         showWorldKeys();
     } catch (error) {
-        $("#worldpanelstatus").textContent = error.message;
+        $("#worldpanelstatus").textContent = tr(error.message);
     }
 });
 
 // A world's moderation, for its owners and moderators (server/access/moderation.js inWorld; the
 // plan's 6B-15): the reports made in it, who's here, who's muted or banned; each acted on for
 // the time chosen, with the reason typed. What the server refuses, it says why
-const MOD_WHYS = Object.freeze({ abuse: "Abuse", spam: "Spam", cheating: "Cheating", underage: "May be under age", other: "Something else" });
-const MOD_PARTS = Object.freeze({ owner: "an owner", moderator: "a moderator", trusted: "a trusted player", player: "a player" });
+const MOD_WHYS = Object.freeze({ abuse: t`Abuse`, spam: t`Spam`, cheating: t`Cheating`, underage: t`May be under age`, other: t`Something else` });
+const MOD_PARTS = Object.freeze({ owner: t`an owner`, moderator: t`a moderator`, trusted: t`a trusted player`, player: t`a player` });
 
 async function showModeration(said = "") {
     const { client, entered } = state.onServer ?? {};
@@ -6152,7 +6174,7 @@ async function showModeration(said = "") {
         return made;
     };
     const none = (text) => el("li", { className: "none", textContent: text });
-    const when = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "for good");
+    const when = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : t`for good`);
     // (A button that asks the server for one thing, then shows the lists again)
     const doing = (label, done, ask, { danger = false } = {}) => {
         const button = el("button", { type: "button", className: `button ${danger ? "danger" : "quiet"}`, textContent: label });
@@ -6164,7 +6186,7 @@ async function showModeration(said = "") {
                 await ask();
                 showModeration(done);
             } catch (error) {
-                $("#worldmodstatus").textContent = error.message;
+                $("#worldmodstatus").textContent = tr(error.message);
                 button.disabled = false;
             }
         });
@@ -6179,14 +6201,14 @@ async function showModeration(said = "") {
             return [];
         }
 
-        const length = () => ($("#worldmodfor").value === "hour" ? "an hour" : "a day");
+        const length = () => ($("#worldmodfor").value === "hour" ? t`For an hour` : t`For a day`);
         const about = report ? { player, report } : { player };
 
         return [
-            doing("Mute", `${name} muted.`, () => act("mute", about)),
-            doing("Send out", `${name} sent out.`, () => act("kick", about)),
-            doing("Ban", `${name} banned.`, () => act("ban", about), { danger: true }),
-        ].map((button) => Object.assign(button, { title: button.textContent === "Send out" ? "They can come back" : `For ${length()}` }));
+            doing(t`Mute`, t`${name} muted.`, () => act("mute", about)),
+            doing(t`Send out`, t`${name} sent out.`, () => act("kick", about)),
+            doing(t`Ban`, t`${name} banned.`, () => act("ban", about), { danger: true }),
+        ].map((button) => Object.assign(button, { title: button.textContent === t`Send out` ? t`They can come back` : length() }));
     };
 
     try {
@@ -6194,7 +6216,7 @@ async function showModeration(said = "") {
         const partOf = (player) => shown.here.find((one) => one.player === player)?.role ?? "player";
         const waiting = shown.reports.filter((report) => report.reviewed === null);
 
-        $("#worldmodnote").textContent = owner ? "You own this world. What you do here holds in this world alone, and is kept in the server's log." : "You're a moderator of this world. You can mute or ban a player for a day at most, and never an owner or another moderator. What you do is kept in the server's log.";
+        $("#worldmodnote").textContent = owner ? t`You own this world. What you do here holds in this world alone, and is kept in the server's log.` : t`You're a moderator of this world. You can mute or ban a player for a day at most, and never an owner or another moderator. What you do is kept in the server's log.`;
         $("#worldmodreports").replaceChildren(
             ...(waiting.length
                 ? waiting.map((report) =>
@@ -6205,33 +6227,33 @@ async function showModeration(said = "") {
                               "span",
                               { className: "who" },
                               `${report.about.name || report.about.player}: ${MOD_WHYS[report.why] ?? report.why}`,
-                              el("span", { className: "about", textContent: `Reported by ${report.by.name || report.by.player}, ${when(report.at)}${report.note ? `. ${report.note}` : ""}` }),
+                              el("span", { className: "about", textContent: report.note ? t`Reported by ${report.by.name || report.by.player}, ${when(report.at)}. ${report.note}` : t`Reported by ${report.by.name || report.by.player}, ${when(report.at)}` }),
                               ...(report.lines.length ? [el("span", { className: "said", textContent: report.lines.map((line) => `${line.name || line.from || ""}: ${line.text ?? ""}`).join("\n") })] : []),
                           ),
-                          ...actions(report.about.player, report.about.name || "They", partOf(report.about.player), report.id),
-                          doing("Dismiss", "Report dismissed.", () => act("dismiss", { report: report.id })),
+                          ...actions(report.about.player, report.about.name || t`They`, partOf(report.about.player), report.id),
+                          doing(t`Dismiss`, t`Report dismissed.`, () => act("dismiss", { report: report.id })),
                       ),
                   )
-                : [none("No reports waiting.")]),
+                : [none(t`No reports waiting.`)]),
         );
         $("#worldmodhere").replaceChildren(
             ...(shown.here.length
-                ? shown.here.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: one.player === entered.player ? "You" : (MOD_PARTS[one.role] ?? one.role) })), ...actions(one.player, one.name || "They", one.role)))
-                : [none("Nobody's here.")]),
+                ? shown.here.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: one.player === entered.player ? t`You` : (MOD_PARTS[one.role] ?? one.role) })), ...actions(one.player, one.name || t`They`, one.role)))
+                : [none(t`Nobody's here.`)]),
         );
         $("#worldmodmuted").replaceChildren(
             ...(shown.muted.length
-                ? shown.muted.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: `Till ${when(one.until)}${one.why ? `. ${one.why}` : ""}` })), doing("Lift", "Mute lifted.", () => client.moderate(entered.world, entered.session, "unmute", { player: one.player, reason: $("#worldmodreason").value.trim() }))))
-                : [none("Nobody's muted in this world.")]),
+                ? shown.muted.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: one.why ? t`Till ${when(one.until)}. ${one.why}` : t`Till ${when(one.until)}` })), doing(t`Lift`, t`Mute lifted.`, () => client.moderate(entered.world, entered.session, "unmute", { player: one.player, reason: $("#worldmodreason").value.trim() }))))
+                : [none(t`Nobody's muted in this world.`)]),
         );
         $("#worldmodbanned").replaceChildren(
             ...(shown.banned.length
-                ? shown.banned.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: one.until ? `Till ${when(one.until)}` : "For good" })), ...(owner ? [doing("Lift", "Ban lifted.", () => client.unban(entered.world, entered.session, one.player))] : [])))
-                : [none("Nobody's banned from this world.")]),
+                ? shown.banned.map((one) => el("li", { dataset: { player: one.player } }, el("span", { className: "who" }, one.name || one.player, el("span", { className: "about", textContent: one.until ? t`Till ${when(one.until)}` : t`For good` })), ...(owner ? [doing(t`Lift`, t`Ban lifted.`, () => client.unban(entered.world, entered.session, one.player))] : [])))
+                : [none(t`Nobody's banned from this world.`)]),
         );
         $("#worldmodstatus").textContent = said;
     } catch (error) {
-        $("#worldmodstatus").textContent = error.message;
+        $("#worldmodstatus").textContent = tr(error.message);
     }
 }
 
@@ -6270,7 +6292,7 @@ $("#serverscarry").addEventListener("click", askCarry);
 $("#serversdefault").addEventListener("click", () => {
     const [record] = state.servers.restoreDefaults();
 
-    $("#serversstatus").textContent = record ? `${record.key} is known again.` : "";
+    $("#serversstatus").textContent = record ? t`${record.key} is known again.` : "";
     redrawServers();
     refreshServers();
 });
@@ -6324,7 +6346,7 @@ async function openYou() {
 $("#youbutton").addEventListener("click", () => openYou());
 $("#youback").addEventListener("click", () => $("#you").close());
 $("#yousave").addEventListener("click", () => {
-    $("#youstatus").textContent = state.you.namePlayer($("#youname").value) ? "Kept: worlds on servers will know you by it the next time you go in." : "A name is 2 to 24 letters, digits and spaces.";
+    $("#youstatus").textContent = state.you.namePlayer($("#youname").value) ? t`Kept: worlds on servers will know you by it the next time you go in.` : t`A name is 2 to 24 letters, digits and spaces.`;
 });
 $("#youshow").addEventListener("click", async () => {
     const code = state.you.playerCode();
@@ -6338,8 +6360,8 @@ $("#youshow").addEventListener("click", async () => {
 });
 $("#youcopy").addEventListener("click", () => {
     navigator.clipboard?.writeText(state.you.playerCode()).then(
-        () => ($("#youstatus").textContent = "Copied: paste it on your other device, in You, then Use my code from another device."),
-        () => ($("#youstatus").textContent = "It couldn't be copied: write it down, or save it as a file."),
+        () => ($("#youstatus").textContent = t`Copied: paste it on your other device, in You, then Use my code from another device.`),
+        () => ($("#youstatus").textContent = t`It couldn't be copied: write it down, or save it as a file.`),
     );
 });
 $("#youfile").addEventListener("click", () => saveCodeFile());
@@ -6351,7 +6373,8 @@ $("#youfile").addEventListener("click", () => saveCodeFile());
 // for: they're under You.)
 // The server keeps an age band of it alone (server/access/age.js). An answer that keeps them
 // out is remembered on this device too, and isn't asked again
-const TOO_YOUNG_WORDS = "You can't go into public worlds. You can still play on your own, or in a world someone you know invites you to.";
+const TOO_YOUNG_WORDS = t`You can't go into public worlds. You can still play on your own, or in a world someone you know invites you to.`;
+// (Plain here, and said with tr where they're shown: test/policy-pages.test.js reads them as they stand)
 const PUBLIC_RULES = [
     "Be decent to the people you meet. No abuse, threats, hate or harassment.",
     "Keep yourself safe: don't share your real name, where you live, your school, or accounts elsewhere, and don't ask others for theirs.",
@@ -6359,46 +6382,46 @@ const PUBLIC_RULES = [
     "What's said in a public world is kept for 30 days so that reports can be looked into. You can report or block anyone from the chat panel's Players tab.",
     "Whoever runs the server can mute, send out or ban anyone who breaks these rules.",
 ];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTHS = [t`January`, t`February`, t`March`, t`April`, t`May`, t`June`, t`July`, t`August`, t`September`, t`October`, t`November`, t`December`];
 
 function askAge(client, then) {
     const thisYear = new Date().getFullYear();
-    const month = selectField("worldaskmonth", [["", "Month"], ...MONTHS.map((name, index) => [String(index + 1), name])]);
-    const year = selectField("worldaskyear", [["", "Year"], ...Array.from({ length: 121 }, (_, back) => [String(thisYear - back), String(thisYear - back)])]);
+    const month = selectField("worldaskmonth", [["", t`Month`], ...MONTHS.map((name, index) => [String(index + 1), name])]);
+    const year = selectField("worldaskyear", [["", t`Year`], ...Array.from({ length: 121 }, (_, back) => [String(thisYear - back), String(thisYear - back)])]);
     const rules = Object.assign(document.createElement("ul"), { id: "worldaskrules", className: "ask-rules" });
     const agreed = Object.assign(document.createElement("input"), { type: "checkbox", id: "worldaskagree" });
     const agree = Object.assign(document.createElement("label"), { className: "ask-agree", htmlFor: "worldaskagree" });
 
-    rules.append(...PUBLIC_RULES.map((rule) => Object.assign(document.createElement("li"), { textContent: rule })));
-    agree.append(agreed, " I'll keep to these rules");
+    rules.append(...PUBLIC_RULES.map((rule) => Object.assign(document.createElement("li"), { textContent: tr(rule) })));
+    agree.append(agreed, ` ${t`I'll keep to these rules`}`);
 
     askWorld({
-        title: "Before you go into a public world",
-        note: "A public world is open to people you don't know. Tell us the month and the year you were born. Only an age range is kept, never the date.",
-        fields: [worldField("The month you were born", month), worldField("The year you were born", year), rules, agree],
-        go: "Go on",
+        title: t`Before you go into a public world`,
+        note: t`A public world is open to people you don't know. Tell us the month and the year you were born. Only an age range is kept, never the date.`,
+        fields: [worldField(t`The month you were born`, month), worldField(t`The year you were born`, year), rules, agree],
+        go: t`Go on`,
         onGo: async () => {
             const status = $("#worldaskstatus");
 
             if (!month.value || !year.value) {
-                status.textContent = "Choose the month and the year you were born.";
+                status.textContent = t`Choose the month and the year you were born.`;
 
                 return false;
             }
 
             if (!agreed.checked) {
-                status.textContent = "A public world needs your word that you'll keep to its rules.";
+                status.textContent = t`A public world needs your word that you'll keep to its rules.`;
 
                 return false;
             }
 
-            status.textContent = "Asking the server…";
+            status.textContent = t`Asking the server…`;
 
             try {
                 await client.age({ month: Number(month.value), year: Number(year.value) });
             } catch (error) {
                 if (error.error !== "tooYoung") {
-                    status.textContent = error.message;
+                    status.textContent = tr(error.message);
 
                     return false;
                 }
@@ -6420,21 +6443,21 @@ function askAge(client, then) {
 function askToSaveCode(world, then) {
     const code = state.you.playerCode();
     const text = Object.assign(document.createElement("p"), { id: "worldasksavecode", className: "you-code-text", textContent: code });
-    const copy = Object.assign(document.createElement("button"), { type: "button", className: "button", id: "worldaskcopycode", textContent: "Copy my code" });
-    const file = Object.assign(document.createElement("button"), { type: "button", className: "button", id: "worldaskfilecode", textContent: "Save my code as a file" });
+    const copy = Object.assign(document.createElement("button"), { type: "button", className: "button", id: "worldaskcopycode", textContent: t`Copy my code` });
+    const file = Object.assign(document.createElement("button"), { type: "button", className: "button", id: "worldaskfilecode", textContent: t`Save my code as a file` });
 
     copy.addEventListener("click", () => {
         navigator.clipboard?.writeText(code).then(
-            () => ($("#worldaskstatus").textContent = "Copied: paste it somewhere safe."),
-            () => ($("#worldaskstatus").textContent = "It couldn't be copied: write it down, or save it as a file."),
+            () => ($("#worldaskstatus").textContent = t`Copied: paste it somewhere safe.`),
+            () => ($("#worldaskstatus").textContent = t`It couldn't be copied: write it down, or save it as a file.`),
         );
     });
     file.addEventListener("click", () => saveCodeFile());
     askWorld({
-        title: "Save your player code first",
-        note: `${world} is a public world. In it you're known by your player code alone: with it you're the same player on any device, and without it nobody can give you your heroes back. Anyone who has it can play as you, so keep it to yourself.`,
+        title: t`Save your player code first`,
+        note: t`${world} is a public world. In it you're known by your player code alone: with it you're the same player on any device, and without it nobody can give you your heroes back. Anyone who has it can play as you, so keep it to yourself.`,
         fields: [text, copy, file],
-        go: "I've saved it",
+        go: t`I've saved it`,
         onGo: async () => {
             state.you.keepCodeSaved();
             then();
@@ -6459,14 +6482,14 @@ let newCodeAsked = 0;
 $("#younew").addEventListener("click", async () => {
     if (Date.now() - newCodeAsked > 8000) {
         newCodeAsked = Date.now();
-        $("#youstatus").textContent = "A new code makes your old one stop being you on the servers you've played on from this device. Use it if someone else may have seen your code. Press Make a new code again to go on.";
+        $("#youstatus").textContent = t`A new code makes your old one stop being you on the servers you've played on from this device. Use it if someone else may have seen your code. Press Make a new code again to go on.`;
 
         return;
     }
 
     newCodeAsked = 0;
     $("#younew").disabled = true;
-    $("#youstatus").textContent = "Making a new code, and telling the servers you play on…";
+    $("#youstatus").textContent = t`Making a new code, and telling the servers you play on…`;
 
     const { ServerClient } = await serversOf();
     const { was } = state.you.newPlayerCode();
@@ -6483,19 +6506,69 @@ $("#younew").addEventListener("click", async () => {
 
     await openYou();
     $("#younew").disabled = false;
-    $("#youstatus").textContent = `You have a new code. ${moved === 1 ? "1 server knows" : `${moved} servers know`} you by it now${unreached ? `; ${unreached === 1 ? "1 couldn't be reached and" : `${unreached} couldn't be reached and each`} will meet you as a newcomer` : ""}. Show it and save it: the old one is no use to you now.`;
+    $("#youstatus").textContent = !unreached
+        ? moved === 1
+            ? t`You have a new code. 1 server knows you by it now. Show it and save it: the old one is no use to you now.`
+            : t`You have a new code. ${moved} servers know you by it now. Show it and save it: the old one is no use to you now.`
+        : unreached === 1
+          ? moved === 1
+              ? t`You have a new code. 1 server knows you by it now; 1 couldn't be reached and will meet you as a newcomer. Show it and save it: the old one is no use to you now.`
+              : t`You have a new code. ${moved} servers know you by it now; 1 couldn't be reached and will meet you as a newcomer. Show it and save it: the old one is no use to you now.`
+          : moved === 1
+            ? t`You have a new code. 1 server knows you by it now; ${unreached} couldn't be reached and each will meet you as a newcomer. Show it and save it: the old one is no use to you now.`
+            : t`You have a new code. ${moved} servers know you by it now; ${unreached} couldn't be reached and each will meet you as a newcomer. Show it and save it: the old one is no use to you now.`;
 });
 
 // What the servers they've played on keep of them (the scaling plan's 6B-11; server/access/
 // personal.js): saved as a file, or let go of (pressed twice). Each is asked by their own
 // identity's proof; one that can't be reached is said so
 const playedOn = () => state.servers.list().filter((record) => Object.keys(record.worlds ?? {}).length > 0);
-const serversCount = (count) => (count === 1 ? "1 server" : `${count} servers`);
+
+// What was saved of what the servers keep: how many answered, and how many couldn't be reached
+function keptWords(answered, unreached) {
+    if (!answered) {
+        return t`No server could be reached.`;
+    }
+
+    if (!unreached) {
+        return answered === 1 ? t`Saved what 1 server keeps of you as a file.` : t`Saved what ${answered} servers keep of you as a file.`;
+    }
+
+    if (unreached === 1) {
+        return answered === 1 ? t`Saved what 1 server keeps of you as a file; 1 server couldn't be reached.` : t`Saved what ${answered} servers keep of you as a file; 1 server couldn't be reached.`;
+    }
+
+    return answered === 1 ? t`Saved what 1 server keeps of you as a file; ${unreached} servers couldn't be reached.` : t`Saved what ${answered} servers keep of you as a file; ${unreached} servers couldn't be reached.`;
+}
+
+// What was deleted of what the servers kept: how many did, how many couldn't be reached, and
+// what's still kept (`held`: a ban or mute that's still running among it)
+function forgottenWords(done, unreached, held) {
+    if (!done) {
+        return t`No server could be reached.`;
+    }
+
+    const still = held ? t`Still kept: reports others made of you, for up to 12 months; and a ban or mute that's still running, till it ends.` : t`Still kept: reports others made of you, for up to 12 months.`;
+    const deleted = !unreached
+        ? done === 1
+            ? t`1 server deleted what it kept of you.`
+            : t`${done} servers deleted what they kept of you.`
+        : unreached === 1
+          ? done === 1
+              ? t`1 server deleted what it kept of you; 1 server couldn't be reached, and still keeps it.`
+              : t`${done} servers deleted what they kept of you; 1 server couldn't be reached, and still keeps it.`
+          : done === 1
+            ? t`1 server deleted what it kept of you; ${unreached} servers couldn't be reached, and still keep it.`
+            : t`${done} servers deleted what they kept of you; ${unreached} servers couldn't be reached, and still keep it.`;
+
+    return t`${deleted} ${still}`;
+}
+
 let forgetAsked = 0;
 
 $("#youkept").addEventListener("click", async () => {
     $("#youkept").disabled = true;
-    $("#youstatus").textContent = "Asking the servers you play on…";
+    $("#youstatus").textContent = t`Asking the servers you play on…`;
 
     const { ServerClient } = await serversOf();
     const { name, id } = state.you.loadPlayer();
@@ -6511,7 +6584,7 @@ $("#youkept").addEventListener("click", async () => {
     $("#youkept").disabled = false;
 
     if (!asked.length) {
-        $("#youstatus").textContent = "You haven't played on any server from this device, so none keeps anything of you.";
+        $("#youstatus").textContent = t`You haven't played on any server from this device, so none keeps anything of you.`;
 
         return;
     }
@@ -6520,20 +6593,20 @@ $("#youkept").addEventListener("click", async () => {
         download(`Pellagos-kept-${name.replace(/[^\p{L}\p{N}-]+/gu, "-")}.json`, `${JSON.stringify({ player: id, asked: new Date().toISOString(), servers: asked }, null, 2)}\n`);
     }
 
-    $("#youstatus").textContent = `${answered.length ? `Saved what ${serversCount(answered.length)} ${answered.length === 1 ? "keeps" : "keep"} of you as a file` : "No server could be reached"}${unreached && answered.length ? `; ${serversCount(unreached)} couldn't be reached` : ""}.`;
+    $("#youstatus").textContent = keptWords(answered.length, unreached);
 });
 
 $("#youforget").addEventListener("click", async () => {
     if (Date.now() - forgetAsked > 8000) {
         forgetAsked = Date.now();
-        $("#youstatus").textContent = "This has every server you've played on from this device delete what it keeps of you. Your heroes there stay, with no name to them, and you'd come back as someone new. Your code stays on this device. Press Delete what servers keep of me again to go on.";
+        $("#youstatus").textContent = t`This has every server you've played on from this device delete what it keeps of you. Your heroes there stay, with no name to them, and you'd come back as someone new. Your code stays on this device. Press Delete what servers keep of me again to go on.`;
 
         return;
     }
 
     forgetAsked = 0;
     $("#youforget").disabled = true;
-    $("#youstatus").textContent = "Asking the servers you play on…";
+    $("#youstatus").textContent = t`Asking the servers you play on…`;
 
     const { ServerClient } = await serversOf();
     const asked = await Promise.all(playedOn().map((record) => new ServerClient(record, { servers: state.servers, player: state.you.proving }).forget().then((done) => done, () => null)));
@@ -6542,8 +6615,8 @@ $("#youforget").addEventListener("click", async () => {
 
     $("#youforget").disabled = false;
     $("#youstatus").textContent = !asked.length
-        ? "You haven't played on any server from this device, so none keeps anything of you."
-        : `${done.length ? `${serversCount(done.length)} deleted what ${done.length === 1 ? "it" : "they"} kept of you` : "No server could be reached"}${unreached && done.length ? `; ${serversCount(unreached)} couldn't be reached, and still ${unreached === 1 ? "keeps" : "keep"} it` : ""}.${done.length ? ` Still kept: reports others made of you, for up to 12 months${held ? "; and a ban or mute that's still running, till it ends" : ""}.` : ""}`;
+        ? t`You haven't played on any server from this device, so none keeps anything of you.`
+        : forgottenWords(done.length, unreached, held);
 });
 
 $("#youuse").addEventListener("click", () => {
@@ -6551,21 +6624,21 @@ $("#youuse").addEventListener("click", () => {
     const name = textField("worldaskplayername", { maxLength: 24, value: state.you.loadPlayer().name, autocapitalize: "words" });
 
     askWorld({
-        title: "Use my code from another device",
-        note: "Be the player you are there, here too: the same player id, and the same player in every world you've been in. This device's own identity is replaced, so if it's played in worlds on servers as itself, show its code first and keep it.",
-        fields: [worldField("Your code", code), worldField("The name you go by (as you do there)", name)],
-        go: "Use this code",
+        title: t`Use my code from another device`,
+        note: t`Be the player you are there, here too: the same player id, and the same player in every world you've been in. This device's own identity is replaced, so if it's played in worlds on servers as itself, show its code first and keep it.`,
+        fields: [worldField(t`Your code`, code), worldField(t`The name you go by (as you do there)`, name)],
+        go: t`Use this code`,
         onGo: async () => {
             const used = state.you.usePlayerCode(code.value, { name: name.value });
 
             if (used.error) {
-                $("#worldaskstatus").textContent = "That isn't a player code, or a character's mistyped: check it against the other device's.";
+                $("#worldaskstatus").textContent = t`That isn't a player code, or a character's mistyped: check it against the other device's.`;
 
                 return false;
             }
 
             await openYou();
-            $("#youstatus").textContent = `You're ${used.player.name} here now too.`;
+            $("#youstatus").textContent = t`You're ${used.player.name} here now too.`;
 
             return true;
         },
@@ -6575,7 +6648,7 @@ $("#youuse").addEventListener("click", () => {
 $("#aboutbutton").addEventListener("click", () => {
     const built = builtAt();
 
-    $("#aboutversion").textContent = codeVersion() === "dev" ? "Version: a copy run from the repository." : `Version ${codeVersion()}${built ? `, built ${new Date(built).toLocaleDateString(undefined, { dateStyle: "medium" })}` : ""}.`;
+    $("#aboutversion").textContent = codeVersion() === "dev" ? t`Version: a copy run from the repository.` : built ? t`Version ${codeVersion()}, built ${new Date(built).toLocaleDateString(undefined, { dateStyle: "medium" })}.` : t`Version ${codeVersion()}.`;
     openGuide("about");
 });
 $("#aboutclose").addEventListener("click", () => $("#about").close());
@@ -6596,14 +6669,14 @@ $("#joinchange").addEventListener("click", () => openCharacters("join"));
 $("#invitebutton").addEventListener("click", () => invite());
 $("#invitecopy").addEventListener("click", () => {
     navigator.clipboard?.writeText($("#invitelink").href).then(
-        () => ($("#invitecopy").textContent = "Copied"),
-        () => ($("#invitecopy").textContent = "Select it and copy"),
+        () => ($("#invitecopy").textContent = t`Copied`),
+        () => ($("#invitecopy").textContent = t`Select it and copy`),
     );
 });
 $("#invitesend").addEventListener("click", () => {
     const code = state.together?.code ?? "";
 
-    navigator.share?.({ title: "Join my world in Pellagos", text: `Come and play in my world: the code's ${code}, or this link takes you in.`, url: $("#invitelink").href }).catch(() => {});
+    navigator.share?.({ title: t`Join my world in Pellagos`, text: t`Come and play in my world: the code's ${code}, or this link takes you in.`, url: $("#invitelink").href }).catch(() => {});
 });
 $("#inviteback").addEventListener("click", closeInvite);
 // (Listed on its broker's server for players there to see, or for its code alone)
@@ -6662,7 +6735,7 @@ $("#logbutton").addEventListener("click", openLog);
 $("#logcopy").addEventListener("click", copyLog);
 $("#logclear").addEventListener("click", () => {
     telemetry.clear();
-    $("#logstatus").textContent = "Cleared.";
+    $("#logstatus").textContent = t`Cleared.`;
     showLog();
 });
 $("#quickbutton").addEventListener("click", () => openQuick(0));
@@ -6724,7 +6797,7 @@ const qualityLevels = () => Object.keys(state.modules?.QUALITY ?? {});
 $("#qualityslider").addEventListener("input", (event) => {
     const level = qualityLevels()[Number(event.target.value)];
 
-    $("#qualityname").textContent = state.modules?.QUALITY[level]?.label ?? "";
+    $("#qualityname").textContent = tr(state.modules?.QUALITY[level]?.label) ?? "";
 });
 $("#qualityslider").addEventListener("change", (event) => {
     const level = qualityLevels()[Number(event.target.value)];
@@ -6738,7 +6811,7 @@ $("#soundswitch").addEventListener("change", (event) => applySetting("sound", ev
 
 // Text size: as it comes, large, or larger for a television across the room
 const TEXT_SIZES = ["normal", "large", "larger"];
-const TEXT_SIZE_NAMES = Object.freeze({ normal: "As it comes", large: "Large", larger: "Larger, for a TV" });
+const TEXT_SIZE_NAMES = Object.freeze({ normal: t`As it comes`, large: t`Large`, larger: t`Larger, for a TV` });
 
 // Other players in full (app/game.js othersInFull; save.js OTHERS_IN_FULL): left to the game, a
 // number of them, or all; till it's chosen, as the device has it (othersInFullOf)
@@ -6775,13 +6848,13 @@ const PAD_UNSEEN = $("#padseen").textContent;
 const PAD_SYMBOL_KINDS = Object.keys(SYMBOL_NAMES);
 
 // A controller's name as the browser gives it, without its maker's numbers
-const padName = (id) => id.replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, "").replace(/\s*\(.*$/, "").trim() || "A controller";
+const padName = (id) => id.replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, "").replace(/\s*\(.*$/, "").trim() || t`A controller`;
 
 function showController() {
     const seen = padPlay.seen;
     const percent = (share) => `${Math.round(share * 100)}%`;
 
-    $("#padseen").textContent = seen ? `${padName(seen.id)}: ready.${padPlay.rumbles ? "" : " This browser can't make it rumble."}` : PAD_UNSEEN;
+    $("#padseen").textContent = seen ? (padPlay.rumbles ? t`${padName(seen.id)}: ready.` : t`${padName(seen.id)}: ready. This browser can't make it rumble.`) : PAD_UNSEEN;
     $("#padrumbleswitch").checked = settings.padRumble;
     $("#padrumbleswitch").disabled = Boolean(seen) && !padPlay.rumbles;
     $("#padstrengthslider").value = String(Math.round(settings.padStrength * 100));
@@ -6874,7 +6947,7 @@ function showBindings() {
         const head = Object.assign(document.createElement("div"), { className: "bind bind-head" });
 
         head.setAttribute("aria-hidden", "true");
-        head.append(...["Action", "Key", "Spare", "Controller"].map((text) => Object.assign(document.createElement("span"), { textContent: text })));
+        head.append(...[t`Action`, t`Key`, t`Spare`, t`Controller`].map((text) => Object.assign(document.createElement("span"), { textContent: text })));
         $("#bindings").append(head);
     }
 
@@ -6899,7 +6972,7 @@ function showBindings() {
         element.classList.toggle("listening", listening !== undefined);
         element.querySelector(".bind-listen").hidden = listening === undefined;
         element.querySelector(".bind-clear").hidden = listening === undefined || listening === null;
-        element.querySelector(".bind-ask").textContent = listening === "pad" ? "Press a button…" : listening === null ? (row.keys && row.pad ? "Press a key, click or button…" : row.keys ? "Press a key or click…" : "Press a button…") : "Press a key or click…";
+        element.querySelector(".bind-ask").textContent = listening === "pad" ? t`Press a button…` : listening === null ? (row.keys && row.pad ? t`Press a key, click or button…` : row.keys ? t`Press a key or click…` : t`Press a button…`) : t`Press a key or click…`;
 
         main.textContent = row.keys ? keyName(keys[row.id][0]) || "—" : "";
         spare.textContent = row.keys ? keyName(keys[row.id][1]) || "—" : "";
@@ -6926,15 +6999,15 @@ function bindRow(row) {
         const button = Object.assign(document.createElement("button"), { type: "button", className: "bind-slot" });
 
         button.dataset.slot = String(which);
-        button.setAttribute("aria-label", `${row.name}: ${label}`);
+        button.setAttribute("aria-label", label);
         button.disabled = !on;
         button.addEventListener("click", () => bindListen(row, which));
 
         return button;
     };
     const listen = document.createElement("span");
-    const clear = Object.assign(document.createElement("button"), { type: "button", className: "button quiet bind-clear", textContent: "Clear" });
-    const cancel = Object.assign(document.createElement("button"), { type: "button", className: "button quiet bind-cancel", textContent: "Cancel" });
+    const clear = Object.assign(document.createElement("button"), { type: "button", className: "button quiet bind-clear", textContent: t`Clear` });
+    const cancel = Object.assign(document.createElement("button"), { type: "button", className: "button quiet bind-cancel", textContent: t`Cancel` });
     const name = Object.assign(document.createElement("button"), { type: "button", className: "bind-name", textContent: row.name });
 
     element.className = "bind";
@@ -6945,7 +7018,7 @@ function bindRow(row) {
     listen.className = "bind-listen";
     listen.hidden = true;
     listen.append(Object.assign(document.createElement("span"), { className: "bind-ask" }), clear, cancel);
-    element.append(name, slot(0, "key", row.keys), slot(1, "spare key", row.keys), slot("pad", "controller button", Boolean(row.pad)), listen);
+    element.append(name, slot(0, t`${row.name}: key`, row.keys), slot(1, t`${row.name}: spare key`, row.keys), slot("pad", t`${row.name}: controller button`, Boolean(row.pad)), listen);
 
     return element;
 }
@@ -6961,7 +7034,7 @@ function bindListen(row, slot) {
     state.binding = { id: row.id, row, slot, token, armed: keysDown.size === 0, timer: setTimeout(() => state.binding?.token === token && stopBinding(), BIND_WAIT) };
 
     if (slot === "pad" && !padPlay.seen) {
-        $("#bindtold").textContent = "Press any button on your controller first, so the game can see it.";
+        $("#bindtold").textContent = t`Press any button on your controller first, so the game can see it.`;
     } else if (pad) {
         padPlay.listen((button) => state.binding?.token === token && heardPad(button), { bar: Boolean(row.pad.bar), ms: BIND_WAIT });
     }
@@ -7038,7 +7111,7 @@ function bindClear() {
 function tellTaken(ids) {
     const names = [...new Set(ids)].map((id) => BIND_ROWS.find((row) => row.id === id)?.name).filter(Boolean);
 
-    $("#bindtold").textContent = names.length ? `Taken from ${names.join(" and ")}: choose it to give it another.` : "";
+    $("#bindtold").textContent = names.length ? t`Taken from ${names.join(" and ")}: choose it to give it another.` : "";
 }
 
 // Keys and mouse buttons, while one's listened for: set, not done (Escape too: it's set, not
@@ -7146,18 +7219,18 @@ function showHandheld() {
     const one = handheldOf(settings.handheld);
     const keys = keysOf(settings.keyBindings);
 
-    $("#handheldname").textContent = one?.name ?? "None chosen";
+    $("#handheldname").textContent = one?.name ?? t`None chosen`;
     $("#handheldguide").hidden = !one;
 
     if (one) {
-        $("#handheldguidetitle").textContent = one.mouse ? "Playing in FPS mode" : `Its back buttons, in ${one.software}`;
+        $("#handheldguidetitle").textContent = one.mouse ? t`Playing in FPS mode` : t`Its back buttons, in ${one.software}`;
         $("#handheldsteps").replaceChildren(...stepsOf(one.id, (action) => keyName(keys[action]?.[one.mouse ? 1 : 0])).map((step) => Object.assign(document.createElement("li"), { textContent: step })));
     }
 
     const guess = one ? null : handheldGuess();
 
     $("#handheldguess").hidden = !guess;
-    $("#handheldguess").textContent = guess === "handheld" ? "This looks like a handheld gaming PC: choose yours under Handheld presets." : guess ? `This looks like a ${handheldOf(guess).name}: its preset's under Handheld presets.` : "";
+    $("#handheldguess").textContent = guess === "handheld" ? t`This looks like a handheld gaming PC: choose yours under Handheld presets.` : guess ? t`This looks like a ${handheldOf(guess).name}: its preset's under Handheld presets.` : "";
 }
 
 // Which handheld this looks like (app/handhelds.js guessHandheld), or null
@@ -7169,7 +7242,7 @@ function offerHandheld() {
 
     if (guess) {
         applySetting("handheldOffered", true);
-        state.game.hud.message(`${guess === "handheld" ? "Playing on a handheld" : `Playing on a ${handheldOf(guess).name}`}? Game options, Controls, Bindings has a preset for it.`, 6);
+        state.game.hud.message(guess === "handheld" ? t`Playing on a handheld? Game options, Controls, Bindings has a preset for it.` : t`Playing on a ${handheldOf(guess).name}? Game options, Controls, Bindings has a preset for it.`, 6);
     }
 }
 
@@ -7177,12 +7250,12 @@ function showHandhelds() {
     const list = $("#handheldlist");
 
     if (!list.children.length) {
-        for (const one of [...HANDHELDS, { id: null, name: "None", software: null }]) {
+        for (const one of [...HANDHELDS, { id: null, name: t`None`, software: null }]) {
             const button = Object.assign(document.createElement("button"), { type: "button", className: "option-link handheld" });
 
             button.dataset.handheld = one.id ?? "";
             button.append(Object.assign(document.createElement("span"), { className: "text", textContent: one.name }));
-            button.firstChild.append(Object.assign(document.createElement("small"), { textContent: one.id ? (one.mouse ? "The right controller a mouse, the left sending keys" : `${one.backs.length} back buttons, set in ${one.software}`) : "No preset: the keys and buttons stay as they are" }));
+            button.firstChild.append(Object.assign(document.createElement("small"), { textContent: one.id ? (one.mouse ? t`The right controller a mouse, the left sending keys` : t`${one.backs.length} back buttons, set in ${one.software}`) : t`No preset: the keys and buttons stay as they are` }));
             button.addEventListener("click", () => chooseHandheld(one.id));
             list.append(button);
         }
@@ -7236,7 +7309,7 @@ function showKeyHints() {
     for (const element of document.querySelectorAll("[data-keys]")) {
         element.textContent = element.dataset.keys
             .split(",")
-            .map((id) => keyName(keys[id]?.[0] ?? keys[id]?.[1]) || "none")
+            .map((id) => keyName(keys[id]?.[0] ?? keys[id]?.[1]) || t`none`)
             .join(", ");
     }
 
@@ -7244,7 +7317,9 @@ function showKeyHints() {
     for (const element of document.querySelectorAll("[data-keys-title]")) {
         const key = keyName(keys[element.dataset.keysTitle]?.[0] ?? keys[element.dataset.keysTitle]?.[1]);
 
-        element.title = `${element.getAttribute("aria-label")}${key ? ` (${key})` : ""}`;
+        const label = element.getAttribute("aria-label");
+
+        element.title = key ? t`${label} (${key})` : `${label}`;
     }
 }
 
@@ -7629,7 +7704,7 @@ function showQuality() {
 
     slider.max = String(levels.length - 1);
     slider.value = String(Math.max(0, levels.indexOf(chosen)));
-    $("#qualityname").textContent = `${state.modules.QUALITY[chosen].label}${settings.quality === "auto" ? " (suggested)" : ""}`;
+    $("#qualityname").textContent = settings.quality === "auto" ? t`${state.modules.QUALITY[chosen].label} (suggested)` : tr(state.modules.QUALITY[chosen].label);
     $("#adaptiveswitch").checked = settings.adaptive;
     showAdapted();
 
@@ -7656,7 +7731,7 @@ function showAdapted() {
     if (lowered) {
         const level = state.modules.QUALITY[view.qualityName].label.toLowerCase();
 
-        $("#adapted").textContent = `Keeping up: drawing ${level}${view.adaptiveScale < 1 ? `, ${Math.round(view.adaptiveScale * 100)}% of the pixels` : ""}`;
+        $("#adapted").textContent = view.adaptiveScale < 1 ? t`Keeping up: drawing ${level}, ${Math.round(view.adaptiveScale * 100)}% of the pixels` : t`Keeping up: drawing ${level}`;
     }
 }
 
@@ -7687,7 +7762,7 @@ function watchForUpdates(release) {
     });
     state.updater.onReady = () => {
         $("#titleupdate").hidden = document.body.dataset.screen !== "title";
-        state.game?.hud?.message("An update to the game's downloaded: it starts the next time the game's loaded.", 5);
+        state.game?.hud?.message(t`An update to the game's downloaded: it starts the next time the game's loaded.`, 5);
     };
     workers?.addEventListener("message", (event) => state.updater.heard(event.data));
     setInterval(() => document.hidden || state.updater.check(), UPDATES_ASKED);
@@ -7708,7 +7783,7 @@ function updatesFor(net) {
     return true;
 }
 
-const UPDATING_WORDS = "That server plays a newer version of the game, and yours has it downloaded: starting it…";
+const UPDATING_WORDS = t`That server plays a newer version of the game, and yours has it downloaded: starting it…`;
 
 // --- Off we go ---
 
@@ -7776,9 +7851,9 @@ async function start() {
         await load();
     } catch (error) {
         console.error(error);
-        setProgress(0, "Pellagos couldn't load. Check your connection and try again.", String(error.message ?? error));
+        setProgress(0, t`Pellagos couldn't load. Check your connection and try again.`, String(error.message ?? error));
 
-        const retry = Object.assign(document.createElement("button"), { type: "button", className: "button primary", textContent: "Try again" });
+        const retry = Object.assign(document.createElement("button"), { type: "button", className: "button primary", textContent: t`Try again` });
 
         retry.addEventListener("click", () => location.reload());
         $("#loadlist").replaceChildren(retry);
