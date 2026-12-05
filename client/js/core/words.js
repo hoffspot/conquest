@@ -10,6 +10,8 @@
 //    by the page, says it in the player's language, its slots' own words said so too. The
 //    core's way (client/js/core): what a host makes, keeps and sends is the same whatever
 //    language its player reads, so nothing here may use t.
+//  - listOf(items): "a, b and c", English and remembered as w's are (the core's); listed(items)
+//    is the same said in the player's language, now (the page's).
 //  - tr(text): a sentence made with w (or any whole sentence a language lists) said in the
 //    player's language; anything else as it is (a name, a number, words already said so).
 //
@@ -33,8 +35,10 @@ let language = "en";
 let words = null;
 let marked = false;
 
-// What w made: its English → [key, values]
+// What w made: its English → [key, values] (a list: [LIST, items])
 const made = new Map();
+const LIST = Symbol("list");
+let lists = null;
 
 /**
  * Read a language: its code and its words ({ English: said }), or nothing for English.
@@ -44,6 +48,7 @@ export function setWords(code = "en", given = null) {
     language = given ? code : "en";
     words = given ? given : null;
     marked = Boolean(given) && code === MARKED;
+    lists = null;
     made.clear();
 }
 
@@ -77,6 +82,13 @@ const mark = (text) => (marked && text !== "" ? `${MARKS[0]}${text}${MARKS[1]}` 
 
 // A sentence by its key, each slot's own words said in the language too
 function say(key, values) {
+    if (key === LIST) {
+        // (As the language lists things: "a, b y c"; "a、b、c")
+        lists ??= marked ? null : new Intl.ListFormat(language, { style: "long", type: "conjunction" });
+
+        return lists ? lists.format(values.map(slot)) : listEnglish(values.map(slot));
+    }
+
     const said = Object.hasOwn(words, key) ? words[key] : key;
 
     return values.length ? said.replace(/\{(\d+)\}/g, (whole, at) => (Number(at) < values.length ? slot(values[Number(at)]) : whole)) : said;
@@ -95,10 +107,9 @@ function unmarked(text) {
     return kept ? say(kept[0], kept[1]) : text;
 }
 
-/** English, remembered for tr (the core's): w`The ${people} have declared war`. */
-export function w(strings, ...values) {
-    const text = english(strings, values);
+const listEnglish = (items) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : String(items[0] ?? ""));
 
+function remember(text, key, values) {
     if (words !== null) {
         if (made.size >= REMEMBERED * 2) {
             let over = REMEMBERED;
@@ -113,10 +124,29 @@ export function w(strings, ...values) {
         }
 
         made.delete(text);
-        made.set(text, [keyOf(strings), values]);
+        made.set(text, [key, values]);
     }
 
     return text;
+}
+
+/** English, remembered for tr (the core's): w`The ${people} have declared war`. */
+export function w(strings, ...values) {
+    return remember(english(strings, values), words === null ? null : keyOf(strings), values);
+}
+
+/** Things listed, "a, b and c": English, remembered for tr (the core's). */
+export function listOf(items) {
+    const each = [...items];
+
+    return remember(listEnglish(each), LIST, each);
+}
+
+/** Things listed as the player's language lists them, now (the page's). */
+export function listed(items) {
+    const each = [...items];
+
+    return words === null ? listEnglish(each) : mark(say(LIST, each));
 }
 
 /** In the player's language, now (the page's): t`Sells for ${price} gold`. */

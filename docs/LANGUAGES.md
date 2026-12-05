@@ -39,6 +39,8 @@ About). What the game's code words as it runs is still English.
   - ``w`The ${people} have declared war` `` is English, always, and remembered: `tr()` of it,
     later, says it in the player's language, its slots' own words said so too. This is the
     core's way.
+  - `listed(items)` lists things as the player's language does ("a, b and c"; "a, b y c";
+    "a、b、c"), now; `listOf(items)` is the core's, English and remembered for `tr`.
   - `tr(text)` says a sentence made with `w`, or any whole sentence a language lists; a name, a
     number or words already said are left as they are.
 - **The core is English, always.** What a host makes, keeps in a save and sends to others is

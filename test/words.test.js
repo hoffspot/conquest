@@ -5,7 +5,7 @@
 import { afterEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { known, LANGUAGES, languageOf, MARKED, MARKS, REMEMBERED, setWords, t, tr, w, worded } from "../client/js/core/words.js";
+import { known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, tr, w, worded } from "../client/js/core/words.js";
 import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence } from "../client/js/app/pagewords.js";
 import { addressWithout, languageFor } from "../client/js/app/language.js";
 import { SETTINGS_DEFAULTS } from "../client/js/app/save.js";
@@ -72,6 +72,28 @@ describe("A sentence said (core/words.js)", () => {
         assert.equal(tr(inner), `${MARKS[0]}a wolf${MARKS[1]}`);
         assert.equal(tr("Bare words"), "Bare words");
         assert.equal(t``, "");
+    });
+
+    test("things listed: \"a, b and c\" in English; as the language lists them otherwise, each thing's own words said so; listOf English always, for tr", () => {
+        assert.equal(listed([]), "");
+        assert.equal(listed(["Ada"]), "Ada");
+        assert.equal(listed(["Ada", "Bram"]), "Ada and Bram");
+        assert.equal(listOf(new Set(["Ada", "Bram", "Cole"])), "Ada, Bram and Cole");
+
+        setWords("es", { wolves: "lobos", "Seen: {0}": "Vistos: {0}" });
+        assert.equal(listed(["wolves", "Bram", "Cole"]), "lobos, Bram y Cole");
+
+        const list = listOf(["wolves", "Bram"]);
+
+        assert.equal(list, "wolves and Bram");
+        assert.equal(tr(list), "lobos y Bram");
+        assert.equal(t`Seen: ${list}`, "Vistos: lobos y Bram");
+
+        setWords("ja", {});
+        assert.equal(listed(["A", "B", "C"]), "A、B、C");
+
+        setWords(MARKED, {});
+        assert.equal(listed(["A", "B", "C"]), `${MARKS[0]}A, B and C${MARKS[1]}`);
     });
 
     test("w's sentences are let go, oldest first, past twice what's remembered", () => {
