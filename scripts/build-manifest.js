@@ -105,7 +105,8 @@ const LANGUAGE_FILES = /const LANGUAGE_FILES = .*;/;
 export async function languageFiles() {
     const found = {};
 
-    for (const entry of (await readdir(path.join(client, LANGUAGES), { withFileTypes: true })).filter((each) => each.isDirectory()).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    // (A copy of the game without them has none)
+    for (const entry of (await readdir(path.join(client, LANGUAGES), { withFileTypes: true }).catch(() => [])).filter((each) => each.isDirectory()).sort((a, b) => (a.name < b.name ? -1 : 1))) {
         found[entry.name] = (await readdir(path.join(client, LANGUAGES, entry.name))).filter((name) => name.endsWith(".js")).sort().map((name) => `${LANGUAGES}/${entry.name}/${name}`);
     }
 

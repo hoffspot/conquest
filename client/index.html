@@ -639,30 +639,6 @@
         <link rel="modulepreload" href="js/core/dungeons/seeds.js?h=660258f39e">
         <link rel="modulepreload" href="js/core/scenery/bellhaven.walk.js?h=9e01fa5891">
         <link rel="modulepreload" href="js/core/walk.js?h=3f405eb5df">
-        <!-- The game's language (js/core/words.js; docs/LANGUAGES.md): the one chosen (Game options; kept with the settings), or ?lang= for this once. Its words are read here, before any of the game's modules, so they're there for whatever a module words as it's read. English reads nothing. The files' addresses are written by scripts/build-manifest.js -->
-        <script>
-            (() => {
-                const LANGUAGE_FILES = {"es":["js/i18n/es/page.js?h=94bfa93700"],"ja":["js/i18n/ja/page.js?h=591326ca57"]};
-                let chosen = new URLSearchParams(location.search).get("lang");
-
-                try {
-                    chosen ??= JSON.parse(localStorage.getItem("pellagos.settings") ?? "{}")?.language;
-                } catch {
-                    // (Nothing kept, or nothing can be: English)
-                }
-
-                // ("xx": everything worded is marked, to find what isn't yet)
-                if (chosen === "xx" || Object.hasOwn(LANGUAGE_FILES, chosen ?? "")) {
-                    globalThis.PELLAGOS_LANGUAGE = chosen;
-                    globalThis.PELLAGOS_WORDS = {};
-                    document.documentElement.lang = chosen === "xx" ? "en" : chosen;
-
-                    for (const file of LANGUAGE_FILES[chosen] ?? []) {
-                        document.write(`<script src="${file}"><\/script>`);
-                    }
-                }
-            })();
-        </script>
         <script>
             // A new version of the game may come with a new service worker (sw.js), which takes
             // over as soon as it is installed. A page open since before then is reloaded into the
@@ -698,6 +674,30 @@
                     }, { once: true });
                 }
             }
+        </script>
+        <!-- The game's language (js/core/words.js; docs/LANGUAGES.md): the one chosen (Game options; kept with the settings), or ?lang= for this once. Its words are read here, before any of the game's modules, so they're there for whatever a module words as it's read. English reads nothing. The files' addresses are written by scripts/build-manifest.js -->
+        <script>
+            (() => {
+                const LANGUAGE_FILES = {"es":["js/i18n/es/page.js?h=94bfa93700"],"ja":["js/i18n/ja/page.js?h=591326ca57"]};
+                let chosen = new URLSearchParams(location.search).get("lang");
+
+                try {
+                    chosen ??= JSON.parse(localStorage.getItem("pellagos.settings") ?? "{}")?.language;
+                } catch {
+                    // (Nothing kept, or nothing can be: English)
+                }
+
+                // ("xx": everything worded is marked, to find what isn't yet)
+                if (chosen === "xx" || Object.hasOwn(LANGUAGE_FILES, chosen ?? "")) {
+                    globalThis.PELLAGOS_LANGUAGE = chosen;
+                    globalThis.PELLAGOS_WORDS = {};
+                    document.documentElement.lang = chosen === "xx" ? "en" : chosen;
+
+                    for (const file of LANGUAGE_FILES[chosen] ?? []) {
+                        document.write(`<script src="${file}"><\/script>`);
+                    }
+                }
+            })();
         </script>
         <script type="module" src="js/main.js?h=b72a37e226"></script>
     </head>
