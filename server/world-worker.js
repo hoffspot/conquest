@@ -167,7 +167,8 @@ await ledgering.reopened({ hash: opened.hash, inWorld });
 
 const openedAt = clock();
 const runner = new WorldRunner(host, { clock });
-const keeper = new Keeper(runner, stored);
+// (How often it's saved: the server's saveEvery setting, as it was when this thread began)
+const keeper = new Keeper(runner, stored, { every: workerData.saveEvery ?? "turn" });
 // What the world had in it as its last save was taken ({ gold, items, heroes }: supply.js), or null before one
 let supply = null;
 
@@ -263,6 +264,7 @@ hosting.session.areaChat = areaChatFor(settings);
 replicate(workerData.replication);
 
 keeper.onSave = (ms, ok) => metrics.saved(ms, ok);
+keeper.onTaken = (ms) => metrics.taken(ms);
 
 // (What a step made for itself is told with a late one: the ground's chunks, the navigation's
 // tiles baked and the floors' tiles baked, all there have been, read before each step and after)
@@ -726,6 +728,8 @@ function report() {
         elapsed: elapsedOf(host.war),
         played: keeper.played,
         saved: keeper.saved,
+        // (How often it's saved: keeper.js, the server's saveEvery as this thread took it)
+        saveEvery: keeper.every,
         supply,
         failed: keeper.failed ? { why: keeper.failed.why, message: keeper.failed.error.message } : null,
         steps: runner.times?.toJSON() ?? null,

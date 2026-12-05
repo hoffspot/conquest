@@ -636,7 +636,14 @@ Every world keeps:
   steps after the turn, a fifth of a second: the turn's own step is the world's longest already,
   and the save is written straight from the world with nothing copied first), when it's set
   aside, and when the server stops. A save that won't read is passed over for the newest
-  that does, and the journal says so.
+  that does, and the journal says so. The server's **saveEvery** setting saves it twice a
+  turn, the second half a turn after the first, so a world that stops dead has lost half a
+  minute at the most, where a minute (the scaling plan's 6D-7; `server/keeper.js`). Each save
+  writes the whole world out in one step of its thread, so twice as often is twice that: a
+  few milliseconds with 25 players, about 20 with 50, and 40 to 55 with 100 spread over the
+  world, which is a step's whole 50 (measured on a 4-core container; the histogram
+  `pellagos_world_save_step_seconds` says what it is on yours). The five autosaves then go
+  back two and a half minutes. A world takes the setting when it's next started.
 - **Backups:** one an hour (the last 12 kept) and one a day (the last 7), and one before anything
   that can't be undone: a restore, a fresh start, an update, a deletion. **Back up now** makes one
   by hand. Those made by hand or before something are kept until they're deleted.
@@ -1132,6 +1139,7 @@ an address or a key.
 | `world_step_seconds`, `world_tick_seconds` | Histograms of each step's time, and each whole tick's. A step over 0.05 is late |
 | `world_tick_part_seconds` | A tick's parts (`kind`): `advance`, its steps with what's sent of them, and `ahead`, what's made ahead |
 | `world_save_seconds`, `world_save_failures_total` | Each save's time from asked to on the disk, and those that failed |
+| `world_save_step_seconds` | How long each save held the world's own thread: the world written out, in the step it's taken in (*Keeping worlds safe*) |
 | `world_dropped_seconds_total` | The time a world let go, fallen behind its clock (its pace, as a total) |
 | `world_cpu_seconds_total` | Its thread's processor time (`kind`: `user`, `system`) |
 | `world_messages_total`, `world_commands_total` | What its players' games have said to it, and the commands among that |

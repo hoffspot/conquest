@@ -43,6 +43,8 @@ const SWITCHES = Object.freeze({
     "server deviceTests": "2027-12-03",
     // (When the machine's kept awake: only while players are in as it ships, all the time for a public world or always. 6C-5)
     "server keepAwakeWhen": "2027-12-03",
+    // (How often a world's saved while it's played: each war turn as it ships, or twice a turn. 6D-7)
+    "server saveEvery": "2027-12-05",
 });
 
 const CHEAP = Object.freeze({ N: 2 ** 10, r: 8, p: 1, length: 32, maxmem: 32 * 1024 * 1024 });

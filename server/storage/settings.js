@@ -33,6 +33,15 @@ export const SETTINGS_STEPS = Object.freeze({});
 export const CAPS = Object.freeze({ players: LIMITS.players, mostPlayers: 8 });
 
 /**
+ * How often a world's saved while it's played (the `saveEvery` setting; the scaling plan's
+ * 6D-7, server/keeper.js): each war turn, a minute of the world's time, as it ever was; or
+ * twice a turn, the second half a turn after the first, so that a world which stops dead has
+ * lost half a minute at the most. Each save is the whole world written out in one step of its
+ * thread, so twice as often is twice that cost.
+ */
+export const SAVE_EVERY = Object.freeze(["turn", "half-turn"]);
+
+/**
  * Every setting: its kind ("text", "boolean", "integer", "number", "choice": one of its `of`,
  * each with its words, `words`, as the management page lists them; or "list": a list its own
  * `reason` checks, shown on the management page and changed in the settings file), its range (a text's most
@@ -117,6 +126,13 @@ export const SETTINGS = Object.freeze({
     nannyCountries: { kind: "list", reason: countriesReason, default: NANNY_COUNTRIES, about: "Nanny Mode's countries: each with the age its rules protect up to, why, the source and when it was last reviewed. Changed in the settings file; to be reviewed every 90 days" },
     nannyUnknown: { kind: "boolean", default: true, about: "Nanny Mode for a connection whose country can't be told (a missing answer isn't a way out of it)" },
     nannyHoldDays: { kind: "integer", min: 0, max: 365, default: 30, about: "How many days a player seen from a listed country stays in Nanny Mode after (so a VPN doesn't lift it at once)" },
+    saveEvery: {
+        kind: "choice",
+        of: SAVE_EVERY,
+        words: { turn: "Each war turn: a minute of the world's time", "half-turn": "Twice a turn: every 30 seconds" },
+        default: "turn",
+        about: "How often a world's saved while it's played (generated/multiplayer_scaling_plan.md 6D-7). Each save writes the whole world out in one step of its thread, so twice as often halves what a world that stops dead loses and doubles that cost: fine up to 50 players or so, a late step each time with many more. Its five autosaves then go back two and a half minutes, not five. A world takes it when it's next started",
+    },
     updateHour: { kind: "integer", min: 0, max: 23, default: 3, about: "The hour it installs new versions by itself from, and takes the restart below, this computer's time (3 is 3 in the morning)" },
     updateNotice: { kind: "integer", min: 0, max: 60, default: 0, about: "With players in at that hour, install a new version anyway after this many minutes' notice to them: they're told, sent out as it restarts, and their games bring them back by themselves. 0: it waits for a night when nobody's in" },
     restartEvery: { kind: "integer", min: 0, max: 90, default: 0, about: "Restart by itself once it's been running this many days, at that hour (an update's restart starts the count again). 0: never. A server that's well needs none: turn it on if Health shows its memory climbing week on week" },

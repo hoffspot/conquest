@@ -20,7 +20,8 @@ import { buildWorld } from "../client/js/core/overworld.js";
 import { createRandom } from "../client/js/core/random.js";
 import { WorldRunner } from "../client/js/core/runner.js";
 import { decode, encode, encodePlain } from "../client/js/core/wire.js";
-import { Keeper, KEEPER } from "../server/keeper.js";
+import { TURN_MS } from "../client/js/core/war/war.js";
+import { Keeper, KEEPER, SAVE_EVERY } from "../server/keeper.js";
 import { mirrored } from "./replicated.js";
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "snapshots");
@@ -378,6 +379,57 @@ describe("the world as a host sends it (core/netplay.js Hosting)", () => {
 });
 
 describe("a world saved a few steps after its war's turn (server/keeper.js)", () => {
+    it("saves twice a turn where it's told to, the second half a turn after the first; each war turn alone as it ever was; and says how long each held its thread", async () => {
+        assert.deepEqual(SAVE_EVERY, ["turn", "half-turn"]);
+
+        const played = async (options) => {
+            const host = new Host(buildWorld({ seed: 2 }), { populate: false });
+
+            host.join({ id: HOST_PLAYER, hero: { name: "Ada", shape: {}, look: {}, weapon: "sword", boots: false } });
+            host.populate();
+
+            const saves = [];
+            const stored = { meta: { played: 0 }, store: { world: { saveText: async (text, about) => saves.push(about.worldTime) } }, journal: async () => {} };
+            let now = 0;
+            const runner = new WorldRunner(host, { clock: () => (now += 0.5) });
+            const keeper = options === undefined ? new Keeper(runner, stored) : new Keeper(runner, stored, options);
+            const taken = [];
+            const turned = [];
+            const turn = runner.onTurn;
+
+            keeper.onTaken = (ms) => taken.push(ms);
+            runner.onTurn = (war) => {
+                turned.push(host.battle.time);
+                turn(war);
+            };
+
+            // (Three turns of the war, and a little over)
+            while (turned.length < 3 || host.battle.time < turned[2] + TURN_MS / 2 + 10 * STEP_MS) {
+                runner.advance(STEP_MS);
+            }
+
+            await keeper.settled();
+
+            return { keeper, saves, taken, turned };
+        };
+        const after = KEEPER.after * STEP_MS;
+        const once = await played();
+        const twice = await played({ every: "half-turn" });
+
+        assert.equal(once.keeper.every, "turn");
+        assert.deepEqual(once.saves, once.turned.map((at) => at + after));
+        assert.equal((await played({ every: "hourly" })).keeper.every, "turn", "(what it doesn't know of is as it ever was)");
+
+        assert.equal(twice.keeper.every, "half-turn");
+        assert.deepEqual(twice.turned, once.turned, "(the same world, whichever)");
+        assert.deepEqual(twice.saves, twice.turned.flatMap((at) => [at + after, at + TURN_MS / 2 + after]));
+        assert.equal(TURN_MS / 2, 30000);
+
+        // (Each save's hold on the thread told, once it's over and before it's on the disk)
+        assert.deepEqual([once.taken.length, twice.taken.length], [3, 6]);
+        assert.ok([...once.taken, ...twice.taken].every((ms) => ms > 0));
+    });
+
     it("saves it KEEPER.after steps after the turn, once for a turn, from the world's own text; and a save asked for meanwhile is the turn's", async () => {
         const host = new Host(buildWorld({ seed: 2 }), { populate: false });
 
