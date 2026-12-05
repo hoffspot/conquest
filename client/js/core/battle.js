@@ -81,7 +81,7 @@ import { crosses, nearestFree, squareKey, squaresOf } from "./grid.js";
 import { routeBetween } from "./interiors.js";
 import { playerSight, sightAt } from "./light.js";
 import { navigatorOf, standing } from "./navigation.js";
-import { count, inner, lap as timed, outer, timing } from "./probe.js";
+import { count, inner, lap as timed, outer, placed, timing } from "./probe.js";
 import { createRandom } from "./random.js";
 import { BECKON, REST_EVERY, ROLES } from "./roles.js";
 import { rollHeal, rollSpell, SCHOOLS, SPELL_COOLDOWN, SPELLS, WARD } from "./spells.js";
@@ -3306,8 +3306,13 @@ export class Battle {
             for (let a = 0; a < actors.length; a++) {
                 const actor = actors[a];
 
-                if (probed && part !== (THINKS[actor.ai] ?? THINKS.other)) {
-                    timed((part = THINKS[actor.ai] ?? THINKS.other));
+                if (probed) {
+                    if (part !== (THINKS[actor.ai] ?? THINKS.other)) {
+                        timed((part = THINKS[actor.ai] ?? THINKS.other));
+                    }
+
+                    // (And by where it is, for probes that tell the maps apart: the plan's 4-13)
+                    placed(actor.map !== OUTSIDE);
                 }
 
                 // (One held: no turn, but its next look's time kept; timed with its kind's turns)
@@ -3346,8 +3351,13 @@ export class Battle {
             for (let a = 0; a < actors.length; a++) {
                 const actor = actors[a];
 
-                if (probed && part !== (THINKS[actor.ai] ?? THINKS.other)) {
-                    timed((part = THINKS[actor.ai] ?? THINKS.other));
+                if (probed) {
+                    if (part !== (THINKS[actor.ai] ?? THINKS.other)) {
+                        timed((part = THINKS[actor.ai] ?? THINKS.other));
+                    }
+
+                    // (And by where it is, for probes that tell the maps apart: the plan's 4-13)
+                    placed(actor.map !== OUTSIDE);
                 }
 
                 // (One held: no turn, but its next look's time kept; timed with its kind's turns)
@@ -3376,6 +3386,8 @@ export class Battle {
                     timed((part = MOVES[actor.ai] ?? MOVES.other));
                 }
 
+                placed(actor.map !== OUTSIDE);
+
                 // (Who's in it, counted as each is come to: no going through everyone again for
                 // it. One held is in it, and counted as the rest are, and among the held)
                 this.#work[Object.hasOwn(MOVES, actor.ai) ? actor.ai : "other"]++;
@@ -3392,11 +3404,15 @@ export class Battle {
         probed && timed("battle.fight");
 
         for (let a = 0; a < actors.length; a++) {
+            probed && placed(actors[a].map !== OUTSIDE);
+
             if (!idling || lulled[a] === 0) {
                 this.#fight(actors[a]);
             }
         }
 
+        // (What follows is no one character's)
+        probed && placed(null);
         probed && timed("battle.effects");
         this.#fly();
         this.#burst();

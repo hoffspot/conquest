@@ -226,6 +226,17 @@ export function timing() {
     return installed === null || installed.name === null ? undefined : installed.name;
 }
 
+/**
+ * Whose work what's timed from now is: a character's on an inside map (true), one's out of
+ * doors (false), or no one character's (null). Nothing, unless the probes installed tell the
+ * maps apart (`maps`: the load's, for generated/multiplayer_scaling_plan.md 4-13).
+ */
+export function placed(inside) {
+    if (installed !== null && installed.maps !== null) {
+        installed.place(inside);
+    }
+}
+
 /** `n` more of the work counted under `name`. Nothing, with no probes installed. */
 export function count(name, n = 1) {
     if (installed !== null) {
@@ -263,10 +274,15 @@ export class Probes {
      *   time is too coarse to time a pass by).
      * @param {boolean} [options.inner] - Whether a pass's parts are timed apart from it (`inner`:
      *   they are, unless this is false).
+     * @param {boolean} [options.maps] - Whether the time's told apart by whose work it is as
+     *   well (`placed`): a character's on an inside map, or one's out of doors.
      */
-    constructor({ clock, inner: apart = true }) {
+    constructor({ clock, inner: apart = true, maps = false }) {
         this.clock = clock;
         this.inner = apart;
+        /** The time by whose work it was (ms: `placed`), where that's told apart; else null. And whose it is now ("inside", "outside", or null: no one character's). */
+        this.maps = maps ? { inside: 0, outside: 0 } : null;
+        this.where = null;
 
         /** Each pass's time (by name: { ms, calls }), and each counter's sum (by name). */
         this.passes = new Map();
@@ -284,6 +300,10 @@ export class Probes {
 
         if (this.current !== null) {
             this.current.ms += now - this.since;
+
+            if (this.where !== null) {
+                this.maps[this.where] += now - this.since;
+            }
         }
 
         this.name = name;
@@ -306,6 +326,29 @@ export class Probes {
         this.since = now;
     }
 
+    /** Whose work it is from now (`placed`): what's been timed since the last lap goes to whose it was. */
+    place(inside) {
+        const where = inside === null ? null : inside ? "inside" : "outside";
+
+        if (where === this.where) {
+            return;
+        }
+
+        if (this.current !== null) {
+            const now = this.clock();
+
+            this.current.ms += now - this.since;
+
+            if (this.where !== null) {
+                this.maps[this.where] += now - this.since;
+            }
+
+            this.since = now;
+        }
+
+        this.where = where;
+    }
+
     /** `name`'s pass begun within the one being timed: returns that one's name. */
     within(name) {
         const from = this.name;
@@ -325,6 +368,11 @@ export class Probes {
 
         this.passes.clear();
         this.counts.clear();
+
+        if (this.maps !== null) {
+            this.maps.inside = 0;
+            this.maps.outside = 0;
+        }
         this.current = null;
         this.name = null;
 

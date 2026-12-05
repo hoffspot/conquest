@@ -8,7 +8,7 @@ import { STEP_MS } from "../client/js/core/battle.js";
 import { Host } from "../client/js/core/host.js";
 import { Hosting, NET_VERSION } from "../client/js/core/netplay.js";
 import { buildWorld } from "../client/js/core/overworld.js";
-import { BATTLE_KINDS, BATTLE_PASSES, count, COUNTERS, FLUSH_PASSES, HOST_PASSES, inner, install, lap, outer, Probes, probing, timing, uninstall } from "../client/js/core/probe.js";
+import { BATTLE_KINDS, BATTLE_PASSES, count, COUNTERS, FLUSH_PASSES, HOST_PASSES, inner, install, lap, outer, placed, Probes, probing, timing, uninstall } from "../client/js/core/probe.js";
 import { encode } from "../client/js/core/wire.js";
 import { startFor } from "../client/js/core/worldplan/plan.js";
 
@@ -159,6 +159,54 @@ describe("the probes (core/probe.js)", () => {
         uninstall();
 
         assert.deepEqual(probes.toJSON().passes, { battle: { ms: 21, calls: 1 } });
+    });
+
+    it("tell the time apart by whose work it was, where they're made to: a character's on an inside map, one's out of doors, or no one's; the passes' own times the same either way", () => {
+        let now = 0;
+        const probes = install(new Probes({ clock: () => now, maps: true }));
+
+        assert.deepEqual(probes.maps, { inside: 0, outside: 0 });
+        lap("battle.muster");
+        now += 1;
+        lap("battle.think.wild");
+        placed(true);
+        now += 2;
+        placed(true);
+        now += 4;
+        placed(false);
+        now += 8;
+
+        // (A way looked for within its turn is whoever's turn it is)
+        const from = inner("battle.search");
+
+        now += 16;
+        outer(from);
+        now += 32;
+        lap("battle.move.wild");
+        placed(true);
+        now += 64;
+        placed(null);
+        lap("battle.effects");
+        now += 128;
+        lap(null);
+
+        assert.deepEqual(probes.maps, { inside: 2 + 4 + 64, outside: 8 + 16 + 32 });
+        assert.deepEqual(probes.toJSON().passes, { "battle.effects": { ms: 128, calls: 1 }, "battle.move.wild": { ms: 64, calls: 1 }, "battle.muster": { ms: 1, calls: 1 }, "battle.search": { ms: 16, calls: 1 }, "battle.think.wild": { ms: 2 + 4 + 8 + 32, calls: 1 } });
+        probes.reset();
+        assert.deepEqual(probes.maps, { inside: 0, outside: 0 });
+        uninstall();
+
+        // (And probes that don't tell them apart: nothing kept of it, nothing asked of the clock for it)
+        let asked = 0;
+        const plain = install(new Probes({ clock: () => (asked++, now) }));
+
+        lap("battle.think.wild");
+        placed(true);
+        placed(false);
+        lap(null);
+        assert.deepEqual([plain.maps, asked], [null, 2]);
+        uninstall();
+        placed(true);
     });
 
     it("count work by name, and forget it all when reset, a pass being timed timed from then", () => {

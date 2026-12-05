@@ -1193,6 +1193,29 @@ who came in, left or was refused as events of their own. What the server wrote t
 (a setting changed, a player sent out or given a part, a restore, a key by its label) is in the
 journal alone: read it in Activity.
 
+**What the inside maps cost a step** (`npm run load -- --inside-share`; the scaling plan's 4-13,
+for its instance threads). The probes time a step by what it does, not by map, and the battle
+steps every character of every map in one order. So the battle says, as it steps each one, whose
+work it is (`core/probe.js` `placed`, for probes made with `maps`: the load's), and the load
+reads the steps once the `dungeons` run's parties are all in: every player in a dungeon or a
+tavern, four to a door, which is as much as the inside maps ever take.
+
+| Players | A step, ms | Characters on inside maps (players of them) | Theirs, ms | Share of the step | Out of doors, ms | No one's, ms |
+|---|---|---|---|---|---|---|
+| 8 | 0.43 | 44 (4.6) | 0.14 | 33% | 0.10 | 0.02 |
+| 25 | 1.50 | 121 (14) | 0.49 | 32% | 0.47 | 0.05 |
+| 100 | 4.18 | 258 (49) | 0.90 | 22% | 1.62 | 0.11 |
+
+(Seed 2, 120 s, a 4-core Linux container with other work on it, 5 December 2026: means of the
+steps from ten seconds after the last party came to its door. "Theirs" is their turns to think,
+their walking, their blows and the ways found for them. The rest of a step isn't the battle's:
+the host's passes and what's sent.) It also plays the run with the parties held at their doors,
+twice, and sets the runs side by side with how far two of the same differ: at 8 and 25 the
+difference is too small to see, and at 100 a step is 4.5 ms *shorter* with the parties in (4.2
+against 8.7), because a party held at its door stands out of doors, where the wilds round it are
+awake for it. So the share isn't read from two runs' difference, which is what the plan first
+asked for, but from the battle's own count.
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run
