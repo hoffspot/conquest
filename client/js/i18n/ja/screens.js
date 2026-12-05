@@ -141,7 +141,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "the goblins' camps": "ゴブリンの野営地",
     "the giant spiders' camps": "大蜘蛛の巣窟",
     "the restless dead's camps": "彷徨える死者の溜まり場",
-    "the trolls' camps": "トロルの野営地",
+    "the trolls' camps": "トロールの野営地",
     "the raiders' camps": "略奪者の野営地",
     "the cultists' camps": "邪教徒の野営地",
     "the drake's lair": "ドレイクのねぐら",
@@ -859,5 +859,5 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "{0}, {1}##an action, whom it's for": "{0}、{1}",
     "At {0}##a spell, opened at so much of a skill": "{0}で習得",
     "{0}, {1}, {2}##whose wheel, its side, the slice": "{0}、{1}、{2}",
-    "{0}'s##a marker, whose it is": "{0}の",
+    "{0}'s##a marker, whose it is": "{0}のマーカー",
 });
