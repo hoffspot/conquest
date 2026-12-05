@@ -28,6 +28,7 @@
 //
 // It only shows and hears: the game (game.js) says what's in each and what to do.
 
+import { t, tr } from "../core/words.js";
 import { ICONS, useDefs } from "./icons.js";
 import { BARE_MS, Press } from "./press.js";
 import { actionOf, iconOf, offensive, QUICK, QUICK_SHOWN, whomFor } from "./wheel.js";
@@ -45,12 +46,12 @@ export const QUICK_LINGER = 3;
 
 /** Why an Action Bar action can't be used, said when it's tapped (beside core/host.js REFUSALS). */
 export const QUICK_REFUSALS = Object.freeze({
-    untargeted: "Tap a foe first: that's used on them",
-    none: "You've none left",
-    weapon: "Not with that weapon",
+    untargeted: t`Tap a foe first: that's used on them`,
+    none: t`You've none left`,
+    weapon: t`Not with that weapon`,
     // (Cure, and Buff all: core/smartcast.js)
-    uncured: "Nothing there you can cure",
-    buffed: "Your buffs are all up",
+    uncured: t`Nothing there you can cure`,
+    buffed: t`Your buffs are all up`,
 });
 
 /**
@@ -90,7 +91,7 @@ export function fillSlot(slot, key, count = 0) {
     slot.filledCount = count;
 
     const action = actionOf(key);
-    const label = action?.label ?? "Empty";
+    const label = action ? tr(action.label) : t`Empty`;
 
     if (slot.dataset.action !== (key ?? "")) {
         useDefs();
@@ -109,7 +110,8 @@ export function fillSlot(slot, key, count = 0) {
         shown.textContent = counted;
     }
 
-    const said = action ? `${label}, ${whomFor(key).replace(/^./, (first) => first.toLowerCase())}${action.item ? `, ${count} left` : ""}` : "Empty";
+    const whom = whomFor(key).replace(/^./, (first) => first.toLowerCase());
+    const said = action ? (action.item ? t`${label}, ${whom}, ${count} left` : t`${label}, ${whom}`) : t`Empty`;
 
     if (slot.getAttribute("aria-label") !== said) {
         slot.setAttribute("aria-label", said);
@@ -136,7 +138,7 @@ export class QuickBar {
         this.element = document.createElement("div");
         this.element.className = "quickbar";
         this.element.setAttribute("role", "toolbar");
-        this.element.setAttribute("aria-label", "Action Bar");
+        this.element.setAttribute("aria-label", t`Action Bar`);
         this.element.inert = true;
 
         /** Each slot's press (app/press.js), by index. */
@@ -335,8 +337,8 @@ export class QuickBar {
         this.page = page ? 1 : 0;
         this.element.dataset.page = String(this.page + 1);
         this.swapper.querySelector(".quick-swap-bar").textContent = String(this.page + 1);
-        this.swapper.setAttribute("aria-label", `Swap Bar: Action Bar ${this.page + 1} shown, swap to Action Bar ${2 - this.page}`);
-        this.swapper.title = "Swap Bar (`)";
+        this.swapper.setAttribute("aria-label", t`Swap Bar: Action Bar ${this.page + 1} shown, swap to Action Bar ${2 - this.page}`);
+        this.swapper.title = t`Swap Bar (${"`"})`;
 
         if (!flip) {
             return;
@@ -452,7 +454,7 @@ export class QuickBar {
         ghost.append(...parts.map((part) => part.cloneNode(true)));
         slot.querySelector(".quick-ghost")?.remove();
         fillSlot(slot, key, count);
-        this.#name(slot, actionOf(key)?.label ?? "");
+        this.#name(slot, tr(actionOf(key)?.label ?? ""));
 
         if (still() || typeof slot.animate !== "function") {
             return;
