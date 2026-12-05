@@ -28,6 +28,7 @@
 import { WET } from "../core/overworld.js";
 import { BIOMES, CELL, CELLS, CHUNK, CHUNKS, WATER, WORLD_SIZE } from "../core/worldplan/plan.js";
 import { MARKER_NAMES } from "../core/markers.js";
+import { t, tr } from "../core/words.js";
 import { drawBuildingIcon, drawMarker, drawMissionMark, drawPartyPin, drawPing, drawSearch, drawTracked, drawWarMark, FORT_ICONS, ICON_NAMES, MARKER_COLOURS } from "./mapicons.js";
 import { FORD_MARK, grassOf, paintPatch, WATER_COLOURS } from "./minimap.js";
 import { HOLD_MS } from "./press.js";
@@ -123,7 +124,7 @@ const TIP = Object.freeze({ reach: 4, tapped: 4000 });
  * and whether it was tracked home by its trails.
  */
 export function iconAbout({ kind, about = null, finder = null, tracked = false }) {
-    return [about ?? ICON_NAMES[kind] ?? "", finder ? `found by ${finder}` : "", tracked ? "tracked home by its trails" : ""].filter(Boolean).join(" · ");
+    return [tr(about ?? ICON_NAMES[kind] ?? ""), finder ? t`found by ${finder}` : "", tracked ? t`tracked home by its trails` : ""].filter(Boolean).join(" · ");
 }
 
 // The pin and the way to it: their colours (the column's blue in the world)
@@ -756,9 +757,9 @@ export class WorldMap {
                         context.lineJoin = "round";
                         context.lineWidth = 3;
                         context.strokeStyle = "rgba(20, 14, 8, 0.85)";
-                        context.strokeText(`found by ${icon.finder}`, x, y + ICON_SIZE * 0.6);
+                        context.strokeText(t`found by ${icon.finder}`, x, y + ICON_SIZE * 0.6);
                         context.fillStyle = FINDER_COLOUR;
-                        context.fillText(`found by ${icon.finder}`, x, y + ICON_SIZE * 0.6);
+                        context.fillText(t`found by ${icon.finder}`, x, y + ICON_SIZE * 0.6);
                         finders.push(icon.finder);
                     }
 
@@ -795,7 +796,7 @@ export class WorldMap {
             context.textBaseline = "middle";
             context.lineJoin = "round";
 
-            for (const [text, dy, colour] of [[branch.name, -BRANCH_SIZE * 0.85, "#f6ead0"], [branch.here ? "You are here" : (branch.note ?? (branch.fare ? `${branch.fare} gold` : "Free")), BRANCH_SIZE * 0.85, branch.here ? "#8fd2ff" : "#f0c96a"]]) {
+            for (const [text, dy, colour] of [[branch.name, -BRANCH_SIZE * 0.85, "#f6ead0"], [branch.here ? t`You are here` : (branch.note ?? (branch.fare ? t`${branch.fare} gold` : t`Free`)), BRANCH_SIZE * 0.85, branch.here ? "#8fd2ff" : "#f0c96a"]]) {
                 context.lineWidth = 4;
                 context.strokeStyle = "rgba(20, 14, 8, 0.85)";
                 context.strokeText(text, x, y + dy);
@@ -910,7 +911,7 @@ export class WorldMap {
                 }
 
                 context.restore();
-                spots.push({ x, y, r: Math.min(r, 24) + TIP.reach, about: `A hell rift${known ? "" : ", somewhere in it"}: sealed of itself in ${Math.max(1, Math.ceil(left / 60000))} min, unless it's closed first` });
+                spots.push({ x, y, r: Math.min(r, 24) + TIP.reach, about: known ? t`A hell rift: sealed of itself in ${Math.max(1, Math.ceil(left / 60000))} min, unless it's closed first` : t`A hell rift, somewhere in it: sealed of itself in ${Math.max(1, Math.ceil(left / 60000))} min, unless it's closed first` });
             }
         }
 
@@ -959,7 +960,7 @@ export class WorldMap {
             context.closePath();
             context.fillStyle = "#f0c96a";
             context.fill();
-            spots.push({ x, y, r: 9 + TIP.reach, about: mark.label ? `Your request: ${mark.label}` : "Where a request of yours takes you" });
+            spots.push({ x, y, r: 9 + TIP.reach, about: mark.label ? t`Your request: ${mark.label}` : t`Where a request of yours takes you` });
         }
 
         // The way to the pin, and the pin: blue, glowing, fog or no
@@ -978,9 +979,9 @@ export class WorldMap {
             }
 
             drawMarker(context, x, y, marker.icon, { size: MARKER_SIZE });
-            spots.push({ x, y: y - MARKER_SIZE * 0.95, r: MARKER_REACH, about: [marker.words ? `${MARKER_NAMES[marker.icon] ?? "Marker"}: ${marker.words}` : `Your marker: ${MARKER_NAMES[marker.icon] ?? "a marker"}`, marker.from ? `from ${marker.from}` : ""].filter(Boolean).join(" · ") });
+            spots.push({ x, y: y - MARKER_SIZE * 0.95, r: MARKER_REACH, about: [marker.words ? t`${MARKER_NAMES[marker.icon] ?? t`Marker`}: ${marker.words}` : t`Your marker: ${MARKER_NAMES[marker.icon] ?? t`a marker`}`, marker.from ? t`from ${marker.from}` : ""].filter(Boolean).join(" · ") });
 
-            const words = view.scale <= MARKER_WORDS_FROM ? (marker.words || (marker.from ? `${marker.from}'s` : "")) : "";
+            const words = view.scale <= MARKER_WORDS_FROM ? (marker.words || (marker.from ? t`${marker.from}'s` : "")) : "";
 
             if (words) {
                 context.font = `600 12px Georgia, "Times New Roman", serif`;
@@ -1337,8 +1338,8 @@ export class WorldMap {
             context.fillStyle = "#2a1608";
             context.fillText(String(plan.place), bx, by + 0.5);
 
-            label(plan.kind === "garrison" ? "Forward garrison" : "Guard tower", x, y - PLAN_SIZE * 0.95, "#f6ead0");
-            label(plan.counselled ? "Counselled" : plan.affordable ? "The stores hold it" : "Saving for it", x, y + PLAN_SIZE * 0.95, plan.counselled ? "#f0c96a" : plan.affordable ? "#a8e08c" : "#e8b07a", 12);
+            label(plan.kind === "garrison" ? t`Forward garrison` : t`Guard tower`, x, y - PLAN_SIZE * 0.95, "#f6ead0");
+            label(plan.counselled ? t`Counselled` : plan.affordable ? t`The stores hold it` : t`Saving for it`, x, y + PLAN_SIZE * 0.95, plan.counselled ? "#f0c96a" : plan.affordable ? "#a8e08c" : "#e8b07a", 12);
             icons.push(FORT_ICONS[plan.kind]);
         }
     }

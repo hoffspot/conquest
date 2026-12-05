@@ -6,6 +6,7 @@
 //
 // It only shows: what's read is the game's (app/game.js).
 
+import { t, tr } from "../core/words.js";
 import { WRITINGS } from "../core/writings.js";
 
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -24,8 +25,8 @@ export class ReaderPanel {
         this.title.id = "readertitle";
         this.close = element("button", "reader-close");
         this.close.type = "button";
-        this.close.setAttribute("aria-label", "Close");
-        this.close.title = "Close (Esc)";
+        this.close.setAttribute("aria-label", t`Close`);
+        this.close.title = t`Close (Esc)`;
         this.close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         this.close.addEventListener("click", () => this.onClose());
         header.append(this.title, this.close);
@@ -35,14 +36,14 @@ export class ReaderPanel {
         // (Back a page, how far through it is, and on a page)
         const footer = element("footer", "reader-footer");
 
-        this.back = element("button", "reader-turn reader-back", "Back");
+        this.back = element("button", "reader-turn reader-back", t`Back`);
         this.back.type = "button";
-        this.back.setAttribute("aria-label", "The page before");
+        this.back.setAttribute("aria-label", t`The page before`);
         this.back.addEventListener("click", () => this.turn(-1));
         this.at = element("span", "reader-at");
-        this.on = element("button", "reader-turn reader-on", "On");
+        this.on = element("button", "reader-turn reader-on", t`On`);
         this.on.type = "button";
-        this.on.setAttribute("aria-label", "The next page");
+        this.on.setAttribute("aria-label", t`The next page`);
         this.on.addEventListener("click", () => this.turn(1));
         footer.append(this.back, this.at, this.on);
 
@@ -74,7 +75,7 @@ export class ReaderPanel {
 
         this.id = id;
         this.writing = writing;
-        this.title.textContent = writing.title;
+        this.title.textContent = tr(writing.title);
         this.panel.hidden = false;
         this.#page(index);
     }
@@ -105,13 +106,13 @@ export class ReaderPanel {
 
         this.index = entries.indexOf(entry);
         this.page.replaceChildren(
-            element("h3", "reader-heading", entry.heading),
-            ...(entry.hand ? [element("p", "reader-hand", entry.hand)] : []),
-            ...entry.text.map((paragraph) => element("p", "reader-text", paragraph)),
-            ...(entry.signed ? [element("p", "reader-signed", entry.signed)] : []),
+            element("h3", "reader-heading", tr(entry.heading)),
+            ...(entry.hand ? [element("p", "reader-hand", tr(entry.hand))] : []),
+            ...entry.text.map((paragraph) => element("p", "reader-text", tr(paragraph))),
+            ...(entry.signed ? [element("p", "reader-signed", tr(entry.signed))] : []),
         );
         this.page.scrollTop = 0;
-        this.at.textContent = `${this.index + 1} of ${entries.length}`;
+        this.at.textContent = t`${this.index + 1} of ${entries.length}`;
         this.back.disabled = this.index === 0;
         this.on.disabled = this.index === entries.length - 1;
     }

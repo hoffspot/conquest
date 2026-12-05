@@ -17,6 +17,7 @@
 
 import { bonusOf, CHAIN, ELEMENTS, isWhole, sigilSpell } from "../core/prismatic.js";
 import { SCHOOLS, SPELLS } from "../core/spells.js";
+import { t } from "../core/words.js";
 import { PETAL } from "./spellicons.js";
 
 /** Each element's colour in the sigil (as its icon has it: spellicons.js prismatic). */
@@ -28,8 +29,8 @@ export const SIGIL_COLOURS = Object.freeze({ fire: "#ff7a2e", earth: "#c49a4a", 
  * of battle time, as long as styles.css's sigil-broken and sigil-faded), and what it says meanwhile.
  */
 export const SIGIL_ENDS = Object.freeze({
-    broken: Object.freeze({ ms: 900, said: "The Prismatic chain is broken: its strength is lost." }),
-    faded: Object.freeze({ ms: 1600, said: "The Prismatic sigil fades, its power unspent." }),
+    broken: Object.freeze({ ms: 900, said: t`The Prismatic chain is broken: its strength is lost.` }),
+    faded: Object.freeze({ ms: 1600, said: t`The Prismatic sigil fades, its power unspent.` }),
 });
 
 /**
@@ -49,21 +50,20 @@ export function timeLeft(prism, time) {
 
 /** What the sigil says of a chain, for a screen reader (and its tooltip). */
 export function sigilSaid(prism) {
-    const bonus = `every attack spell ${Math.round(bonusOf(prism) * 100)}% stronger`;
+    const bonus = t`every attack spell ${Math.round(bonusOf(prism) * 100)}% stronger`;
 
     if (isWhole(prism)) {
-        return `The Prismatic sigil, whole: cast Prismatic Destruction on your foe (${bonus})`;
+        return t`The Prismatic sigil, whole: cast Prismatic Destruction on your foe (${bonus})`;
     }
 
-    const held = prism.pieces.length ? `${prism.pieces.length} of 4 pieces` : "no pieces yet";
-    const climbing = prism.element ? `, ${prism.element} chain at spell ${prism.step} of ${SCHOOLS[prism.element].tiers.length}` : "";
+    const held = prism.pieces.length ? t`${prism.pieces.length} of 4 pieces` : t`no pieces yet`;
     const offered = sigilSpell(prism);
 
     if (offered) {
-        return `The Prismatic sigil, ${prism.piece}'s piece just earned: cast ${SPELLS[offered].label} on your foe, spending it (${held}, ${bonus})`;
+        return t`The Prismatic sigil, ${prism.piece}'s piece just earned: cast ${SPELLS[offered].label} on your foe, spending it (${held}, ${bonus})`;
     }
 
-    return `The Prismatic sigil: ${held}${climbing} (${bonus})`;
+    return prism.element ? t`The Prismatic sigil: ${held}, ${prism.element} chain at spell ${prism.step} of ${SCHOOLS[prism.element].tiers.length} (${bonus})` : t`The Prismatic sigil: ${held} (${bonus})`;
 }
 
 export class Sigil {

@@ -35,6 +35,7 @@
 import { actionsOf, BAR_SLOTS, barHeld, bindingsOf, buttonsOf, DEAD_ZONE, HEART, HOLD_MS, heartDue, nearestThatWay, PadReader, rumbleAt, sliceOf, swapped, symbolOf, symbolsFor } from "./gamepad.js";
 import { CodePicker, lower, PadKeyboard, raisable, raise, READY_LINES } from "./padkeys.js";
 import { actionFor, heldBy, keyMap, keyOf, keysOf } from "./keys.js";
+import { t } from "../core/words.js";
 
 // Held, the D-pad (or the left stick pushed over) goes on again after this long (ms), then this
 // often; how far the stick's pushed over to count as the D-pad
@@ -58,19 +59,22 @@ const TYPED = /^(text|search|url|email|password|number|tel)$/;
  * from the ring, the panel's what its button on the screen opens.
  */
 export const RING = Object.freeze([
-    Object.freeze({ id: "map", name: "World map" }),
-    Object.freeze({ id: "journal", name: "Journal" }),
-    Object.freeze({ id: "spellbook", name: "Spellbook" }),
-    Object.freeze({ id: "chat", name: "Party chat" }),
-    Object.freeze({ id: "party", name: "Party" }),
-    Object.freeze({ id: "pack", name: "Pack" }),
+    Object.freeze({ id: "map", name: t`World map` }),
+    Object.freeze({ id: "journal", name: t`Journal` }),
+    Object.freeze({ id: "spellbook", name: t`Spellbook` }),
+    Object.freeze({ id: "chat", name: t`Party chat` }),
+    Object.freeze({ id: "party", name: t`Party` }),
+    Object.freeze({ id: "pack", name: t`Pack` }),
 ]);
 
 // The ring held open by a key, not a button (keyRing)
 const KEY_RING = "key";
 
+// What a button that goes back says, where it isn't marked as one (as the player's language says each)
+const BACKS = new Set([t`Back`, t`Cancel`, t`Close`, t`Not now`].map((words) => words.toLowerCase()));
+
 /** What the player's told when the controller's pressed but the sound can't start without a tap. */
-export const SOUND_NOTE = "Tap the screen once to turn the sound on";
+export const SOUND_NOTE = t`Tap the screen once to turn the sound on`;
 
 function element(tag, className, text) {
     const made = document.createElement(tag);
@@ -137,7 +141,7 @@ export class PadPlay {
         this.ring = element("div", "padring");
         this.ring.hidden = true;
         this.ring.setAttribute("role", "menu");
-        this.ring.setAttribute("aria-label", "Panels");
+        this.ring.setAttribute("aria-label", t`Panels`);
         this.ring.append(
             ...RING.map(({ id, name }, index) => {
                 const slice = element("span", "padring-slice", name);
@@ -262,7 +266,7 @@ export class PadPlay {
         // (Gone mid-game, a flat battery or Bluetooth lost: the game waits for them)
         if (was && document.body.dataset.screen === "hud" && game?.running) {
             this.how.pause();
-            this.how.message?.("Your controller's gone, so the game's paused. Connect it again, or carry on by touch.", 6);
+            this.how.message?.(t`Your controller's gone, so the game's paused. Connect it again, or carry on by touch.`, 6);
         }
 
         this.#putDown();
@@ -505,7 +509,7 @@ export class PadPlay {
                 break;
             case "walk":
                 this.#walking = !this.#walking;
-                game.hud?.message(this.#walking ? "Walking" : "Running", 1);
+                game.hud?.message(this.#walking ? t`Walking` : t`Running`, 1);
                 break;
             case "recentre":
                 game.recentre();
@@ -797,19 +801,19 @@ export class PadPlay {
 
         const kind = this.symbols;
         const settings = this.how.settings;
-        const parts = [`${symbolOf(swapped("cross", settings.padSwap), kind)} Choose`, `${symbolOf(swapped("circle", settings.padSwap), kind)} Back`];
+        const parts = [t`${symbolOf(swapped("cross", settings.padSwap), kind)} Choose`, t`${symbolOf(swapped("circle", settings.padSwap), kind)} Back`];
 
         if (this.#tabsOf(scope, focused).length > 1) {
-            parts.push(`${symbolOf("l1", kind)} ${symbolOf("r1", kind)} Tabs`);
+            parts.push(t`${symbolOf("l1", kind)} ${symbolOf("r1", kind)} Tabs`);
         }
 
         if (this.how.game()?.reader?.open) {
-            parts.push(`${symbolOf("l1", kind)} ${symbolOf("r1", kind)} Pages`);
+            parts.push(t`${symbolOf("l1", kind)} ${symbolOf("r1", kind)} Pages`);
         }
 
         // (In the Pack, on something that can be marked as junk)
         if (this.how.game()?.padJunk?.(focused, { ask: true })) {
-            parts.push(`${symbolOf("triangle", kind)} Junk`);
+            parts.push(t`${symbolOf("triangle", kind)} Junk`);
         }
 
         const words = parts.join("   ");
@@ -1076,7 +1080,7 @@ export class PadPlay {
             return;
         }
 
-        const backs = this.#selectables(scope).filter((el) => el.matches("[data-back], .menu-back") || /^(back|cancel|close|not now)$/i.test(el.textContent.trim()));
+        const backs = this.#selectables(scope).filter((el) => el.matches("[data-back], .menu-back") || BACKS.has(el.textContent.trim().toLowerCase()));
 
         backs.at(-1)?.click();
     }

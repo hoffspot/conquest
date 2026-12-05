@@ -22,6 +22,7 @@ import { FORTS } from "../core/war/forts.js";
 import { DEPOT } from "../core/war/supply.js";
 import { ADJECTIVES, COLOURS } from "../core/war/peoples.js";
 import { FORT_NAMES, peopleOf } from "../core/war/news.js";
+import { t } from "../core/words.js";
 
 // A people's adjective, as a sentence's first word: "Orcish", "Dark elven"
 const Adjective = (id) => {
@@ -31,7 +32,7 @@ const Adjective = (id) => {
 };
 
 // What a town is, in words: "capital", "city", "town", "village"
-const KINDS = Object.freeze({ capital: "capital", city: "city", town: "town", village: "village" });
+const KINDS = Object.freeze({ capital: t`capital`, city: t`city`, town: t`town`, village: t`village` });
 
 // What something in the war is called, by its id: a town's name, "the Iron Hill mine", "the Orcish
 // camp", "the Human army"; or null
@@ -45,82 +46,110 @@ function nameOf(war, id) {
     const works = war.workAt(id);
 
     if (works) {
-        return `the ${works.name} ${works.kind}`;
+        return t`the ${works.name} ${works.kind}`;
     }
 
     const camp = war.camp(id);
 
     if (camp) {
-        return `the ${Adjective(camp.realm)} camp`;
+        return t`the ${Adjective(camp.realm)} camp`;
     }
 
     const depot = war.depot(id);
 
     if (depot) {
-        return `the ${Adjective(depot.realm)} supply depot`;
+        return t`the ${Adjective(depot.realm)} supply depot`;
     }
 
     const fort = war.fort(id);
 
     if (fort) {
-        return `the ${Adjective(fort.realm)} ${FORT_NAMES[fort.kind]}`;
+        return t`the ${Adjective(fort.realm)} ${FORT_NAMES[fort.kind]}`;
     }
 
     const force = war.force(id);
 
-    return force ? `the ${Adjective(force.realm)} ${force.kind}` : null;
+    return force ? t`the ${Adjective(force.realm)} ${force.kind}` : null;
 }
 
 // What an army or a reserve is about, in words: "attacking Grimhold", "at Calbury"
 function doing(war, force) {
-    const target = nameOf(war, force.target) ?? "the enemy";
-    const home = war.town(force.home)?.name ?? "home";
+    const target = nameOf(war, force.target) ?? t`the enemy`;
+    const home = war.town(force.home)?.name ?? t`home`;
     const there = force.leg >= force.path.length - 1;
 
     if (force.kind === "reserve") {
-        return { defend: `going out against ${target}`, back: `coming back to ${home}` }[force.mission] ?? `at ${home}`;
+        return { defend: t`going out against ${target}`, back: t`coming back to ${home}` }[force.mission] ?? t`at ${home}`;
     }
 
     return (
         {
-            muster: `mustering at ${home}`,
-            camp: force.target ? `going to camp within a march of ${target}` : there ? "at its camp" : "on its way to its camp",
-            attack: `attacking ${target}`,
-            regroup: "falling back to its camp to be made up",
-            home: there ? `at ${home}` : `going home to ${home}`,
-        }[force.mission] ?? "in the field"
+            muster: t`mustering at ${home}`,
+            camp: force.target ? t`going to camp within a march of ${target}` : there ? t`at its camp` : t`on its way to its camp`,
+            attack: t`attacking ${target}`,
+            regroup: t`falling back to its camp to be made up`,
+            home: there ? t`at ${home}` : t`going home to ${home}`,
+        }[force.mission] ?? t`in the field`
     );
+}
+
+// A supply wagon, in words: whose it is ("Our", "An Orcish", "A Human"), and where its load's going
+function wagonText(force, own) {
+    const depot = force.mission === "depot";
+
+    if (own) {
+        return depot ? t`Our supply wagon, ${force.size} guarding it, taking a load to our depot.` : t`Our supply wagon, ${force.size} guarding it, taking a load to our army.`;
+    }
+
+    if (/^[aeiou]/i.test(ADJECTIVES[force.realm] ?? "")) {
+        return depot ? t`An ${Adjective(force.realm)} supply wagon, ${force.size} guarding it, taking a load to their depot.` : t`An ${Adjective(force.realm)} supply wagon, ${force.size} guarding it, taking a load to their army.`;
+    }
+
+    return depot ? t`A ${Adjective(force.realm)} supply wagon, ${force.size} guarding it, taking a load to their depot.` : t`A ${Adjective(force.realm)} supply wagon, ${force.size} guarding it, taking a load to their army.`;
 }
 
 // What one of the forces is, in words, as the battle map tells it when it's tapped
 function forceText(war, force, own, full) {
-    const whose = own ? "Our" : `The ${Adjective(force.realm)}`;
-    const their = own ? "our" : "their";
+    const theirs = Adjective(force.realm);
 
     switch (force.kind) {
         case "army": {
             const missed = own ? (force.supply?.missed ?? 0) : 0;
-            const supply = missed ? ` Its supplies haven't got through ${missed === 1 ? "once" : `${missed} times running`}.` : "";
+            const army = own ? t`Our army, ${force.size} strong of ${full}: ${doing(war, force)}.` : t`The ${theirs} army, ${force.size} strong: ${doing(war, force)}.`;
 
-            return `${whose} army, ${force.size} strong${own ? ` of ${full}` : ""}: ${doing(war, force)}.${supply}`;
+            return missed ? t`${army} ${missed === 1 ? t`Its supplies haven't got through once.` : t`Its supplies haven't got through ${missed} times running.`}` : army;
         }
 
         case "reserve":
-            return `${whose} reserve, ${force.size} strong${own ? ` of ${full}` : ""}: ${doing(war, force)}.`;
-        case "reinforcement":
-            return `${own ? "Reinforcements" : `${Adjective(force.realm)} reinforcements`}, ${force.size} strong, on their way to join ${their} ${war.force(force.target)?.kind ?? "army"}.`;
-        case "supply":
-            return `${own ? "Our" : `${/^[aeiou]/i.test(ADJECTIVES[force.realm] ?? "") ? "An" : "A"} ${Adjective(force.realm)}`} supply wagon, ${force.size} guarding it, taking a load to ${their} ${force.mission === "depot" ? "depot" : "army"}.`;
-        case "convoy": {
-            const carrying = Object.entries(force.cargo ?? {}).map(([resource, amount]) => `${Math.floor(amount)} ${resource}`);
+            return own ? t`Our reserve, ${force.size} strong of ${full}: ${doing(war, force)}.` : t`The ${theirs} reserve, ${force.size} strong: ${doing(war, force)}.`;
+        case "reinforcement": {
+            const joining = war.force(force.target)?.kind ?? "army";
 
-            return `${whose} convoy, ${force.size} guarding it${force.back || !carrying.length ? ", going back for more" : `, carrying ${carrying.join(" and ")} to ${nameOf(war, force.target) ?? "their seat"}`}.`;
+            return own ? t`Reinforcements, ${force.size} strong, on their way to join our ${joining}.` : t`${theirs} reinforcements, ${force.size} strong, on their way to join their ${joining}.`;
+        }
+
+        case "supply":
+            return wagonText(force, own);
+        case "convoy": {
+            const carrying = Object.entries(force.cargo ?? {}).map(([resource, amount]) => t`${Math.floor(amount)} ${resource}`);
+
+            if (force.back || !carrying.length) {
+                return own ? t`Our convoy, ${force.size} guarding it, going back for more.` : t`The ${theirs} convoy, ${force.size} guarding it, going back for more.`;
+            }
+
+            const cargo = carrying.reduce((all, one) => t`${all} and ${one}`);
+            const target = nameOf(war, force.target) ?? t`their seat`;
+
+            return own ? t`Our convoy, ${force.size} guarding it, carrying ${cargo} to ${target}.` : t`The ${theirs} convoy, ${force.size} guarding it, carrying ${cargo} to ${target}.`;
         }
 
         case "envoy":
-            return `${whose} envoy, on their way to the ${peopleOf(force.target)}.`;
-        default:
-            return `${whose} ${force.size}, going to win back ${nameOf(war, force.target) ?? "their works"}.`;
+            return own ? t`Our envoy, on their way to the ${peopleOf(force.target)}.` : t`The ${theirs} envoy, on their way to the ${peopleOf(force.target)}.`;
+        default: {
+            const target = nameOf(war, force.target) ?? t`their works`;
+
+            return own ? t`Our ${force.size}, going to win back ${target}.` : t`The ${theirs} ${force.size}, going to win back ${target}.`;
+        }
     }
 }
 
@@ -155,7 +184,7 @@ export function battleMapView(war, realmId, { explored = null, rank = 0 } = {}) 
     const commands = may.orders
         ? [war.realm(realmId), ...war.vassalsOf(realmId)]
               .filter((realm) => realm.alive)
-              .map((realm) => ({ realm: realm.id, own: realm.id === realmId, army: war.armyOf(realm.id)?.id ?? null, seat: realm.seat, name: realm.id === realmId ? "our army" : `the ${Adjective(realm.id)} army` }))
+              .map((realm) => ({ realm: realm.id, own: realm.id === realmId, army: war.armyOf(realm.id)?.id ?? null, seat: realm.seat, name: realm.id === realmId ? t`our army` : t`the ${Adjective(realm.id)} army` }))
         : [];
     const armies = commands.map(({ army }) => war.force(army)).filter(Boolean);
     const sight = war.sight(realmId);
@@ -176,10 +205,11 @@ export function battleMapView(war, realmId, { explored = null, rank = 0 } = {}) 
         .map((town) => {
             const shown = base("town", town.id, town.owner, town.at);
             const seat = war.realm(town.owner)?.seat === town.id;
-            const what = `${shown.own ? "our" : `the ${Adjective(town.owner)}`} ${seat ? "seat" : KINDS[town.kind]}`;
-            const guard = shown.seen ? `: ${town.garrison} of ${HOLDINGS[town.kind].garrison} on guard.` : `. How strongly it's held, we can't see from here.`;
+            const theirs = Adjective(town.owner);
+            const what = shown.own ? (seat ? t`our seat` : t`our ${KINDS[town.kind]}`) : seat ? t`the ${theirs} seat` : t`the ${theirs} ${KINDS[town.kind]}`;
+            const told = shown.seen ? t`${town.name}, ${what}: ${town.garrison} of ${HOLDINGS[town.kind].garrison} on guard.` : t`${town.name}, ${what}. How strongly it's held, we can't see from here.`;
 
-            return { ...shown, name: town.name, kind: town.kind, seat, garrison: shown.seen ? town.garrison : null, told: `${town.name}, ${what}${guard}`, ...against(town.id, town.owner) };
+            return { ...shown, name: town.name, kind: town.kind, seat, garrison: shown.seen ? town.garrison : null, told, ...against(town.id, town.owner) };
         });
 
     const forces = war.forces
@@ -201,13 +231,22 @@ export function battleMapView(war, realmId, { explored = null, rank = 0 } = {}) 
             .filter(({ shown }) => shown.seen)
             .map(({ each, shown }) => {
                 const up = each.built !== null;
-                const whose = shown.own ? "Our" : `The ${Adjective(each.realm)}`;
-                const loads = name === "supply depot" && shown.own ? `, ${each.level} of ${DEPOT.most} loads in it` : "";
+                const depot = name === "supply depot";
+                const theirs = Adjective(each.realm);
+                const what = shown.own ? (depot ? t`Our supply depot` : t`Our camp`) : depot ? t`The ${theirs} supply depot` : t`The ${theirs} camp`;
+                const told =
+                    depot && shown.own
+                        ? up
+                            ? t`${what}: ${each.guard} holding it, ${each.level} of ${DEPOT.most} loads in it.`
+                            : t`${what}, going up: ${each.guard} holding it, ${each.level} of ${DEPOT.most} loads in it.`
+                        : up
+                          ? t`${what}: ${each.guard} holding it.`
+                          : t`${what}, going up: ${each.guard} holding it.`;
 
                 // (A depot: the armies it can send a wagon now, as war.js #supplies has it)
                 const supplies = name === "supply depot" && up && each.level >= 1 ? armies.filter((army) => war.liege(army.realm) === war.liege(each.realm) && Math.hypot(army.at[0] - each.at[0], army.at[1] - each.at[1]) <= DEPOT.reach).map(({ realm }) => realm) : [];
 
-                return { ...shown, up, guard: each.guard, told: `${whose} ${name}${up ? "" : ", going up"}: ${each.guard} holding it${loads}.`, supplies, ...against(each.id, each.realm) };
+                return { ...shown, up, guard: each.guard, told, supplies, ...against(each.id, each.realm) };
             });
 
     const forts = war.forts
@@ -216,14 +255,19 @@ export function battleMapView(war, realmId, { explored = null, rank = 0 } = {}) 
         .map(({ fort, shown }) => {
             const maxHp = FORTS[fort.kind].hp;
             const by = nameOf(war, fort.about);
+            const name = FORT_NAMES[fort.kind];
+            const theirs = Adjective(fort.realm);
+            const hp = Math.round(fort.hp);
+            const told = shown.own ? (by ? t`Our ${name} by ${by}: ${hp} of ${maxHp} standing.` : t`Our ${name}: ${hp} of ${maxHp} standing.`) : by ? t`The ${theirs} ${name} by ${by}: ${hp} of ${maxHp} standing.` : t`The ${theirs} ${name}: ${hp} of ${maxHp} standing.`;
 
-            return { ...shown, kind: fort.kind, hp: fort.hp, maxHp, told: `${shown.own ? "Our" : `The ${Adjective(fort.realm)}`} ${FORT_NAMES[fort.kind]}${by ? ` by ${by}` : ""}: ${Math.round(fort.hp)} of ${maxHp} standing.`, ...against(fort.id, fort.realm) };
+            return { ...shown, kind: fort.kind, hp: fort.hp, maxHp, told, ...against(fort.id, fort.realm) };
         });
 
     const army = war.armyOf(realmId);
     const reserve = war.reserveOf(realmId);
     const armyText = army ? forceText(war, army, true, full) : null;
-    const reserveText = reserve ? (reserve.size > 0 ? forceText(war, reserve, true, full) : `Our reserve is being made up at ${war.town(reserve.home)?.name ?? "home"}.`) : null;
+    const reserveText = reserve ? (reserve.size > 0 ? forceText(war, reserve, true, full) : t`Our reserve is being made up at ${war.town(reserve.home)?.name ?? t`home`}.`) : null;
+    const armySaid = armyText ?? t`We have no army raised.`;
 
     return {
         realm: realmId,
@@ -236,7 +280,7 @@ export function battleMapView(war, realmId, { explored = null, rank = 0 } = {}) 
         forts,
         army: armyText,
         reserve: reserveText,
-        said: [armyText ?? "We have no army raised.", reserveText].filter(Boolean).join(" "),
+        said: reserveText ? t`${armySaid} ${reserveText}` : armySaid,
         may,
         commands,
     };
@@ -264,11 +308,11 @@ export function actionsAt(view, what, point, selected = view.commands[0]?.realm 
 
     if (!what) {
         if (command?.army) {
-            actions.push({ label: `Make camp here: ${command.name} to march here and dig in`, orders: { camp: at }, realm: command.realm });
+            actions.push({ label: t`Make camp here: ${command.name} to march here and dig in`, orders: { camp: at }, realm: command.realm });
         }
 
         if (command) {
-            actions.push({ label: `Build a supply depot here (${DEPOT_COST} gold)`, orders: { depot: at }, realm: command.realm });
+            actions.push({ label: t`Build a supply depot here (${DEPOT_COST} gold)`, orders: { depot: at }, realm: command.realm });
         }
 
         return actions;
@@ -276,28 +320,28 @@ export function actionsAt(view, what, point, selected = view.commands[0]?.realm 
 
     if (what.command && command) {
         return [
-            { label: "Send it home", orders: { home: true }, realm: command.realm },
-            { label: "Send for supplies", orders: { supply: true }, realm: command.realm },
-            { label: "Disband it, each of them home to their towns", orders: { disband: true }, realm: command.realm },
+            { label: t`Send it home`, orders: { home: true }, realm: command.realm },
+            { label: t`Send for supplies`, orders: { supply: true }, realm: command.realm },
+            { label: t`Disband it, each of them home to their towns`, orders: { disband: true }, realm: command.realm },
         ];
     }
 
     const seatOf = view.commands.find(({ seat, army }) => seat === what.id && !army);
 
     if (seatOf) {
-        actions.push({ label: `Raise ${seatOf.name} here`, orders: { raise: true }, realm: seatOf.realm });
+        actions.push({ label: t`Raise ${seatOf.name} here`, orders: { raise: true }, realm: seatOf.realm });
     }
 
     if (what.hostile && command?.army) {
-        actions.push({ label: what.reach.includes(command.realm) ? "Attack it" : "March on it: make camp before it, then attack", orders: { attack: what.id }, realm: command.realm });
+        actions.push({ label: what.reach.includes(command.realm) ? t`Attack it` : t`March on it: make camp before it, then attack`, orders: { attack: what.id }, realm: command.realm });
     }
 
     if (what.hostile && view.may.counsel && what.type === "town") {
-        actions.push({ label: "Counsel marching on it next", counsel: { march: what.id } });
+        actions.push({ label: t`Counsel marching on it next`, counsel: { march: what.id } });
     }
 
     if (command && what.supplies?.includes(command.realm)) {
-        actions.push({ label: `Send supplies to ${command.name} from it`, orders: { supply: what.id }, realm: command.realm });
+        actions.push({ label: t`Send supplies to ${command.name} from it`, orders: { supply: what.id }, realm: command.realm });
     }
 
     return actions;
@@ -309,19 +353,19 @@ export function actionsAt(view, what, point, selected = view.commands[0]?.realm 
  */
 export function heededText({ orders = null, counsel = null }, war) {
     if (counsel) {
-        return `Your counsel's heard: ${war.town(counsel.march)?.name ?? "there"}, next, as the council sees fit.`;
+        return t`Your counsel's heard: ${war.town(counsel.march)?.name ?? t`there`}, next, as the council sees fit.`;
     }
 
     const [kind, about] = Object.entries(orders ?? {})[0] ?? [];
     const target = typeof about === "string" ? nameOf(war, about) : null;
 
     return {
-        raise: "So be it: an army's raised. Our towns send it what they can, as they can, and it marches once it's made up.",
-        disband: "So be it: the army's disbanded, each of them home to their towns.",
-        home: "So be it: the army's coming home.",
-        supply: `So be it: a supply wagon's on its way to the army${typeof about === "string" ? " from the depot" : ""}.`,
-        camp: "So be it: the army marches to make camp there.",
-        attack: `So be it: the army marches on ${target ?? "them"}.`,
-        depot: "So be it: a supply depot's going up there.",
-    }[kind] ?? "So be it.";
+        raise: t`So be it: an army's raised. Our towns send it what they can, as they can, and it marches once it's made up.`,
+        disband: t`So be it: the army's disbanded, each of them home to their towns.`,
+        home: t`So be it: the army's coming home.`,
+        supply: typeof about === "string" ? t`So be it: a supply wagon's on its way to the army from the depot.` : t`So be it: a supply wagon's on its way to the army.`,
+        camp: t`So be it: the army marches to make camp there.`,
+        attack: t`So be it: the army marches on ${target ?? t`them`}.`,
+        depot: t`So be it: a supply depot's going up there.`,
+    }[kind] ?? t`So be it.`;
 }

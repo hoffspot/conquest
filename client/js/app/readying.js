@@ -5,6 +5,8 @@
 // they'd be met anywhere), and Not now to stay out. Only what's on the screen: the game says when
 // it opens, and what's done when it closes (app/game.js #readyAtDoor).
 
+import { t, tr } from "../core/words.js";
+
 /**
  * How long a wait is before the card shows (ms: what's kept already is read in less, and nothing's
  * shown); before Go in now's offered; and how often the card's brought up to date.
@@ -16,7 +18,7 @@ const mb = (bytes) => (bytes / (1024 * 1024)).toFixed(1);
 
 /** What the card says of how far it's got: "3.1 of 9.2 MB". A pure function. */
 export function amountOf({ received, bytes }) {
-    return `${mb(Math.min(received, bytes))} of ${mb(bytes)} MB`;
+    return t`${mb(Math.min(received, bytes))} of ${mb(bytes)} MB`;
 }
 
 export class Readying {
@@ -61,7 +63,7 @@ export class Readying {
                 const item = document.createElement("li");
 
                 item.dataset.kind = id;
-                item.append(Object.assign(document.createElement("span"), { textContent: label }), Object.assign(document.createElement("span"), { className: "size", textContent: "…" }));
+                item.append(Object.assign(document.createElement("span"), { textContent: tr(label) }), Object.assign(document.createElement("span"), { className: "size", textContent: "…" }));
 
                 return item;
             }),
@@ -104,7 +106,7 @@ export class Readying {
             const done = now.read.includes(item.dataset.kind);
 
             item.classList.toggle("done", done);
-            item.querySelector(".size").textContent = done ? "Ready" : "…";
+            item.querySelector(".size").textContent = done ? t`Ready` : "…";
         }
     }
 

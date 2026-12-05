@@ -4,6 +4,8 @@
 // Choosing one says it; the last of a talk, or the cross, ends it. Talking to one of an
 // adventurers' guild's, the player's rank in the guilds is on it too, by who they're talking to.
 
+import { t, tr } from "../core/words.js";
+
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
 
 export class TalkPanel {
@@ -23,8 +25,8 @@ export class TalkPanel {
         this.title = element("p", "talk-title");
         this.close = element("button", "talk-close");
         this.close.type = "button";
-        this.close.setAttribute("aria-label", "Stop talking");
-        this.close.title = "Stop talking (Esc)";
+        this.close.setAttribute("aria-label", t`Stop talking`);
+        this.close.title = t`Stop talking (Esc)`;
         this.close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         this.close.addEventListener("click", () => this.onClose());
         // (The player's guild card: its rank, and how near the next)
@@ -55,8 +57,8 @@ export class TalkPanel {
      * guild's: setCard; none otherwise) }), at what they're saying now.
      */
     show({ name, title, card = null }, said) {
-        this.name.textContent = name;
-        this.title.textContent = title;
+        this.name.textContent = tr(name);
+        this.title.textContent = tr(title);
         this.setCard(card);
         this.panel.hidden = false;
         this.update(said);
@@ -74,19 +76,19 @@ export class TalkPanel {
             return;
         }
 
-        const rank = element("span", "talk-card-rank", card.title ?? "Not registered");
+        const rank = element("span", "talk-card-rank", card.title ? tr(card.title) : t`Not registered`);
 
         rank.dataset.rank = card.title?.toLowerCase() ?? "none";
-        this.card.append(element("span", "talk-card-label", "Your rank"), rank);
+        this.card.append(element("span", "talk-card-label", t`Your rank`), rank);
 
         if (card.title) {
-            this.card.append(element("span", "talk-card-next", card.next ? `${card.to - card.merit} merit to ${card.next.title}` : "The highest there is"));
+            this.card.append(element("span", "talk-card-next", card.next ? t`${card.to - card.merit} merit to ${card.next.title}` : t`The highest there is`));
         }
     }
 
     /** What they're saying now ({ line, choices: [{ text, ends }] }), and the replies to it. */
     update({ line, choices }) {
-        this.line.textContent = line;
+        this.line.textContent = tr(line);
 
         // (Played again for each line: the words fade in)
         this.line.classList.remove("said");
@@ -98,7 +100,7 @@ export class TalkPanel {
             const button = element("button", `talk-choice${ends ? " ends" : ""}`);
 
             button.type = "button";
-            button.append(element("span", "talk-key", String(index + 1)), element("span", "talk-text", text));
+            button.append(element("span", "talk-key", String(index + 1)), element("span", "talk-text", tr(text)));
             button.addEventListener("click", () => this.onChoose(index));
             item.append(button);
 

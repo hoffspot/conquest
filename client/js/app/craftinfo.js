@@ -16,32 +16,33 @@ import { blockMost, GEAR, levelFactor, levelOf, statsOf } from "../core/gear.js"
 import { INGREDIENTS } from "../core/materials.js";
 import { ITEMS, itemLabel, priceOf, QUALITIES } from "../core/progress.js";
 import { RECIPES } from "../core/recipes.js";
-import { listed, whereOf } from "./bestiary.js";
+import { listed, t, tr } from "../core/words.js";
+import { whereOf } from "./bestiary.js";
 import { blowsOf, boostsWorded, effectWords, kindOf, MAKES, rangeWorded, worded } from "./gearinfo.js";
 
 /** Each kind of ingredient (core/materials.js INGREDIENT_KINDS), in words: its name, and one of it. */
 export const KIND_WORDS = Object.freeze({
-    metal: Object.freeze({ label: "Metal", one: "a metal" }),
-    wood: Object.freeze({ label: "Wood", one: "a wood" }),
-    cloth: Object.freeze({ label: "Cloth", one: "a cloth" }),
-    leather: Object.freeze({ label: "Leather", one: "a leather" }),
-    gem: Object.freeze({ label: "Gem", one: "a gem" }),
-    essence: Object.freeze({ label: "Essence", one: "an essence" }),
+    metal: Object.freeze({ label: t`Metal`, one: t`a metal` }),
+    wood: Object.freeze({ label: t`Wood`, one: t`a wood` }),
+    cloth: Object.freeze({ label: t`Cloth`, one: t`a cloth` }),
+    leather: Object.freeze({ label: t`Leather`, one: t`a leather` }),
+    gem: Object.freeze({ label: t`Gem`, one: t`a gem` }),
+    essence: Object.freeze({ label: t`Essence`, one: t`an essence` }),
 });
 
 /** The crafters (core/recipes.js CRAFTERS), in words, as an ingredient's card says who sells it. */
 export const CRAFTER_WORDS = Object.freeze({
-    smith: "blacksmiths",
-    swordsmith: "swordsmiths",
-    armorer: "armorers",
-    scriptorium: "occult scriptoria",
-    bowyer: "bowyers",
-    leatherworker: "leatherworkers",
-    tailor: "tailors",
-    jeweller: "jewellers",
-    masterSwordsmith: "the Master Swordsmiths",
-    masterArmorer: "the Master Armorers",
-    emporium: "the Mystic Emporiums",
+    smith: t`blacksmiths`,
+    swordsmith: t`swordsmiths`,
+    armorer: t`armorers`,
+    scriptorium: t`occult scriptoria`,
+    bowyer: t`bowyers`,
+    leatherworker: t`leatherworkers`,
+    tailor: t`tailors`,
+    jeweller: t`jewellers`,
+    masterSwordsmith: t`the Master Swordsmiths`,
+    masterArmorer: t`the Master Armorers`,
+    emporium: t`the Mystic Emporiums`,
 });
 
 /**
@@ -49,15 +50,15 @@ export const CRAFTER_WORDS = Object.freeze({
  * its heading, in this order.
  */
 export const CRAFT_GROUPS = Object.freeze([
-    Object.freeze({ heading: "Weapons", slots: Object.freeze(["mainHand"]) }),
-    Object.freeze({ heading: "The other hand", slots: Object.freeze(["offHand"]) }),
-    Object.freeze({ heading: "Head", slots: Object.freeze(["head"]) }),
-    Object.freeze({ heading: "Body", slots: Object.freeze(["chest"]) }),
-    Object.freeze({ heading: "Forearms and hands", slots: Object.freeze(["bracers", "gloves"]) }),
-    Object.freeze({ heading: "Waist", slots: Object.freeze(["belt"]) }),
-    Object.freeze({ heading: "Legs and feet", slots: Object.freeze(["legs", "boots"]) }),
-    Object.freeze({ heading: "Back", slots: Object.freeze(["cloak"]) }),
-    Object.freeze({ heading: "Jewellery", slots: Object.freeze(["amulet", "ring"]) }),
+    Object.freeze({ heading: t`Weapons`, slots: Object.freeze(["mainHand"]) }),
+    Object.freeze({ heading: t`The other hand`, slots: Object.freeze(["offHand"]) }),
+    Object.freeze({ heading: t`Head`, slots: Object.freeze(["head"]) }),
+    Object.freeze({ heading: t`Body`, slots: Object.freeze(["chest"]) }),
+    Object.freeze({ heading: t`Forearms and hands`, slots: Object.freeze(["bracers", "gloves"]) }),
+    Object.freeze({ heading: t`Waist`, slots: Object.freeze(["belt"]) }),
+    Object.freeze({ heading: t`Legs and feet`, slots: Object.freeze(["legs", "boots"]) }),
+    Object.freeze({ heading: t`Back`, slots: Object.freeze(["cloak"]) }),
+    Object.freeze({ heading: t`Jewellery`, slots: Object.freeze(["amulet", "ring"]) }),
 ]);
 
 // The makes, the commonest first, and where one comes among them
@@ -91,25 +92,25 @@ export function thingsSaid({ id, count = 1 }) {
     const name = itemLabel({ id }).toLowerCase();
 
     if (count <= 1) {
-        return `${/^[aeiou]/.test(name) ? "an" : "a"} ${name}`;
+        return /^[aeiou]/.test(name) ? t`an ${name}` : t`a ${name}`;
     }
 
     const [head, of] = name.split(/(?= of )/);
 
     if (of) {
-        return `${count} ${more(head)}${of}`;
+        return t`${count} ${`${more(head)}${of}`}`;
     }
 
-    return UNCOUNTED.test(name) ? `${count} pieces of ${name}` : `${count} ${more(name)}`;
+    return UNCOUNTED.test(name) ? t`${count} pieces of ${name}` : t`${count} ${more(name)}`;
 }
 
 // So many of a kind of ingredient, in words: "a metal", "2 of a metal"
-const someOf = (kind, count) => (count === 1 ? KIND_WORDS[kind].one : `${count} of ${KIND_WORDS[kind].one}`);
+const someOf = (kind, count) => (count === 1 ? KIND_WORDS[kind].one : t`${count} of ${KIND_WORDS[kind].one}`);
 
 /** What a piece (a RECIPES id) takes, in words: "A metal, a leather, and an essence if you like". */
 export function takesWords(base) {
     const [first, second] = RECIPES[base].slots;
-    const words = `${someOf(first.kind, first.count)}, ${someOf(second.kind, second.count)}, and an essence if you like`;
+    const words = t`${someOf(first.kind, first.count)}, ${someOf(second.kind, second.count)}, and an essence if you like`;
 
     return `${words[0].toUpperCase()}${words.slice(1)}`;
 }
@@ -123,7 +124,7 @@ function lackingFor(held, base, main) {
     const lacking = [];
 
     if (have < first.count) {
-        lacking.push({ id: main, need: first.count, have, text: `${itemLabel({ id: main })} (${have} of ${first.count})` });
+        lacking.push({ id: main, need: first.count, have, text: t`${itemLabel({ id: main })} (${have} of ${first.count})` });
     }
 
     if (!ingredientsOf(second.kind).some((id) => (held.get(id) ?? 0) >= second.count)) {
@@ -147,12 +148,12 @@ export function craftList(shop, pack, { capital = false } = {}) {
 
     for (const { base, main, make } of recipesAt(shop, { capital })) {
         if (!pieces.has(base)) {
-            pieces.set(base, { base, label: itemLabel({ id: base }), noun: RECIPES[base].noun, takes: takesWords(base), mains: [] });
+            pieces.set(base, { base, label: tr(itemLabel({ id: base })), noun: RECIPES[base].noun, takes: takesWords(base), mains: [] });
         }
 
         const lacking = lackingFor(held, base, main);
 
-        pieces.get(base).mains.push({ main, make, label: itemLabel({ id: main }), word: INGREDIENTS[main].word, lacking, can: lacking.length === 0 });
+        pieces.get(base).mains.push({ main, make, label: tr(itemLabel({ id: main })), word: INGREDIENTS[main].word, lacking, can: lacking.length === 0 });
     }
 
     return CRAFT_GROUPS.map(({ heading, slots }) => ({ heading, pieces: [...pieces.values()].filter(({ base }) => slots.includes(GEAR[base].slot)) })).filter(({ pieces: some }) => some.length);
@@ -187,19 +188,21 @@ export function slotsOf(pack, shop, base, using, { capital = false } = {}) {
     return RECIPES[base].slots.map(({ kind, count, optional = false }, slot) => {
         const chosen = using[slot] ?? null;
         const ids = ingredientsOf(kind).filter((id) => (held.get(id) ?? 0) > 0 || id === chosen);
+        const some = someOf(kind, count);
+        const one = `${some[0].toUpperCase()}${some.slice(1)}`;
 
         return {
             slot,
             kind,
             count,
             optional,
-            heading: slot === 0 ? "Main material" : optional ? "Essence" : "Second",
-            takes: optional ? "An essence, if you like: it adds a power and names the piece, but never makes it worse" : `${someOf(kind, count)[0].toUpperCase()}${someOf(kind, count).slice(1)}${slot === 0 ? ": it sets how well made the piece is" : ": the piece is never more than a make finer than it"}`,
+            heading: slot === 0 ? t`Main material` : optional ? t`Essence` : t`Second`,
+            takes: optional ? t`An essence, if you like: it adds a power and names the piece, but never makes it worse` : slot === 0 ? t`${one}: it sets how well made the piece is` : t`${one}: the piece is never more than a make finer than it`,
             chosen,
             choices: ids.map((id) => {
                 const have = held.get(id) ?? 0;
 
-                return { id, label: itemLabel({ id }), make: INGREDIENTS[id].make, have, need: count, enough: have >= count, worked: slot > 0 || worked.has(id) };
+                return { id, label: tr(itemLabel({ id })), make: INGREDIENTS[id].make, have, need: count, enough: have >= count, worked: slot > 0 || worked.has(id) };
             }),
         };
     });
@@ -217,7 +220,7 @@ export function previewInfo(shown, base) {
     const { make, level, name, powers, effect } = shown;
     const def = GEAR[base];
     const power = QUALITIES[make]?.power ?? 1;
-    const lines = [{ text: `Level ${level}, your might's`, tone: "note" }];
+    const lines = [{ text: t`Level ${level}, your might's`, tone: "note" }];
 
     if (def.slot === "mainHand") {
         lines.push(...blowsOf(base, power * levelFactor(level)).map((text) => ({ text, tone: "base" })));
@@ -236,34 +239,34 @@ export function previewInfo(shown, base) {
         const most = blockMost(base, make);
         const least = 0.5 + (0.25 * (levelOf(level) - 1)) / 99;
 
-        lines.push({ text: `Blocks ${Math.round(most * least * 100)}–${Math.round(most * 100)}% of a blow caught on it, rolled as it's made`, tone: "base" });
+        lines.push({ text: t`Blocks ${Math.round(most * least * 100)}–${Math.round(most * 100)}% of a blow caught on it, rolled as it's made`, tone: "base" });
 
         if (def.spells) {
-            lines.push({ text: "Catches spells as well as blows", tone: "base" });
+            lines.push({ text: t`Catches spells as well as blows`, tone: "base" });
         }
     }
 
     for (const [stat, value] of Object.entries(statsOf({ id: base, level }, power))) {
-        lines.push({ text: stat === "armor" ? `Armour: takes ${Math.round(value * 100)}% off each blow` : worded(stat, value), tone: "base" });
+        lines.push({ text: stat === "armor" ? t`Armour: takes ${Math.round(value * 100)}% off each blow` : worded(stat, value), tone: "base" });
     }
 
     for (const { stat, range, from } of powers) {
-        lines.push({ text: `${rangeWorded(stat, range, { full: true })} (${listed(from.map((id) => itemLabel({ id })))})`, tone: "bonus" });
+        lines.push({ text: t`${rangeWorded(stat, range, { full: true })} (${listed(from.map((id) => itemLabel({ id })))})`, tone: "bonus" });
     }
 
-    return { label: name, rarity: make, kind: kindOf(base), lines, rolls: null, compare: [], price: null };
+    return { label: tr(name), rarity: make, kind: kindOf(base), lines, rolls: null, compare: [], price: null };
 }
 
 // The pieces an ingredient's power is shown on, on its card: a weapon's, a wand's and what's worn
 // (core/materials.js FAMILIES `arms`, `magic`, `worn`)
 const READ_AS = Object.freeze([
-    ["sword", "In a weapon"],
-    ["wand", "In a wand or grimoire"],
-    ["helm", "Worn"],
+    ["sword", t`In a weapon`],
+    ["wand", t`In a wand or grimoire`],
+    ["helm", t`Worn`],
 ]);
 
 // Some pieces' names, in words: the first few, and how many more
-const someNames = (bases, most = 6) => listed([...bases.slice(0, most).map((base) => itemLabel({ id: base }).toLowerCase()), ...(bases.length > most ? [`${bases.length - most} more`] : [])]);
+const someNames = (bases, most = 6) => listed([...bases.slice(0, most).map((base) => itemLabel({ id: base }).toLowerCase()), ...(bases.length > most ? [t`${bases.length - most} more`] : [])]);
 
 // How many creatures not yet in the bestiary an ingredient's card says where they're met
 const UNKNOWN_SAID = 3;
@@ -279,30 +282,30 @@ export function sourcesWords(id, { known = () => false } = {}) {
     const lines = [];
 
     if (sold.length) {
-        lines.push({ text: `Sold by ${listed(sold.map((shop) => CRAFTER_WORDS[shop] ?? shop))}.`, tone: "set" });
+        lines.push({ text: t`Sold by ${listed(sold.map((shop) => CRAFTER_WORDS[shop] ?? shop))}.`, tone: "set" });
     }
 
     const named = dropped.filter((kind) => known(kind)).map((kind) => CREATURES[kind].name);
     const unknown = [...new Set(dropped.filter((kind) => !known(kind)).map((kind) => whereOf(kind)))];
 
     if (named.length) {
-        lines.push({ text: `Left by ${listed(named)}.`, tone: "set" });
+        lines.push({ text: t`Left by ${listed(named)}.`, tone: "set" });
     }
 
     // (Each that's not yet in the bestiary, where it's met: a line of its own, the first few)
     for (const where of unknown.slice(0, UNKNOWN_SAID)) {
-        lines.push({ text: `Left by something ${where}.`, tone: "set" });
+        lines.push({ text: t`Left by something ${where}.`, tone: "set" });
     }
 
     if (unknown.length > UNKNOWN_SAID) {
-        lines.push({ text: "And by more you've yet to meet.", tone: "set" });
+        lines.push({ text: t`And by more you've yet to meet.`, tone: "set" });
     }
 
     if (salvage) {
-        lines.push({ text: "Given back by gear broken down at a crafter's.", tone: "set" });
+        lines.push({ text: t`Given back by gear broken down at a crafter's.`, tone: "set" });
     }
 
-    return lines.length ? lines : [{ text: "Not to be had anywhere yet.", tone: "note" }];
+    return lines.length ? lines : [{ text: t`Not to be had anywhere yet.`, tone: "note" }];
 }
 
 /**
@@ -317,40 +320,40 @@ export function sourcesWords(id, { known = () => false } = {}) {
 export function ingredientInfo(id, { known = () => false, level = 1, haggle = 0 } = {}) {
     const { kind, make, about } = INGREDIENTS[id];
     const at = levelOf(level);
-    const lines = [{ text: about, tone: "note" }];
+    const lines = [{ text: tr(about), tone: "note" }];
 
     for (const [base, place] of READ_AS) {
         const { stat, range } = powerOf(id, base, at);
 
-        lines.push({ text: `${place}: ${rangeWorded(stat, range)}`, tone: "bonus" });
+        lines.push({ text: t`${place}: ${rangeWorded(stat, range)}`, tone: "bonus" });
     }
 
-    lines.push({ text: `Each at level ${at}, as you'd make it: rolled within that as it's made, the finer the ingredient, the stronger.`, tone: "note" });
+    lines.push({ text: t`Each at level ${at}, as you'd make it: rolled within that as it's made, the finer the ingredient, the stronger.`, tone: "note" });
 
     const uses = usesOf(id);
 
     if (kind === "essence") {
-        lines.push({ text: "Goes into anything made, as its essence, if you like: it names the piece, and never makes it worse.", tone: "base" });
+        lines.push({ text: t`Goes into anything made, as its essence, if you like: it names the piece, and never makes it worse.`, tone: "base" });
     } else {
         const mains = uses.filter(({ slot }) => slot === 0).map(({ base }) => base);
         const seconds = uses.filter(({ slot }) => slot === 1).map(({ base }) => base);
 
         if (mains.length) {
-            lines.push({ text: `The main material of ${someNames(mains)}: it sets how well made the piece is.`, tone: "base" });
+            lines.push({ text: t`The main material of ${someNames(mains)}: it sets how well made the piece is.`, tone: "base" });
         }
 
         if (seconds.length) {
-            lines.push({ text: `The second of ${someNames(seconds)}.`, tone: "base" });
+            lines.push({ text: t`The second of ${someNames(seconds)}.`, tone: "base" });
         }
     }
 
     lines.push(...sourcesWords(id, { known }));
 
     if (ITEMS[id]?.part) {
-        lines.push({ text: `The adventurers' guild pays ${ITEMS[id].price} gold for it.`, tone: "note" });
+        lines.push({ text: t`The adventurers' guild pays ${ITEMS[id].price} gold for it.`, tone: "note" });
     }
 
-    return { label: itemLabel({ id }), rarity: make, made: make === "common" ? null : MAKES[make], kind: `Ingredient: ${KIND_WORDS[kind].one}`, lines, rolls: null, compare: [], price: priceOf({ id }, { haggle, selling: true }) };
+    return { label: tr(itemLabel({ id })), rarity: make, made: make === "common" ? null : MAKES[make], kind: t`Ingredient: ${KIND_WORDS[kind].one}`, lines, rolls: null, compare: [], price: priceOf({ id }, { haggle, selling: true }) };
 }
 
 /**

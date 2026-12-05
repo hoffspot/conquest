@@ -7,6 +7,7 @@ import { loadCharacterKit } from "../characters/kit.js";
 import { Host, OWN } from "../core/host.js";
 import { buildWorld } from "../core/overworld.js";
 import { asRemote } from "../core/remote.js";
+import { t } from "../core/words.js";
 import { readKtx2With } from "../world/art/engine/models.js";
 import { View } from "../world/view.js";
 import { ASSETS } from "./assets.js";
@@ -28,7 +29,7 @@ const TRANSCODER = "basis-transcoder";
  * hears each step.
  */
 export async function createSession({ canvas, quality, sound = true, volumes, fetch = globalThis.fetch.bind(globalThis), onProgress = () => {} }) {
-    onProgress("Starting the 3D view");
+    onProgress(t`Starting the 3D view`);
 
     const view = new View(canvas, { quality, far: true });
 
@@ -36,7 +37,7 @@ export async function createSession({ canvas, quality, sound = true, volumes, fe
     // them: world/release.js releaseCompressed)
     readKtx2With(view.renderer, filesOf(ASSETS, TRANSCODER, document.baseURI), { release: true });
 
-    onProgress("Unpacking the body and mapping its skin");
+    onProgress(t`Unpacking the body and mapping its skin`);
 
     // (Its skin atlas worked out, and the skins of those built a step at a time painted, off the
     // page's thread: characters/skins.js. The title needn't wait for it: making a character or
