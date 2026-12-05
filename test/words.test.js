@@ -126,6 +126,29 @@ describe("A sentence said (core/words.js)", () => {
         assert.equal(tr(w`Giant rat`), "Rata gigante");
     });
 
+    test("a sentence that reaches here as plain English (kept in a save, sent by another's game) is said by the sentence it fits, its slots read back out and said in their turn", () => {
+        setWords("es", {
+            "Carry this letter to {0}. It's sealed: see it stays that way.": "Lleva esta carta a {0}. Va sellada: que siga así.",
+            "the reeve at {0}'s town hall": "el regidor del ayuntamiento de {0}",
+            "The {0} have declared war on the {1}.": "Los {0} han declarado la guerra a los {1}.",
+            Orcs: "orcos",
+            "Well met, {player}. {name} keeps the forge.": "Bienhallado, {player}. La forja es cosa de {name}.",
+            "{0} gold": "{0} de oro",
+            "{0} {1}##sentence, sentence": "{0} {1}",
+        });
+
+        assert.equal(tr("Carry this letter to the reeve at Ashford's town hall. It's sealed: see it stays that way."), "Lleva esta carta a el regidor del ayuntamiento de Ashford. Va sellada: que siga así.");
+        assert.equal(tr("The Orcs have declared war on the Humans."), "Los orcos han declarado la guerra a los Humans.");
+        assert.equal(tr("Well met, Fen. Ada keeps the forge."), "Bienhallado, Fen. La forja es cosa de Ada.");
+        assert.equal(t`Told: ${"The Orcs have declared war on the Elves."}`, "Told: Los orcos han declarado la guerra a los Elves.");
+
+        // (Too few words of its own to be told by, a word alone, a name: left)
+        assert.equal(tr("20 gold"), "20 gold");
+        assert.equal(tr("Mary Gold"), "Mary Gold");
+        assert.equal(tr("Ashford"), "Ashford");
+        assert.equal(tr("Nothing the language lists fits this one."), "Nothing the language lists fits this one.");
+    });
+
     test("things listed: \"a, b and c\" in English; as the language lists them otherwise, each thing's own words said so; listOf English always, for tr", () => {
         assert.equal(listed([]), "");
         assert.equal(listed(["Ada"]), "Ada");

@@ -17,7 +17,9 @@
 //  - t`Key##of the keyboard`: the same words meant otherwise are told apart by what follows
 //    "##" at a template's end. It's no part of the English ("Key"), and all of the key.
 //  - tr(text): a sentence made with w (or any whole sentence a language lists) said in the
-//    player's language; anything else as it is (a name, a number, words already said so).
+//    player's language; anything else as it is (a name, a number, words already said so). A
+//    sentence that reached here as plain English (kept in a save; sent by another's game) is
+//    said too, where it fits a sentence the language lists.
 //
 // With no language read (English; a server; the tests) each gives back the English and keeps
 // nothing.
@@ -57,6 +59,8 @@ export function setWords(code = "en", given = null) {
     marked = Boolean(given) && code === MARKED;
     lists = null;
     smalls = null;
+    fits = null;
+    fitted.clear();
     made.clear();
 }
 
@@ -125,7 +129,104 @@ function unmarked(text) {
         return say(kept[0], kept[1]);
     }
 
-    return Object.hasOwn(words, text) ? words[text] : (recased(text) ?? text);
+    return Object.hasOwn(words, text) ? words[text] : (recased(text) ?? refit(text) ?? text);
+}
+
+// A sentence that reached here as plain English: kept in a save, sent by another's game, or
+// made so long ago it's no longer remembered. It's said all the same if it fits a sentence the
+// language lists: its slots are read back out of it, and each said in its turn. Only sentences
+// with enough of their own words to be told by (FITTED) are tried, the longest first.
+const FITTED = 8;
+const FITS_KEPT = 4000;
+let fits = null;
+const fitted = new Map();
+let fitting = 0;
+
+function fitsOf() {
+    const found = new Map();
+
+    for (const key of Object.keys(words)) {
+        const parts = bare(key).split(/(\{\d+\}|\{[A-Za-z]\w*\})/);
+
+        if (parts.length < 3) {
+            continue;
+        }
+
+        const own = parts.filter((_, at) => at % 2 === 0).join("");
+
+        if (own.replace(/\s/g, "").length < FITTED) {
+            continue;
+        }
+
+        const slots = parts.filter((_, at) => at % 2 === 1).map((part) => part.slice(1, -1));
+        const source = parts.map((part, at) => (at % 2 ? "([\\s\\S]+?)" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");
+        const from = parts[0].length >= 3 ? parts[0].slice(0, 3) : "";
+
+        found.set(from, [...(found.get(from) ?? []), { key, slots, own: own.length, fit: new RegExp(`^${source}$`) }]);
+    }
+
+    for (const each of found.values()) {
+        each.sort((a, b) => b.own - a.own);
+    }
+
+    return found;
+}
+
+// What a sentence fits: [key, values] as w would have kept it, or null
+function fit(text) {
+    if (text.length < FITTED || !text.includes(" ") || fitting > 3) {
+        return null;
+    }
+
+    if (fitted.has(text)) {
+        return fitted.get(text);
+    }
+
+    fits ??= fitsOf();
+
+    let kept = null;
+
+    for (const { key, slots, fit: pattern } of [...(fits.get(text.slice(0, 3)) ?? []), ...(fits.get("") ?? [])]) {
+        const match = pattern.exec(text);
+
+        if (match) {
+            if (/^\d+$/.test(slots[0])) {
+                const values = [];
+
+                slots.forEach((slot, at) => (values[Number(slot)] ??= match[at + 1]));
+                kept = [key, values];
+            } else {
+                kept = [FILLED, [key, Object.fromEntries(slots.map((slot, at) => [slot, match[at + 1]]).reverse())]];
+            }
+
+            break;
+        }
+    }
+
+    if (fitted.size >= FITS_KEPT) {
+        fitted.clear();
+    }
+
+    fitted.set(text, kept);
+
+    return kept;
+}
+
+// A sentence said by what it fits, or null
+function refit(text) {
+    const kept = fit(text);
+
+    if (!kept) {
+        return null;
+    }
+
+    fitting++;
+
+    try {
+        return say(kept[0], kept[1]);
+    } finally {
+        fitting--;
+    }
 }
 
 // A slot's words that the code set in small letters, or began with a capital, before putting
@@ -236,7 +337,13 @@ export function tr(text) {
         return mark(say(kept[0], kept[1]));
     }
 
-    return Object.hasOwn(words, text) ? mark(words[text]) : text;
+    if (Object.hasOwn(words, text)) {
+        return mark(words[text]);
+    }
+
+    const again = refit(text);
+
+    return again === null ? text : mark(again);
 }
 
 /** Whether a sentence would be said otherwise than as it's given (a language lists it, or w made it). */
