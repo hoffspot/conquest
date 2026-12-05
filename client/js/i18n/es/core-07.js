@@ -4,7 +4,6 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "{0} have camped within a march of {1}. Get there, and help hold it until they're gone.": "{0}: su campamento está a una jornada de marcha de {1}. Ve allí y ayuda a defender la plaza hasta que se hayan ido.",
     "Our reserve is out against {0}'s army, near you. Join it: I'll tell you what's wanted when you get there.": "{0}: su ejército anda cerca de ti, y nuestra reserva ha salido a su encuentro. Únete a ella: te diré qué hace falta cuando llegues.",
     "Our army is marching on {0}. Join us: I'll tell you what's wanted when you get there.": "Nuestro ejército marcha contra {0}. Únete a nosotros: te diré qué hace falta cuando llegues.",
-    "very rare": "muy raras",
     "{0} gold, {1} standing and your pick of three pieces from the armoury ({2})": "{0} de oro, {1} de prestigio y, a tu elección, una de tres piezas de la armería ({2})",
     "The higher your rank with us, the more we give.": "Cuanto más alto sea tu rango entre nosotros, más te daremos.",
     "a good many": "muchos",

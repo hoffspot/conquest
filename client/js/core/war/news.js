@@ -5,7 +5,7 @@
 // town or a works named in its slots, so the page can say it in the player's language.
 
 import { RACES } from "../worldplan/races.js";
-import { describeLeader } from "./peoples.js";
+import { describeLeader, resourceWord, worksNamed } from "./peoples.js";
 import { KEEP_LOG, STAGES } from "./war.js";
 import { hypot } from "../exact.js";
 import { w } from "../words.js";
@@ -35,20 +35,20 @@ export function tell(event, war) {
     const works = (id) => {
         const found = war.workAt?.(id);
 
-        return found ? w`the ${found.name} ${found.kind}##a works, by its name and its kind` : w`a works`;
+        return found ? worksNamed(found) : w`a works`;
     };
     // (And as a sentence begins with it)
     const Works = (id) => {
         const found = war.workAt?.(id);
 
-        return found ? w`The ${found.name} ${found.kind}##a works, by its name and its kind` : w`a works`;
+        return found ? worksNamed(found, "first") : w`a works`;
     };
     // (Where a fortification stands: before a town, or by a works)
     const where = ({ about }) => (war.workAt?.(about) ? w`by ${works(about)}` : war.town(about) ? w`before ${war.town(about).name}` : w`on the border`);
     // (What a fortification's called: FORT_NAMES', or its kind as it is)
     const fortName = (kind) => FORT_NAMES[kind] ?? kind;
     const cargo = (load) => {
-        const each = Object.entries(load ?? {}).map(([resource, amount]) => w`${Math.round(amount)} ${resource}##how much, of what`);
+        const each = Object.entries(load ?? {}).map(([resource, amount]) => w`${Math.round(amount)} ${resourceWord(resource)}##how much, of what`);
 
         return each.length ? each.reduce((all, one) => w`${all} and ${one}##this and that`) : "";
     };

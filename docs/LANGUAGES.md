@@ -77,6 +77,17 @@ signs; the privacy and rules pages; and the server's own page and the labs, whic
   compared with English, cut by a pattern, or used as a key or a class: carry what's meant
   beside it (a flag, an id) and test that. `bearing()`'s "here" is `HERE`; a pack's "Read" is
   its `read`.
+- **A kind is an id, not a word.** A works' `kind` is "lumber mill", a place's "ruins", and it
+  reads as English only by chance: put in a sentence as it is, it's said in no other language.
+  Each has a table of its words in the core (`WORKS_WORDS`, `RESOURCE_WORDS` and `worksNamed`,
+  `core/war/peoples.js`; `PLACE_WORDS`, `placeWord` and `placeThe`, `core/places.js`;
+  `FORT_NAMES`, `core/war/news.js`): take the word from there. Where there are few kinds and the
+  words round them would change with each (a language's "the mine of Calbury" isn't its "the
+  mill of Calbury"), give each kind its whole sentence, as `worksNamed` and
+  `core/missions.js` `rewardWords` do.
+- **A capital goes on last.** Word a name with its parts as their tables have them, then begin
+  the whole with a capital (`core/gear.js` `gearName`, a soldier's name in `core/host.js`):
+  another language may put another word first.
 - **A list is the language's to join**: `listed(items)` for "a, b and c"; a joiner template
   for any other (``t`${all}, ${each}##a list, by commas` ``), never `join(", ")`.
 - **What's kept or sent stays English**, and is said where it's shown: a world's default name, a

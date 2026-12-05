@@ -1345,6 +1345,20 @@ export function dungeonTier(plan, site) {
 }
 
 // Which level of a dungeon a floor is, said ("the second level"); a hell's by its realm's name
+// A people's place gone into, named for the place: "Silverbough Tree Hall". Each kind's whole (a
+// language says "the tree hall of Silverbough" its own way, and a hall's isn't a tower's); a
+// kind with no words of its own, its name and its kind as they are, each word begun with a capital
+const SITES_NAMED = Object.freeze({
+    castle: (name) => w`${name} Castle`,
+    watchtower: (name) => w`${name} Watchtower`,
+    "tree hall": (name) => w`${name} Tree Hall`,
+    "sun temple": (name) => w`${name} Sun Temple`,
+    ziggurat: (name) => w`${name} Ziggurat`,
+    abbey: (name) => w`${name} Abbey`,
+    manor: (name) => w`${name} Manor`,
+});
+const siteNamed = (site) => SITES_NAMED[site.kind]?.(site.name) ?? w`${site.name} ${site.kind.replace(/(^| )\w/g, (first) => first.toUpperCase())}##a place: its name, its kind`;
+
 const DEEP = Object.freeze(["", w`the second level`, w`the third level`, w`the fourth level`]);
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -1731,7 +1745,7 @@ export class Interiors {
         const building = {
             key,
             kind: entrance.inside,
-            name: site.name ? (site.race ? w`${site.name} ${site.kind.replace(/(^| )\w/g, (first) => first.toUpperCase())}##a place: its name, its kind` : site.name) : NAMES[entrance.inside],
+            name: site.name ? (site.race ? siteNamed(site) : site.name) : NAMES[entrance.inside],
             piece: { id: site.id, name: entrance.inside },
             tavern: null,
             patron: SITE_PATRONS[site.kind] ?? null,

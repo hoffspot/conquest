@@ -24,6 +24,25 @@
 // madam if no one else: their given names). What's upstairs, if anything (`upstairs`: true,
 // false, or which: "bordello", "mixed", "inn"), is asked of the game.
 //
+// What fills a place has one form, whoever fills it (app/game.js #officialOf, #soldierWords and
+// the rest), so a line can be said in another language whatever it's filled with:
+//  - a people, {holder}, {oppressor}, {peace1}..., {war1}...: with its article, small, "the
+//    orcs" (the page's "the {0}##a people"): a language's article is that key's, never the
+//    line's. ({oppressor} with no one over them is "no one": no line shows it then.)
+//  - {foes}: peoples so, listed ("the orcs and the elves"), or "no one, for now": a line has to
+//    read with either, so it's best ended on it.
+//  - {age}: the war's age as it's named, set small, its article its own: "an uneasy peace",
+//    "war", "conquest".
+//  - a name as it is, no article: {town}, {march1}..., {player}, {name}, {ruler} (a title and a
+//    name), {rank} (a rank's title, capital, "Freeholder"), {byname}, {patronTitle}.
+//  - a small noun phrase, what a verb takes: {reward}, {reward1}... ("30 gold and 15
+//    standing"), {newsCount} ("three pieces of news"), {special}, {foe} ("giant rat").
+//  - a small clause that can stand as a sentence: {unrest} ("the people are 40% of the way to
+//    rising").
+//  - whole sentences, capital and stop their own: {offer}, {offer1}..., {standingNext},
+//    {traits}, {trustWords}, {fullWhy}, {news}, {hearsay}, {rumour1}..., {rankNote}.
+//  - numbers: {level}, {kills}, {wounds}, {price}... (no line has a form for one alone).
+//
 // Everyone of a role (roles.js) talks as the role's tree (TREES) says, unless they have their own
 // (OWN_TREES, by id). Pure data and a little bookkeeping, no DOM.
 

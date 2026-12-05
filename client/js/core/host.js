@@ -369,6 +369,11 @@ export const NPC_SHIELDS = Object.freeze({
 });
 
 // A soldier's shield, if what they fight with leaves a hand for one (NPC_SHIELDS)
+// A name worded, then begun with a capital ("Orcish guard", of w's "orcish guard"): the capital's
+// the whole name's, not a word's in it, so a language that sets its words in another order has it
+// on whichever comes first (core/words.js finds what w made by its first letter set small)
+const capitalised = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
 const shieldOf = (weapon, rank) => (SHIELD_ARMS.includes(weapon) ? NPC_SHIELDS[rank] : null);
 
 /**
@@ -7928,7 +7933,7 @@ export class Host {
 
         this.soldiers.set(id, { ...record, people, weapon, sex, seed, captain });
         // (A standard-bearer's standard in the hand their shield would be in: none carried)
-        this.battle.add({ id, kind: "soldier", name: w`${`${adjective[0].toUpperCase()}${adjective.slice(1)}`} ${name}##a people's, a soldier`, weapon, team: people, square, ai: "patrol", role: "guard", shield: record?.banner ? null : shieldOf(weapon, captain ? "captain" : "soldier"), ...orders });
+        this.battle.add({ id, kind: "soldier", name: capitalised(w`${adjective} ${name}##a people's, a soldier`), weapon, team: people, square, ai: "patrol", role: "guard", shield: record?.banner ? null : shieldOf(weapon, captain ? "captain" : "soldier"), ...orders });
 
         // (A battle's commander, or a standard-bearer: core/engagement.js; their plates marked so)
         if (record?.commander || record?.banner) {
@@ -9471,7 +9476,7 @@ export class Host {
         const met = this.armies.get(id);
         const people = this.war.force(id)?.realm ?? met.people;
         const adjective = ADJECTIVES[people] ?? people;
-        const titled = (name) => w`${`${adjective[0].toUpperCase()}${adjective.slice(1)}`} ${name}##a people's, a soldier`;
+        const titled = (name) => capitalised(w`${adjective} ${name}##a people's, a soldier`);
         let banner = members.some(({ id: each }) => each === met.banner) ? met.banner : null;
         const [general = null, ...guards] = members;
         const shielded = guards.filter((actor) => SHIELD_ARMS.includes(actor.weapon));
@@ -22002,7 +22007,7 @@ export class Host {
         if (realm?.seat === town.id) {
             Object.assign(one, { name: realm.leader.name, title: realm.leader.title, sex: realm.leader.woman ? "f" : "m", people: realm.race ?? town.owner });
         } else {
-            Object.assign(one, { name: one.born.name, title: w`Governor of ${town.name}`, sex: one.born.sex, people: realm?.race ?? town.owner ?? one.born.people });
+            Object.assign(one, { name: one.born.name, title: one.born.sex === "f" ? w`Governor of ${town.name}##a woman` : w`Governor of ${town.name}`, sex: one.born.sex, people: realm?.race ?? town.owner ?? one.born.people });
         }
     }
 

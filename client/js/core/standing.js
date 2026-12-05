@@ -13,10 +13,10 @@
 // Pure data and a little bookkeeping, no DOM.
 
 import { candidatesAt, CREATURES, tierAt } from "./creatures.js";
-import { bandOf, holderOf, placesOf } from "./places.js";
+import { bandOf, holderOf, placesOf, placeThe } from "./places.js";
 import { PARTS, SPOILS } from "./spoils.js";
 import { rollTome, SPELLS } from "./spells.js";
-import { ADJECTIVES } from "./war/peoples.js";
+import { ADJECTIVES, resourceWord, worksNamed } from "./war/peoples.js";
 import { STAGES } from "./war/war.js";
 import { hypot } from "./exact.js";
 import { circleOf, rumoursNear, rumourWord, warningOf } from "./rumours.js";
@@ -460,8 +460,8 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
             return {
                 ...base,
                 key: convoy.id,
-                target: { force: convoy.id, realm: convoy.realm, at: [...convoy.at], name: w`our convoy of ${load}`, works: convoy.home },
-                text: w`A convoy of ${Math.round(amount)} ${load} is on the road from ${worksName(war, convoy.home)} to ${to?.name ?? w`the seat`}, and there are those who'd have it. Find it, and see it in.`,
+                target: { force: convoy.id, realm: convoy.realm, at: [...convoy.at], name: w`our convoy of ${resourceWord(load)}`, works: convoy.home },
+                text: w`A convoy of ${Math.round(amount)} ${resourceWord(load)} is on the road from ${worksName(war, convoy.home)} to ${to?.name ?? w`the seat`}, and there are those who'd have it. Find it, and see it in.`,
                 until: null,
                 due: meetBy(convoy),
                 reward: worth(reward.standing, reward.gold),
@@ -476,7 +476,7 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
                 ...base,
                 key: convoy.id,
                 target: { force: convoy.id, realm: convoy.realm, at: [...convoy.at], name: w`the convoy of ${from.name}`, works: convoy.home },
-                text: w`${from.name} have a convoy of ${load} on the road from ${worksName(war, convoy.home)}: their towers and garrisons are built of it. Fall on it, bring its guard down, and its goods are ours.`,
+                text: w`${from.name} have a convoy of ${resourceWord(load)} on the road from ${worksName(war, convoy.home)}: their towers and garrisons are built of it. Fall on it, bring its guard down, and its goods are ours.`,
                 until: null,
                 due: meetBy(convoy),
                 reward: worth(reward.standing, reward.gold),
@@ -516,7 +516,11 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
                 ...base,
                 key: there.id,
                 target: { town: there.id, at: [...there.at], name: there.name, realm: there.owner, quarters },
-                text: w`${there.name} is held by ${war.realm(there.owner).name}. Put its whole garrison to the sword: its guards and patrols, and the guardsmen and their captain in its ${quarters}, and it's ours: our soldiers in it, and its taxes ours.`,
+                // (Each quarters' sentence whole: a guardhouse isn't a barracks in any language)
+                text:
+                    quarters === "guardhouse"
+                        ? w`${there.name} is held by ${war.realm(there.owner).name}. Put its whole garrison to the sword: its guards and patrols, and the guardsmen and their captain in its guardhouse, and it's ours: our soldiers in it, and its taxes ours.`
+                        : w`${there.name} is held by ${war.realm(there.owner).name}. Put its whole garrison to the sword: its guards and patrols, and the guardsmen and their captain in its barracks, and it's ours: our soldiers in it, and its taxes ours.`,
                 until: timeFor(there.at),
                 reward: worth(reward.standing, reward.gold),
             };
@@ -533,7 +537,7 @@ const YIELDED = Object.freeze({ "lumber mill": w`timber`, mine: w`iron`, quarry:
 const worksName = (war, id) => {
     const works = war.workAt?.(id);
 
-    return works ? w`the ${works.name} ${works.kind}##a works: its name, its kind` : w`their works`;
+    return works ? worksNamed(works) : w`their works`;
 };
 
 // The same beginning a sentence, "The Calbury lumber mill", and as a request's target has it,
@@ -541,13 +545,13 @@ const worksName = (war, id) => {
 const worksFirst = (war, id) => {
     const works = war.workAt?.(id);
 
-    return works ? w`The ${works.name} ${works.kind}##a works: its name, its kind` : w`Their works`;
+    return works ? worksNamed(works, "first") : w`Their works`;
 };
 
 const worksBare = (war, id) => {
     const works = war.workAt?.(id);
 
-    return works ? w`${works.name} ${works.kind}##a works: its name, its kind` : w`their works`;
+    return works ? worksNamed(works, "bare") : w`their works`;
 };
 
 // The one of `things` (each with its `at`) nearest a point
@@ -721,7 +725,7 @@ export function offerContract({ war, town: townId, giver, realm = null, home = n
         }
         case "clear": {
             const { place, holder, tier } = random.pick(occupied);
-            const name = place.name ?? w`the ${place.kind}`;
+            const name = place.name ?? placeThe(place.kind);
             const way = wayOf(town, place.at);
             const tome = random.chance(GUILD_TOMES.clear) ? rollTome(random) : null;
             const text =
@@ -1122,7 +1126,7 @@ export function progressOf(request) {
         case "seize":
             return request.there ? w`Bring down whoever holds it.` : w`Get to the ${target.name}.`;
         case "take":
-            return request.there ? w`Put down its guards and patrols, and the guardsmen and their captain in its ${target.quarters ?? "barracks"}.` : w`Get to ${target.name}.`;
+            return request.there ? (target.quarters === "guardhouse" ? w`Put down its guards and patrols, and the guardsmen and their captain in its guardhouse.` : w`Put down its guards and patrols, and the guardsmen and their captain in its barracks.`) : w`Get to ${target.name}.`;
         default:
             return "";
     }

@@ -21,7 +21,7 @@
 // comes up on the other side. The world outside is drawn a chunk at a time round the player
 // (world/chunks3d.js), as they go.
 
-import { listed, t, tr } from "../core/words.js";
+import { filled, listed, t, tr } from "../core/words.js";
 import * as THREE from "three";
 import { ATTACKS, DRAWS, FALL_LANDS, REACTIONS } from "../characters/actions.js";
 import { Character } from "../characters/character.js";
@@ -58,7 +58,7 @@ import { bestiaryOf } from "./bestiary.js";
 import { hashed } from "./catalog.js";
 import { townOf } from "../core/insides.js";
 import { keepOutlook, SCENERY } from "../core/scenery.js";
-import { holderOf, LAIR_KINDS, PLACE_BANDS, placesOf } from "../core/places.js";
+import { holderOf, LAIR_KINDS, PLACE_BANDS, placesOf, placeThe, placeWord } from "../core/places.js";
 import { CHUNK } from "../core/worldplan/plan.js";
 import { atPortal, beforePortal, branchesFrom, branchOf, fareOff, portalOn } from "../core/portals.js";
 import { atStrongroom, beforeStrongroom, strongroomOn } from "../core/strongroom.js";
@@ -8781,7 +8781,13 @@ export class Game {
             garrison: t`${town.name}'s barracks is cleared. The town's the ${peopleOf(by)}' once the rest of its garrison is put down too.`,
             leaders: t`${town.name}'s barracks is cleared, and the last of its garrison with it. Now its ruler and the captain of its guard, at its keep.`,
             peace: t`${town.name}'s barracks is cleared, but the ${peopleOf(by)} aren't at war with the ${peopleOf(people)}: it isn't theirs to take.`,
-            age: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in ${stage.name.replace(/^An? /, "the ").toLowerCase()}. Its garrison will be back.`,
+            // (Each age's sentence whole, by the stage's id: its name's never cut to fit)
+            age: {
+                unease: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in the uneasy peace. Its garrison will be back.`,
+                border: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in border wars. Its garrison will be back.`,
+                war: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in war. Its garrison will be back.`,
+                conquest: t`${town.name}'s barracks is cleared, but no ${town.kind} is taken in conquest. Its garrison will be back.`,
+            }[stage.id],
         }[how];
 
         if (said) {
@@ -8914,7 +8920,8 @@ export class Game {
             return;
         }
 
-        const name = place.name ?? t`the ${place.kind}##a kind of place`;
+        // (A place with no name by its kind, said first: its capital's the language's own word's)
+        const name = place.name ?? tr(placeThe(place.kind));
 
         this.hud.message(holder === "dead" ? t`The dead of ${name} are laid to rest, for now.` : t`${`${name[0].toUpperCase()}${name.slice(1)}`} is cleared of its outlaws, for now.`, 4);
         this.sound?.play("wake");
@@ -9051,7 +9058,9 @@ export class Game {
                 const holder = holderOf(plan, place, war.places[place.id], war.turn);
                 const held = { friendly: place.race ? t`held by the ${peopleOf(place.race)}` : t`held by its people`, bandits: t`held by outlaws`, dead: t`held by the dead`, beast: t`a great beast's` }[holder];
                 // (Its name, and what it is if the name doesn't say: "Thornbury Abbey", "Gorthak (camp)")
-                const called = place.name ? (place.name.toLowerCase().includes(place.kind) ? place.name : t`${place.name} (${place.kind})##a place's name, its kind`) : tr(`${place.kind[0].toUpperCase()}${place.kind.slice(1)}`);
+                // (A place with no name by its kind's word, said first and then begun with a capital)
+                const kind = tr(placeWord(place.kind));
+                const called = place.name ? (place.name.toLowerCase().includes(place.kind) ? place.name : t`${place.name} (${placeWord(place.kind)})##a place's name, its kind`) : `${kind[0].toUpperCase()}${kind.slice(1)}`;
 
                 return { id: place.id, kind: place.icon, x, z, holder, rim: holder ? PLACE_RIMS[holder] : null, about: held ? t`${called}: ${held}##a place, whose it is` : called };
             });
@@ -10643,7 +10652,7 @@ export class Game {
         // core/rare.js threadTalk)
         const asker = folk.find(({ id }) => id === npc.id) ?? npc;
         const asked = building && npc.role ? this.#threadAsked(asker, this.#townOf(building), folk.filter((each) => each.map === npc.map && !told.hired(each.id)), building.kind === "guild") : null;
-        const tree = asked ? threadTalk(own, asked, (text) => text.replace(/\{way\}/g, asked.way ?? t`near`).replace(/\{place\}/g, asked.place ?? t`the village`)) : own;
+        const tree = asked ? threadTalk(own, asked, (text) => filled(text, { way: asked.way ?? t`near`, place: asked.place ?? t`the village` })) : own;
 
         this.#tradeOver(npc);
 
@@ -14655,7 +14664,8 @@ export class Game {
             return;
         }
 
-        const words = tr(lines[Math.floor(Math.random() * lines.length)]).replace(/\{(\w+)\}/g, (all, name) => names[name] ?? all);
+        // (Filled as a language says it, each name said in it too: core/words.js filled)
+        const words = tr(filled(lines[Math.floor(Math.random() * lines.length)], names));
 
         this.barked.set(key, now);
         this.barked.set("any", now);
@@ -15101,7 +15111,7 @@ export class Game {
             }
 
             // (Shown by a shrine's god as they prayed: core/shrines.js; the shrine its "town")
-            const words = one.hell ? cultWord(cultNear(plan, town.at), town.name) : rumourWord(plan, place, town, one.shrine ? { from: "the shrine" } : {});
+            const words = one.hell ? cultWord(cultNear(plan, town.at), town.name) : rumourWord(plan, place, town, one.shrine ? { from: placeThe("shrine") } : {});
             const found = this.#foundOf(one);
             const circle = !one.hell || one.hell === "near" ? circleOf(place.id, place.at) : null;
             const from = one.hell ? t`Said in ${town.name}` : one.shrine ? t`Shown at the shrine of ${PANTHEON[one.shrine]?.name ?? t`a god`}` : one.note ? t`A fallen adventurer's note` : one.hunter ? t`A hunter you healed` : t`The crier in ${town.name}`;
@@ -16128,7 +16138,7 @@ export class Game {
         // (A lock's place, by its name: core/rare.js LOCKS, lockSite)
         const site = def.kind === "lock" && LOCKS[def.lock] ? lockSite(this.world.plan, LOCKS[def.lock], this.world.seed ?? 1) : null;
 
-        return threadWords(def.word, { town: town?.name, way: to ? compass(thread.at, to) : "near", place: site ? (site.name ?? `the ${site.kind}`) : undefined });
+        return threadWords(def.word, { town: town?.name, way: to ? compass(thread.at, to) : undefined, place: site ? (site.name ?? placeThe(site.kind)) : undefined });
     }
 
     // A thread (core/rare.js THREADS; host.js "thread"): begun, or a step of it done, told to those

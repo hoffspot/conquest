@@ -155,7 +155,6 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "{0}'s barracks is cleared. The town's the {1}' once the rest of its garrison is put down too.": "{0}の兵舎を制圧した。残りの守備隊も倒せば、町は{1}のものだ。",
     "{0}'s barracks is cleared, and the last of its garrison with it. Now its ruler and the captain of its guard, at its keep.": "{0}の兵舎を制圧し、守備隊も最後の一人まで倒した。残るは居城にいる君主と衛兵隊長だ。",
     "{0}'s barracks is cleared, but the {1} aren't at war with the {2}: it isn't theirs to take.": "{0}の兵舎を制圧したが、{1}は{2}と戦争をしていない。この町を奪うことはできない。",
-    "{0}'s barracks is cleared, but no {1} is taken in {2}. Its garrison will be back.": "{0}の兵舎を制圧したが、{2}の間は{1}を奪えない。守備隊はまた戻ってくる。",
     "{0}'s garrison is down! {1} {2} and the captain of the guard make their last stand at the keep, their household guard before them.": "{0}の守備隊が倒れた！{2}{1}と衛兵隊長は、親衛隊を前に立て、居城で最後の抵抗に出る。",
     "{0}'s garrison is down. {1} {2} and the captain of the guard make their last stand at its keep: put them down, and it's ours.": "{0}の守備隊が倒れた。{2}{1}と衛兵隊長は、居城で最後の抵抗に出る。倒せば、町は我らのものだ。",
     "{0} has fallen! Its ruler and the captain of its guard put to the sword, the {1} serve the {2} now.": "{0}が陥落！君主と衛兵隊長は斬り伏せられ、{1}は今や{2}に仕える身となった。",

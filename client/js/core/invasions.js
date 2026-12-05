@@ -137,8 +137,9 @@ export function sizeFor(work, device = "high") {
 export const isSize = (size) => Number.isInteger(size) && size >= SIZE.least && size <= Math.max(...Object.values(SIZE.most));
 
 /**
- * The bands that invade, each: its name (`label`), what one of it is called (`adjective`: "Bandit
- * cutthroat") and many of it (`many`); its mix of roles in a line (core/formation.js MIX's) and
+ * The bands that invade, each: its name (`label`), what one of it is called (`adjective`: small,
+ * as a people's is, the name it makes begun with a capital once it's worded, "Bandit cutthroat":
+ * core/host.js #enlist) and many of it (`many`); its mix of roles in a line (core/formation.js MIX's) and
  * what each role fights with (the first of several the most; WEAPONS keys, or weapons.js NATURAL's
  * own); each role's name (or a weapon's, where it has one of its own), and its chiefs' (one leading
  * every `chiefs` of it, the first among them, with `chief` in hand; each `chiefHp` times as hard
@@ -174,7 +175,7 @@ export const isSize = (size) => Number.isInteger(size) && size >= SIZE.least && 
 export const BANDS = Object.freeze({
     bandits: Object.freeze({
         label: w`Bandits`,
-        adjective: w`Bandit`,
+        adjective: w`bandit`,
         many: w`bandits`,
         mix: Object.freeze({ front: 0.5, heavy: 0.2, archer: 0.3, caster: 0, healer: 0 }),
         arms: Object.freeze({ front: Object.freeze(["cleaver", "sword"]), heavy: Object.freeze(["hammer", "axe"]), archer: Object.freeze(["bow"]) }),
@@ -191,7 +192,7 @@ export const BANDS = Object.freeze({
     }),
     northmen: Object.freeze({
         label: w`Northmen`,
-        adjective: w`Northern`,
+        adjective: w`northern`,
         many: w`northmen`,
         mix: Object.freeze({ front: 0.3, heavy: 0.4, archer: 0.3, caster: 0, healer: 0 }),
         arms: Object.freeze({ front: Object.freeze(["sword", "cleaver"]), heavy: Object.freeze(["axe", "greatsword", "hammer"]), archer: Object.freeze(["throwingAxes", "bow"]) }),
@@ -209,7 +210,7 @@ export const BANDS = Object.freeze({
     }),
     cult: Object.freeze({
         label: w`The Ashen Cult`,
-        adjective: w`Ashen`,
+        adjective: w`ashen`,
         many: w`cultists`,
         mix: Object.freeze({ front: 0.45, heavy: 0.15, archer: 0, caster: 0.3, healer: 0.1 }),
         arms: Object.freeze({ front: Object.freeze(["staff"]), heavy: Object.freeze(["hammer"]), caster: Object.freeze(["grimoire", "wand"]), healer: Object.freeze(["staff"]) }),
@@ -228,7 +229,7 @@ export const BANDS = Object.freeze({
     }),
     sellswords: Object.freeze({
         label: w`Sellswords`,
-        adjective: w`Sellsword`,
+        adjective: w`sellsword`,
         many: w`sellswords`,
         mix: Object.freeze({ front: 0.45, heavy: 0.2, archer: 0.3, caster: 0, healer: 0.05 }),
         arms: Object.freeze({ front: Object.freeze(["sword"]), heavy: Object.freeze(["greatsword", "greatsword", "hammer"]), archer: Object.freeze(["bow"]), healer: Object.freeze(["staff"]) }),
@@ -246,7 +247,7 @@ export const BANDS = Object.freeze({
     }),
     corsairs: Object.freeze({
         label: w`Corsairs`,
-        adjective: w`Corsair`,
+        adjective: w`corsair`,
         many: w`corsairs`,
         mix: Object.freeze({ front: 0.4, heavy: 0.1, archer: 0.5, caster: 0, healer: 0 }),
         arms: Object.freeze({ front: Object.freeze(["cleaver", "sword"]), heavy: Object.freeze(["axe"]), archer: Object.freeze(["bow"]) }),

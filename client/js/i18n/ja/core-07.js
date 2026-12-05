@@ -4,7 +4,6 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "{0} have camped within a march of {1}. Get there, and help hold it until they're gone.": "{0}が{1}から行軍1日の内に野営した。そこへ向かい、敵が去るまで守り抜く手助けをせよ。",
     "Our reserve is out against {0}'s army, near you. Join it: I'll tell you what's wanted when you get there.": "味方の予備隊が、近くで{0}の軍勢を迎え撃っている。合流せよ。何をすべきかは着いてから伝える。",
     "Our army is marching on {0}. Join us: I'll tell you what's wanted when you get there.": "味方の軍勢が{0}へ進軍している。合流せよ。何をすべきかは着いてから伝える。",
-    "very rare": "ベリーレア",
     "{0} gold, {1} standing and your pick of three pieces from the armoury ({2})": "{0}ゴールド、名声{1}、武器庫の3点から好きな1点（{2}）",
     "The higher your rank with us, the more we give.": "位が高いほど、与える褒美も多くなる。",
     "a good many": "多数",

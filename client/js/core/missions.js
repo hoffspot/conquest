@@ -20,7 +20,7 @@ import { namePeople } from "./names.js";
 import { ITEMS } from "./progress.js";
 import { createRandom } from "./random.js";
 import { REINFORCE } from "./war/armies.js";
-import { ADJECTIVES } from "./war/peoples.js";
+import { ADJECTIVES, resourceWord, worksNamed } from "./war/peoples.js";
 import { SUPPLY } from "./war/supply.js";
 import { w } from "./words.js";
 
@@ -138,10 +138,10 @@ function objectiveOf(war, id) {
 }
 
 // A fort, in words: "the orcish guard tower"
-const fortName = (fort) => (fort.kind === "tower" ? w`the ${peopleOf(fort.realm)} guard tower` : fort.kind === "garrison" ? w`the ${peopleOf(fort.realm)} forward garrison` : w`the ${peopleOf(fort.realm)} ${fort.kind ?? "fort"}##a people's fort, by its kind`);
+const fortName = (fort) => (fort.kind === "tower" ? w`the ${peopleOf(fort.realm)} guard tower` : fort.kind === "garrison" ? w`the ${peopleOf(fort.realm)} forward garrison` : w`the ${peopleOf(fort.realm)} ${fort.kind ?? w`fort`}##a people's fort, by its kind`);
 
 // A works, in words: "the Calbury lumber mill"
-const worksName = (works) => w`the ${works.name} ${works.kind}##a works: its name, its kind`;
+const worksName = (works) => worksNamed(works);
 
 /**
  * What a player might be sent to do near `at` ([x, y] metres): each thing of the war within
@@ -209,9 +209,9 @@ export function missionsNear({ war, realm, at, within = MISSION_REACH, held = []
             const [load] = Object.keys(force.cargo);
 
             if (hostile(force.realm)) {
-                add("plunder", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: w`the ${peopleOf(force.realm)} convoy of ${load}`, works: force.home });
+                add("plunder", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: w`the ${peopleOf(force.realm)} convoy of ${resourceWord(load)}`, works: force.home });
             } else if (ours(force.realm) && forces.some((other) => other.kind === "army" && hostile(other.realm) && apart(other.at, force.at) <= within)) {
-                add("convoy", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: w`our convoy of ${load}`, works: force.home });
+                add("convoy", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: w`our convoy of ${resourceWord(load)}`, works: force.home });
             }
         } else if (force.kind === "supply" && hostile(force.realm)) {
             add("wagons", force.id, force.at, { force: force.id, realm: force.realm, at: [...force.at], name: w`the ${peopleOf(force.realm)} supply wagons`, army: force.target });
@@ -387,6 +387,19 @@ function aOf(name) {
     return /^[aeiou]/i.test(rest) ? w`An ${rest}##one of a kind, begun with a vowel's sound` : w`A ${rest}##one of a kind`;
 }
 
+// The same of a convoy still on the road, whole: its people's word and what it carries each in
+// a place of their own, for a language that says "a convoy of stone, orcish"
+function aConvoy(war, target) {
+    const [load] = Object.keys(war.force?.(target.force)?.cargo ?? {});
+    const adjective = peopleOf(target.realm);
+
+    if (!load || typeof adjective !== "string") {
+        return aOf(target.name);
+    }
+
+    return /^[aeiou]/i.test(adjective) ? w`An ${adjective} convoy of ${resourceWord(load)}` : w`A ${adjective} convoy of ${resourceWord(load)}`;
+}
+
 function missionText(war, kind, target, them) {
     // (A thing's name beginning a sentence: "The orcish guard tower")
     const first = () => `${target.name.charAt(0).toUpperCase()}${target.name.slice(1)}`;
@@ -397,7 +410,7 @@ function missionText(war, kind, target, them) {
                 ? w`${them} have a camp near ${war.town(target.town).name}. Break it: bring its soldiers down until it's too few to hold.`
                 : w`${them} have a camp near here. Break it: bring its soldiers down until it's too few to hold.`;
         case "plunder":
-            return w`${aOf(target.name)} is on the road near you: their towers and garrisons are built of it. Fall on it, bring its guard down, and its goods are ours.`;
+            return w`${aConvoy(war, target)} is on the road near you: their towers and garrisons are built of it. Fall on it, bring its guard down, and its goods are ours.`;
         case "wagons":
             return w`${them}'s army is fed by wagons on the road near you. Fall on them before they get there, and their soldiers go hungry.`;
         case "intercept":
@@ -427,9 +440,25 @@ function missionText(war, kind, target, them) {
 
 /** A mission's reward in words: "120 gold, 60 standing and your pick from the armoury (fine)". */
 export function rewardWords(reward) {
-    const make = reward.quality === "veryRare" ? w`very rare` : reward.quality;
+    const { gold, standing } = reward;
 
-    return w`${reward.gold} gold, ${reward.standing} standing and your pick of three pieces from the armoury (${make})`;
+    // (Each make's a sentence of its own: a make's word agrees with the pieces it's said of)
+    switch (reward.quality) {
+        case "common":
+            return w`${gold} gold, ${standing} standing and your pick of three pieces from the armoury (common)`;
+        case "fine":
+            return w`${gold} gold, ${standing} standing and your pick of three pieces from the armoury (fine)`;
+        case "masterwork":
+            return w`${gold} gold, ${standing} standing and your pick of three pieces from the armoury (masterwork)`;
+        case "rare":
+            return w`${gold} gold, ${standing} standing and your pick of three pieces from the armoury (rare)`;
+        case "veryRare":
+            return w`${gold} gold, ${standing} standing and your pick of three pieces from the armoury (very rare)`;
+        case "legendary":
+            return w`${gold} gold, ${standing} standing and your pick of three pieces from the armoury (legendary)`;
+        default:
+            return w`${gold} gold, ${standing} standing and your pick of three pieces from the armoury (${reward.quality})`;
+    }
 }
 
 /** Said with every offer: the higher the player's rank, the more it pays. */
