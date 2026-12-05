@@ -443,7 +443,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "the {0}##a kind of place": "{0}",
     "in {0}##a place indoors": "{0}の中",
     "{0} {1}##how many, raiders": "{1}{0}体",
-    "{0}'s##whose, by name": "{0}の",
+    "{0}'s##whose, by name": "{0}",
     "the {0}##whose, by a people's adjective": "{0}",
     "{0} {1}##title, name": "{1}{0}",
     "{0}, and {1}##two things said of a ruler": "{0}、そして{1}",
