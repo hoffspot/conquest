@@ -20,6 +20,7 @@
 
 import { pow } from "./exact.js";
 import { WEAPONS } from "./weapons.js";
+import { w } from "./words.js";
 
 /**
  * Each effect: its name, its element (the wards against it: battle.js #warded), what it does, and
@@ -63,32 +64,32 @@ import { WEAPONS } from "./weapons.js";
  */
 export const EFFECTS = Object.freeze({
     frostbind: {
-        label: "Frostbind",
+        label: w`Frostbind`,
         element: "water",
-        about: "Every so many blows, the foe struck is frozen solid in a shell of ice, then slowed as it thaws.",
+        about: w`Every so many blows, the foe struck is frozen solid in a shell of ice, then slowed as it thaws.`,
         damage: [10, 16],
         freeze: [500, 2000],
     },
     cinderburst: {
-        label: "Cinderburst",
+        label: w`Cinderburst`,
         element: "fire",
-        about: "Every so many blows, a ring of fire bursts from the foe struck, burning it and those round it.",
+        about: w`Every so many blows, a ring of fire bursts from the foe struck, burning it and those round it.`,
         damage: [12, 18],
         radius: [1.2, 2.5],
         near: 0.5,
     },
     earthsunder: {
-        label: "Earthsunder",
+        label: w`Earthsunder`,
         element: "earth",
-        about: "Every so many blows, stone spears burst from the ground under the foe struck and round it, throwing them down.",
+        about: w`Every so many blows, stone spears burst from the ground under the foe struck and round it, throwing them down.`,
         damage: [12, 18],
         radius: [1, 2],
         knockdown: [400, 1200],
     },
     stormlash: {
-        label: "Stormlash",
+        label: w`Stormlash`,
         element: "air",
-        about: "Every so many blows, forked lightning leaps from the foe struck to others near it.",
+        about: w`Every so many blows, forked lightning leaps from the foe struck to others near it.`,
         damage: [14, 20],
         leaps: [1, 3],
         reach: 6,
@@ -96,9 +97,9 @@ export const EFFECTS = Object.freeze({
         stun: [150, 400],
     },
     ruinblast: {
-        label: "Ruinblast",
+        label: w`Ruinblast`,
         element: null,
-        about: "Every so many blows, the blow bursts in an explosion that hurls the foe struck, and those near it, back through the air.",
+        about: w`Every so many blows, the blow bursts in an explosion that hurls the foe struck, and those near it, back through the air.`,
         damage: [16, 24],
         radius: [1.5, 3.5],
         toss: [0.5, 1.5],
@@ -106,12 +107,12 @@ export const EFFECTS = Object.freeze({
     // (A ward: let loose on whoever wears it by the blows they take, not by those they strike
     // (WARD_CHARGE), and never rolled on a legendary weapon: the Heart of Harrowstone's, rare.js)
     stoneheart: {
-        label: "Stoneheart",
+        label: w`Stoneheart`,
         ward: true,
         element: "earth",
-        about: "Every blow lands a little lighter on whoever wears it; and every so many blows they take, their skin turns to stone a while, every blow on them blunted and none able to throw them down.",
+        about: w`Every blow lands a little lighter on whoever wears it; and every so many blows they take, their skin turns to stone a while, every blow on them blunted and none able to throw them down.`,
         // (What the one wearing it's told as it's let loose on them: app/game.js #unleashed)
-        felt: "your skin turns to stone!",
+        felt: w`your skin turns to stone!`,
         guard: [0.04, 0.1],
         skin: [3000, 6000],
         harden: [0.35, 0.55],
@@ -119,11 +120,11 @@ export const EFFECTS = Object.freeze({
     // (A unique's own, never rolled on a legendary weapon; on every blow, with no charge to fill:
     // Kingsplitter's, rare.js)
     cleave: {
-        label: "Cleave",
+        label: w`Cleave`,
         unique: true,
         always: true,
         element: null,
-        about: "Every blow cleaves on through every other foe before its wielder, each struck nearly as hard as the first.",
+        about: w`Every blow cleaves on through every other foe before its wielder, each struck nearly as hard as the first.`,
         share: [0.5, 0.8],
         reach: 2.6,
         arc: 60,
@@ -131,11 +132,11 @@ export const EFFECTS = Object.freeze({
     // (A unique's own, never rolled on a legendary weapon; on every blow, with no charge to fill:
     // Greenbrand's, rare.js, ground from Vharzul the Greenflame's horn)
     witchfire: {
-        label: "Witchfire",
+        label: w`Witchfire`,
         unique: true,
         always: true,
         element: "fire",
-        about: "Every blow sets the foe struck alight with green fire, and the fire leaps on to the nearest foes beside it.",
+        about: w`Every blow sets the foe struck alight with green fire, and the fire leaps on to the nearest foes beside it.`,
         share: [0.35, 0.6],
         leaps: [1, 2],
         reach: 4,
@@ -143,10 +144,10 @@ export const EFFECTS = Object.freeze({
     // (A unique's own, never rolled on a legendary weapon; with a charge, as theirs: Vespers',
     // rare.js, the Prior of the Bell's mace)
     toll: {
-        label: "Toll",
+        label: w`Toll`,
         unique: true,
         element: null,
-        about: "Every so many blows, it rings out like the Great Bell: everyone round the foe struck is hurt, thrown back and stunned.",
+        about: w`Every so many blows, it rings out like the Great Bell: everyone round the foe struck is hurt, thrown back and stunned.`,
         damage: [8, 14],
         radius: [1.6, 2.6],
         toss: [0.3, 0.55],
@@ -156,12 +157,12 @@ export const EFFECTS = Object.freeze({
     // (A unique's own and a ward, its charge filled by blows taken: the Bulwark's, rare.js, the
     // Prior of the Bell's shield)
     knell: {
-        label: "Knell",
+        label: w`Knell`,
         unique: true,
         ward: true,
         element: null,
-        about: "Every so many blows taken, it rings out like the Great Bell: whoever struck the blow, and everyone round them, is stunned.",
-        felt: "your shield rings out like the Great Bell!",
+        about: w`Every so many blows taken, it rings out like the Great Bell: whoever struck the blow, and everyone round them, is stunned.`,
+        felt: w`your shield rings out like the Great Bell!`,
         radius: [1.4, 2.4],
         stun: [800, 1600],
         graded: { stun: [0.6, 1.6], radius: [0.85, 1.2] },
@@ -184,7 +185,7 @@ export function gradeWords(grade) {
         return "";
     }
 
-    return grade >= 0.9 ? "Rings as true as the Great Bell itself" : grade >= 0.7 ? "Rings true" : grade >= 0.4 ? "Rings clear" : grade >= 0.15 ? "Rings dull" : "Rings flat";
+    return grade >= 0.9 ? w`Rings as true as the Great Bell itself` : grade >= 0.7 ? w`Rings true` : grade >= 0.4 ? w`Rings clear` : grade >= 0.15 ? w`Rings dull` : w`Rings flat`;
 }
 
 /** The effects let loose by blows struck (EFFECTS but the wards and a unique's own): those rolled on a legendary weapon. */

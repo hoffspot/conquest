@@ -19,6 +19,7 @@
 
 import { DAY, untilTime } from "./daytime.js";
 import { hypot } from "./exact.js";
+import { w } from "./words.js";
 
 /**
  * How many houses burn (`least` with the Behemoth all but slain, `most` with it unhurt), how far
@@ -105,16 +106,17 @@ export function burntIn(burnt, place, now) {
     return houses;
 }
 
-const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const NUMBERS = [w`no##none of them`, w`one`, w`two`, w`three`, w`four`, w`five`, w`six`, w`seven`, w`eight`, w`nine`, w`ten`];
 
-// A count in words ("four houses", "a house"), up to ten; in figures past it
-const houses = (count) => (count === 1 ? "a house" : `${NUMBERS[count] ?? count} houses`);
+// A count in words ("four" houses), up to ten; in figures past it (one is "a house", a sentence of its own)
+const counted = (count) => NUMBERS[count] ?? count;
 
 /** What a player near is told as the town falls: the Behemoth's breath setting `count` houses alight as it goes. */
-export const burntWords = (count) => `Its breath sets ${houses(count)} alight as it goes.`;
+export const burntWords = (count) => (count === 1 ? w`Its breath sets a house alight as it goes.` : w`Its breath sets ${counted(count)} houses alight as it goes.`);
 
 /** The crier's cry as they burn (at most 90 characters: core/crying.js), the way the Behemoth came (`way`: "north", "south-east"...). */
-export const burntCry = (count, way) => `Fire by the ${way} road! ${houses(count).replace(/^./, (first) => first.toUpperCase())} burning! Every hand to the buckets!`;
+export const burntCry = (count, way) =>
+    count === 1 ? w`Fire by the ${way} road! A house burning! Every hand to the buckets!` : w`Fire by the ${way} road! ${String(counted(count)).replace(/^./, (first) => first.toUpperCase())} houses burning! Every hand to the buckets!`;
 
 /** What a player in the town is told once its burnt houses stand whole again. */
-export const rebuiltWords = (name) => `The houses the Behemoth burnt in ${name} stand whole again.`;
+export const rebuiltWords = (name) => w`The houses the Behemoth burnt in ${name} stand whole again.`;

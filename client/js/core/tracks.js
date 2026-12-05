@@ -16,6 +16,7 @@ import { DENS, densOf } from "./dens.js";
 import { cos, hypot, sin, TAU } from "./exact.js";
 import { createRandom } from "./random.js";
 import { compass } from "./ways.js";
+import { w } from "./words.js";
 import { campTier, landAt, SETTLEMENTS, WATER, WORLD_SIZE } from "./worldplan/plan.js";
 
 /**
@@ -33,21 +34,21 @@ export const TRAILS = Object.freeze({ camp: 2, den: 2, lair: 3, from: 30, length
  * site's kind or a rite's theme: the words for where a trail leads.
  */
 export const HOMES = Object.freeze({
-    bandits: "a bandits' camp",
-    wolves: "a wolf pack's camp",
-    goblins: "a goblins' camp",
-    spiders: "a giant spiders' camp",
-    undead: "a camp of the restless dead",
-    trolls: "a trolls' camp",
-    raiders: "a raiders' camp",
-    cultists: "a cultists' camp",
+    bandits: w`a bandits' camp`,
+    wolves: w`a wolf pack's camp`,
+    goblins: w`a goblins' camp`,
+    spiders: w`a giant spiders' camp`,
+    undead: w`a camp of the restless dead`,
+    trolls: w`a trolls' camp`,
+    raiders: w`a raiders' camp`,
+    cultists: w`a cultists' camp`,
     ...Object.fromEntries(Object.entries(DENS).map(([kind, { one }]) => [kind, one])),
-    "dragon's lair": "the drake's lair",
-    "dreadthorn's lair": "a Dreadthorn's lair",
-    "werewolf's den": "the werewolves' den",
-    "ruined castle": "a ruined castle",
-    "rift tower": "the Tower of Sar Mordal",
-    hell: "a cult's camp at a hell's way in",
+    "dragon's lair": w`the drake's lair`,
+    "dreadthorn's lair": w`a Dreadthorn's lair`,
+    "werewolf's den": w`the werewolves' den`,
+    "ruined castle": w`a ruined castle`,
+    "rift tower": w`the Tower of Sar Mordal`,
+    hell: w`a cult's camp at a hell's way in`,
 });
 
 // Laid out, by plan (once each)
@@ -250,4 +251,4 @@ export function trailCreature(plan, trail, from) {
 }
 
 /** Where a trail leads, in words: "a bandits' camp", "the drake's lair". */
-export const homeWords = (home) => HOMES[home.what] ?? "its home";
+export const homeWords = (home) => HOMES[home.what] ?? w`its home`;

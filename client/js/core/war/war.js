@@ -27,6 +27,7 @@ import { DEPOT, HUNGER, SUPPLY } from "./supply.js";
 import { atan2, cos, hypot, sin } from "../exact.js";
 import { landAt } from "../worldplan/plan.js";
 import { WATER } from "../worldplan/terrain.js";
+import { w } from "../words.js";
 
 /** A turn every so much play (ms). */
 export const TURN_MS = 60000;
@@ -51,10 +52,10 @@ export const HOLDINGS = Object.freeze({
  * turns each whatever, and never goes back.
  */
 export const STAGES = Object.freeze([
-    { id: "unease", name: "An uneasy peace", take: [], army: 0.25, might: 0 },
-    { id: "border", name: "Border wars", take: ["village"], army: 0.5, might: 2 },
-    { id: "war", name: "War", take: ["village", "town", "city"], army: 0.75, might: 4 },
-    { id: "conquest", name: "Conquest", take: ["village", "town", "city", "capital"], army: 1, might: 6 },
+    { id: "unease", name: w`An uneasy peace`, take: [], army: 0.25, might: 0 },
+    { id: "border", name: w`Border wars`, take: ["village"], army: 0.5, might: 2 },
+    { id: "war", name: w`War`, take: ["village", "town", "city"], army: 0.75, might: 4 },
+    { id: "conquest", name: w`Conquest`, take: ["village", "town", "city", "capital"], army: 1, might: 6 },
 ]);
 export const TURNS_PER_STAGE = 180;
 
@@ -276,7 +277,7 @@ export class War {
             return {
                 id: race.id,
                 race: race.id,
-                name: `the ${REALMS[race.id].realm} of ${capital.name}`,
+                name: w`the ${REALMS[race.id].realm} of ${capital.name}`,
                 capital: capital.id,
                 seat: capital.id,
                 leader: rollLeader(race.id, this.random),

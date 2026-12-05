@@ -28,6 +28,7 @@ import { atan2, cos, hypot, sin } from "./exact.js";
 import { rollGear } from "./gear.js";
 import { rollGrade } from "./legendary.js";
 import { createRandom } from "./random.js";
+import { filled, w } from "./words.js";
 
 const MINUTE = 60000;
 const HOUR = 60 * MINUTE;
@@ -113,12 +114,12 @@ export const RARE_CARDS = Object.freeze({
     // screen; its reward the cleansed shard of its heart, and a purse of gold)
     stoneGolem: Object.freeze({
         id: "stoneGolem",
-        title: "The Stone Golem",
-        word: "The ground shakes underfoot. Up among the rocks something huge and grey turns towards you, a violet light flickering in its chest: the golem of Harrowstone.",
+        title: w`The Stone Golem`,
+        word: w`The ground shakes underfoot. Up among the rocks something huge and grey turns towards you, a violet light flickering in its chest: the golem of Harrowstone.`,
         kind: "unique",
         venue: "wilds",
         where: "site",
-        shape: Object.freeze({ kind: "foe", creature: "stoneGolem", champion: "boss", up: 2, title: "the Stone Golem of Harrowstone" }),
+        shape: Object.freeze({ kind: "foe", creature: "stoneGolem", champion: "boss", up: 2, title: w`the Stone Golem of Harrowstone` }),
         reward: Object.freeze({ unique: "heartOfHarrowstone", gold: 750 }),
         requires: Object.freeze({ thread: "harrowstone", step: 1 }),
     }),
@@ -129,13 +130,13 @@ export const RARE_CARDS = Object.freeze({
     // Kingsplitter, and a purse of gold)
     orcKing: Object.freeze({
         id: "orcKing",
-        title: "The Orc King",
-        word: "War drums beat under the smoke of the cooking fires. By the great fire a huge orc rises, an iron crown on his brow and a great axe in his fists: Vorgash, the Orc King.",
-        last: "The Orc King sinks to his knees in the ashes of his fire, his crown rolled away from him. \"Tell Urzag,\" he rasps, \"my brother... he was right. The crown was never worth the clans' blood. I put my mark on him for saying so.\" He says no more.",
+        title: w`The Orc King`,
+        word: w`War drums beat under the smoke of the cooking fires. By the great fire a huge orc rises, an iron crown on his brow and a great axe in his fists: Vorgash, the Orc King.`,
+        last: w`The Orc King sinks to his knees in the ashes of his fire, his crown rolled away from him. "Tell Urzag," he rasps, "my brother... he was right. The crown was never worth the clans' blood. I put my mark on him for saying so." He says no more.`,
         kind: "unique",
         venue: "wilds",
         where: "site",
-        shape: Object.freeze({ kind: "foe", creature: "orcKing", champion: "boss", up: 2, title: "Vorgash, the Orc King" }),
+        shape: Object.freeze({ kind: "foe", creature: "orcKing", champion: "boss", up: 2, title: w`Vorgash, the Orc King` }),
         reward: Object.freeze({ unique: "kingsplitter", gold: 900 }),
         requires: Object.freeze({ thread: "ironcrown", step: 1 }),
     }),
@@ -147,14 +148,14 @@ export const RARE_CARDS = Object.freeze({
     // Greenbrand, and a purse of gold)
     vharzul: Object.freeze({
         id: "vharzul",
-        title: "Vharzul the Greenflame",
-        word: "The glass between the broken stones flares green. Out of the scar a great winged shape rises, green fire running along its wings and over its black iron: Vharzul the Greenflame, who was lord of the Pit.",
-        last: "Vharzul sinks to one knee in the scar he came through, and laughs. \"Strong enough. At last, strong enough.\" He drives a burning claw into the nearest stone, and the mark smokes there, pointing away across the land. \"The Choir sing their gate open at nightfall, there. Break their song and go down, and put my brother off my throne.\" His fire gutters out.",
+        title: w`Vharzul the Greenflame`,
+        word: w`The glass between the broken stones flares green. Out of the scar a great winged shape rises, green fire running along its wings and over its black iron: Vharzul the Greenflame, who was lord of the Pit.`,
+        last: w`Vharzul sinks to one knee in the scar he came through, and laughs. "Strong enough. At last, strong enough." He drives a burning claw into the nearest stone, and the mark smokes there, pointing away across the land. "The Choir sing their gate open at nightfall, there. Break their song and go down, and put my brother off my throne." His fire gutters out.`,
         kind: "unique",
         venue: "wilds",
         where: "site",
         gates: Object.freeze({ hours: Object.freeze(["dusk", "night"]) }),
-        shape: Object.freeze({ kind: "foe", creature: "vharzul", champion: "boss", up: 2, title: "Vharzul the Greenflame", health: 1.5 }),
+        shape: Object.freeze({ kind: "foe", creature: "vharzul", champion: "boss", up: 2, title: w`Vharzul the Greenflame`, health: 1.5 }),
         reward: Object.freeze({ unique: "greenbrand", gold: 900 }),
         requires: Object.freeze({ thread: "exile", step: 1 }),
     }),
@@ -165,13 +166,13 @@ export const RARE_CARDS = Object.freeze({
     // hammered into a ring, the Last Link, and a purse of gold)
     ashmaw: Object.freeze({
         id: "ashmaw",
-        title: "Ashmaw, the Hound Unchained",
-        word: "A howl from three throats at once rolls over the land, and the grass ahead begins to smoulder. Out of the smoke pads a hound the size of a hay cart, grey as ash, its three heads low, the last links of a broken chain dragging from its necks: Ashmaw.",
-        last: "Ashmaw's heads sink one after another, the fire going out of each throat. The chain about its necks cools from red to black, and the dead it called fall back into the earth. Somewhere far below, a way down stands unwatched.",
+        title: w`Ashmaw, the Hound Unchained`,
+        word: w`A howl from three throats at once rolls over the land, and the grass ahead begins to smoulder. Out of the smoke pads a hound the size of a hay cart, grey as ash, its three heads low, the last links of a broken chain dragging from its necks: Ashmaw.`,
+        last: w`Ashmaw's heads sink one after another, the fire going out of each throat. The chain about its necks cools from red to black, and the dead it called fall back into the earth. Somewhere far below, a way down stands unwatched.`,
         kind: "unique",
         venue: "wilds",
         where: "site",
-        shape: Object.freeze({ kind: "foe", creature: "ashmaw", champion: "boss", up: 2, title: "Ashmaw, the Hound Unchained", health: 2.6 }),
+        shape: Object.freeze({ kind: "foe", creature: "ashmaw", champion: "boss", up: 2, title: w`Ashmaw, the Hound Unchained`, health: 2.6 }),
         reward: Object.freeze({ unique: "lastLink", gold: 850 }),
         requires: Object.freeze({ thread: "unchained", step: 1 }),
     }),
@@ -183,13 +184,13 @@ export const RARE_CARDS = Object.freeze({
     // Order of the Bell's silver set as an amulet, Bellsilver, and a purse of gold)
     ashkhar: Object.freeze({
         id: "ashkhar",
-        title: "Ashkhar the Bellbound",
-        word: "The air turns bitter cold, and frost runs out over the heather towards you. Something huge unfolds from a hollow in the moor, horned and long in the arm, its hide the blue of ice, a broken silver chain hanging from one wrist: Ashkhar the Bellbound.",
-        last: "Ashkhar falls to its knees, and the frost goes out of its hide in a breath of steam, leaving it the red of a dying coal. For a moment it is fire again. Far off over the moor, a bell rings once, and the demon crumbles into ash and cold silver.",
+        title: w`Ashkhar the Bellbound`,
+        word: w`The air turns bitter cold, and frost runs out over the heather towards you. Something huge unfolds from a hollow in the moor, horned and long in the arm, its hide the blue of ice, a broken silver chain hanging from one wrist: Ashkhar the Bellbound.`,
+        last: w`Ashkhar falls to its knees, and the frost goes out of its hide in a breath of steam, leaving it the red of a dying coal. For a moment it is fire again. Far off over the moor, a bell rings once, and the demon crumbles into ash and cold silver.`,
         kind: "unique",
         venue: "wilds",
         where: "site",
-        shape: Object.freeze({ kind: "foe", creature: "ashkhar", champion: "boss", up: 2, title: "Ashkhar the Bellbound", health: 2.7 }),
+        shape: Object.freeze({ kind: "foe", creature: "ashkhar", champion: "boss", up: 2, title: w`Ashkhar the Bellbound`, health: 2.7 }),
         reward: Object.freeze({ unique: "bellsilver", gold: 850 }),
         requires: Object.freeze({ thread: "bellbound", step: 1 }),
     }),
@@ -210,82 +211,82 @@ export const SHAPES = Object.freeze(["foe"]);
  * its base at the level of who it's given to (makeUnique), at most one of each to a character.
  */
 export const UNIQUES = Object.freeze({
-    sampleSignet: Object.freeze({ id: "sampleSignet", name: "Signet of the Sample", base: "ring", about: "Made to try the rare encounters with, in debug mode. Found nowhere else." }),
+    sampleSignet: Object.freeze({ id: "sampleSignet", name: w`Signet of the Sample`, base: "ring", about: w`Made to try the rare encounters with, in debug mode. Found nowhere else.` }),
     // (The Stone Golem's reward: an amulet, its effect a ward, legendary.js stoneheart)
     heartOfHarrowstone: Object.freeze({
         id: "heartOfHarrowstone",
-        name: "Heart of Harrowstone",
+        name: w`Heart of Harrowstone`,
         base: "amulet",
         effect: "stoneheart",
-        about: "A shard of the crystal that was the Stone Golem's heart, the blight that drove it mad burnt out of it as it fell, set in old silver. It is warm to the touch, and steady as a heartbeat. Blows land lighter on whoever wears it, and now and then their skin turns to stone. Found nowhere else.",
+        about: w`A shard of the crystal that was the Stone Golem's heart, the blight that drove it mad burnt out of it as it fell, set in old silver. It is warm to the touch, and steady as a heartbeat. Blows land lighter on whoever wears it, and now and then their skin turns to stone. Found nowhere else.`,
     }),
     // (The Orc King's reward: his great axe, its effect a blow that cleaves, legendary.js cleave)
     kingsplitter: Object.freeze({
         id: "kingsplitter",
-        name: "Kingsplitter",
+        name: w`Kingsplitter`,
         base: "axe",
         effect: "cleave",
-        about: "The Orc King's great axe, beaten out of the iron of the Horde's tribute, its edge nicked by every clan chief who stood against him. Each blow it strikes cleaves on through whoever else stands before its wielder, the harder the finer the axe. Found nowhere else.",
+        about: w`The Orc King's great axe, beaten out of the iron of the Horde's tribute, its edge nicked by every clan chief who stood against him. Each blow it strikes cleaves on through whoever else stands before its wielder, the harder the finer the axe. Found nowhere else.`,
     }),
     // (Vharzul the Greenflame's reward: a blade ground from one of his horns, its effect witchfire,
     // legendary.js: the foe struck set alight, the fire leaping on)
     greenbrand: Object.freeze({
         id: "greenbrand",
-        name: "Greenbrand",
+        name: w`Greenbrand`,
         base: "sword",
         effect: "witchfire",
-        about: "A blade ground from one of Vharzul the Greenflame's horns, the Pit's first lord, and it has never stopped burning. Every blow it strikes sets the foe alight with the green fire of the thin places, and the fire leaps on to whoever stands nearest them, the further the finer the blade. Found nowhere else.",
+        about: w`A blade ground from one of Vharzul the Greenflame's horns, the Pit's first lord, and it has never stopped burning. Every blow it strikes sets the foe alight with the green fire of the thin places, and the fire leaps on to whoever stands nearest them, the further the finer the blade. Found nowhere else.`,
     }),
     // (Ashmaw's reward: a link of the chain that held it, hammered into a ring, its effect
     // legendary.js cinderburst: now and then a blow its wearer strikes bursting into fire round the
     // foe)
     lastLink: Object.freeze({
         id: "lastLink",
-        name: "The Last Link",
+        name: w`The Last Link`,
         base: "ring",
         effect: "cinderburst",
-        about: "The last link of the chain that held Ashmaw at the way down from a hell's Halls of Bone, bitten through and hammered shut again into a ring. It's as warm as a hearthstone, always. Now and then a blow its wearer strikes bursts into hellfire round the foe, setting them burning, and those beside them. Found nowhere else.",
+        about: w`The last link of the chain that held Ashmaw at the way down from a hell's Halls of Bone, bitten through and hammered shut again into a ring. It's as warm as a hearthstone, always. Now and then a blow its wearer strikes bursts into hellfire round the foe, setting them burning, and those beside them. Found nowhere else.`,
     }),
     // (The Prior of the Bell's own, one or the other each time he falls (spoils.js SPOILS priorVane
     // `uniques`), graded (`graded`: legendary.js GRADE, rollGrade), the finest the rarest: his mace,
     // its effect legendary.js toll; his shield, its ward legendary.js knell)
     vespers: Object.freeze({
         id: "vespers",
-        name: "Vespers",
+        name: w`Vespers`,
         base: "mace",
         effect: "toll",
         graded: true,
-        about: "Prior Osric Vane's war mace, steel the colour of old bone, its head a cluster of thorns over a band of gold. The brothers say it was cast from the Great Bell's own metal. Every so many blows it rings out as the bell does, and everyone round the foe it strikes is hurt, thrown back and stunned. No two ring alike. Found nowhere else.",
+        about: w`Prior Osric Vane's war mace, steel the colour of old bone, its head a cluster of thorns over a band of gold. The brothers say it was cast from the Great Bell's own metal. Every so many blows it rings out as the bell does, and everyone round the foe it strikes is hurt, thrown back and stunned. No two ring alike. Found nowhere else.`,
     }),
     bulwark: Object.freeze({
         id: "bulwark",
-        name: "The Bulwark",
+        name: w`The Bulwark`,
         base: "kiteShield",
         effect: "knell",
         graded: true,
-        about: "Prior Osric Vane's shield: a tall kite of steel the colour of old bone, thorns along its edges and the Order's cross raised on its face, a little bell hung inside its rim. Every so many blows it takes it rings out like the Great Bell, and whoever struck the blow, and everyone round them, stands stunned. No two ring alike. Found nowhere else.",
+        about: w`Prior Osric Vane's shield: a tall kite of steel the colour of old bone, thorns along its edges and the Order's cross raised on its face, a little bell hung inside its rim. Every so many blows it takes it rings out like the Great Bell, and whoever struck the blow, and everyone round them, stands stunned. No two ring alike. Found nowhere else.`,
     }),
     // (Ashkhar's reward: a link of the silver that bound it, set as an amulet, its effect
     // legendary.js frostbind: now and then a blow its wearer strikes freezing the foe solid, then
     // slowing them)
     bellsilver: Object.freeze({
         id: "bellsilver",
-        name: "Bellsilver",
+        name: w`Bellsilver`,
         base: "amulet",
         effect: "frostbind",
-        about: "A link of the blessed silver that bound Ashkhar under the shrine on the moor for a hundred years, a little bell stamped in it, set on a chain of its own. It's as cold as a winter stream, always, and it rings faintly when no one is touching it. Now and then a blow its wearer strikes freezes the foe solid, then leaves them slowed. Found nowhere else.",
+        about: w`A link of the blessed silver that bound Ashkhar under the shrine on the moor for a hundred years, a little bell stamped in it, set on a chain of its own. It's as cold as a winter stream, always, and it rings faintly when no one is touching it. Now and then a blow its wearer strikes freezes the foe solid, then leaves them slowed. Found nowhere else.`,
     }),
 });
 
 /** The one card debug mode deals (never in a deck): a foe of what lives there, its reward a unique. */
 export const SAMPLE = Object.freeze({
     id: "sample",
-    title: "The Sample",
-    word: "Something waits ahead that has no business being there.",
+    title: w`The Sample`,
+    word: w`Something waits ahead that has no business being there.`,
     kind: "unique",
     venue: "wilds",
     where: "ahead",
-    shape: Object.freeze({ kind: "foe", creature: null, champion: "mini", up: 2, title: "the Sample" }),
+    shape: Object.freeze({ kind: "foe", creature: null, champion: "mini", up: 2, title: w`the Sample` }),
     reward: Object.freeze({ unique: "sampleSignet" }),
     thread: "sampleTrail",
     debug: true,
@@ -294,12 +295,12 @@ export const SAMPLE = Object.freeze({
 /** The card that follows the sample, its thread's fourth step: debug mode's too. */
 export const SAMPLE_KIN = Object.freeze({
     id: "sampleKin",
-    title: "The Sample's Kin",
-    word: "Something waits ahead that has the Sample's look about it.",
+    title: w`The Sample's Kin`,
+    word: w`Something waits ahead that has the Sample's look about it.`,
     kind: "unique",
     venue: "wilds",
     where: "ahead",
-    shape: Object.freeze({ kind: "foe", creature: null, champion: "mini", up: 2, title: "the Sample's kin" }),
+    shape: Object.freeze({ kind: "foe", creature: null, champion: "mini", up: 2, title: w`the Sample's kin` }),
     reward: Object.freeze({ gold: 40 }),
     requires: Object.freeze({ thread: "sampleTrail", step: 3 }),
     debug: true,
@@ -311,12 +312,12 @@ export const SAMPLE_KIN = Object.freeze({
  */
 export const SAMPLE_DEEP = Object.freeze({
     id: "sampleDeep",
-    title: "The Sample Below",
-    word: "Something waits on this floor that has no business being here.",
+    title: w`The Sample Below`,
+    word: w`Something waits on this floor that has no business being here.`,
     kind: "unique",
     venue: "inside",
     where: "ahead",
-    shape: Object.freeze({ kind: "foe", creature: null, champion: "mini", up: 2, title: "the Sample below" }),
+    shape: Object.freeze({ kind: "foe", creature: null, champion: "mini", up: 2, title: w`the Sample below` }),
     vault: Object.freeze({ opens: "ward", foes: 3, up: 1 }),
     reward: Object.freeze({ unique: "sampleSignet" }),
     debug: true,
@@ -440,13 +441,13 @@ export const CHANGES = Object.freeze(["stock", "price", "festival", "reveal", "b
 export const THREADS = Object.freeze({
     sampleTrail: Object.freeze({
         id: "sampleTrail",
-        title: "The Sample's trail",
+        title: w`The Sample's trail`,
         steps: Object.freeze([
-            Object.freeze({ kind: "place", far: Object.freeze([150, 250]), reach: 15, word: "The Sample came from somewhere {way} of where it fell. Its trail leads there.", reward: Object.freeze({ gold: 20 }), change: Object.freeze({ kind: "reveal", site: "ruins" }) }),
-            Object.freeze({ kind: "talk", role: "barkeep", word: "The barkeep in {town} may have heard where the Sample came from.", ask: "Have you heard tell of the Sample?", reply: "The Sample? Aye, it's all anyone talks of. Out of the old places it came, they say, and its kin with it. The town's feasting that it's gone.", reward: Object.freeze({ gold: 15 }), change: Object.freeze({ kind: "festival", name: "the Feast of the Sample", times: 0.8, lasts: DAY.length }) }),
-            Object.freeze({ kind: "contract", need: 2, word: "The guild in {town} wants the beasts the Sample stirred up brought down, out {way}.", reward: Object.freeze({ gold: 10 }), change: Object.freeze({ kind: "stock", shop: "tavern", ware: Object.freeze({ id: "potion", quality: "common", count: 3 }) }) }),
-            Object.freeze({ kind: "card", card: "sampleKin", word: "The Sample's kin is out in the wilds somewhere. It will come to you." }),
-            Object.freeze({ kind: "lock", lock: "sampleDoor", word: "The Sample's kin bore the mark that opens the sealed way into {place}, {way} of where it fell. It's open now.", reward: Object.freeze({ gold: 25 }) }),
+            Object.freeze({ kind: "place", far: Object.freeze([150, 250]), reach: 15, word: w`The Sample came from somewhere {way} of where it fell. Its trail leads there.`, reward: Object.freeze({ gold: 20 }), change: Object.freeze({ kind: "reveal", site: "ruins" }) }),
+            Object.freeze({ kind: "talk", role: "barkeep", word: w`The barkeep in {town} may have heard where the Sample came from.`, ask: w`Have you heard tell of the Sample?`, reply: w`The Sample? Aye, it's all anyone talks of. Out of the old places it came, they say, and its kin with it. The town's feasting that it's gone.`, reward: Object.freeze({ gold: 15 }), change: Object.freeze({ kind: "festival", name: w`the Feast of the Sample`, times: 0.8, lasts: DAY.length }) }),
+            Object.freeze({ kind: "contract", need: 2, word: w`The guild in {town} wants the beasts the Sample stirred up brought down, out {way}.`, reward: Object.freeze({ gold: 10 }), change: Object.freeze({ kind: "stock", shop: "tavern", ware: Object.freeze({ id: "potion", quality: "common", count: 3 }) }) }),
+            Object.freeze({ kind: "card", card: "sampleKin", word: w`The Sample's kin is out in the wilds somewhere. It will come to you.` }),
+            Object.freeze({ kind: "lock", lock: "sampleDoor", word: w`The Sample's kin bore the mark that opens the sealed way into {place}, {way} of where it fell. It's open now.`, reward: Object.freeze({ gold: 25 }) }),
         ]),
     }),
     // (The Golem of Harrowstone (docs/WILDS.md *The Stone Golem*): begun by a guild mage's rumour in
@@ -456,35 +457,35 @@ export const THREADS = Object.freeze({
     // bounty on it)
     harrowstone: Object.freeze({
         id: "harrowstone",
-        title: "The Golem of Harrowstone",
+        title: w`The Golem of Harrowstone`,
         opens: Object.freeze({
             kind: "talk",
             role: "adventurer",
             calling: "mage",
             near: "ruined quarry",
-            ask: "Heard anything worth knowing?",
+            ask: w`Heard anything worth knowing?`,
             tale: Object.freeze([
-                Object.freeze({ say: "You've not heard of Harrowstone? Sit, then. Twenty years back the quarry up in the hills {way} of here was the richest in the land, and its master wanted it richer. He paid Magister Aldric Venn to make it so: a mage with more power in his little finger than this whole guild has, and less will to use it than a cat in the sun.", ask: "Go on." }),
-                Object.freeze({ say: "Venn wasn't going to stand in a pit raising stone with his own two hands. He shut himself in his tower a winter and made a golem to do it for him: four metres of cut stone, his runes up its arms. For its heart he bought a crystal off a pedlar, cheap. There was a hair of black in it. He never looked closely enough to see it.", ask: "What happened?" }),
-                Object.freeze({ say: "It worked a season, day and night, and never tired. Then one morning it stopped in the middle of the pit, and turned round. It broke the cranes like kindling. It went through the cutters, then the guards who came running, and when Venn came down to put it right, it took him too. There was no one left to bury them.", ask: "And the golem?" }),
-                Object.freeze({ say: "Still up there. It's wandered those hills twenty years, round and round the ruins, as if it's looking for work. Drovers go miles out of their way. Ten days ago the Lantern Company went up after it: Bram, Ilsa, old Corwin, and Tamsin, who learnt her first spells beside me. They swore they'd bring back its heart. They haven't come back at all." }),
+                Object.freeze({ say: w`You've not heard of Harrowstone? Sit, then. Twenty years back the quarry up in the hills {way} of here was the richest in the land, and its master wanted it richer. He paid Magister Aldric Venn to make it so: a mage with more power in his little finger than this whole guild has, and less will to use it than a cat in the sun.`, ask: w`Go on.` }),
+                Object.freeze({ say: w`Venn wasn't going to stand in a pit raising stone with his own two hands. He shut himself in his tower a winter and made a golem to do it for him: four metres of cut stone, his runes up its arms. For its heart he bought a crystal off a pedlar, cheap. There was a hair of black in it. He never looked closely enough to see it.`, ask: w`What happened?` }),
+                Object.freeze({ say: w`It worked a season, day and night, and never tired. Then one morning it stopped in the middle of the pit, and turned round. It broke the cranes like kindling. It went through the cutters, then the guards who came running, and when Venn came down to put it right, it took him too. There was no one left to bury them.`, ask: w`And the golem?` }),
+                Object.freeze({ say: w`Still up there. It's wandered those hills twenty years, round and round the ruins, as if it's looking for work. Drovers go miles out of their way. Ten days ago the Lantern Company went up after it: Bram, Ilsa, old Corwin, and Tamsin, who learnt her first spells beside me. They swore they'd bring back its heart. They haven't come back at all.` }),
             ]),
-            take: "I'll find out what became of them.",
-            taken: "Then go with care, and keep your eyes on the hills. If there's anything of them left to find, bring me word. Tamsin was the best I ever taught; she'd not have run from it.",
-            leave: "Not for me.",
-            back: Object.freeze({ ask: "About the Lantern Company: I'll see it through after all.", reply: "Good. I didn't think you'd leave them up there. The ruins are where they were, and so is the golem. Go carefully." }),
+            take: w`I'll find out what became of them.`,
+            taken: w`Then go with care, and keep your eyes on the hills. If there's anything of them left to find, bring me word. Tamsin was the best I ever taught; she'd not have run from it.`,
+            leave: w`Not for me.`,
+            back: Object.freeze({ ask: w`About the Lantern Company: I'll see it through after all.`, reply: w`Good. I didn't think you'd leave them up there. The ruins are where they were, and so is the golem. Go carefully.` }),
         }),
         steps: Object.freeze([
-            Object.freeze({ kind: "place", site: "ruined quarry", reach: 18, word: "The Lantern Company went up to the ruins of Harrowstone quarry, {way} of {town}, after its golem, and never came back. Find out what became of them.", reward: Object.freeze({ gold: 30, writing: "tamsin" }) }),
-            Object.freeze({ kind: "card", card: "stoneGolem", far: Object.freeze([110, 170]), spoor: "Great footprints of stone, sunk deep in the ground: the stone golem's. They lead off to the {way}.", word: "What's left of the Lantern Company lies crushed in the ruins of Harrowstone. Great round footprints lead away from them, {way} up into the hills: the golem's. Follow them, and finish what the Company began." }),
+            Object.freeze({ kind: "place", site: "ruined quarry", reach: 18, word: w`The Lantern Company went up to the ruins of Harrowstone quarry, {way} of {town}, after its golem, and never came back. Find out what became of them.`, reward: Object.freeze({ gold: 30, writing: "tamsin" }) }),
+            Object.freeze({ kind: "card", card: "stoneGolem", far: Object.freeze([110, 170]), spoor: w`Great footprints of stone, sunk deep in the ground: the stone golem's. They lead off to the {way}.`, word: w`What's left of the Lantern Company lies crushed in the ruins of Harrowstone. Great round footprints lead away from them, {way} up into the hills: the golem's. Follow them, and finish what the Company began.` }),
             Object.freeze({
                 kind: "talk",
                 role: "adventurer",
                 calling: "mage",
                 home: true,
-                word: "The golem of Harrowstone is rubble. Take word of the Lantern Company, and Tamsin's note, to the mage at the guild in {town}.",
-                ask: "I found the Lantern Company. And the golem.",
-                reply: "Then they're... no. I knew, really, when the days went by. Thank you for finding them, and for the note. So the crystal was flawed, and Venn never knew. Twenty years, and he's only now buried. Here: the guild posted a bounty on that golem the year it went mad, and no one ever thought to take it down.",
+                word: w`The golem of Harrowstone is rubble. Take word of the Lantern Company, and Tamsin's note, to the mage at the guild in {town}.`,
+                ask: w`I found the Lantern Company. And the golem.`,
+                reply: w`Then they're... no. I knew, really, when the days went by. Thank you for finding them, and for the note. So the crystal was flawed, and Venn never knew. Twenty years, and he's only now buried. Here: the guild posted a bounty on that golem the year it went mad, and no one ever thought to take it down.`,
                 reward: Object.freeze({ gold: 150 }),
             }),
         ]),
@@ -499,22 +500,22 @@ export const THREADS = Object.freeze({
     // page in the bestiary, never said outright)
     ironcrown: Object.freeze({
         id: "ironcrown",
-        title: "The Iron Crown",
+        title: w`The Iron Crown`,
         opens: Object.freeze({
             kind: "talk",
             role: "adventurer",
             calling: "warrior",
             near: Object.freeze({ border: "orc" }),
-            ask: "Heard anything worth knowing?",
+            ask: w`Heard anything worth knowing?`,
             tale: Object.freeze([
-                Object.freeze({ say: "You've not heard? {place} burned two nights back, the village out {way} of here by the marches. Orcs. Not a Horde war band under the Warchief's banners: raiders, painted for war, torches in their fists.", ask: "Orcs of the Horde?" }),
-                Object.freeze({ say: "No. The Horde's Warchief outlawed them a year ago. They follow Vorgash, clan-king of the Ashfang, who calls himself the Orc King. He fought the chiefs of the Ironjaw, the Bloodtusk and the Gravemaw one after another, and took their clans for his own: four clans under one iron crown. They say he had a brother who spoke against it. No one's seen the brother since.", ask: "What does he want?" }),
-                Object.freeze({ say: "Land. The Horde gave him none, so he takes ours. His war band burns a village on the border, falls back to his camp out in the marches, and comes again somewhere else. Those who got out of {place} say some of the raiders stayed behind to pick through the ashes.", ask: "And no one's gone after them?" }),
-                Object.freeze({ say: "The guild sent two of ours. Neither came back. The lords say it's the Horde's business; the Horde says he's no orc of theirs. Someone has to drive those raiders out of {place} before they burn the rest of it. And then someone has to find the King." }),
+                Object.freeze({ say: w`You've not heard? {place} burned two nights back, the village out {way} of here by the marches. Orcs. Not a Horde war band under the Warchief's banners: raiders, painted for war, torches in their fists.`, ask: w`Orcs of the Horde?` }),
+                Object.freeze({ say: w`No. The Horde's Warchief outlawed them a year ago. They follow Vorgash, clan-king of the Ashfang, who calls himself the Orc King. He fought the chiefs of the Ironjaw, the Bloodtusk and the Gravemaw one after another, and took their clans for his own: four clans under one iron crown. They say he had a brother who spoke against it. No one's seen the brother since.`, ask: w`What does he want?` }),
+                Object.freeze({ say: w`Land. The Horde gave him none, so he takes ours. His war band burns a village on the border, falls back to his camp out in the marches, and comes again somewhere else. Those who got out of {place} say some of the raiders stayed behind to pick through the ashes.`, ask: w`And no one's gone after them?` }),
+                Object.freeze({ say: w`The guild sent two of ours. Neither came back. The lords say it's the Horde's business; the Horde says he's no orc of theirs. Someone has to drive those raiders out of {place} before they burn the rest of it. And then someone has to find the King.` }),
             ]),
-            take: "I'll go to {place}.",
-            leave: "Not for me.",
-            back: Object.freeze({ ask: "About the Orc King: I'll go after him after all.", reply: "Good. The lords won't, and the border can't wait on the Horde. Pick it up where you left it, and keep clear of his axe." }),
+            take: w`I'll go to {place}.`,
+            leave: w`Not for me.`,
+            back: Object.freeze({ ask: w`About the Orc King: I'll go after him after all.`, reply: w`Good. The lords won't, and the border can't wait on the Horde. Pick it up where you left it, and keep clear of his axe.` }),
         }),
         begins: Object.freeze({ kind: "burn", count: 6 }),
         steps: Object.freeze([
@@ -522,19 +523,19 @@ export const THREADS = Object.freeze({
                 kind: "fight",
                 at: "opener",
                 reach: 45,
-                foes: Object.freeze([Object.freeze({ creature: "orcRaider", count: Object.freeze([4, 5]) }), Object.freeze({ creature: "orcRaider", count: Object.freeze([1, 1]), champion: "mini", title: "Grukk of the Gravemaw" })]),
-                word: "The Orc King's raiders burned {town}, by the marches, and some of them are still there among the ashes. Drive them out.",
+                foes: Object.freeze([Object.freeze({ creature: "orcRaider", count: Object.freeze([4, 5]) }), Object.freeze({ creature: "orcRaider", count: Object.freeze([1, 1]), champion: "mini", title: w`Grukk of the Gravemaw` })]),
+                word: w`The Orc King's raiders burned {town}, by the marches, and some of them are still there among the ashes. Drive them out.`,
                 reward: Object.freeze({ gold: 60, writing: "ironcrown" }),
             }),
-            Object.freeze({ kind: "card", card: "orcKing", far: Object.freeze([220, 320]), toward: "orc", mark: true, spoor: "The war band's tracks: many heavy boots, trampling the grass flat. They lead off to the {way}, towards the Orc King's war camp.", camp: Object.freeze({ people: "orc", tents: 7 }), word: "The raiders' leader carried the Orc King's orders: his war band falls back to his camp in the marches. Their tracks lead {way} out of {town}, towards the orcs' lands. Follow them to his war camp, and end this." }),
+            Object.freeze({ kind: "card", card: "orcKing", far: Object.freeze([220, 320]), toward: "orc", mark: true, spoor: w`The war band's tracks: many heavy boots, trampling the grass flat. They lead off to the {way}, towards the Orc King's war camp.`, camp: Object.freeze({ people: "orc", tents: 7 }), word: w`The raiders' leader carried the Orc King's orders: his war band falls back to his camp in the marches. Their tracks lead {way} out of {town}, towards the orcs' lands. Follow them to his war camp, and end this.` }),
             Object.freeze({
                 kind: "talk",
                 role: "adventurer",
                 calling: "warrior",
                 home: true,
-                word: "The Orc King is dead and his war band broken. Take word of it, and his orders, to the warrior at the guild in {town}.",
-                ask: "Vorgash is dead. His war band's broken.",
-                reply: "Dead? Then the clans will go back to the Horde, or scatter into the hills, and the border can sleep. A brother, you say, in his orders? There's an orc at the head of the outlaws up in the hills, by all accounts: Urzag, they call him, with a brand between his shoulders. If he was the one who spoke against the crown... well. That's a tale for another night. Here: the guild's bounty on the Orc King, and the border's thanks. They're rebuilding already.",
+                word: w`The Orc King is dead and his war band broken. Take word of it, and his orders, to the warrior at the guild in {town}.`,
+                ask: w`Vorgash is dead. His war band's broken.`,
+                reply: w`Dead? Then the clans will go back to the Horde, or scatter into the hills, and the border can sleep. A brother, you say, in his orders? There's an orc at the head of the outlaws up in the hills, by all accounts: Urzag, they call him, with a brand between his shoulders. If he was the one who spoke against the crown... well. That's a tale for another night. Here: the guild's bounty on the Orc King, and the border's thanks. They're rebuilding already.`,
                 reward: Object.freeze({ gold: 200 }),
             }),
         ]),
@@ -546,28 +547,28 @@ export const THREADS = Object.freeze({
     // the Hollow Choir's rite at the nearest hell's way in broken and its portal gone through)
     exile: Object.freeze({
         id: "exile",
-        title: "The Exile's Road",
+        title: w`The Exile's Road`,
         opens: Object.freeze({
             kind: "talk",
             role: "priest",
             post: "temple",
             near: "sundered ring",
-            ask: "Something weighs on you.",
+            ask: w`Something weighs on you.`,
             tale: Object.freeze([
-                Object.freeze({ say: "Green fire. Out at the Sundered Ring, {way} of here: the old standing stones on the hill, split down the middle and black as if the sky struck them. The shepherds see it after dark and won't graze the hill. I've seen it myself, from the bell tower.", ask: "What is the Sundered Ring?" }),
-                Object.freeze({ say: "A thin place. You know the Six drove the Hollow One down under the world? The dark it lies in is the hells, and where the world's skin wears thin, the hells press up against it. By night, things can come through at such places. The Ring is one. Something came through it years ago, and split the stones doing it.", ask: "And the robed folk out in the wilds?" }),
-                Object.freeze({ say: "The Hollow Choir, they call themselves. They say the Hollow One was the seventh spark, cheated by the Six, and that feeding it will wake it. Every night they sing a gate open at a thin place they keep, and feed it whatever they've taken. Whatever burns at the Ring is no friend of theirs, mind. They give that hill a wide berth too.", ask: "Has anyone gone up there?" }),
-                Object.freeze({ say: "Three went up at midsummer: Maelis, a knight of the Red Horn, a hunter called Tobin, and a young mage who should have known better. They meant to put the fire out. They haven't come back, and the fire hasn't gone out. I pray for them every night, and every night it burns." }),
+                Object.freeze({ say: w`Green fire. Out at the Sundered Ring, {way} of here: the old standing stones on the hill, split down the middle and black as if the sky struck them. The shepherds see it after dark and won't graze the hill. I've seen it myself, from the bell tower.`, ask: w`What is the Sundered Ring?` }),
+                Object.freeze({ say: w`A thin place. You know the Six drove the Hollow One down under the world? The dark it lies in is the hells, and where the world's skin wears thin, the hells press up against it. By night, things can come through at such places. The Ring is one. Something came through it years ago, and split the stones doing it.`, ask: w`And the robed folk out in the wilds?` }),
+                Object.freeze({ say: w`The Hollow Choir, they call themselves. They say the Hollow One was the seventh spark, cheated by the Six, and that feeding it will wake it. Every night they sing a gate open at a thin place they keep, and feed it whatever they've taken. Whatever burns at the Ring is no friend of theirs, mind. They give that hill a wide berth too.`, ask: w`Has anyone gone up there?` }),
+                Object.freeze({ say: w`Three went up at midsummer: Maelis, a knight of the Red Horn, a hunter called Tobin, and a young mage who should have known better. They meant to put the fire out. They haven't come back, and the fire hasn't gone out. I pray for them every night, and every night it burns.` }),
             ]),
-            take: "I'll go up to the Ring.",
-            taken: "Then go by day first, and see what's become of them. Whatever it is comes with the dark. Aurelia's light go with you.",
-            leave: "Not for me.",
-            back: Object.freeze({ ask: "About the Sundered Ring: I'll go up there after all.", reply: "Thank the Six. It burned again last night. Go by day, and come back with the dawn." }),
+            take: w`I'll go up to the Ring.`,
+            taken: w`Then go by day first, and see what's become of them. Whatever it is comes with the dark. Aurelia's light go with you.`,
+            leave: w`Not for me.`,
+            back: Object.freeze({ ask: w`About the Sundered Ring: I'll go up there after all.`, reply: w`Thank the Six. It burned again last night. Go by day, and come back with the dawn.` }),
         }),
         steps: Object.freeze([
-            Object.freeze({ kind: "place", site: "sundered ring", reach: 18, word: "Maelis, Tobin and a young mage went up to the Sundered Ring, {way} of {town}, after the green fire there, and never came back. Go and see what's become of them.", reward: Object.freeze({ gold: 40, writing: "maelis" }) }),
-            Object.freeze({ kind: "card", card: "vharzul", here: true, word: "Whatever burns at the Sundered Ring comes only after dark: Maelis met it at dusk. Go back to the ring when the sun's down, and face it." }),
-            Object.freeze({ kind: "enter", theme: "hell", word: "Vharzul's brand, burnt into a stone of the Sundered Ring, points {way} to where the Hollow Choir sing their gate open: a hell's way in. Break their rite by night, and go down through it.", reward: Object.freeze({ gold: 250 }) }),
+            Object.freeze({ kind: "place", site: "sundered ring", reach: 18, word: w`Maelis, Tobin and a young mage went up to the Sundered Ring, {way} of {town}, after the green fire there, and never came back. Go and see what's become of them.`, reward: Object.freeze({ gold: 40, writing: "maelis" }) }),
+            Object.freeze({ kind: "card", card: "vharzul", here: true, word: w`Whatever burns at the Sundered Ring comes only after dark: Maelis met it at dusk. Go back to the ring when the sun's down, and face it.` }),
+            Object.freeze({ kind: "enter", theme: "hell", word: w`Vharzul's brand, burnt into a stone of the Sundered Ring, points {way} to where the Hollow Choir sing their gate open: a hell's way in. Break their rite by night, and go down through it.`, reward: Object.freeze({ gold: 250 }) }),
         ]),
     }),
     // (The Hound Unchained (docs/WILDS.md *Ashmaw*): begun by a guild ranger's rumour in the
@@ -579,35 +580,35 @@ export const THREADS = Object.freeze({
     // taken back to the ranger, who pays the bounty the farms got up)
     unchained: Object.freeze({
         id: "unchained",
-        title: "The Hound Unchained",
+        title: w`The Hound Unchained`,
         opens: Object.freeze({
             kind: "talk",
             role: "adventurer",
             calling: "ranger",
             near: Object.freeze({ theme: "hell" }),
-            ask: "Heard anything worth knowing?",
+            ask: w`Heard anything worth knowing?`,
             tale: Object.freeze([
-                Object.freeze({ say: "You know the hell's way in out {way} of here? {place}, the old maps call it. The Hollow Choir keep a camp at it, and sing their gate open every night. Ten nights back the singing stopped. A drover went by at dawn and found the camp torn to rags, and a chain lying across the way in, every link as thick as my wrist, the end of it bitten through.", ask: "Bitten through?" }),
-                Object.freeze({ say: "My grandmother used to say every hell keeps a hound in its Halls of Bone: three heads, chained at the way down so the dead stay down. I took it for a tale to keep children in at night. Seems the Choir sang their gate open wider than they meant, and it came up after them.", ask: "And now?" }),
-                Object.freeze({ say: "Now it hunts. Sheep gone from the folds with the hurdles burnt black, a woodcutter's hut, two carters on the road. Prints as wide as a shield, the grass scorched round every one. The drovers have started calling it Ashmaw.", ask: "Has anyone gone after it?" }),
-                Object.freeze({ say: "Hollis did. Best tracker this guild ever had, and her dogs the best in the land. She went out to the Choir's camp four days ago to pick up its trail. Last night her dogs came home without her, singed, and they won't go out past the gate. Someone has to find out what became of her, and put that thing down before it finds a village." }),
+                Object.freeze({ say: w`You know the hell's way in out {way} of here? {place}, the old maps call it. The Hollow Choir keep a camp at it, and sing their gate open every night. Ten nights back the singing stopped. A drover went by at dawn and found the camp torn to rags, and a chain lying across the way in, every link as thick as my wrist, the end of it bitten through.`, ask: w`Bitten through?` }),
+                Object.freeze({ say: w`My grandmother used to say every hell keeps a hound in its Halls of Bone: three heads, chained at the way down so the dead stay down. I took it for a tale to keep children in at night. Seems the Choir sang their gate open wider than they meant, and it came up after them.`, ask: w`And now?` }),
+                Object.freeze({ say: w`Now it hunts. Sheep gone from the folds with the hurdles burnt black, a woodcutter's hut, two carters on the road. Prints as wide as a shield, the grass scorched round every one. The drovers have started calling it Ashmaw.`, ask: w`Has anyone gone after it?` }),
+                Object.freeze({ say: w`Hollis did. Best tracker this guild ever had, and her dogs the best in the land. She went out to the Choir's camp four days ago to pick up its trail. Last night her dogs came home without her, singed, and they won't go out past the gate. Someone has to find out what became of her, and put that thing down before it finds a village.` }),
             ]),
-            take: "I'll go out to the Choir's camp.",
-            taken: "Then go by day, and watch for smoke. If Hollis left any sign of where it went, it'll be at the camp. She always did.",
-            leave: "Not for me.",
-            back: Object.freeze({ ask: "About the hound: I'll go after it after all.", reply: "Good. It took another flock last night. The camp's where it was, and the trail with it. Mind the ground where it smoulders." }),
+            take: w`I'll go out to the Choir's camp.`,
+            taken: w`Then go by day, and watch for smoke. If Hollis left any sign of where it went, it'll be at the camp. She always did.`,
+            leave: w`Not for me.`,
+            back: Object.freeze({ ask: w`About the hound: I'll go after it after all.`, reply: w`Good. It took another flock last night. The camp's where it was, and the trail with it. Mind the ground where it smoulders.` }),
         }),
         steps: Object.freeze([
-            Object.freeze({ kind: "place", site: "dungeon", theme: "hell", reach: 18, word: "Something came up out of the hell's way in {way} of {town} and tore the Hollow Choir's camp there apart, and Hollis went out after it and never came back. Go to the camp, and find out what became of her.", reward: Object.freeze({ gold: 40, writing: "hollis" }) }),
-            Object.freeze({ kind: "card", card: "ashmaw", far: Object.freeze([140, 220]), spoor: "Paw prints as wide as a shield, the grass burnt black round each, and here and there a link of broken chain: Ashmaw's. They lead off to the {way}.", word: "Hollis tracked the hound out from the Choir's camp before it turned on her. Its prints lead away {way}, the grass burnt black round each. Follow them, and put it down." }),
+            Object.freeze({ kind: "place", site: "dungeon", theme: "hell", reach: 18, word: w`Something came up out of the hell's way in {way} of {town} and tore the Hollow Choir's camp there apart, and Hollis went out after it and never came back. Go to the camp, and find out what became of her.`, reward: Object.freeze({ gold: 40, writing: "hollis" }) }),
+            Object.freeze({ kind: "card", card: "ashmaw", far: Object.freeze([140, 220]), spoor: w`Paw prints as wide as a shield, the grass burnt black round each, and here and there a link of broken chain: Ashmaw's. They lead off to the {way}.`, word: w`Hollis tracked the hound out from the Choir's camp before it turned on her. Its prints lead away {way}, the grass burnt black round each. Follow them, and put it down.` }),
             Object.freeze({
                 kind: "talk",
                 role: "adventurer",
                 calling: "ranger",
                 home: true,
-                word: "Ashmaw is dead. Take word of it, and Hollis's notes, to the ranger at the guild in {town}.",
-                ask: "The hound's dead. And I found Hollis's notes.",
-                reply: "Dead? Then the farms can sleep. And Hollis... she wrote it all down to the last, didn't she. That's her: the trail first, herself after. Her dogs are with me; I'll see they're kept. Here: the farms got a bounty up between them when the flocks started going, and the guild's put to it. Someone will have to tell the priests the hound's chain is empty, down there.",
+                word: w`Ashmaw is dead. Take word of it, and Hollis's notes, to the ranger at the guild in {town}.`,
+                ask: w`The hound's dead. And I found Hollis's notes.`,
+                reply: w`Dead? Then the farms can sleep. And Hollis... she wrote it all down to the last, didn't she. That's her: the trail first, herself after. Her dogs are with me; I'll see they're kept. Here: the farms got a bounty up between them when the flocks started going, and the guild's put to it. Someone will have to tell the priests the hound's chain is empty, down there.`,
                 reward: Object.freeze({ gold: 200 }),
             }),
         ]),
@@ -624,35 +625,35 @@ export const THREADS = Object.freeze({
     // bounty)
     bellbound: Object.freeze({
         id: "bellbound",
-        title: "The Bellbound",
+        title: w`The Bellbound`,
         opens: Object.freeze({
             kind: "talk",
             role: "adventurer",
             calling: "rogue",
             near: "shrine",
-            ask: "You look like you've seen a ghost.",
+            ask: w`You look like you've seen a ghost.`,
             tale: Object.freeze([
-                Object.freeze({ say: "Not a ghost. Worse, maybe. You know the old shrine out on the moor, {way} of here? The shepherds call it the bell shrine. The Order of the Bell built it a hundred years back, over a pit, and there were chains of silver going down into the pit, every link stamped with a little bell.", ask: "Chains? To hold what?" }),
-                Object.freeze({ say: "Brother Aldous kept the shrine till he died last winter, and he'd tell anyone who stopped: a demon came up out of the hells through a thin place on that moor, in his grandfather's day, and the Order bound it under the shrine with blessed silver and prayer. The cold of the silver put its fire out, he said. Everyone took it for an old man's tale.", ask: "And someone took the silver." }),
-                Object.freeze({ say: "My old crew did. The Magpies. Five of them went up the week after Aldous was buried, with crowbars and a cart. Silver's silver, they said. I wasn't with them, and I'd like that known. They drew the chains up and loaded the cart, and that night there was frost over the whole moor, in high summer.", ask: "What became of them?" }),
-                Object.freeze({ say: "Four of them were found in the bog by the shrine, frozen solid, every face turned the same way. Corbin got back to town with his fingers white as ice and wouldn't say a word. Two days ago he took what silver he had left and walked back out towards the shrine. He hasn't come back. Someone has to go and see, before whatever's up there comes down off the moor." }),
+                Object.freeze({ say: w`Not a ghost. Worse, maybe. You know the old shrine out on the moor, {way} of here? The shepherds call it the bell shrine. The Order of the Bell built it a hundred years back, over a pit, and there were chains of silver going down into the pit, every link stamped with a little bell.`, ask: w`Chains? To hold what?` }),
+                Object.freeze({ say: w`Brother Aldous kept the shrine till he died last winter, and he'd tell anyone who stopped: a demon came up out of the hells through a thin place on that moor, in his grandfather's day, and the Order bound it under the shrine with blessed silver and prayer. The cold of the silver put its fire out, he said. Everyone took it for an old man's tale.`, ask: w`And someone took the silver.` }),
+                Object.freeze({ say: w`My old crew did. The Magpies. Five of them went up the week after Aldous was buried, with crowbars and a cart. Silver's silver, they said. I wasn't with them, and I'd like that known. They drew the chains up and loaded the cart, and that night there was frost over the whole moor, in high summer.`, ask: w`What became of them?` }),
+                Object.freeze({ say: w`Four of them were found in the bog by the shrine, frozen solid, every face turned the same way. Corbin got back to town with his fingers white as ice and wouldn't say a word. Two days ago he took what silver he had left and walked back out towards the shrine. He hasn't come back. Someone has to go and see, before whatever's up there comes down off the moor.` }),
             ]),
-            take: "I'll go up to the shrine.",
-            taken: "Go by day, and take something warm. If Corbin got there, he'll have left word. He always had to have the last word.",
-            leave: "Not for me.",
-            back: Object.freeze({ ask: "About the shrine on the moor: I'll go up there after all.", reply: "Good. There was frost on the guild's windows this morning, and it's no season for it. The shrine's where it was." }),
+            take: w`I'll go up to the shrine.`,
+            taken: w`Go by day, and take something warm. If Corbin got there, he'll have left word. He always had to have the last word.`,
+            leave: w`Not for me.`,
+            back: Object.freeze({ ask: w`About the shrine on the moor: I'll go up there after all.`, reply: w`Good. There was frost on the guild's windows this morning, and it's no season for it. The shrine's where it was.` }),
         }),
         steps: Object.freeze([
-            Object.freeze({ kind: "place", at: "opener", site: "shrine", reach: 18, word: "The Magpies stripped the silver chains from the shrine on the moor {way} of {town}, and whatever was bound under it woke. Corbin, the last of them, went back there and hasn't come back. Go to the shrine, and find out what became of him.", reward: Object.freeze({ gold: 40, writing: "corbin" }) }),
-            Object.freeze({ kind: "card", card: "ashkhar", far: Object.freeze([140, 220]), spoor: "Prints as long as a man's arm, frost rimed in each though the day is warm, and here and there a link of tarnished silver: Ashkhar's. They lead off to the {way}.", word: "Corbin's confession names what was bound under the shrine: Ashkhar the Bellbound. Its frosted prints lead away {way} across the moor. Follow them, and put it down before it comes to a village." }),
+            Object.freeze({ kind: "place", at: "opener", site: "shrine", reach: 18, word: w`The Magpies stripped the silver chains from the shrine on the moor {way} of {town}, and whatever was bound under it woke. Corbin, the last of them, went back there and hasn't come back. Go to the shrine, and find out what became of him.`, reward: Object.freeze({ gold: 40, writing: "corbin" }) }),
+            Object.freeze({ kind: "card", card: "ashkhar", far: Object.freeze([140, 220]), spoor: w`Prints as long as a man's arm, frost rimed in each though the day is warm, and here and there a link of tarnished silver: Ashkhar's. They lead off to the {way}.`, word: w`Corbin's confession names what was bound under the shrine: Ashkhar the Bellbound. Its frosted prints lead away {way} across the moor. Follow them, and put it down before it comes to a village.` }),
             Object.freeze({
                 kind: "talk",
                 role: "adventurer",
                 calling: "rogue",
                 home: true,
-                word: "Ashkhar is dead. Take word of it, and Corbin's confession, to the rogue at the guild in {town}.",
-                ask: "The demon's dead. And I found what Corbin wrote.",
-                reply: "Dead. Good. And Corbin went back to put the silver back, didn't he. The fool. The brave fool. He never could leave a job half done. Here: the Magpies' share, what's left of it, and the guild's bounty with it. Spend it on something that doesn't shine. And one more thing, for nothing: the night Corbin went back, they say a bell rang up at Bellhaven, the old Order's own house. The Order of the Bell's back in it, they say. Whatever they're ringing, it's no friend of yours or mine.",
+                word: w`Ashkhar is dead. Take word of it, and Corbin's confession, to the rogue at the guild in {town}.`,
+                ask: w`The demon's dead. And I found what Corbin wrote.`,
+                reply: w`Dead. Good. And Corbin went back to put the silver back, didn't he. The fool. The brave fool. He never could leave a job half done. Here: the Magpies' share, what's left of it, and the guild's bounty with it. Spend it on something that doesn't shine. And one more thing, for nothing: the night Corbin went back, they say a bell rang up at Bellhaven, the old Order's own house. The Order of the Bell's back in it, they say. Whatever they're ringing, it's no friend of yours or mine.`,
                 reward: Object.freeze({ gold: 200 }),
             }),
         ]),
@@ -669,54 +670,54 @@ export const THREADS = Object.freeze({
     // found there; and word of it all taken back to the priest)
     bellhaven: Object.freeze({
         id: "bellhaven",
-        title: "The Bell Tolls Again",
+        title: w`The Bell Tolls Again`,
         opens: Object.freeze({
             kind: "talk",
             role: "priest",
             post: "temple",
             near: "bellhaven",
-            ask: "You keep looking towards the hills.",
+            ask: w`You keep looking towards the hills.`,
             tale: Object.freeze([
-                Object.freeze({ say: "Towards Bellhaven, yes. The old castle on the crag, {way} of here: the Order of the Bell's mother house. It stood empty longer than anyone in this town has been alive. This spring the Great Bell in its keep rang again, at dusk, three times. We heard it from here.", ask: "The Order of the Bell?" }),
-                Object.freeze({ say: "Knights and priests of the Six, once. They kept watch on the thin places, where the hells press close, and bound what came through in blessed silver. The Order dwindled away a lifetime ago, and their bell hung silent, its clapper chained. Then a hedge-priest named Osric Vane climbed up to the empty keep and rang it. He calls himself the Prior now. The bell, he says, speaks to him with the Six's own voice.", ask: "And people believe him?" }),
-                Object.freeze({ say: "Hundreds do. The poor, the frightened, the grandsons of old Order families. He puts them in white with a blue cross on the breast, and those closest to him in black: the Black Choir, who say they hear the bell even when it's still. They keep the courts of Bellhaven now, and they don't care for strangers.", ask: "What's the harm in that?" }),
-                Object.freeze({ say: "They've started riding out. Cleansings, they call them. A farm that won't kneel to the bell's word, a hamlet that keeps to the old shrines: burned, and whoever's in it. The lords call it zeal and look away. The Six never asked for fire. Someone has to stop them, and find out what's really speaking in that bell." }),
+                Object.freeze({ say: w`Towards Bellhaven, yes. The old castle on the crag, {way} of here: the Order of the Bell's mother house. It stood empty longer than anyone in this town has been alive. This spring the Great Bell in its keep rang again, at dusk, three times. We heard it from here.`, ask: w`The Order of the Bell?` }),
+                Object.freeze({ say: w`Knights and priests of the Six, once. They kept watch on the thin places, where the hells press close, and bound what came through in blessed silver. The Order dwindled away a lifetime ago, and their bell hung silent, its clapper chained. Then a hedge-priest named Osric Vane climbed up to the empty keep and rang it. He calls himself the Prior now. The bell, he says, speaks to him with the Six's own voice.`, ask: w`And people believe him?` }),
+                Object.freeze({ say: w`Hundreds do. The poor, the frightened, the grandsons of old Order families. He puts them in white with a blue cross on the breast, and those closest to him in black: the Black Choir, who say they hear the bell even when it's still. They keep the courts of Bellhaven now, and they don't care for strangers.`, ask: w`What's the harm in that?` }),
+                Object.freeze({ say: w`They've started riding out. Cleansings, they call them. A farm that won't kneel to the bell's word, a hamlet that keeps to the old shrines: burned, and whoever's in it. The lords call it zeal and look away. The Six never asked for fire. Someone has to stop them, and find out what's really speaking in that bell.` }),
             ]),
-            take: "I'll go after the cleansers.",
-            taken: "Then go carefully. They wear the Six's colours, and that makes folk slow to raise a hand to them. If you find anything that shows what they are, bring it to me, and I'll read it from the temple steps.",
-            leave: "Not for me.",
-            back: Object.freeze({ ask: "About the Order of the Bell: I'll take it up after all.", reply: "Thank the Six. They burned another farm last night; we saw the smoke from the tower. Take it up where you left it." }),
+            take: w`I'll go after the cleansers.`,
+            taken: w`Then go carefully. They wear the Six's colours, and that makes folk slow to raise a hand to them. If you find anything that shows what they are, bring it to me, and I'll read it from the temple steps.`,
+            leave: w`Not for me.`,
+            back: Object.freeze({ ask: w`About the Order of the Bell: I'll take it up after all.`, reply: w`Thank the Six. They burned another farm last night; we saw the smoke from the tower. Take it up where you left it.` }),
         }),
         steps: Object.freeze([
             Object.freeze({
                 kind: "fight",
                 far: Object.freeze([160, 240]),
                 reach: 45,
-                foes: Object.freeze([Object.freeze({ creature: "bellInitiate", count: Object.freeze([3, 4]) }), Object.freeze({ creature: "bellBrother", count: Object.freeze([1, 2]) }), Object.freeze({ creature: "bellBrother", count: Object.freeze([1, 1]), champion: "mini", title: "Brother Anselm the Cleanser" })]),
-                word: "The Order of the Bell's cleansers are out {way} of {town}, putting a farmstead to the torch for not kneeling to their bell. Drive them off before they finish it.",
+                foes: Object.freeze([Object.freeze({ creature: "bellInitiate", count: Object.freeze([3, 4]) }), Object.freeze({ creature: "bellBrother", count: Object.freeze([1, 2]) }), Object.freeze({ creature: "bellBrother", count: Object.freeze([1, 1]), champion: "mini", title: w`Brother Anselm the Cleanser` })]),
+                word: w`The Order of the Bell's cleansers are out {way} of {town}, putting a farmstead to the torch for not kneeling to their bell. Drive them off before they finish it.`,
                 reward: Object.freeze({ gold: 60, writing: "writ" }),
             }),
             Object.freeze({
                 kind: "talk",
                 role: "priest",
                 home: true,
-                word: "Brother Anselm carried a writ under the Prior's own seal, naming the farms to be cleansed. Take it to the priest at the temple in {town}.",
-                ask: "The cleansers carried this: a writ, under the Prior's seal.",
-                reply: "Let me see. The unrung shall not stand in the bell's hearing... Osric Vane, Prior, the Voice of the Bell. And at the foot: the Black Choir shall see it done. This is no zeal. It's murder in a holy coat. I'll read it from the temple steps tonight, and send copies to every temple in the land. But it won't stop him. He's up in the keep at Bellhaven with his bell. Here: I've marked the way on your map. Someone has to go in after him.",
+                word: w`Brother Anselm carried a writ under the Prior's own seal, naming the farms to be cleansed. Take it to the priest at the temple in {town}.`,
+                ask: w`The cleansers carried this: a writ, under the Prior's seal.`,
+                reply: w`Let me see. The unrung shall not stand in the bell's hearing... Osric Vane, Prior, the Voice of the Bell. And at the foot: the Black Choir shall see it done. This is no zeal. It's murder in a holy coat. I'll read it from the temple steps tonight, and send copies to every temple in the land. But it won't stop him. He's up in the keep at Bellhaven with his bell. Here: I've marked the way on your map. Someone has to go in after him.`,
                 reward: Object.freeze({ gold: 40 }),
                 change: Object.freeze({ kind: "reveal", site: "bellhaven" }),
             }),
-            Object.freeze({ kind: "enter", theme: "keep", word: "The Prior keeps to the Keep of Bellhaven, behind his Order's courts. Go up through them and into the keep. Once you're inside, the whole Order will know your face." }),
-            Object.freeze({ kind: "slay", theme: "keep", word: "Prior Osric Vane waits at the top of the Keep of Bellhaven, in the belfry beside the Great Bell, his Black Choir about him. Climb to him, and silence the bell's voice.", reward: Object.freeze({ gold: 150, writing: "bell" }) }),
+            Object.freeze({ kind: "enter", theme: "keep", word: w`The Prior keeps to the Keep of Bellhaven, behind his Order's courts. Go up through them and into the keep. Once you're inside, the whole Order will know your face.` }),
+            Object.freeze({ kind: "slay", theme: "keep", word: w`Prior Osric Vane waits at the top of the Keep of Bellhaven, in the belfry beside the Great Bell, his Black Choir about him. Climb to him, and silence the bell's voice.`, reward: Object.freeze({ gold: 150, writing: "bell" }) }),
             Object.freeze({
                 kind: "talk",
                 role: "priest",
                 home: true,
-                word: "Prior Osric Vane is dead, and his bell is silent. Take his book, and word of it, to the priest at the temple in {town}.",
-                ask: "The Prior's dead. This book was by his bell.",
-                reply: "So it was never the Six. Something the old Order sealed in the bell's silver, and he rang it loose, and called it holy. The Rule says the bell must never be rung, and he never read that far. And it says more: what's in that bell keeps its voice. When it tolls again, he'll be standing under it again, and his Order with him, and every one of them will know your face. Go back up as often as you have the stomach for it, and take what he carries off him each time. Here: the temple's alms, and the land's thanks. Tonight we'll ring every bell in town for you. Every bell but that one.",
+                word: w`Prior Osric Vane is dead, and his bell is silent. Take his book, and word of it, to the priest at the temple in {town}.`,
+                ask: w`The Prior's dead. This book was by his bell.`,
+                reply: w`So it was never the Six. Something the old Order sealed in the bell's silver, and he rang it loose, and called it holy. The Rule says the bell must never be rung, and he never read that far. And it says more: what's in that bell keeps its voice. When it tolls again, he'll be standing under it again, and his Order with him, and every one of them will know your face. Go back up as often as you have the stomach for it, and take what he carries off him each time. Here: the temple's alms, and the land's thanks. Tonight we'll ring every bell in town for you. Every bell but that one.`,
                 reward: Object.freeze({ gold: 250 }),
-                change: Object.freeze({ kind: "festival", name: "the Feast of the Silent Bell", times: 0.85, lasts: DAY.length }),
+                change: Object.freeze({ kind: "festival", name: w`the Feast of the Silent Bell`, times: 0.85, lasts: DAY.length }),
             }),
         ]),
     }),
@@ -760,7 +761,7 @@ export function keeperOf(id) {
 }
 
 /** What a player asks to take a thread they gave up back up, and the reply, if its opener says nothing of its own (`opens.back`): {title} its title. */
-export const TAKE_BACK = Object.freeze({ ask: "About {title}: I'd take it up again.", reply: "Then it's yours again, as it stood when you left it." });
+export const TAKE_BACK = Object.freeze({ ask: w`About {title}: I'd take it up again.`, reply: w`Then it's yours again, as it stood when you left it.` });
 
 /** The kinds of settlement with an adventurers' guild (setpieces/town.js: a village or bigger). */
 export const GUILD_KINDS = Object.freeze(["village", "town", "city", "capital"]);
@@ -858,7 +859,7 @@ export function talksFor(def, folk, hall = []) {
  * but the sample's.
  */
 export const LOCKS = Object.freeze({
-    sampleDoor: Object.freeze({ id: "sampleDoor", thread: "sampleTrail", on: Object.freeze(["ruins", "cave"]), hint: "Its way in is sealed, a mark like the Sample's pressed into the seal. Whatever opens it, the Sample's kin will have it." }),
+    sampleDoor: Object.freeze({ id: "sampleDoor", thread: "sampleTrail", on: Object.freeze(["ruins", "cave"]), hint: w`Its way in is sealed, a mark like the Sample's pressed into the seal. Whatever opens it, the Sample's kin will have it.` }),
 });
 
 /**
@@ -879,7 +880,7 @@ export const siteDoor = (site) => `site:${site.id}/door`;
  * A thread step's words (`word`) filled in: {town}, the settlement's name; {way}, which way it is
  * from where the thread was last; {place}, the name of the place it leads to.
  */
-export const threadWords = (text, { town = "the nearest town", way = "near", place = "the place" } = {}) => text.replace(/\{town\}/g, town).replace(/\{way\}/g, way).replace(/\{place\}/g, place);
+export const threadWords = (text, { town = w`the nearest town`, way = w`near##which way`, place = w`the place` } = {}) => filled(text, { town, way, place });
 
 /**
  * How much the world's changes (Legends `changes`, as they are now: `played`) put a shop's prices
@@ -920,14 +921,14 @@ export function threadTalk(tree, { thread, step, back = false }, fill = (text) =
     // (A thread they gave up, taken back up: asked of the one who'd take them back on it, keeperOf)
     if (back) {
         const words = THREADS[thread].opens?.back ?? TAKE_BACK;
-        const titled = (text) => fill(text.replace(/\{title\}/g, THREADS[thread].title));
+        const titled = (text) => fill(filled(text, { title: THREADS[thread].title }));
 
         return {
             ...tree,
             nodes: {
                 ...tree.nodes,
                 [start]: { ...first, choices: [{ say: titled(words.ask), next: `${node}:back`, do: [{ thread, back: true }] }, ...choices] },
-                [`${node}:back`]: { say: [titled(words.reply)], choices: [{ say: "Thank you.", next: start }, { say: "Farewell.", next: null }] },
+                [`${node}:back`]: { say: [titled(words.reply)], choices: [{ say: w`Thank you.`, next: start }, { say: w`Farewell.`, next: null }] },
             },
         };
     }
@@ -935,14 +936,14 @@ export function threadTalk(tree, { thread, step, back = false }, fill = (text) =
     if (step === null) {
         const pieces = def.tale.map(({ say, ask }, k) => {
             const last = k === def.tale.length - 1;
-            const next = last ? [{ say: def.take, next: def.taken ? `${node}:taken` : start, do: [{ thread, step: null }] }, { say: def.leave, next: start }] : [{ say: ask, next: `${node}:${k + 1}` }, { say: "Another time.", next: start }];
+            const next = last ? [{ say: def.take, next: def.taken ? `${node}:taken` : start, do: [{ thread, step: null }] }, { say: def.leave, next: start }] : [{ say: ask, next: `${node}:${k + 1}` }, { say: w`Another time.`, next: start }];
 
             return [`${node}:${k}`, { say: [fill(say)], choices: next }];
         });
 
         // (Taken up, their parting words, if they've any, and the talk's over: talked to again, it's
         // not offered)
-        const taken = def.taken ? [[`${node}:taken`, { say: [fill(def.taken)], choices: [{ say: "Farewell.", next: null }] }]] : [];
+        const taken = def.taken ? [[`${node}:taken`, { say: [fill(def.taken)], choices: [{ say: w`Farewell.`, next: null }] }]] : [];
 
         return { ...tree, nodes: { ...tree.nodes, [start]: { ...first, choices: [{ say: def.ask, next: `${node}:0` }, ...choices] }, ...Object.fromEntries([...pieces, ...taken]) } };
     }
@@ -952,7 +953,7 @@ export function threadTalk(tree, { thread, step, back = false }, fill = (text) =
         nodes: {
             ...tree.nodes,
             [start]: { ...first, choices: [{ say: def.ask, next: node, do: [{ thread, step }] }, ...choices] },
-            [node]: { say: [fill(def.reply)], choices: [{ say: "Thank you.", next: start }, { say: "Farewell.", next: null }] },
+            [node]: { say: [fill(def.reply)], choices: [{ say: w`Thank you.`, next: start }, { say: w`Farewell.`, next: null }] },
         },
     };
 }
