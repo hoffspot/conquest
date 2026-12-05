@@ -1139,6 +1139,7 @@ an address or a key.
 | `world_step_seconds`, `world_tick_seconds` | Histograms of each step's time, and each whole tick's. A step over 0.05 is late |
 | `world_tick_part_seconds` | A tick's parts (`kind`): `advance`, its steps with what's sent of them, and `ahead`, what's made ahead |
 | `world_save_seconds`, `world_save_failures_total` | Each save's time from asked to on the disk, and those that failed |
+| `world_save_step_seconds` | How long each save held the world's own thread: the world written out, in the step it's taken in (*Keeping worlds safe*) |
 | `world_dropped_seconds_total` | The time a world let go, fallen behind its clock (its pace, as a total) |
 | `world_cpu_seconds_total` | Its thread's processor time (`kind`: `user`, `system`) |
 | `world_messages_total`, `world_commands_total` | What its players' games have said to it, and the commands among that |
