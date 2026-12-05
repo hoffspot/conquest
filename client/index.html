@@ -18,7 +18,7 @@
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="icon" href="images/icons/icon-192.png" type="image/png">
         <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
-        <link rel="stylesheet" href="styles.css?h=3aef14d6cf">
+        <link rel="stylesheet" href="styles.css?h=b76994835b">
         <!-- The import map must come before any module script, and before any module's preloaded (Safari 16 and 17 ignore a map that comes after one). Three.js draws the world (vendored: see scripts/vendor-three.js): "three" and "three/addons/" are written here by hand; the rest (every module at its address with the hash of its bytes, so the page asks only for its own release's files: generated/game_delivery_plan.md) is written by npm run build:manifest, as are the style sheet's address above (by its hash too, and named in the map so the page's release lists it), the modules preloaded after the map (those main.js imports itself, so they're all asked for at once, not a level of imports at a time) and main.js's address below. -->
         <script type="importmap">
             {
@@ -35,7 +35,7 @@
                     "three/addons/utils/BufferGeometryUtils.js": "./vendor/three-r186/addons/utils/BufferGeometryUtils.js?h=aba9507c8d",
                     "three/addons/utils/SkeletonUtils.js": "./vendor/three-r186/addons/utils/SkeletonUtils.js?h=6c660e1682",
                     "three/addons/utils/WorkerPool.js": "./vendor/three-r186/addons/utils/WorkerPool.js?h=d46dc565a8",
-                    "./js/app/assets.js": "./js/app/assets.js?h=450dca4117",
+                    "./js/app/assets.js": "./js/app/assets.js?h=0fd1e3e297",
                     "./js/app/backdrop.js": "./js/app/backdrop.js?h=c9aa55b56c",
                     "./js/app/battlemap.js": "./js/app/battlemap.js?h=7d6695a2ef",
                     "./js/app/beacon.js": "./js/app/beacon.js?h=dbd2eeccb5",
@@ -77,8 +77,9 @@
                     "./js/app/journal.js": "./js/app/journal.js?h=b5e541ebb7",
                     "./js/app/journey.js": "./js/app/journey.js?h=c089c49e7e",
                     "./js/app/keys.js": "./js/app/keys.js?h=315fab9ef7",
+                    "./js/app/language.js": "./js/app/language.js?h=99e173f255",
                     "./js/app/loader.js": "./js/app/loader.js?h=37d37bbdf1",
-                    "./js/app/manifest.js": "./js/app/manifest.js?h=f16247c924",
+                    "./js/app/manifest.js": "./js/app/manifest.js?h=6923feb9b4",
                     "./js/app/mapicons.js": "./js/app/mapicons.js?h=01db35b87b",
                     "./js/app/memoryguard.js": "./js/app/memoryguard.js?h=927481090c",
                     "./js/app/minimap.js": "./js/app/minimap.js?h=74b29b46c7",
@@ -88,6 +89,7 @@
                     "./js/app/pack.js": "./js/app/pack.js?h=60c74b399a",
                     "./js/app/padkeys.js": "./js/app/padkeys.js?h=d849bc65bb",
                     "./js/app/padplay.js": "./js/app/padplay.js?h=2616d18d72",
+                    "./js/app/pagewords.js": "./js/app/pagewords.js?h=072c999d79",
                     "./js/app/partypanel.js": "./js/app/partypanel.js?h=3700d94f93",
                     "./js/app/peer.js": "./js/app/peer.js?h=2c291ea26a",
                     "./js/app/plan-worker.js": "./js/app/plan-worker.js?h=a83a0bcb7e",
@@ -99,7 +101,7 @@
                     "./js/app/reader.js": "./js/app/reader.js?h=a5f95519c9",
                     "./js/app/readying.js": "./js/app/readying.js?h=bc26d0c358",
                     "./js/app/rejoin.js": "./js/app/rejoin.js?h=e7a77a09ad",
-                    "./js/app/save.js": "./js/app/save.js?h=11d17c9f1c",
+                    "./js/app/save.js": "./js/app/save.js?h=d6d12efa3d",
                     "./js/app/scramble.js": "./js/app/scramble.js?h=85bb50d057",
                     "./js/app/session.js": "./js/app/session.js?h=4715288955",
                     "./js/app/shadowing.js": "./js/app/shadowing.js?h=3b441bc05e",
@@ -362,6 +364,7 @@
                     "./js/core/weapons.js": "./js/core/weapons.js?h=85cc8a6624",
                     "./js/core/wilds.js": "./js/core/wilds.js?h=559849ef83",
                     "./js/core/wire.js": "./js/core/wire.js?h=8ad2adaaf6",
+                    "./js/core/words.js": "./js/core/words.js?h=b6a9e4bc3e",
                     "./js/core/world.js": "./js/core/world.js?h=69b8adca90",
                     "./js/core/worldplan/plan.js": "./js/core/worldplan/plan.js?h=4c268e9427",
                     "./js/core/worldplan/queue.js": "./js/core/worldplan/queue.js?h=9cdef56d5f",
@@ -370,7 +373,9 @@
                     "./js/core/worldplan/terrain.js": "./js/core/worldplan/terrain.js?h=d0b35d7867",
                     "./js/core/worldview.js": "./js/core/worldview.js?h=464d88a860",
                     "./js/core/writings.js": "./js/core/writings.js?h=aea4ce4f29",
-                    "./js/main.js": "./js/main.js?h=4e305df8c8",
+                    "./js/i18n/es/page.js": "./js/i18n/es/page.js?h=94bfa93700",
+                    "./js/i18n/ja/page.js": "./js/i18n/ja/page.js?h=591326ca57",
+                    "./js/main.js": "./js/main.js?h=b72a37e226",
                     "./js/world/ailments3d.js": "./js/world/ailments3d.js?h=1d60de08f8",
                     "./js/world/art/engine/atlas.js": "./js/world/art/engine/atlas.js?h=5086c15ffa",
                     "./js/world/art/engine/corners.js": "./js/world/art/engine/corners.js?h=cdfc8fe165",
@@ -531,7 +536,7 @@
                     "./js/world/wind.js": "./js/world/wind.js?h=48d9358cdc",
                     "./js/world/windowpools.js": "./js/world/windowpools.js?h=58c487d41f",
                     "./js/world/wounds.js": "./js/world/wounds.js?h=b7356b2c2f",
-                    "./styles.css": "./styles.css?h=3aef14d6cf",
+                    "./styles.css": "./styles.css?h=b76994835b",
                     "./vendor/meshoptimizer-1.3.0/meshopt_simplifier.min.js": "./vendor/meshoptimizer-1.3.0/meshopt_simplifier.min.js?h=0edf7c5d6b",
                     "./vendor/recast-navigation-0.44.0/core.min.mjs": "./vendor/recast-navigation-0.44.0/core.min.mjs?h=33eb65a037",
                     "./vendor/recast-navigation-0.44.0/recast-navigation.wasm.js": "./vendor/recast-navigation-0.44.0/recast-navigation.wasm.js?h=991e05aec0",
@@ -551,7 +556,8 @@
                 }
             }
         </script>
-        <link rel="modulepreload" href="js/app/assets.js?h=450dca4117">
+        <link rel="modulepreload" href="js/app/language.js?h=99e173f255">
+        <link rel="modulepreload" href="js/app/assets.js?h=0fd1e3e297">
         <link rel="modulepreload" href="js/app/shadowing.js?h=3b441bc05e">
         <link rel="modulepreload" href="js/core/blinkers.js?h=a0fe987cd1">
         <link rel="modulepreload" href="js/app/backdrop.js?h=c9aa55b56c">
@@ -564,7 +570,7 @@
         <link rel="modulepreload" href="js/app/graphicsnotes.js?h=176c9a2e15">
         <link rel="modulepreload" href="js/app/homescreen.js?h=8245ee2219">
         <link rel="modulepreload" href="js/app/loader.js?h=37d37bbdf1">
-        <link rel="modulepreload" href="js/app/manifest.js?h=f16247c924">
+        <link rel="modulepreload" href="js/app/manifest.js?h=6923feb9b4">
         <link rel="modulepreload" href="js/app/multiplayer.js?h=41f9f53ecd">
         <link rel="modulepreload" href="js/app/pointer.js?h=a4c31cdac5">
         <link rel="modulepreload" href="js/app/rejoin.js?h=e7a77a09ad">
@@ -574,7 +580,7 @@
         <link rel="modulepreload" href="js/app/updater.js?h=a19b257f32">
         <link rel="modulepreload" href="js/app/version.js">
         <link rel="modulepreload" href="js/app/nannylock.js?h=5d16ddaae1">
-        <link rel="modulepreload" href="js/app/save.js?h=11d17c9f1c">
+        <link rel="modulepreload" href="js/app/save.js?h=d6d12efa3d">
         <link rel="modulepreload" href="js/app/gamepad.js?h=c86c402b16">
         <link rel="modulepreload" href="js/app/padplay.js?h=2616d18d72">
         <link rel="modulepreload" href="js/app/keys.js?h=315fab9ef7">
@@ -583,6 +589,8 @@
         <link rel="modulepreload" href="js/core/steps.js?h=ea932948d4">
         <link rel="modulepreload" href="js/core/weapons.js?h=85cc8a6624">
         <link rel="modulepreload" href="js/world/release.js?h=1fec61e796">
+        <link rel="modulepreload" href="js/core/words.js?h=b6a9e4bc3e">
+        <link rel="modulepreload" href="js/app/pagewords.js?h=072c999d79">
         <link rel="modulepreload" href="js/core/exact.js?h=acb08af9ec">
         <link rel="modulepreload" href="js/core/invasions.js?h=2bf48308ca">
         <link rel="modulepreload" href="js/core/rare.js?h=998abac299">
@@ -660,14 +668,38 @@
 
                 if (first) {
                     navigator.serviceWorker.addEventListener("controllerchange", () => {
-                        const asked = [...document.querySelectorAll('link[rel="stylesheet"], link[rel="modulepreload"], script[type="module"][src]')];
+                        const asked = [...document.querySelectorAll('link[rel="stylesheet"], link[rel="modulepreload"], script[src]')];
 
                         navigator.serviceWorker.controller?.postMessage({ kind: "keep", urls: asked.map((each) => each.href || each.src).filter((url) => /\?h=[0-9a-f]{10}$/.test(url)) });
                     }, { once: true });
                 }
             }
         </script>
-        <script type="module" src="js/main.js?h=4e305df8c8"></script>
+        <!-- The game's language (js/core/words.js; docs/LANGUAGES.md): the one chosen (Game options; kept with the settings), or ?lang= for this once. Its words are read here, before any of the game's modules, so they're there for whatever a module words as it's read. English reads nothing. The files' addresses are written by scripts/build-manifest.js -->
+        <script>
+            (() => {
+                const LANGUAGE_FILES = {"es":["js/i18n/es/page.js?h=94bfa93700"],"ja":["js/i18n/ja/page.js?h=591326ca57"]};
+                let chosen = new URLSearchParams(location.search).get("lang");
+
+                try {
+                    chosen ??= JSON.parse(localStorage.getItem("pellagos.settings") ?? "{}")?.language;
+                } catch {
+                    // (Nothing kept, or nothing can be: English)
+                }
+
+                // ("xx": everything worded is marked, to find what isn't yet)
+                if (chosen === "xx" || Object.hasOwn(LANGUAGE_FILES, chosen ?? "")) {
+                    globalThis.PELLAGOS_LANGUAGE = chosen;
+                    globalThis.PELLAGOS_WORDS = {};
+                    document.documentElement.lang = chosen === "xx" ? "en" : chosen;
+
+                    for (const file of LANGUAGE_FILES[chosen] ?? []) {
+                        document.write(`<script src="${file}"><\/script>`);
+                    }
+                }
+            })();
+        </script>
+        <script type="module" src="js/main.js?h=b72a37e226"></script>
     </head>
     <body>
         <!-- The world, and the character being made, are drawn here, behind every screen -->
@@ -695,8 +727,8 @@
             <span class="crest-lid left" aria-hidden="true"></span>
             <span class="crest-lid right" aria-hidden="true"></span>
             <div class="crest-name">
-                <h1 class="wordmark" id="titlename">Pellagos</h1>
-                <span class="wordmark crest-sheen" aria-hidden="true">Pellagos</span>
+                <h1 class="wordmark" id="titlename" translate="no">Pellagos</h1>
+                <span class="wordmark crest-sheen" aria-hidden="true" translate="no">Pellagos</span>
             </div>
         </div>
 
@@ -753,6 +785,11 @@
                     <input type="checkbox" id="debugswitch" role="switch">
                     <span class="track" aria-hidden="true"></span>
                     <span>Debug mode</span>
+                </label>
+                <!-- The game's language (app/language.js): shown once the languages are offered, or the page is read in one by ?lang= -->
+                <label class="title-language" id="titlelanguage" hidden>
+                    <span>Language</span>
+                    <select id="titlelanguagechoice"></select>
                 </label>
                 <button type="button" class="about-button" id="youbutton">You: your player name and code</button>
                 <button type="button" class="about-button" id="aboutbutton">About</button>
@@ -1815,6 +1852,10 @@
                     <h2 id="optionstitle">Game options</h2>
                 </div>
                 <div class="options">
+                    <label class="switch option oneof" id="languageoption" hidden>
+                        <span class="text">Language<small>The game starts again in the language you choose: from the title, or the next time you open it</small></span>
+                        <select id="languagechoice"></select>
+                    </label>
                     <button type="button" class="option-link group" id="actionsbutton" data-to="actions">
                         <span class="text">Action Wheel and Bar<small>What's on your action wheels (yours, a foe's and your followers') and the Action Bar</small></span>
                         <span class="chevron" aria-hidden="true">›</span>

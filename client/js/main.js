@@ -20,6 +20,7 @@
 // tests' and developers' way in, not a player's. ?join=CODE opens Join a World on another Device
 // with the code in it (&at= the server it's looked for on).
 
+import { addressWithout, fillLanguages, LANGUAGES_OFFERED, wordPage } from "./app/language.js";
 import { ASSETS } from "./app/assets.js";
 import { watchShadow } from "./app/shadowing.js";
 import { BLINKERS, WORN } from "./core/blinkers.js";
@@ -53,6 +54,9 @@ import { MARKER_ICONS, MARKER_NAMES, MARKERS } from "./core/markers.js";
 import { Steps } from "./core/steps.js";
 import { WEAPONS } from "./core/weapons.js";
 import { released } from "./world/release.js";
+
+// The page's own words in the player's language, before anything reads them (app/language.js)
+wordPage();
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector("#view");
@@ -977,6 +981,26 @@ $("#fullscreennote").hidden = fullScreen.available || !isIOS() || isInstalledApp
 $("#adaptiveswitch").checked = settings.adaptive;
 $("#soundswitch").checked = settings.sound;
 $("#debugswitch").addEventListener("change", (event) => applySetting("debug", event.target.checked));
+
+// The game's language (app/language.js), chosen at the title or in Game options: kept, and the
+// page started again in it from the title (a game under way plays on in the one it began in)
+{
+    const offered = LANGUAGES_OFFERED || params.has("lang");
+    const choose = (language) => {
+        applySetting("language", language === "en" ? "" : language);
+        $("#titlelanguagechoice").value = language;
+        $("#languagechoice").value = language;
+
+        if (!state.game?.running) {
+            location.replace(addressWithout());
+        }
+    };
+
+    $("#titlelanguage").hidden = !offered;
+    $("#languageoption").hidden = !offered;
+    fillLanguages($("#titlelanguagechoice"), params.get("lang") ?? settings.language, choose);
+    fillLanguages($("#languagechoice"), params.get("lang") ?? settings.language, choose);
+}
 
 // The switches and slider of the settings for how the player plays (app/save.js PLAY_SETTINGS) as
 // they're set: as the game starts, and as a hero a world keeps brings theirs
@@ -7434,6 +7458,8 @@ function applySetting(key, value) {
     if (key === "debug") {
         debug.show(value);
         $("#debugswitch").checked = value;
+    } else if (key === "language") {
+        // Nothing more to do: the page reads it as it next starts
     } else if (key === "debugFolded") {
         // Nothing more to do: the overlay folds itself
     } else if (key === "keyBindings") {

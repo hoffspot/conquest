@@ -969,7 +969,7 @@ describe("the page's own script (client/index.html), which registers the service
         assert.deepEqual(page.told, [], "nothing till it's looking after the page");
         page.takeOver();
         assert.deepEqual(page.told, [{ kind: "keep", urls: [`${base}styles.css?h=0123456789`, `${base}js/app/device.js?h=aaaaaaaaaa`, `${base}js/main.js?h=bbbbbbbbbb`] }]);
-        assert.equal(page.selector, 'link[rel="stylesheet"], link[rel="modulepreload"], script[type="module"][src]');
+        assert.equal(page.selector, 'link[rel="stylesheet"], link[rel="modulepreload"], script[src]');
         assert.equal(page.reloaded, 0, "nor is a page on its first visit loaded again");
 
         // (Once: an update's worker taking over later isn't a first visit's)

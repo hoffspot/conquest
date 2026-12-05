@@ -72,7 +72,7 @@ describe("the crest over the loading screen and the title (crest.js)", () => {
 
         assert.match(page, new RegExp(`<source type="image/avif" srcset="${CREST_FOLDER}/crest\\.avif">`));
         assert.match(page, new RegExp(`<img class="crest-art" src="${CREST_FOLDER}/crest\\.webp" alt="" width="${CREST.size[0]}" height="${CREST.size[1]}"`));
-        assert.match(page, /<h1 class="wordmark" id="titlename">Pellagos<\/h1>/);
+        assert.match(page, /<h1 class="wordmark" id="titlename" translate="no">Pellagos<\/h1>/);
         assert.match(page, /<section id="loading" class="screen" aria-labelledby="titlename">/);
         assert.match(page, /<section id="title" class="screen" hidden aria-labelledby="titlename">/);
 

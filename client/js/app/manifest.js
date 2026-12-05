@@ -297,6 +297,8 @@ export const MANIFEST = Object.freeze([
             ["js/core/world.js", 10373, "69b8adca90"],
             ["js/core/worldview.js", 11259, "464d88a860"],
             ["js/core/writings.js", 23992, "aea4ce4f29"],
+            ["js/i18n/es/page.js", 92191, "94bfa93700"],
+            ["js/i18n/ja/page.js", 106576, "591326ca57"],
             ["js/world/ailments3d.js", 14952, "1d60de08f8"],
             ["js/world/art/engine/atlas.js", 46700, "5086c15ffa"],
             ["js/world/art/engine/corners.js", 8188, "cdfc8fe165"],

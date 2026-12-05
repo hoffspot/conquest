@@ -96,6 +96,23 @@ const PRELOADED = /(<script type="importmap">)([\s\S]*?)(<\/script>)((?:\n[ \t]*
 const STYLES = "styles.css";
 const STYLE_SHEET = /<link rel="stylesheet" href="styles\.css(?:\?h=[0-9a-f]{10})?">/;
 
+// The game's other languages (client/js/core/words.js): the scripts the page reads, before any
+// module, for the one it's being read in. In the page, the line that names them by hash
+const LANGUAGES = "js/i18n";
+const LANGUAGE_FILES = /const LANGUAGE_FILES = .*;/;
+
+/** Each language's files, sorted: { es: ["js/i18n/es/page.js", ...], ja: [...] } (paths from the page). */
+export async function languageFiles() {
+    const found = {};
+
+    // (A copy of the game without them has none)
+    for (const entry of (await readdir(path.join(client, LANGUAGES), { withFileTypes: true }).catch(() => [])).filter((each) => each.isDirectory()).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+        found[entry.name] = (await readdir(path.join(client, LANGUAGES, entry.name))).filter((name) => name.endsWith(".js")).sort().map((name) => `${LANGUAGES}/${entry.name}/${name}`);
+    }
+
+    return found;
+}
+
 // What the page's import map names by name ("three", "three/addons/"), as written by hand: the
 // rest of it (each module at its hashed address) is made here
 async function importMap() {
@@ -172,7 +189,9 @@ export async function manifestGroups() {
     const modules = [...(await closure(ENTRIES, map))].filter((file) => !loaded.has(file));
     const navigation = modules.filter((file) => file.startsWith("vendor/recast-navigation-"));
     const engine = modules.filter((file) => file.startsWith("vendor/") && !navigation.includes(file));
-    const code = modules.filter((file) => !file.startsWith("vendor/"));
+    // (With the code, every language's words, so the game starts in any of them offline and an
+    // update brings them with the code they go with: the page reads only the one it's in)
+    const code = [...modules.filter((file) => !file.startsWith("vendor/")), ...Object.values(await languageFiles()).flat()];
     const recast = navigation[0]?.match(/recast-navigation-([\d.]+)\//)?.[1];
 
     // (And the WebAssembly the glue fetches itself)
@@ -226,6 +245,13 @@ export async function preloadsOf(started, made) {
     const hashes = new Map([...started, ...made]);
 
     return [...loaded].filter((file) => file !== "js/main.js").map((file) => (hashes.has(file) ? `${file}?h=${hashes.get(file)}` : file));
+}
+
+/** The page's line naming each language's files by hash (languageFiles). */
+export async function languagesLine() {
+    const files = Object.fromEntries(await Promise.all(Object.entries(await languageFiles()).map(async ([code, each]) => [code, await Promise.all(each.map(async (file) => `${file}?h=${await hashOf(file)}`))])));
+
+    return `const LANGUAGE_FILES = ${JSON.stringify(files)};`;
 }
 
 /** The manifest module's source text. */
@@ -414,12 +440,14 @@ export async function pageSource(html, groups, started, made) {
     const map = JSON.stringify(await importMapOf(groups, started, made), null, 4).replaceAll("\n", `\n${indent}    `);
     const main = started.find(([file]) => file === "js/main.js");
     const sheet = started.find(([file]) => file === STYLES);
+    const languages = await languagesLine();
     const preloads = (await preloadsOf(started, made)).map((address) => `\n${indent}<link rel="modulepreload" href="${address}">`).join("");
 
     return html
         .replace(PRELOADED, (_, open, __, close) => `${open}\n${indent}    ${map}\n${indent}${close}${preloads}`)
         .replace(MAIN_SCRIPT, `<script type="module" src="js/main.js?h=${main[1]}"></script>`)
-        .replace(STYLE_SHEET, `<link rel="stylesheet" href="${STYLES}?h=${sheet[1]}">`);
+        .replace(STYLE_SHEET, `<link rel="stylesheet" href="${STYLES}?h=${sheet[1]}">`)
+        .replace(LANGUAGE_FILES, () => languages);
 }
 
 /**

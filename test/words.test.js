@@ -1,0 +1,244 @@
+// The game's words in another language (client/js/core/words.js; docs/LANGUAGES.md): how a
+// sentence is said, how the page's own words are found, and every language held to every key
+// the game has.
+
+import { afterEach, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, tr, w, worded } from "../client/js/core/words.js";
+import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence } from "../client/js/app/pagewords.js";
+import { addressWithout, languageFor } from "../client/js/app/language.js";
+import { SETTINGS_DEFAULTS } from "../client/js/app/save.js";
+import { CODE, codeKeys, gameKeys, heldTo, NOT_WORDED, PAGES, readPage, TAGS, wordsOf, wrongWith } from "../scripts/words.js";
+import { languageFiles, languagesLine } from "../scripts/build-manifest.js";
+
+const others = Object.keys(LANGUAGES).filter((code) => code !== "en");
+
+afterEach(() => setWords());
+
+describe("A sentence said (core/words.js)", () => {
+    test("in English, with no language read: t and w give the sentence as it's written, tr what it's given, and nothing's kept", () => {
+        const price = 12;
+
+        assert.equal(languageOf(), "en");
+        assert.equal(worded(), false);
+        assert.equal(t`Sells for ${price} gold`, "Sells for 12 gold");
+        assert.equal(w`Sells for ${price} gold`, "Sells for 12 gold");
+        assert.equal(tr("Sells for 12 gold"), "Sells for 12 gold");
+        assert.equal(known("Sells for 12 gold"), false);
+        assert.equal(tr(undefined), undefined);
+        assert.equal(tr(7), 7);
+    });
+
+    test("t says it in the language, its slots where the language wants them; a sentence it doesn't list is said in English", () => {
+        setWords("ja", { "Sells for {0} gold": "{0}ゴールドで売れる", "{0} of {1}": "{1}の{0}" });
+
+        assert.equal(languageOf(), "ja");
+        assert.equal(worded(), true);
+        assert.equal(t`Sells for ${12} gold`, "12ゴールドで売れる");
+        assert.equal(t`${"A"} of ${"B"}`, "BのA");
+        assert.equal(t`Not listed: ${3}`, "Not listed: 3");
+    });
+
+    test("w is English whatever the language, and tr says it later: its slots' own words too, to any depth", () => {
+        setWords("es", { "The {0} have declared war on the {1}.": "Los {0} han declarado la guerra a los {1}.", Orcs: "orcos", Humans: "humanos", "{0}, it's said": "se dice que {0}", wolves: "lobos" });
+
+        const news = w`The ${"Orcs"} have declared war on the ${"Humans"}.`;
+
+        assert.equal(news, "The Orcs have declared war on the Humans.");
+        assert.equal(known(news), true);
+        assert.equal(tr(news), "Los orcos han declarado la guerra a los humanos.");
+
+        // (A sentence in a sentence, and one the language doesn't list: its slots are still said)
+        const inner = w`${"wolves"} near ${"Ashford"}`;
+
+        assert.equal(tr(w`${inner}, it's said`), "se dice que lobos near Ashford");
+        assert.equal(tr("Ashford"), "Ashford", "a name's left as it is");
+        assert.equal(t`${news}`, "Los orcos han declarado la guerra a los humanos.", "and t says what's in its slots so too");
+    });
+
+    test("a number in a slot is written as it is; a slot the language names that the sentence hasn't is left", () => {
+        setWords("es", { "{0} left": "quedan {0} y {1}" });
+
+        assert.equal(t`${0} left`, "quedan 0 y {1}");
+    });
+
+    test("the marked language sets everything worded in marks, once, so what's bare is what isn't", () => {
+        setWords(MARKED, {});
+
+        const inner = w`a ${"wolf"}`;
+
+        assert.equal(t`Seen: ${inner}`, `${MARKS[0]}Seen: a wolf${MARKS[1]}`);
+        assert.equal(tr(inner), `${MARKS[0]}a wolf${MARKS[1]}`);
+        assert.equal(tr("Bare words"), "Bare words");
+        assert.equal(t``, "");
+    });
+
+    test("things listed: \"a, b and c\" in English; as the language lists them otherwise, each thing's own words said so; listOf English always, for tr", () => {
+        assert.equal(listed([]), "");
+        assert.equal(listed(["Ada"]), "Ada");
+        assert.equal(listed(["Ada", "Bram"]), "Ada and Bram");
+        assert.equal(listOf(new Set(["Ada", "Bram", "Cole"])), "Ada, Bram and Cole");
+
+        setWords("es", { wolves: "lobos", "Seen: {0}": "Vistos: {0}" });
+        assert.equal(listed(["wolves", "Bram", "Cole"]), "lobos, Bram y Cole");
+
+        const list = listOf(["wolves", "Bram"]);
+
+        assert.equal(list, "wolves and Bram");
+        assert.equal(tr(list), "lobos y Bram");
+        assert.equal(t`Seen: ${list}`, "Vistos: lobos y Bram");
+
+        setWords("ja", {});
+        assert.equal(listed(["A", "B", "C"]), "A、B、C");
+
+        setWords(MARKED, {});
+        assert.equal(listed(["A", "B", "C"]), `${MARKS[0]}A, B and C${MARKS[1]}`);
+    });
+
+    test("w's sentences are let go, oldest first, past twice what's remembered", () => {
+        setWords("es", {});
+
+        const first = w`first ${0}`;
+
+        for (let at = 0; at < REMEMBERED * 2; at++) {
+            w`one of many ${at}`;
+        }
+
+        assert.equal(known(first), false);
+        assert.equal(known(`one of many ${REMEMBERED * 2 - 1}`), true);
+        assert.equal(known(`one of many ${REMEMBERED + 5}`), true);
+    });
+
+    test("another language read forgets what the last was told", () => {
+        setWords("es", { Yes: "Sí" });
+
+        const kept = w`kept ${1}`;
+
+        setWords("ja", { Yes: "はい" });
+        assert.equal(tr("Yes"), "はい");
+        assert.equal(known(kept), false);
+        setWords();
+        assert.equal(tr("Yes"), "Yes");
+    });
+
+    test("the core never says anything in the player's language: nothing in client/js/core uses t, so what a host makes is the same for every player", async () => {
+        const core = new URL("../client/js/core/", import.meta.url);
+
+        for (const name of await readdir(core, { recursive: true })) {
+            if (name.endsWith(".js") && name !== "words.js") {
+                const source = await readFile(new URL(name, core), "utf8");
+                const imported = /import\s*\{([^}]*)\}\s*from\s*"[./]*\/words\.js"/.exec(source)?.[1] ?? "";
+
+                assert.ok(!/(^|[\s,])(t|tr|setWords)([\s,]|$)/.test(imported), `client/js/core/${name} imports t, tr or setWords`);
+            }
+        }
+    });
+});
+
+describe("The page's own words found (app/pagewords.js)", () => {
+    const keysOf = (html) => pageKeys(readPage(html));
+
+    test("a run of words is a key, its white space one space; nothing's a key twice", () => {
+        assert.deepEqual(keysOf("<body><p>  New\n   character </p><button>Continue</button><p>New character</p></body>"), ["New character", "Continue"]);
+        assert.equal(plain("  a \n b  "), "a b");
+    });
+
+    test("an element with words and only inline elements in it is one sentence, its elements numbered as they're come to", () => {
+        assert.deepEqual(keysOf("<li><strong>Your saves are kept.</strong> In a tab, your <span id=\"d\">iPhone</span> deletes them<br>at once</li>"), ["<0>Your saves are kept.</0> In a tab, your <1>iPhone</1> deletes them<2/>at once"]);
+        assert.deepEqual(keysOf("<p>Hold <kbd>Shift</kbd><span> (<b>or</b> the stick)</span></p>"), ["Hold <0>Shift</0><1> (<2>or</2> the stick)</1>"]);
+    });
+
+    test("with anything else in it, each run of its words is its own; and what has no words of its own is looked into", () => {
+        assert.deepEqual(keysOf("<p>Choose one: <button>This</button> or <button>That</button></p>"), ["Choose one:", "This", "or", "That"]);
+        assert.deepEqual(keysOf("<label><input type=\"checkbox\"><span class=\"track\"></span><span>Debug mode</span></label>"), ["Debug mode"]);
+    });
+
+    test("what's said of an element is found too, a sentence's own elements' as well", () => {
+        const units = pageUnits(readPage("<button title=\"Spellbook (B)\" aria-label=\"Spellbook\"><img alt=\"A book\"></button><input placeholder=\"Wolves' den\"><p>See <a title=\"The rules\">the rules</a></p>"));
+
+        assert.deepEqual(units.map(({ kind, name, key }) => [kind, name ?? "", key]), [
+            ["attribute", "title", "Spellbook (B)"],
+            ["attribute", "aria-label", "Spellbook"],
+            ["attribute", "alt", "A book"],
+            ["attribute", "placeholder", "Wolves' den"],
+            ["sentence", "", "See <0>the rules</0>"],
+            ["attribute", "title", "The rules"],
+        ]);
+        assert.deepEqual([...ATTRIBUTES], ["title", "aria-label", "placeholder", "alt"]);
+        assert.ok(INLINE.includes("strong") && !INLINE.includes("button"));
+    });
+
+    test("scripts, styles and what's marked translate=\"no\" are left; a template's words are found", () => {
+        assert.deepEqual(keysOf("<h1 translate=\"no\">Pellagos</h1><script>const a = \"<p>No</p>\";</script><style>p { color: red }</style><template><h3>Which way?</h3></template><p>By <span translate=\"no\">Fen</span> and others</p>"), ["Which way?", "By", "and others"]);
+    });
+
+    test("the page's reading closes what a browser would: a list's items, a paragraph at a block, and what's never closed", () => {
+        assert.deepEqual(keysOf("<ul><li>One<li>Two <b>bold</b><ul><li>Inner</ul><li>Three</ul><p>A<p>B<div>C</div>&amp; D &#8230; &hellip;"), ["One", "Two", "bold", "Inner", "Three", "A", "B", "C", "& D … …"]);
+        assert.throws(() => readPage("<p>&bogus;</p>"), /entity/);
+    });
+
+    test("a sentence as a language says it is read back into words and numbered elements, or not at all if it's not written as one", () => {
+        assert.deepEqual(readSentence("ブラウザでは<1>iPhone</1>が消します。<0>保存は残ります。</0><2/>"), ["ブラウザでは", { at: 1, children: ["iPhone"] }, "が消します。", { at: 0, children: ["保存は残ります。"] }, { at: 2, children: [] }]);
+        assert.deepEqual(readSentence("<0>a <1>b</1></0>"), [{ at: 0, children: ["a ", { at: 1, children: ["b"] }] }]);
+        assert.equal(readSentence("<0>never closed"), null);
+        assert.equal(readSentence("closed </0> only"), null);
+        assert.equal(readSentence("<0>crossed <1></0></1>"), null);
+        assert.deepEqual(numbered("<1>b</1> then <0/>"), [0, 1]);
+    });
+});
+
+describe("The code's words found (scripts/words.js)", () => {
+    test("every t and w template is a key, its slots numbered; other templates and other tags aren't", () => {
+        assert.deepEqual(codeKeys("const a = t`Sells for ${price} gold${count > 1 ? t` each` : \"\"}`; const b = w`The ${x}'s ${y}`; const c = `plain ${a}`; const d = html`<p>${b}</p>`; const e = hud.t`no`; const f = t`Line\\none`;"), ["Sells for {0} gold{1}", " each", "The {0}'s {1}", "Line\none"]);
+        assert.deepEqual([...TAGS], ["t", "w"]);
+    });
+
+    test("how a language says a key is wrong if it says nothing, its slots aren't the key's, or its numbered elements aren't", () => {
+        assert.equal(wrongWith("Sells for {0} gold", "{0}ゴールドで売れる"), null);
+        assert.equal(wrongWith("<0>Hold</0> {0} and {1}", "{1}と{0}を<0>長押し</0>"), null);
+        assert.match(wrongWith("Sells for {0} gold", "売れる"), /slots/);
+        assert.match(wrongWith("{0} and {0}", "{0}"), /slots/);
+        assert.match(wrongWith("<0>Hold</0> it", "長押し"), /elements/);
+        assert.match(wrongWith("Yes", "  "), /nothing/);
+    });
+});
+
+describe("Every language (client/js/i18n)", () => {
+    test("names itself, and has its files, which the page names by hash where it reads them", async () => {
+        const files = await languageFiles();
+        const page = await readFile(new URL("../client/index.html", import.meta.url), "utf8");
+
+        assert.deepEqual(Object.keys(LANGUAGES), ["en", "es", "ja"]);
+        assert.deepEqual(Object.keys(files), others, "a folder of files for each but English");
+        assert.ok(Object.values(files).every((each) => each.length > 0));
+        assert.ok(page.includes(await languagesLine()), "npm run build:manifest");
+        assert.ok(page.indexOf("const LANGUAGE_FILES") < page.indexOf("<script type=\"module\""), "read before any module");
+        assert.equal(languageFor("ja"), "ja");
+        assert.equal(languageFor(""), "en");
+        assert.equal(languageFor("tlh"), "en");
+        assert.equal(languageFor(MARKED), "en", "the marked language is never a setting's");
+        assert.equal(SETTINGS_DEFAULTS.language, "");
+        assert.equal(addressWithout("https://pellagos.example/play/?lang=ja&seed=4#x"), "https://pellagos.example/play/?seed=4#x");
+    });
+
+    test("the game's keys are found in its page and its code, and not in what a player never reads", async () => {
+        const keys = await gameKeys();
+
+        assert.deepEqual(Object.keys(keys).filter((file) => file.endsWith(".html")), [...PAGES]);
+        assert.ok(keys["index.html"].length > 400);
+        assert.ok(CODE.includes("js/core") && CODE.includes("js/main.js"));
+        assert.ok(NOT_WORDED.every((file) => !Object.hasOwn(keys, file)));
+    });
+
+    for (const code of others) {
+        test(`${LANGUAGES[code]} says every key the game has, each with the key's slots and elements, and nothing the game no longer says (npm run words)`, async () => {
+            const { missing, wrong, gone } = await heldTo(code);
+
+            assert.deepEqual(missing, {}, `${Object.values(missing).flat().length} keys to say: npm run words -- --missing ${code}`);
+            assert.deepEqual(wrong, []);
+            assert.deepEqual(gone, []);
+            assert.ok(Object.keys(await wordsOf(code)).length > 400);
+        });
+    }
+});
