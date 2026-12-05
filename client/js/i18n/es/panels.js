@@ -161,7 +161,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "On each blow": "En cada golpe",
     "Haggling": "Regateo",
     "Persuasion": "Persuasión",
-    "Might": "Potencia",
+    "Might": "Poderío",
     "{0} of 100": "{0} de 100",
     "How mighty you are: your gear, skills, spells and charms (not your followers, nor anything that passes). What you find is made for it.": "Lo poderoso que eres: tu equipo, tus habilidades, tus hechizos y tus amuletos (no tus seguidores, ni nada pasajero). Lo que encuentras se hace a su medida.",
     "in your party": "en tu grupo",

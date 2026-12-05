@@ -1,8 +1,8 @@
 // Español: the page's words told apart from the core's (ages of the war, what's over, blows, emotes).
 Object.assign(globalThis.PELLAGOS_WORDS, {
-    "webbed##no longer": "en la telaraña",
-    "rooted##no longer": "entre raíces",
-    "chilled##no longer": "con frío",
+    "webbed##no longer": "telaraña",
+    "rooted##no longer": "raíces",
+    "chilled##no longer": "frío",
     "fire##what a weapon adds on each blow": "fuego",
     "frost##what a weapon adds on each blow": "escarcha",
     "lightning##what a weapon adds on each blow": "rayo",
