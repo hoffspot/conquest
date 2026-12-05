@@ -10,6 +10,7 @@ import { FACING } from "./interiors.js";
 import { GROUND } from "./setpieces/pieces.js";
 import { floorAt, readWalk, squareOf } from "./walk.js";
 import { toWorld } from "./terrain/scenes.js";
+import { w } from "./words.js";
 
 /**
  * Where each scene's map is drawn in the 3D world: beyond the sealed rooms' (rare.js VAULT), a
@@ -78,16 +79,16 @@ export const SCENERY = Object.freeze({
                 ["bellSpearman", [50, -138], FACING.w],
             ].map((post) => Object.freeze(post))),
             warnings: Object.freeze([
-                "Keep your distance, unrung one.",
-                "The Bell sees you, stranger. Walk softly here.",
-                "Kneel to the Bell, or keep walking.",
-                "This is holy ground. Mind where you tread.",
-                "The Prior has no time for the unrung.",
-                "The keep is the Order's. Don't go near its doors.",
+                w`Keep your distance, unrung one.`,
+                w`The Bell sees you, stranger. Walk softly here.`,
+                w`Kneel to the Bell, or keep walking.`,
+                w`This is holy ground. Mind where you tread.`,
+                w`The Prior has no time for the unrung.`,
+                w`The keep is the Order's. Don't go near its doors.`,
             ]),
-            crossed: Object.freeze(["Unclean! Take them!", "The Bell has judged you!", "Cleanse them!"]),
-            fallen: "Above you the Great Bell gives one low note, though no one's touched it. It's not done with him. When it tolls again, he'll walk again, and every one of the Order will know your face.",
-            tolls: "Far off, the Great Bell of Bellhaven tolls three times. The Prior walks again.",
+            crossed: Object.freeze([w`Unclean! Take them!`, w`The Bell has judged you!`, w`Cleanse them!`]),
+            fallen: w`Above you the Great Bell gives one low note, though no one's touched it. It's not done with him. When it tolls again, he'll walk again, and every one of the Order will know your face.`,
+            tolls: w`Far off, the Great Bell of Bellhaven tolls three times. The Prior walks again.`,
             thread: "bellhaven",
         }),
         patrols: Object.freeze({
