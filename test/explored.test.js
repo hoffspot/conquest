@@ -104,4 +104,33 @@ describe("what the player's found (explored.js)", () => {
         assert.equal(new Explored(undefined).chunksVisited, 0);
         assert.equal(new Explored({ entered: [3, null, "a"], visited: 7 }).entered.size, 1);
     });
+
+    it("keeps what it's kept as the same till another chunk's set foot in or another's finds are taken", () => {
+        const explored = new Explored();
+
+        explored.visit(CHUNK * 3, CHUNK * 4);
+
+        const first = explored.toJSON().visited;
+
+        assert.equal(explored.toJSON().visited, first);
+        assert.equal(new Explored(explored.toJSON()).toJSON().visited, first);
+
+        // (Somewhere already set foot in: nothing's changed)
+        explored.visit(CHUNK * 3 + 1, CHUNK * 4 + 1);
+        assert.equal(explored.toJSON().visited, first);
+
+        explored.visit(CHUNK * 9, CHUNK * 9);
+
+        const second = explored.toJSON().visited;
+
+        assert.notEqual(second, first);
+        assert.ok(new Explored(explored.toJSON()).isVisited(9, 9));
+
+        const other = new Explored();
+
+        other.visit(CHUNK * 20, CHUNK * 2);
+        explored.merge(other);
+        assert.notEqual(explored.toJSON().visited, second);
+        assert.ok(new Explored(explored.toJSON()).isVisited(20, 2));
+    });
 });

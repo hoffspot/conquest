@@ -25,6 +25,10 @@ export class Explored {
     /**
      * @param {object} [kept] - As `toJSON` gave it: { entered: [keys], visited: base64, portals: [ids], found: { id: name }, signs: [ids], tracked: [ids], rings: [ids], spotted: [ids] }.
      */
+    // The chunks set foot in as they're kept, till another's set foot in: a game sent views is
+    // told its own player's record as it changes (core/summary.js), which asks for this each time
+    #visitedText = null;
+
     constructor({ entered = [], visited = "", portals = null, found = {}, signs = [], tracked = [], rings = [], spotted = [] } = {}) {
         this.entered = new Set(entered.filter((key) => typeof key === "string"));
         this.visited = typeof visited === "string" && visited ? fromBase64(visited, (CHUNKS * CHUNKS) / 8) : new Uint8Array((CHUNKS * CHUNKS) / 8);
@@ -199,6 +203,7 @@ export class Explored {
         const k = cy * CHUNKS + cx;
 
         this.visited[k >> 3] |= 1 << (k & 7);
+        this.#visitedText = null;
         this.version++;
 
         return true;
@@ -213,6 +218,8 @@ export class Explored {
      */
     merge(other) {
         let chunks = 0;
+
+        this.#visitedText = null;
 
         for (let k = 0; k < this.visited.length; k++) {
             const gained = other.visited[k] & ~this.visited[k];
@@ -256,6 +263,6 @@ export class Explored {
      * spotted till there are any).
      */
     toJSON() {
-        return { entered: [...this.entered], visited: toBase64(this.visited), ...(this.portals ? { portals: [...this.portals] } : {}), ...(this.found.size ? { found: Object.fromEntries(this.found) } : {}), ...(this.signs.size ? { signs: [...this.signs] } : {}), ...(this.tracked.size ? { tracked: [...this.tracked] } : {}), ...(this.rings.size ? { rings: [...this.rings] } : {}), ...(this.spotted.size ? { spotted: [...this.spotted] } : {}) };
+        return { entered: [...this.entered], visited: (this.#visitedText ??= toBase64(this.visited)), ...(this.portals ? { portals: [...this.portals] } : {}), ...(this.found.size ? { found: Object.fromEntries(this.found) } : {}), ...(this.signs.size ? { signs: [...this.signs] } : {}), ...(this.tracked.size ? { tracked: [...this.tracked] } : {}), ...(this.rings.size ? { rings: [...this.rings] } : {}), ...(this.spotted.size ? { spotted: [...this.spotted] } : {}) };
     }
 }

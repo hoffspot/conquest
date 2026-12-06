@@ -704,8 +704,16 @@ export class ViewFeed {
         // (How many of those known of have gone onto another map since they were told of)
         let moved = 0;
 
+        const { state } = this;
+        const now = step + 1;
+
         for (const entry of viewer.list) {
-            entry.slot = this.state.touch(battle, entry.actor, step);
+            // (Looked at once a step for all who know of them, core/view.js touch: one already
+            // looked at this step isn't asked after again, its slot being its own while anyone
+            // knows of it)
+            if (entry.slot < 0 || state.seen[entry.slot] !== now) {
+                entry.slot = state.touch(battle, entry.actor, step);
+            }
 
             // (Gone onto another map since the player was told who they are, through a door
             // say: told again with this very frame, and where they now are on it with it, whole
@@ -713,7 +721,7 @@ export class ViewFeed {
             // (MOVED). Told apart, a game had them a step or more on the map they'd left at
             // where they are on the one they'd come to, or the other way about: its own hero,
             // by a dungeon's way in, taken to be far from the dungeon, and its floors let go)
-            if (entry.who && entry.who.map !== (entry.actor.map ?? null)) {
+            if (entry.who && entry.who.map !== state.map[entry.slot]) {
                 if (entry.entered) {
                     entry.entered = false;
                     viewer.entering++;

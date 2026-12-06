@@ -2497,7 +2497,7 @@ export class Host {
     }
 
     /** A player's character, as it's kept (as join takes it): with what their own game keeps of them (OWN). */
-    characterOf({ id, hero, talks, explored, progress, standing, own, roll = [] }) {
+    characterOf({ id, hero, talks, explored, progress, standing, own, roll = [] }, { copy = structuredClone, followers: asked = true } = {}) {
         // (Each hired adventurer as they are, what they've grown into too; those mending at the
         // guild, `away`: core/followers.js, #recordOf)
         const kept = (one, away) => {
@@ -2505,16 +2505,16 @@ export class Host {
 
             return { name, calling, sex, seed, people, from, level, xp, wounds, owed, gear: structuredClone(gear), record: structuredClone(record), called, picks: [...picks], renowned, ...(away ? { away: true } : {}) };
         };
-        const followers = [...this.#company(id).map((each) => kept(this.followers.get(each), false)), ...this.mendingOf(id).map((each) => kept(this.mending.get(each), true))];
+        const followers = !asked ? [] : [...this.#company(id).map((each) => kept(this.followers.get(each), false)), ...this.mendingOf(id).map((each) => kept(this.mending.get(each), true))];
 
         // (A beast they've tamed kept with their followers, core/wary.js: { tamed, creature, tier, name })
-        for (const [each, one] of this.companions) {
+        for (const [each, one] of asked ? this.companions : []) {
             if (one.leader === id && one.tamed) {
                 followers.push({ tamed: true, creature: one.creature, tier: one.tier, name: this.battle.actor(each)?.name ?? CREATURES[one.creature].name });
             }
         }
 
-        return { hero: { ...hero }, talks: { memory: structuredClone(talks.memory), knowledge: [...talks.knowledge] }, explored: explored.toJSON(), progress: progress.toJSON(), standing: standing.toJSON(), followers, roll: structuredClone(roll), ...structuredClone(own ?? {}) };
+        return { hero: { ...hero }, talks: { memory: copy(talks.memory), knowledge: [...talks.knowledge] }, explored: explored.toJSON(), progress: progress.toJSON(), standing: standing.toJSON(), followers, roll: copy(roll), ...copy(own ?? {}) };
     }
 
     /**
@@ -3925,7 +3925,7 @@ export class Host {
      * its own player (core/summary.js).
      */
     keptPlayer(player, copy = structuredClone) {
-        return { id: player.id, realm: player.realm, boons: copy(player.boons), readyAt: { ...player.readyAt }, prayed: { ...player.prayed }, inRing: player.inRing ?? null, discarded: copy(player.discarded ?? null), safety: copy(player.safety ?? null), role: player.role, lastCommand: player.lastCommand, away: player.away, out: player.out, resting: copy(player.resting), budget: player.budget ?? null, mightPeak: copy(player.mightPeak ?? null), ...this.characterOf(player), followers: undefined };
+        return { id: player.id, realm: player.realm, boons: copy(player.boons), readyAt: { ...player.readyAt }, prayed: { ...player.prayed }, inRing: player.inRing ?? null, discarded: copy(player.discarded ?? null), safety: copy(player.safety ?? null), role: player.role, lastCommand: player.lastCommand, away: player.away, out: player.out, resting: copy(player.resting), budget: player.budget ?? null, mightPeak: copy(player.mightPeak ?? null), ...this.characterOf(player, { copy, followers: false }), followers: undefined };
     }
 
     /**
