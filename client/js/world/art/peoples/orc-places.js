@@ -19,6 +19,7 @@ import { PEOPLE_PLACES } from "../../../core/setpieces/pieces.js";
 import { material } from "../engine/materials.js";
 import { add3, inset, Solid } from "../engine/solid.js";
 import { emblemSignTexture, loadSignFont, nameBoardTexture, signMaterial } from "../kits/signs.js";
+import { SIGNS } from "../kits/signwords.js";
 import { fireLight } from "../kits/torches.js";
 import { band, CELL, circle, ENTRY, lamp, m, pole, post, randomFor, southSide, spike, stake, steps, wallPoint } from "./kit.js";
 import { blockHouse, longhouse, rack, roundHut, skull, standard, tent, toned, tusk, warBanner } from "./orc.js";
@@ -302,7 +303,7 @@ export async function blacksmith(piece) {
 
     const shopFace = { origin: [x1, 0, front], across: [-1, 0, 0], out: [0, 0, 1], length: x1 - x0 };
 
-    board(solid, wallPoint(shopFace, { lean: 0.04 }), [0, 0, 1], [m(0.4), m(1.3), m(1.3), m(2.2)], emblemSignTexture({ name: "Forge", emblem: "anvil", tint: random.int(0, 5) }), "sign forge", m(0.15));
+    board(solid, wallPoint(shopFace, { lean: 0.04 }), [0, 0, 1], [m(0.4), m(1.3), m(1.3), m(2.2)], emblemSignTexture({ name: SIGNS.forge, emblem: "anvil", tint: random.int(0, 5) }), "sign forge", m(0.15));
 
     return solid.toObject();
 }
@@ -350,7 +351,7 @@ export async function guild(piece) {
         pole(solid, [W / 2 + side * m(1.1), m(3.5), line + m(0.08)], [W / 2 + side * m(1.1), m(3.3), line + m(0.08)], m(0.015), "rope", { sides: 3 });
     }
 
-    board(solid, (u, v, w = 0) => [W / 2 - m(1.3) + u, v, line + w], [0, 0, 1], [0, m(2.6), m(2.88), m(2.88) + m(2.6) * (9 / 56)], nameBoardTexture({ name: "Adventurers' Guild", ground: "#3a1a14", dark: "#1a0a08" }), "board guild", m(0.15));
+    board(solid, (u, v, w = 0) => [W / 2 - m(1.3) + u, v, line + w], [0, 0, 1], [0, m(2.6), m(2.88), m(2.88) + m(2.6) * (9 / 56)], nameBoardTexture({ name: SIGNS.guild, ground: "#3a1a14", dark: "#1a0a08" }), "board guild", m(0.15));
 
     return solid.toObject();
 }
@@ -395,7 +396,7 @@ export async function barracks(piece) {
     const random = randomFor(piece, 28);
     const [W, D] = [piece.w * CELL, piece.h * CELL];
     const solid = new Solid();
-    const name = piece.grade === "guardhouse" ? "Guardhouse" : "Barracks";
+    const name = piece.grade === "guardhouse" ? SIGNS.guardhouse : SIGNS.barracks;
     const doorFace = D - m(ENTRY) + m(0.25);
     const middle = Math.min(m(7.5), (doorFace - m(0.8)) * 0.85);
     // (The lens's south side at its middle is its door's wall: middle / 2 from its line; the

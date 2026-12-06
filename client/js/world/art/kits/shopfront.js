@@ -16,6 +16,7 @@ import { createRandom } from "../../../core/random.js";
 import { SHOP_LANDMARKS } from "../../../core/setpieces/pieces.js";
 import { material } from "../engine/materials.js";
 import { emblemSignTexture, paintBothFaces, signMaterial } from "./signs.js";
+import { SIGNS } from "./signwords.js";
 
 const M = 5;
 const m = (metres) => metres * M;
@@ -27,18 +28,18 @@ const TAU = Math.PI * 2;
  * (`left`, `right`: dressShop's pieces), and whether it's a master's (banners either side).
  */
 export const SHOPFRONTS = Object.freeze({
-    swordsmith: { name: "Swordsmith", emblem: "sword", tint: 3, ground: "#24262c", dark: "#101114", left: "blades", right: "whetstone" },
-    armorer: { name: "Armorer", emblem: "helm", tint: 2, ground: "#1f2a3a", dark: "#0c121a", left: "harness", right: "shields" },
-    scriptorium: { name: "Occult Scriptorium", emblem: "book", tint: 1, ground: "#3a1414", dark: "#1a0808", left: "lectern", right: "tomes" },
-    alchemist: { name: "Alchemist", emblem: "flask", tint: 0, ground: "#1e3320", dark: "#0c180c", left: "bottles", right: "herbs" },
-    masterSwordsmith: { name: "Master Swordsmith", emblem: "blades", tint: 3, ground: "#2a1e0a", dark: "#120c02", left: "blades", right: "blades", master: "cloth-gold" },
-    masterArmorer: { name: "Master Armorer", emblem: "helm", tint: 5, ground: "#2a1e0a", dark: "#120c02", left: "harness", right: "shields", master: "cloth-gold" },
-    emporium: { name: "Mystic Emporium", emblem: "orb", tint: 5, ground: "#2a1438", dark: "#120818", left: "orb", right: "bottles", master: "cloth-violet", lanterns: true },
+    swordsmith: { name: SIGNS.swordsmith, emblem: "sword", tint: 3, ground: "#24262c", dark: "#101114", left: "blades", right: "whetstone" },
+    armorer: { name: SIGNS.armorer, emblem: "helm", tint: 2, ground: "#1f2a3a", dark: "#0c121a", left: "harness", right: "shields" },
+    scriptorium: { name: SIGNS.scriptorium, emblem: "book", tint: 1, ground: "#3a1414", dark: "#1a0808", left: "lectern", right: "tomes" },
+    alchemist: { name: SIGNS.alchemist, emblem: "flask", tint: 0, ground: "#1e3320", dark: "#0c180c", left: "bottles", right: "herbs" },
+    masterSwordsmith: { name: SIGNS.masterSwordsmith, emblem: "blades", tint: 3, ground: "#2a1e0a", dark: "#120c02", left: "blades", right: "blades", master: "cloth-gold" },
+    masterArmorer: { name: SIGNS.masterArmorer, emblem: "helm", tint: 5, ground: "#2a1e0a", dark: "#120c02", left: "harness", right: "shields", master: "cloth-gold" },
+    emporium: { name: SIGNS.emporium, emblem: "orb", tint: 5, ground: "#2a1438", dark: "#120818", left: "orb", right: "bottles", master: "cloth-violet", lanterns: true },
     // (The crafters', docs/CRAFTING.md *The crafters*)
-    bowyer: { name: "Bowyer", emblem: "longbow", tint: 4, ground: "#26301c", dark: "#10160a", left: "bows", right: "butt" },
-    leatherworker: { name: "Leatherworker", emblem: "hide", tint: 0, ground: "#3a2614", dark: "#1a1008", left: "frame", right: "hides" },
-    tailor: { name: "Tailor", emblem: "shears", tint: 2, ground: "#3a1428", dark: "#1a0812", left: "bolts", right: "dummy" },
-    jeweller: { name: "Jeweller", emblem: "ring", tint: 1, ground: "#142a3a", dark: "#08121a", left: "case", right: "scales" },
+    bowyer: { name: SIGNS.bowyer, emblem: "longbow", tint: 4, ground: "#26301c", dark: "#10160a", left: "bows", right: "butt" },
+    leatherworker: { name: SIGNS.leatherworker, emblem: "hide", tint: 0, ground: "#3a2614", dark: "#1a1008", left: "frame", right: "hides" },
+    tailor: { name: SIGNS.tailor, emblem: "shears", tint: 2, ground: "#3a1428", dark: "#1a0812", left: "bolts", right: "dummy" },
+    jeweller: { name: SIGNS.jeweller, emblem: "ring", tint: 1, ground: "#142a3a", dark: "#08121a", left: "case", right: "scales" },
 });
 
 /** The shops built this way: their landmarks' names (setpieces/pieces.js SHOP_LANDMARKS). */

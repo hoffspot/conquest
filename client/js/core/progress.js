@@ -32,15 +32,16 @@ import { ELEMENT_TOME_PRICE, ELEMENT_TOMES, growthAt, GUILD_TOMES, SCHOOLS, SPEL
 import { PARTS } from "./spoils.js";
 import { WEAPONS } from "./weapons.js";
 import { horseOf } from "./mounts.js";
+import { w } from "./words.js";
 
 /** A rank's title, and the experience it takes to reach it. */
 export const RANKS = Object.freeze([
-    { title: "Untried", xp: 0 },
-    { title: "Trained", xp: 100 },
-    { title: "Adept", xp: 300 },
-    { title: "Veteran", xp: 800 },
-    { title: "Master", xp: 2000 },
-    { title: "Legend", xp: 4500 },
+    { title: w`Untried`, xp: 0 },
+    { title: w`Trained`, xp: 100 },
+    { title: w`Adept`, xp: 300 },
+    { title: w`Veteran`, xp: 800 },
+    { title: w`Master`, xp: 2000 },
+    { title: w`Legend`, xp: 4500 },
 ]);
 
 /**
@@ -56,15 +57,15 @@ export const RANKS = Object.freeze([
  * off what's bought, and on what's sold), persuade (M4, M7), followers (M9).
  */
 export const TREES = Object.freeze({
-    blade: { name: "Blade", grows: "landing blows up close", fighting: true, bonus: { melee: [0, 0.1, 0.2, 0.3, 0.45, 0.6], hp: [0, 0, 0, 10, 15, 20] }, abilities: { 2: "powerStrike" } },
-    marksman: { name: "Marksman", grows: "landing shots from afar", fighting: true, bonus: { ranged: [0, 0.1, 0.2, 0.3, 0.45, 0.6] }, abilities: { 2: "aimedShot" } },
-    hexes: { name: "Hexes", grows: "stunning your foes", fighting: true, bonus: { stun: [0, 0.15, 0.3, 0.5, 0.75, 1] }, abilities: { 2: "hold" } },
-    endurance: { name: "Endurance", grows: "taking blows and running hard", fighting: false, bonus: { hp: [0, 5, 10, 20, 30, 40], stamina: [0, 5, 10, 20, 30, 40], armor: [0, 0, 0.03, 0.05, 0.08, 0.1] }, abilities: { 2: "taunt", 3: "warCry" } },
-    evasion: { name: "Evasion", grows: "fighting with the body and slipping blows", fighting: false, bonus: { dodge: [0.05, 0.09, 0.13, 0.17, 0.21, 0.25] }, abilities: { 2: "slipAway" } },
-    shield: { name: "Shield", grows: "blocking blows with a shield", fighting: false, bonus: { block: [0.1, 0.18, 0.26, 0.34, 0.42, 0.5] }, abilities: { 2: "shieldBash" } },
-    trade: { name: "Trade", grows: "buying and selling", fighting: false, bonus: { haggle: [0, 0.05, 0.1, 0.15, 0.2, 0.25] }, abilities: {} },
-    talk: { name: "Talk", grows: "talking with people", fighting: false, bonus: { persuade: [0, 0.1, 0.2, 0.3, 0.45, 0.6] }, abilities: {} },
-    command: { name: "Command", grows: "leading your followers", fighting: false, bonus: { followers: [0, 1, 2, 3, 4, 6] }, abilities: {} },
+    blade: { name: w`Blade`, grows: w`landing blows up close`, fighting: true, bonus: { melee: [0, 0.1, 0.2, 0.3, 0.45, 0.6], hp: [0, 0, 0, 10, 15, 20] }, abilities: { 2: "powerStrike" } },
+    marksman: { name: w`Marksman`, grows: w`landing shots from afar`, fighting: true, bonus: { ranged: [0, 0.1, 0.2, 0.3, 0.45, 0.6] }, abilities: { 2: "aimedShot" } },
+    hexes: { name: w`Hexes`, grows: w`stunning your foes`, fighting: true, bonus: { stun: [0, 0.15, 0.3, 0.5, 0.75, 1] }, abilities: { 2: "hold" } },
+    endurance: { name: w`Endurance`, grows: w`taking blows and running hard`, fighting: false, bonus: { hp: [0, 5, 10, 20, 30, 40], stamina: [0, 5, 10, 20, 30, 40], armor: [0, 0, 0.03, 0.05, 0.08, 0.1] }, abilities: { 2: "taunt", 3: "warCry" } },
+    evasion: { name: w`Evasion`, grows: w`fighting with the body and slipping blows`, fighting: false, bonus: { dodge: [0.05, 0.09, 0.13, 0.17, 0.21, 0.25] }, abilities: { 2: "slipAway" } },
+    shield: { name: w`Shield`, grows: w`blocking blows with a shield`, fighting: false, bonus: { block: [0.1, 0.18, 0.26, 0.34, 0.42, 0.5] }, abilities: { 2: "shieldBash" } },
+    trade: { name: w`Trade`, grows: w`buying and selling`, fighting: false, bonus: { haggle: [0, 0.05, 0.1, 0.15, 0.2, 0.25] }, abilities: {} },
+    talk: { name: w`Talk`, grows: w`talking with people`, fighting: false, bonus: { persuade: [0, 0.1, 0.2, 0.3, 0.45, 0.6] }, abilities: {} },
+    command: { name: w`Command`, grows: w`leading your followers`, fighting: false, bonus: { followers: [0, 1, 2, 3, 4, 6] }, abilities: {} },
 });
 
 /**
@@ -73,18 +74,18 @@ export const TREES = Object.freeze({
  * how it's shown.
  */
 export const ABILITIES = Object.freeze({
-    powerStrike: { label: "Power strike", tree: "blade", blow: "melee", factor: 2, cooldown: 12000 },
+    powerStrike: { label: w`Power strike`, tree: "blade", blow: "melee", factor: 2, cooldown: 12000 },
     // (The next blow up close slams the shield into them too: stunned `stun` ms, longer and
     // harder for a shield made for it, `bash`; only with a shield in the other hand)
-    shieldBash: { label: "Shield bash", tree: "shield", blow: "melee", factor: 1, stun: 2000, cooldown: 15000, shield: true },
-    aimedShot: { label: "Aimed shot", tree: "marksman", blow: "ranged", factor: 2, cooldown: 12000 },
-    hold: { label: "Hold", tree: "hexes", spell: "hold" },
+    shieldBash: { label: w`Shield bash`, tree: "shield", blow: "melee", factor: 1, stun: 2000, cooldown: 15000, shield: true },
+    aimedShot: { label: w`Aimed shot`, tree: "marksman", blow: "ranged", factor: 2, cooldown: 12000 },
+    hold: { label: w`Hold`, tree: "hexes", spell: "hold" },
     // (A foe made to come for them, from off whoever it's on (FFXIV's Provoke); every foe near enough
     // to hear, at once; their enmity with those near cut by half, any taunt of theirs given up:
     // battle.js taunt, warCry, slipAway. No shield needed: anyone can pull a foe off their healer)
-    taunt: { label: "Taunt", tree: "endurance", taunt: true, cooldown: 15000 },
-    warCry: { label: "War cry", tree: "endurance", cry: true, cooldown: 30000 },
-    slipAway: { label: "Slip away", tree: "evasion", slip: true, cooldown: 30000 },
+    taunt: { label: w`Taunt`, tree: "endurance", taunt: true, cooldown: 15000 },
+    warCry: { label: w`War cry`, tree: "endurance", cry: true, cooldown: 30000 },
+    slipAway: { label: w`Slip away`, tree: "evasion", slip: true, cooldown: 30000 },
 });
 
 /**
@@ -95,16 +96,28 @@ export const ABILITIES = Object.freeze({
  */
 export const QUALITIES = Object.freeze({
     common: { label: "", power: 1, price: 1 },
-    fine: { label: "Fine", power: 1.15, price: 3 },
-    masterwork: { label: "Masterwork", power: 1.3, price: 8 },
-    rare: { label: "Rare", power: 1.38, price: 14 },
-    veryRare: { label: "Very rare", power: 1.44, price: 21 },
-    legendary: { label: "Legendary", power: 1.5, price: 30 },
+    fine: { label: w`Fine`, power: 1.15, price: 3 },
+    masterwork: { label: w`Masterwork`, power: 1.3, price: 8 },
+    rare: { label: w`Rare`, power: 1.38, price: 14 },
+    veryRare: { label: w`Very rare`, power: 1.44, price: 21 },
+    legendary: { label: w`Legendary`, power: 1.5, price: 30 },
 });
 
 // How rare a tome is, as a make (QUALITIES: the colour it's shown in, and the shops that keep it),
 // by how rare its spell's tomes are found (spells.js TOME_RARITY)
 const TOME_GRADE = Object.freeze({ common: "fine", uncommon: "masterwork", rare: "rare" });
+
+// A spell's tome (`rest`: all of it but its name), its name worded as it's read, not once as the
+// table's made: what's worded with a slot in it is remembered only a while (core/words.js)
+const tomeItem = (spell, rest) =>
+    Object.assign(
+        {
+            get label() {
+                return w`Tome of ${SPELLS[spell].label}`;
+            },
+        },
+        rest,
+    );
 
 /**
  * Everything that can be carried: gear (core/gear.js GEAR: weapons, armour, cloaks and
@@ -113,23 +126,23 @@ const TOME_GRADE = Object.freeze({ common: "fine", uncommon: "masterwork", rare:
  */
 export const ITEMS = Object.freeze({
     ...GEAR,
-    potion: { label: "Healing draught", use: { heal: 25 }, price: 15 },
-    meal: { label: "Hot meal", use: { heal: 15 }, price: 5 },
-    ale: { label: "Tankard of ale", use: { stamina: 1000 }, price: 2 },
+    potion: { label: w`Healing draught`, use: { heal: 25 }, price: 15 },
+    meal: { label: w`Hot meal`, use: { heal: 15 }, price: 5 },
+    ale: { label: w`Tankard of ale`, use: { stamina: 1000 }, price: 2 },
     // A boon in a bottle: twice the stamina for five minutes (host.js #outfit), one at a time;
     // sold at the adventurers' guild
     staminaBoost: {
-        label: "Stamina Boost potion",
-        about: "Doubles your stamina for five minutes. Only one at a time.",
-        use: { boon: { id: "staminaBoost", label: "Stamina Boost", staminaTimes: 2, ms: 5 * 60000 } },
+        label: w`Stamina Boost potion`,
+        about: w`Doubles your stamina for five minutes. Only one at a time.`,
+        use: { boon: { id: "staminaBoost", label: w`Stamina Boost`, staminaTimes: 2, ms: 5 * 60000 } },
         price: 20,
     },
     // A scroll read to be carried home: to the market square of the town the player started in,
     // three seconds after it's begun (host.js #safety), unless they fall first; sold at the
     // adventurers' guild
     scrollOfSafety: {
-        label: "Scroll of Safety",
-        about: "Read it to be carried to the market square of the town you started in, three seconds after you begin. Fall before then and it's lost. Those you lead are left behind, to be sent for at a guild's desk.",
+        label: w`Scroll of Safety`,
+        about: w`Read it to be carried to the market square of the town you started in, three seconds after you begin. Fall before then and it's lost. Those you lead are left behind, to be sent for at a guild's desk.`,
         scroll: true,
         use: { safety: true },
         price: 25,
@@ -139,8 +152,8 @@ export const ITEMS = Object.freeze({
     // the horse up out of a magic circle and its owner mounts; blown again, they get down and it
     // sinks away (host.js #whistle). Never used up; bound to its owner
     mountWhistle: {
-        label: "Mount whistle",
-        about: "Blow it under the open sky to call your horse up out of the ground and ride; blow it again to get down and send it back. Not indoors, nor with foes on you. Should your horse fall, any stable brings it back, for a fee.",
+        label: w`Mount whistle`,
+        about: w`Blow it under the open sky to call your horse up out of the ground and ride; blow it again to get down and send it back. Not indoors, nor with foes on you. Should your horse fall, any stable brings it back, for a fee.`,
         whistle: true,
         use: { whistle: true },
         price: 400,
@@ -150,8 +163,8 @@ export const ITEMS = Object.freeze({
     // make gear does (its `quality`), the rarer leading the further, kept the fiercer and the
     // richer; found now and then in chests, and a common one sold at the adventurers' guild
     treasureMap: {
-        label: "Treasure map",
-        about: "Read it out in the wilds: where it leads is marked on your world map, and your party's, as a circle to search. Something keeps what's buried there. The rarer the map, the further off, the fiercer its keepers and the richer the treasure. Your party shares it. Three at a time.",
+        label: w`Treasure map`,
+        about: w`Read it out in the wilds: where it leads is marked on your world map, and your party's, as a circle to search. Something keeps what's buried there. The rarer the map, the further off, the fiercer its keepers and the richer the treasure. Your party shares it. Three at a time.`,
         map: true,
         use: { treasure: true },
         price: 40,
@@ -159,8 +172,8 @@ export const ITEMS = Object.freeze({
     // A key dropped by a rare foe below ground (core/rare.js VAULT `key`): carried through the
     // sealed door added to that floor, it opens it, and it's spent; worth nothing to a shop
     vaultKey: {
-        label: "Sealed key",
-        about: "Dropped by something rare below ground. Carry it through the sealed door that's come to that floor and the door opens; the key's spent.",
+        label: w`Sealed key`,
+        about: w`Dropped by something rare below ground. Carry it through the sealed door that's come to that floor and the door opens; the key's spent.`,
         key: true,
         price: 1,
     },
@@ -168,8 +181,8 @@ export const ITEMS = Object.freeze({
     // lands, fizzes and bursts, hurting (`damage`, at its heart) and throwing their side round it;
     // found on goblins, never sold
     goblinBomb: {
-        label: "Goblin Bomb",
-        about: "A clay pot of black powder with a short fuse. Lit and thrown at a foe up to 12 metres off, it lands, fizzes a moment and bursts, hurting and throwing everyone of theirs nearby. It never hurts or throws you or your allies.",
+        label: w`Goblin Bomb`,
+        about: w`A clay pot of black powder with a short fuse. Lit and thrown at a foe up to 12 metres off, it lands, fizzes a moment and bursts, hurting and throwing everyone of theirs nearby. It never hurts or throws you or your allies.`,
         bomb: true,
         use: { bomb: "goblinBomb", damage: [14, 24], reach: 12 },
         price: 18,
@@ -180,15 +193,15 @@ export const ITEMS = Object.freeze({
     // fed enough, follows them. Meat for the hunters (any meat carved from a beast does as well),
     // the feed bag for the grazers; sold at taverns, the adventurers' guild and by pedlars
     meatBait: {
-        label: "Meat bait",
-        about: "Scraps of raw meat to throw to a hunting beast (wolves, bears, big cats). One that eats it leaves you be after; one already after you is drawn off a moment. A curious one fed enough follows you. Any meat you've carved from a beast does as well.",
+        label: w`Meat bait`,
+        about: w`Scraps of raw meat to throw to a hunting beast (wolves, bears, big cats). One that eats it leaves you be after; one already after you is drawn off a moment. A curious one fed enough follows you. Any meat you've carved from a beast does as well.`,
         bait: "meat",
         use: { bait: "meat", reach: 12 },
         price: 3,
     },
     feedBag: {
-        label: "Feed bag",
-        about: "A sack of apples and grain to throw to a grazing beast (boar, deer, bulls). One that eats it leaves you be after; one already after you is drawn off a moment. A curious one fed enough follows you.",
+        label: w`Feed bag`,
+        about: w`A sack of apples and grain to throw to a grazing beast (boar, deer, bulls). One that eats it leaves you be after; one already after you is drawn off a moment. A curious one fed enough follows you.`,
         bait: "feed",
         use: { bait: "feed", reach: 12 },
         price: 2,
@@ -197,10 +210,10 @@ export const ITEMS = Object.freeze({
     ...Object.fromEntries(Object.entries(CURES).map(([id, { label, cure, price }]) => [id, { label, use: { cure }, price }])),
     // The spells' tomes (spells.js TOMES): each read to learn its spell at once; found on creatures
     // with hands, or given for a guild's contract; the rarer, the dearer
-    ...Object.fromEntries(TOMES.map((spell) => [tomeOf(spell), { label: `Tome of ${SPELLS[spell].label}`, tome: spell, use: { learn: spell }, price: SPELLS[spell].price ?? TOME_RARITY[SPELLS[spell].tome].price, rarity: TOME_GRADE[SPELLS[spell].tome] }])),
+    ...Object.fromEntries(TOMES.map((spell) => [tomeOf(spell), tomeItem(spell, { tome: spell, use: { learn: spell }, price: SPELLS[spell].price ?? TOME_RARITY[SPELLS[spell].tome].price, rarity: TOME_GRADE[SPELLS[spell].tome] })])),
     // The elements' first spells' tomes (spells.js ELEMENT_TOMES): each read to open its school,
     // sold at any adventurers' guild
-    ...Object.fromEntries(ELEMENT_TOMES.map((spell) => [tomeOf(spell), { label: `Tome of ${SPELLS[spell].label}`, tome: spell, opens: SPELLS[spell].school, use: { learn: spell }, price: ELEMENT_TOME_PRICE }])),
+    ...Object.fromEntries(ELEMENT_TOMES.map((spell) => [tomeOf(spell), tomeItem(spell, { tome: spell, opens: SPELLS[spell].school, use: { learn: spell }, price: ELEMENT_TOME_PRICE })])),
     // The alchemist's brews, the charms carried for luck (in every make, as gear is) and the
     // occult scriptorium's spell scrolls (goods.js)
     ...BREWS,
@@ -333,7 +346,7 @@ export const SMITH_MAKES = Object.freeze([["common", "fine"], ["common", "fine"]
  * weapons, what's held in the off hand, what's worn, jewellery, things to eat, drink and cure
  * with, tomes and scrolls, and the spoils of the wild.
  */
-export const WARE_KINDS = Object.freeze({ weapon: "Weapons", offHand: "Shields and off hand", worn: "Clothes and armour", jewel: "Jewellery", charm: "Charms", supplies: "Food, drink and draughts", tome: "Tomes and scrolls", material: "Materials for crafting", spoils: "Spoils of the wild" });
+export const WARE_KINDS = Object.freeze({ weapon: w`Weapons`, offHand: w`Shields and off hand`, worn: w`Clothes and armour`, jewel: w`Jewellery`, charm: w`Charms`, supplies: w`Food, drink and draughts`, tome: w`Tomes and scrolls`, material: w`Materials for crafting`, spoils: w`Spoils of the wild` });
 
 /** Which of WARE_KINDS a thing is (its id). */
 export function wareKind(id) {
@@ -818,15 +831,15 @@ export function itemLabel(item) {
 
     // (A mount whistle by its horse's name: "Mount whistle (Bramble)")
     if (whistle && item.horse?.name) {
-        return `${label} (${item.horse.name})`;
+        return w`${label} (${item.horse.name})##a mount whistle, its horse's name`;
     }
 
     const made = QUALITIES[quality]?.label;
     const plain = !item.affixes?.length && !item.name;
-    const named = slot ? gearName(item) : label;
-    const name = made && plain ? `${made} ${named.charAt(0).toLowerCase()}${named.slice(1)}` : named;
+    // (After its make's word, its name begins small: gear's made so, gearName `follows`)
+    const name = made && plain ? w`${made} ${slot ? gearName(item, { follows: true }) : `${label.charAt(0).toLowerCase()}${label.slice(1)}`}##a make, a thing` : slot ? gearName(item) : label;
 
-    return magic && boost ? `${name} (+${Math.round(boost * 100)}% spells)` : robust && boost ? `${name} (blocks ${Math.round(boost * 100)}%)` : name;
+    return magic && boost ? w`${name} (+${Math.round(boost * 100)}% spells)` : robust && boost ? w`${name} (blocks ${Math.round(boost * 100)}%)` : name;
 }
 
 // How much more a thing's worth for what was rolled on it, once it's been made: a wand or a

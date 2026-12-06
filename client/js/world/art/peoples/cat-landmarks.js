@@ -11,6 +11,7 @@ import { GODS } from "../../../core/lore/gods.js";
 import { material } from "../engine/materials.js";
 import { add3, inset, Solid, times } from "../engine/solid.js";
 import { emblemSignTexture, loadSignFont, nameBoardTexture, paintBothFaces, signMaterial } from "../kits/signs.js";
+import { SIGNS } from "../kits/signwords.js";
 import { awning, ears, finial, hearth, jar, jars, MUDS, PAINTS, studded, toron, townHouse } from "./cat.js";
 import { band, CELL, circle, ENTRY, lamp, m, pinnacle, pole, post, randomFor, steps, wallPoint, weathering } from "./kit.js";
 import { fireLight } from "../kits/torches.js";
@@ -470,7 +471,7 @@ export async function blacksmith(piece) {
     const at = wallPoint(shop.faces[2], { lean: 0.03 });
     const u = shop.faces[2].length * ((x1 - doorAt) / (x1 - x0));
 
-    plaque(solid, at, shop.faces[2].out, [u + m(1), u + m(1.9), m(1.6), m(2.5)], emblemSignTexture({ name: "Smithy", emblem: "anvil", tint: random.int(0, 5) }), "sign smithy", { proud: m(0.12) });
+    plaque(solid, at, shop.faces[2].out, [u + m(1), u + m(1.9), m(1.6), m(2.5)], emblemSignTexture({ name: SIGNS.smithy, emblem: "anvil", tint: random.int(0, 5) }), "sign smithy", { proud: m(0.12) });
 
     return solid.toObject();
 }
@@ -536,7 +537,7 @@ export async function guild(piece) {
         solid.facing([at(u - m(0.2), m(3.6), m(0.21)), at(u + m(0.2), m(3.6), m(0.21)), at(u + m(0.2), m(4), m(0.21)), at(u - m(0.2), m(4), m(0.21))], house.front.out, material("sun-gold"), undefined, null);
     }
 
-    plaque(solid, at, house.front.out, [middle - m(0.6), middle + m(0.6), house.bayTop + m(0.1), house.bayTop + m(1.3)], emblemSignTexture({ name: "Adventurers' Guild", emblem: "shield", tint: random.int(0, 5) }), "sign guild", { proud: m(0.45) });
+    plaque(solid, at, house.front.out, [middle - m(0.6), middle + m(0.6), house.bayTop + m(0.1), house.bayTop + m(1.3)], emblemSignTexture({ name: SIGNS.guild, emblem: "shield", tint: random.int(0, 5) }), "sign guild", { proud: m(0.45) });
 
     return solid.toObject();
 }
@@ -568,7 +569,7 @@ export async function hall(piece) {
 
     const boardWidth = boardOf(house.front.length);
 
-    plaque(solid, at, house.front.out, [middle - boardWidth / 2, middle + boardWidth / 2, house.bayTop + m(0.1), house.bayTop + m(0.1) + (boardWidth * 9) / 56], nameBoardTexture({ name: "Town Hall", ground: "#5a2410", dark: "#2a1006" }), "board hall", { proud: m(0.45) });
+    plaque(solid, at, house.front.out, [middle - boardWidth / 2, middle + boardWidth / 2, house.bayTop + m(0.1), house.bayTop + m(0.1) + (boardWidth * 9) / 56], nameBoardTexture({ name: SIGNS.hall, ground: "#5a2410", dark: "#2a1006" }), "board hall", { proud: m(0.45) });
 
     for (const side of [-1, 1]) {
         const [x, , z] = at(middle + side * m(2), 0, m(1));
@@ -589,7 +590,7 @@ export async function barracks(piece) {
 
     const random = randomFor(piece, 7);
     const [W, D] = [piece.w * CELL, piece.h * CELL];
-    const label = piece.grade === "guardhouse" ? "Guardhouse" : "Barracks";
+    const label = piece.grade === "guardhouse" ? SIGNS.guardhouse : SIGNS.barracks;
     const name = random.pick(["mud", "mud-red", "mud-dark"]);
     const solid = new Solid();
     const front = D - m(ENTRY) + m(0.35);

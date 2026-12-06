@@ -10,12 +10,20 @@
 //    by the page, says it in the player's language, its slots' own words said so too. The
 //    core's way (client/js/core): what a host makes, keeps and sends is the same whatever
 //    language its player reads, so nothing here may use t.
+//  - filled("Well met, {player}.", { player }): a line with named places, filled: English and
+//    remembered as w's are (the core's talk, cries and threads).
 //  - listOf(items): "a, b and c", English and remembered as w's are (the core's); listed(items)
 //    is the same said in the player's language, now (the page's).
 //  - t`Key##of the keyboard`: the same words meant otherwise are told apart by what follows
 //    "##" at a template's end. It's no part of the English ("Key"), and all of the key.
+//  - A capital the code put on a sentence after making it ("The wolf flees.", from w's "the
+//    wolf flees.") doesn't lose it its words: it's found as it was made, and said with a capital.
+//  - What a language runs together once a slot's filled is run together (TIDIED): Spanish's
+//    "de el Foso" is "del Foso".
 //  - tr(text): a sentence made with w (or any whole sentence a language lists) said in the
-//    player's language; anything else as it is (a name, a number, words already said so).
+//    player's language; anything else as it is (a name, a number, words already said so). A
+//    sentence that reached here as plain English (kept in a save; sent by another's game) is
+//    said too, where it fits a sentence the language lists.
 //
 // With no language read (English; a server; the tests) each gives back the English and keeps
 // nothing.
@@ -39,7 +47,14 @@ let marked = false;
 
 // What w made: its English → [key, values] (a list: [LIST, items])
 const made = new Map();
+
+// What's told apart with no slot (w`Oak##a tavern's sign`, a table's): kept for good, there being
+// only as many as the code has, and a table made once is never made again
+const meant = new Map();
+const keptOf = (text) => made.get(text) ?? meant.get(text);
 const LIST = Symbol("list");
+const FILLED = Symbol("filled");
+const PLACES = /\{([A-Za-z]\w*)\}/g;
 let lists = null;
 let smalls = null;
 
@@ -53,7 +68,10 @@ export function setWords(code = "en", given = null) {
     marked = Boolean(given) && code === MARKED;
     lists = null;
     smalls = null;
+    fits = null;
+    fitted.clear();
     made.clear();
+    meant.clear();
 }
 
 /** The language the game's being read in: "en", "es", "ja" (or "xx", marked). */
@@ -99,6 +117,12 @@ function say(key, values) {
         return lists ? lists.format(values.map(slot)) : listEnglish(values.map(slot));
     }
 
+    if (key === FILLED) {
+        const [line, names] = values;
+
+        return unmarked(line).replace(PLACES, (whole, name) => (names[name] === undefined || names[name] === null ? whole : slot(names[name])));
+    }
+
     const said = Object.hasOwn(words, key) ? words[key] : bare(key);
 
     return values.length ? said.replace(/\{(\d+)\}/g, (whole, at) => (Number(at) < values.length ? slot(values[Number(at)]) : whole)) : said;
@@ -109,13 +133,185 @@ const slot = (value) => (typeof value === "string" ? unmarked(value) : String(va
 // (A slot's words aren't marked again inside a marked sentence)
 function unmarked(text) {
     // (What w made first: it may be told apart from the same words meant otherwise)
-    const kept = made.get(text);
+    const kept = keptOf(text);
 
     if (kept) {
         return say(kept[0], kept[1]);
     }
 
-    return Object.hasOwn(words, text) ? words[text] : (recased(text) ?? text);
+    return Object.hasOwn(words, text) ? words[text] : (recased(text) ?? refit(text) ?? uncapped(text) ?? text);
+}
+
+// A sentence the code began with a capital after it was made ("The wolf flees.", from w's "the
+// wolf flees."): its first letter set small again, or null if it's small already (or no letter:
+// Japanese has neither).
+function lowered(text) {
+    const first = String.fromCodePoint(text.codePointAt(0));
+    const small = first.toLowerCase();
+
+    return small === first ? null : small + text.slice(first.length);
+}
+
+// A sentence begun with a capital: its first letter, past what a language opens a sentence with
+const OPENS = "¡¿«“\"'(";
+
+function capped(text) {
+    let at = 0;
+
+    while (at < text.length && OPENS.includes(text[at])) {
+        at++;
+    }
+
+    if (at >= text.length) {
+        return text;
+    }
+
+    const first = String.fromCodePoint(text.codePointAt(at));
+
+    return text.slice(0, at) + first.toUpperCase() + text.slice(at + first.length);
+}
+
+// A sentence that isn't found as it's given, found as it was before the code began it with a
+// capital, and said begun with one. Null if it isn't found so either.
+function uncapped(text) {
+    const small = lowered(text);
+
+    if (small === null) {
+        return null;
+    }
+
+    const kept = keptOf(small);
+    const said = kept ? say(kept[0], kept[1]) : Object.hasOwn(words, small) ? words[small] : refit(small);
+
+    return said === null ? null : capped(said);
+}
+
+/**
+ * What a language runs together once a sentence's slots are filled, by its code: each a pattern
+ * and what's put for it. Spanish's "de el" is "del" and "a el" is "al" (a name that keeps its
+ * own article, "de El Salvador", is left). Never English's; never what w makes.
+ */
+export const TIDIED = Object.freeze({
+    es: Object.freeze([
+        [/(^|[^\p{L}\p{N}])([Dd])e el(?![\p{L}\p{N}])/gu, "$1$2el"],
+        [/(^|[^\p{L}\p{N}])([Aa]) el(?![\p{L}\p{N}])/gu, "$1$2l"],
+    ]),
+});
+
+function tidied(text) {
+    const each = Object.hasOwn(TIDIED, language) ? TIDIED[language] : null;
+
+    if (!each) {
+        return text;
+    }
+
+    let tidy = text;
+
+    for (const [pattern, put] of each) {
+        tidy = tidy.replace(pattern, put);
+    }
+
+    return tidy;
+}
+
+// A sentence that reached here as plain English: kept in a save, sent by another's game, or
+// made so long ago it's no longer remembered. It's said all the same if it fits a sentence the
+// language lists: its slots are read back out of it, and each said in its turn. Only sentences
+// with enough of their own words to be told by (FITTED) are tried, the longest first; one told
+// apart by what it means ("The Red {0}##a tavern's name", "{0} Castle##...") needs fewer
+// (FITTED_MEANT): the code said what it is.
+const FITTED = 8;
+const FITTED_MEANT = 4;
+const FITS_KEPT = 4000;
+let fits = null;
+const fitted = new Map();
+let fitting = 0;
+
+function fitsOf() {
+    const found = new Map();
+
+    for (const key of Object.keys(words)) {
+        const parts = bare(key).split(/(\{\d+\}|\{[A-Za-z]\w*\})/);
+
+        if (parts.length < 3) {
+            continue;
+        }
+
+        const own = parts.filter((_, at) => at % 2 === 0).join("");
+
+        if (own.replace(/\s/g, "").length < (key.includes(TOLD_APART) ? FITTED_MEANT : FITTED)) {
+            continue;
+        }
+
+        const slots = parts.filter((_, at) => at % 2 === 1).map((part) => part.slice(1, -1));
+        const source = parts.map((part, at) => (at % 2 ? "([\\s\\S]+?)" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");
+        const from = parts[0].length >= 3 ? parts[0].slice(0, 3) : "";
+
+        found.set(from, [...(found.get(from) ?? []), { key, slots, own: own.length, fit: new RegExp(`^${source}$`) }]);
+    }
+
+    for (const each of found.values()) {
+        each.sort((a, b) => b.own - a.own);
+    }
+
+    return found;
+}
+
+// What a sentence fits: [key, values] as w would have kept it, or null
+function fit(text) {
+    if (text.length < FITTED || !text.includes(" ") || fitting > 3) {
+        return null;
+    }
+
+    if (fitted.has(text)) {
+        return fitted.get(text);
+    }
+
+    fits ??= fitsOf();
+
+    let kept = null;
+
+    for (const { key, slots, fit: pattern } of [...(fits.get(text.slice(0, 3)) ?? []), ...(fits.get("") ?? [])]) {
+        const match = pattern.exec(text);
+
+        if (match) {
+            if (/^\d+$/.test(slots[0])) {
+                const values = [];
+
+                slots.forEach((slot, at) => (values[Number(slot)] ??= match[at + 1]));
+                kept = [key, values];
+            } else {
+                kept = [FILLED, [key, Object.fromEntries(slots.map((slot, at) => [slot, match[at + 1]]).reverse())]];
+            }
+
+            break;
+        }
+    }
+
+    if (fitted.size >= FITS_KEPT) {
+        fitted.clear();
+    }
+
+    fitted.set(text, kept);
+
+    return kept;
+}
+
+// A sentence said by what it fits, or null
+function refit(text) {
+    const kept = fit(text);
+
+    if (!kept) {
+        return null;
+    }
+
+    fitting++;
+
+    try {
+        return say(kept[0], kept[1]);
+    } finally {
+        fitting--;
+    }
 }
 
 // A slot's words that the code set in small letters, or began with a capital, before putting
@@ -148,7 +344,9 @@ function recased(text) {
 const listEnglish = (items) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : String(items[0] ?? ""));
 
 function remember(text, key, values) {
-    if (words !== null) {
+    if (words !== null && values.length === 0 && typeof key === "string" && key !== text) {
+        meant.set(text, [key, values]);
+    } else if (words !== null) {
         if (made.size >= REMEMBERED * 2) {
             let over = REMEMBERED;
 
@@ -168,9 +366,32 @@ function remember(text, key, values) {
     return text;
 }
 
-/** English, remembered for tr (the core's): w`The ${people} have declared war`. */
+/**
+ * English, remembered for tr (the core's): w`The ${people} have declared war`. (Words with no
+ * slot, a table's "Giant rat", are their own key: nothing's kept for them, unless they're told
+ * apart from the same words meant otherwise.)
+ */
 export function w(strings, ...values) {
-    return remember(english(strings, values), words === null ? null : keyOf(strings), values);
+    if (words === null || (strings.length === 1 && !strings[0].includes(TOLD_APART))) {
+        return english(strings, values);
+    }
+
+    return remember(english(strings, values), keyOf(strings), values);
+}
+
+/**
+ * A line with named places in it filled in, "Well met, {player}." (the core's: talk, cries,
+ * threads): English, remembered for tr, which says the line in the player's language and fills
+ * it with the same, each said so too. A place `names` hasn't is left as it's written (so a
+ * line can be filled again, with more).
+ */
+export function filled(text, names) {
+    const line = String(text);
+    const full = line.replace(PLACES, (whole, name) => names[name] ?? whole);
+
+    // (A line nothing's filled into is its own key, or what w or an earlier filling made it:
+    // nothing more's kept for it)
+    return full === line ? line : remember(full, FILLED, [line, names]);
 }
 
 /** Things listed, "a, b and c": English, remembered for tr (the core's). */
@@ -184,34 +405,42 @@ export function listOf(items) {
 export function listed(items) {
     const each = [...items];
 
-    return words === null ? listEnglish(each) : mark(say(LIST, each));
+    return words === null ? listEnglish(each) : mark(tidied(say(LIST, each)));
 }
 
 /** In the player's language, now (the page's): t`Sells for ${price} gold`. */
 export function t(strings, ...values) {
-    return words === null ? english(strings, values) : mark(say(keyOf(strings), values));
+    return words === null ? english(strings, values) : mark(tidied(say(keyOf(strings), values)));
 }
 
 /**
  * What w made, or a whole sentence a language lists, in the player's language; anything else
- * as it's given.
+ * as it's given. (One the code began with a capital after it was made is found without it, and
+ * said with one.)
  */
 export function tr(text) {
     if (words === null || typeof text !== "string" || text === "") {
         return text;
     }
 
-    const kept = made.get(text);
+    const kept = keptOf(text);
 
     if (kept) {
-        return mark(say(kept[0], kept[1]));
+        return mark(tidied(say(kept[0], kept[1])));
     }
 
-    return Object.hasOwn(words, text) ? mark(words[text]) : text;
+    if (Object.hasOwn(words, text)) {
+        return mark(tidied(words[text]));
+    }
+
+    // (As it's given; or as it was before the code began it with a capital)
+    const again = refit(text) ?? uncapped(text);
+
+    return again === null ? text : mark(tidied(again));
 }
 
 /** Whether a sentence would be said otherwise than as it's given (a language lists it, or w made it). */
-export const known = (text) => words !== null && typeof text === "string" && (Object.hasOwn(words, text) || made.has(text));
+export const known = (text) => words !== null && typeof text === "string" && (Object.hasOwn(words, text) || keptOf(text) !== undefined);
 
 // The page's language, read before any module (client/index.html)
 if (globalThis.PELLAGOS_WORDS) {

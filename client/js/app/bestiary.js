@@ -17,8 +17,9 @@ import { AFFLICTIONS } from "../core/afflictions.js";
 import { NATURAL, WEAPONS } from "../core/weapons.js";
 import { SPOILS } from "../core/spoils.js";
 import { gradeOf, itemLabel } from "../core/progress.js";
-import { listed, t, tr } from "../core/words.js";
+import { listed, t, tr, worded } from "../core/words.js";
 import { usedFor } from "./gearinfo.js";
+import { percentSaid } from "./numbers.js";
 
 // Things told one after another with commas between, "a, b, c": the commas the language's own
 const commas = (items) => (items.length ? items.reduce((all, each) => t`${all}, ${each}##a list, by commas`) : "");
@@ -104,7 +105,7 @@ const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 function shareOf(share) {
     const named = [[0.5, t`half`], [0.25, t`a quarter`], [0.75, t`three quarters`], [0.1, t`a tenth`], [1 / 3, t`a third`], [0.2, t`a fifth`]].find(([value]) => Math.abs(value - share) < 0.005);
 
-    return named?.[1] ?? `${Math.round(share * 100)}%`;
+    return named?.[1] ?? percentSaid(Math.round(share * 100));
 }
 
 // How often, from a chance
@@ -137,8 +138,9 @@ export function whereOf(kind) {
 }
 
 // More than one of a kind, in words: "two wyverns", "three dire wolves"
-const NUMBERS = [t`no`, t`a`, t`two`, t`three`, t`four`, t`five`, t`six`, t`seven`, t`eight`];
-const many = (count, name) => t`${NUMBERS[count] ?? count} ${count === 1 ? name : name.replace(/wolf$/, "wolve").replace(/([^s])$/, "$1s")}##how many in words, creatures`;
+const NUMBERS = [t`no`, t`a`, t`two##how many creatures`, t`three##how many creatures`, t`four##how many creatures`, t`five##how many creatures`, t`six##how many creatures`, t`seven##how many creatures`, t`eight##how many creatures`];
+// (In another language, the kind by its own name and how many: its plurals aren't English's)
+const many = (count, name) => (worded() && count > 1 ? t`${count} ${name}##so many of a thing` : t`${NUMBERS[count] ?? count} ${count === 1 ? name : name.replace(/wolf$/, "wolve").replace(/([^s])$/, "$1s")}##how many in words, creatures`);
 
 /** Those who guard a kind's lair with it, in words ("two wyverns"), if it's a lair's master; or null. */
 export function guardsOf(kind) {

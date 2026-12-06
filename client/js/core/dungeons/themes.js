@@ -10,6 +10,7 @@
 
 import { GROUND } from "../setpieces/pieces.js";
 import { pickStable } from "./seeds.js";
+import { filled, w } from "../words.js";
 
 /**
  * Where a prop goes in a room (place.js): against a wall, facing out from it ("wall"); free
@@ -47,16 +48,16 @@ export const THEMES = {
         id: "caves",
         name: "caves",
         // (Its final boss's arena, a level of its own past the last: build.js)
-        arena: "the throne cavern",
+        arena: w`the throne cavern`,
         layout: "caves",
         lands: { mountain: 4, snow: 3, volcanic: 3, badlands: 3, tundra: 2, heath: 2 },
         style: "dungeon-caves",
         ground: GROUND.soil,
         sound: "cave",
         names: {
-            forms: ["the {adj} Caverns", "the {adj} Deeps", "the {adj} Grotto", "the Caves of {place}", "{place} Hollows", "the {adj} Delve"],
-            adj: ["Weeping", "Echoing", "Black", "Dripping", "Hollow", "Gnawed", "Glittering", "Sunless", "Coiled", "Mossy"],
-            place: ["Old Grum", "Skarrow", "the Low Fells", "Duncairn", "Wyrmhole", "Grimsby Tor", "the Deep Root", "Blackwater"],
+            forms: [w`the {adj} Caverns`, w`the {adj} Deeps`, w`the {adj} Grotto`, w`the Caves of {place}`, w`{place} Hollows`, w`the {adj} Delve`],
+            adj: [w`Weeping`, w`Echoing`, w`Black`, w`Dripping`, w`Hollow`, w`Gnawed`, w`Glittering`, w`Sunless`, w`Coiled`, w`Mossy`],
+            place: ["Old Grum", "Skarrow", w`the Low Fells`, "Duncairn", "Wyrmhole", "Grimsby Tor", w`the Deep Root`, "Blackwater"],
         },
         packs: [
             { id: "spiders", creatures: ["caveSpider"], size: [2, 4], weight: 3 },
@@ -75,31 +76,31 @@ export const THEMES = {
             { id: "adamantite", creatures: ["adamantiteGolem"], size: [1, 1], weight: 1 },
         ],
         minis: [
-            { id: "troll", creature: "troll", title: "Cave troll", weight: 2 },
-            { id: "bear", creature: "bear", title: "Great cave bear", weight: 1 },
-            { id: "ogre", creature: "ogre", title: "Ogre", weight: 1 },
-            { id: "tusker", creature: "rockTusker", title: "Old rock tusker", weight: 1 },
-            { id: "brood", creature: "caveSpider", title: "Brood guardian", weight: 1 },
+            { id: "troll", creature: "troll", title: w`Cave troll`, weight: 2 },
+            { id: "bear", creature: "bear", title: w`Great cave bear`, weight: 1 },
+            { id: "ogre", creature: "ogre", title: w`Ogre`, weight: 1 },
+            { id: "tusker", creature: "rockTusker", title: w`Old rock tusker`, weight: 1 },
+            { id: "brood", creature: "caveSpider", title: w`Brood guardian`, weight: 1 },
         ],
         // (Each level's but the last's boss, by its stairs down: one of its mini-bosses' kinds made
         // its floor's, drawn as that mini-boss is: place.js)
         floors: [
-            { id: "troll", creature: "troll", title: "the Cave Troll Elder", weight: 2 },
-            { id: "bear", creature: "bear", title: "the Elder Cave Bear", weight: 1 },
-            { id: "ogre", creature: "ogre", title: "the Ogre Chieftain", weight: 1 },
-            { id: "tusker", creature: "rockTusker", title: "the Elder Rock Tusker", weight: 1 },
-            { id: "brood", creature: "caveSpider", title: "the Brood Keeper", weight: 1 },
+            { id: "troll", creature: "troll", title: w`the Cave Troll Elder`, weight: 2 },
+            { id: "bear", creature: "bear", title: w`the Elder Cave Bear`, weight: 1 },
+            { id: "ogre", creature: "ogre", title: w`the Ogre Chieftain`, weight: 1 },
+            { id: "tusker", creature: "rockTusker", title: w`the Elder Rock Tusker`, weight: 1 },
+            { id: "brood", creature: "caveSpider", title: w`the Brood Keeper`, weight: 1 },
         ],
         bosses: [
-            { id: "trollKing", creature: "troll", title: "the Troll King", weight: 2 },
-            { id: "broodmother", creature: "caveSpider", title: "the Broodmother", weight: 2 },
+            { id: "trollKing", creature: "troll", title: w`the Troll King`, weight: 2 },
+            { id: "broodmother", creature: "caveSpider", title: w`the Broodmother`, weight: 2 },
             // (The goblins' elite on its throne, harder than met in the wild: its own war band
             // about it, raiders and bombers: creatures.js `boss`)
-            { id: "goblinKing", creature: "goblinKing", title: "the Goblin King", weight: 1, guard: ["goblin", "goblinBomber"] },
-            { id: "frostTroll", creature: "frostTroll", title: "the Frost Troll", weight: 1 },
+            { id: "goblinKing", creature: "goblinKing", title: w`the Goblin King`, weight: 1, guard: ["goblin", "goblinBomber"] },
+            { id: "frostTroll", creature: "frostTroll", title: w`the Frost Troll`, weight: 1 },
             // (An orc warlord come down out of the orcs' lands, the caves' goblins his now, his
             // raiders and bombers about his throne: creatures.js)
-            { id: "orcWarlord", creature: "orcWarlord", title: "the Orc Warlord", weight: 1, guard: ["goblin", "goblinBomber"] },
+            { id: "orcWarlord", creature: "orcWarlord", title: w`the Orc Warlord`, weight: 1, guard: ["goblin", "goblinBomber"] },
         ],
         rooms: {
             mouth: [{ id: "mouth", props: [{ char: "*", count: [1, 2], at: "wall" }, { char: "j", count: [0, 1], at: "open" }, { char: "d", count: [3, 5], at: "wall" }], torches: [1, 1] }],
@@ -120,15 +121,21 @@ export const THEMES = {
         id: "hideout",
         name: "an outlaws' hideout",
         // (Its final boss's arena, a level of its own past the last: build.js)
-        arena: "the outlaws' great hall",
+        arena: w`the outlaws' great hall`,
         layout: "accretion",
         lands: { woods: 4, farmland: 3, meadow: 3, darkwood: 3, heath: 2, marsh: 2, elfwood: 2 },
         style: "dungeon-hideout",
         ground: GROUND.soil,
         sound: "cave",
         names: {
-            forms: ["the {adj} Den", "the {place} Hideout", "the {adj} Warren", "{place}'s Hole", "the Smugglers' {adj} Cellars"],
-            adj: ["Cutthroat", "Rat's", "Black Dog", "Crooked", "Gallows", "Red Hand", "Broken Key", "Hangman's"],
+            forms: [w`the {adj} Den`, w`the {place} Hideout`, w`the {adj} Warren`, w`{place}'s Hole`, w`the Smugglers' {adj} Cellars`],
+            adj: [w`Cutthroat`, w`Rat's`, w`Black Dog`, w`Crooked`, w`Gallows`, w`Red Hand`, w`Broken Key`, w`Hangman's`],
+            // (A "Cutthroat" is one of an outlaw chief's men too: fights.js)
+            whole: {
+                "the {adj} Den": { Cutthroat: w`the Cutthroat Den` },
+                "the {adj} Warren": { Cutthroat: w`the Cutthroat Warren` },
+                "the Smugglers' {adj} Cellars": { Cutthroat: w`the Smugglers' Cutthroat Cellars` },
+            },
             place: ["Mad Jory", "Blind Tam", "Red Wenna", "Old Crake", "Long Hob", "Shiv Morrow", "Black Annis"],
         },
         packs: [
@@ -140,20 +147,20 @@ export const THEMES = {
             { id: "sworn", creatures: ["banditChief"], size: [2, 3], weight: 1 },
         ],
         minis: [
-            { id: "lieutenant", creature: "banditChief", title: "Outlaw lieutenant", weight: 3 },
-            { id: "enforcer", creature: "ogre", title: "Hired ogre", weight: 1 },
-            { id: "hedgePriest", creature: "cultist", title: "Hedge priest", weight: 1 },
+            { id: "lieutenant", creature: "banditChief", title: w`Outlaw lieutenant`, weight: 3 },
+            { id: "enforcer", creature: "ogre", title: w`Hired ogre`, weight: 1 },
+            { id: "hedgePriest", creature: "cultist", title: w`Hedge priest`, weight: 1 },
         ],
         floors: [
-            { id: "lieutenant", creature: "banditChief", title: "the Outlaw Captain", weight: 3 },
-            { id: "enforcer", creature: "ogre", title: "the Ogre Enforcer", weight: 1 },
-            { id: "hedgePriest", creature: "cultist", title: "the Hedge Abbot", weight: 1 },
+            { id: "lieutenant", creature: "banditChief", title: w`the Outlaw Captain`, weight: 3 },
+            { id: "enforcer", creature: "ogre", title: w`the Ogre Enforcer`, weight: 1 },
+            { id: "hedgePriest", creature: "cultist", title: w`the Hedge Abbot`, weight: 1 },
         ],
         bosses: [
-            { id: "banditLord", creature: "banditChief", title: "the Outlaw King", weight: 3 },
-            { id: "ogreBoss", creature: "ogre", title: "the Ogre Captain", weight: 1 },
+            { id: "banditLord", creature: "banditChief", title: w`the Outlaw King`, weight: 3 },
+            { id: "ogreBoss", creature: "ogre", title: w`the Ogre Captain`, weight: 1 },
             // (An orc outcast at the head of the outlaws, his cutthroats about him: creatures.js)
-            { id: "orcReaver", creature: "orcReaver", title: "the Orc Reaver", weight: 1, guard: ["bandit"] },
+            { id: "orcReaver", creature: "orcReaver", title: w`the Orc Reaver`, weight: 1, guard: ["bandit"] },
         ],
         rooms: {
             gate: [{ id: "gate", props: [{ char: "%", count: [1, 2], at: "wall" }, { char: "K", count: [0, 1], at: "corner" }, { char: "n", count: [0, 1], at: "wall" }, { char: "J", count: [0, 1], at: "wall", size: [3, 1] }, { char: "d", count: [2, 3], at: "wall" }], torches: [2, 2] }],
@@ -174,7 +181,7 @@ export const THEMES = {
         id: "ancient",
         name: "an ancient temple",
         // (Its final boss's arena, a level of its own past the last: build.js)
-        arena: "the sanctum",
+        arena: w`the sanctum`,
         layout: "axial",
         lands: { jungle: 4, savannah: 3, badlands: 2, marsh: 2, elfwood: 2, darkwood: 2 },
         hoard: "head",
@@ -182,9 +189,9 @@ export const THEMES = {
         ground: GROUND.courtyard,
         sound: "crypt",
         names: {
-            forms: ["the Tomb of {place}", "the Sunken Temple of {place}", "the {adj} Vaults", "the Halls of {place}", "the {adj} Sepulchre"],
-            adj: ["Forgotten", "Silent", "Drowned", "Hollow", "Starless", "Ashen", "Graven", "Nameless"],
-            place: ["Ur-Kalath", "the Sun King", "Ysmeret", "Old Varn", "the Nine", "Hesperon", "Tal Moraine", "the Last Priest"],
+            forms: [w`the Tomb of {place}`, w`the Sunken Temple of {place}`, w`the {adj} Vaults`, w`the Halls of {place}`, w`the {adj} Sepulchre`],
+            adj: [w`Forgotten`, w`Silent`, w`Drowned`, w`Hollow`, w`Starless`, w`Ashen`, w`Graven`, w`Nameless`],
+            place: ["Ur-Kalath", w`the Sun King`, "Ysmeret", "Old Varn", w`the Nine`, "Hesperon", "Tal Moraine", w`the Last Priest`],
         },
         packs: [
             { id: "dead", creatures: ["skeleton"], size: [3, 5], weight: 4 },
@@ -200,18 +207,18 @@ export const THEMES = {
             { id: "ghostwood", creatures: ["ghostwoodTreant"], size: [1, 1], weight: 1 },
         ],
         minis: [
-            { id: "champion", creature: "skeleton", title: "Tomb champion", weight: 2 },
-            { id: "wraith", creature: "wraith", title: "Wraith", weight: 1 },
-            { id: "highPriest", creature: "cultist", title: "Cult high priest", weight: 1 },
+            { id: "champion", creature: "skeleton", title: w`Tomb champion`, weight: 2 },
+            { id: "wraith", creature: "wraith", title: w`Wraith`, weight: 1 },
+            { id: "highPriest", creature: "cultist", title: w`Cult high priest`, weight: 1 },
         ],
         floors: [
-            { id: "champion", creature: "skeleton", title: "the Tomb Warden", weight: 2 },
-            { id: "wraith", creature: "wraith", title: "the Grave Wraith", weight: 1 },
-            { id: "highPriest", creature: "cultist", title: "the Cult Hierophant", weight: 1 },
+            { id: "champion", creature: "skeleton", title: w`the Tomb Warden`, weight: 2 },
+            { id: "wraith", creature: "wraith", title: w`the Grave Wraith`, weight: 1 },
+            { id: "highPriest", creature: "cultist", title: w`the Cult Hierophant`, weight: 1 },
         ],
         bosses: [
-            { id: "tombLord", creature: "wightLord", title: "the Tomb Lord", weight: 3 },
-            { id: "dreadWraith", creature: "wraith", title: "the Dread Wraith", weight: 1 },
+            { id: "tombLord", creature: "wightLord", title: w`the Tomb Lord`, weight: 3 },
+            { id: "dreadWraith", creature: "wraith", title: w`the Dread Wraith`, weight: 1 },
         ],
         rooms: {
             vestibule: [{ id: "vestibule", props: [{ char: "Z", count: [2, 2], at: "wall", mirror: true }, { char: "m", count: [0, 1], at: "corner" }, { char: "v", count: [2, 2], at: "wall", mirror: true }], torches: [2, 2] }],
@@ -238,16 +245,16 @@ export const THEMES = {
         id: "nest",
         name: "an ants' nest",
         // (Its final boss's arena, a level of its own past the last: build.js)
-        arena: "the queen's chamber",
+        arena: w`the queen's chamber`,
         layout: "nest",
         lands: { savannah: 4, badlands: 3, meadow: 2, farmland: 2, heath: 2, jungle: 2 },
         style: "dungeon-caves",
         ground: GROUND.soil,
         sound: "nest",
         names: {
-            forms: ["the {adj} Nest", "the {adj} Mound", "the Ant Hills of {place}", "{place} Warrens", "the {adj} Hive", "the Brood Halls of {place}"],
-            adj: ["Teeming", "Seething", "Red", "Biting", "Swarming", "Crawling", "Hollow", "Amber"],
-            place: ["Old Varro", "Dunmere", "the Dry Hills", "Kessick", "Redearth", "Thornbrake", "Gall Rise", "Sallow Down"],
+            forms: [w`the {adj} Nest`, w`the {adj} Mound`, w`the Ant Hills of {place}`, w`{place} Warrens`, w`the {adj} Hive`, w`the Brood Halls of {place}`],
+            adj: [w`Teeming`, w`Seething`, w`Red`, w`Biting`, w`Swarming`, w`Crawling`, w`Hollow`, w`Amber`],
+            place: ["Old Varro", "Dunmere", w`the Dry Hills`, "Kessick", "Redearth", "Thornbrake", "Gall Rise", "Sallow Down"],
         },
         packs: [
             { id: "workers", creatures: ["ant"], size: [3, 5], weight: 5 },
@@ -269,16 +276,16 @@ export const THEMES = {
             { id: "gloomweaver", creatures: ["gloomweaver"], size: [1, 1], weight: 1 },
         ],
         minis: [
-            { id: "warden", creature: "ant", title: "Brood warden", weight: 2 },
-            { id: "crawler", creature: "greatCentipede", title: "Tunnel crawler", weight: 2 },
-            { id: "matriarch", creature: "blackWidow", title: "Widow matriarch", weight: 2 },
+            { id: "warden", creature: "ant", title: w`Brood warden`, weight: 2 },
+            { id: "crawler", creature: "greatCentipede", title: w`Tunnel crawler`, weight: 2 },
+            { id: "matriarch", creature: "blackWidow", title: w`Widow matriarch`, weight: 2 },
         ],
         floors: [
-            { id: "warden", creature: "ant", title: "the Brood Sentinel", weight: 2 },
-            { id: "crawler", creature: "greatCentipede", title: "the Great Tunnel Crawler", weight: 2 },
-            { id: "matriarch", creature: "blackWidow", title: "the Widow Queen", weight: 2 },
+            { id: "warden", creature: "ant", title: w`the Brood Sentinel`, weight: 2 },
+            { id: "crawler", creature: "greatCentipede", title: w`the Great Tunnel Crawler`, weight: 2 },
+            { id: "matriarch", creature: "blackWidow", title: w`the Widow Queen`, weight: 2 },
         ],
-        bosses: [{ id: "antMonster", creature: "antMonster", title: "the Ant Monster", weight: 1, guard: ["ant"] }],
+        bosses: [{ id: "antMonster", creature: "antMonster", title: w`the Ant Monster`, weight: 1, guard: ["ant"] }],
         // (Twice the small chests other dungeons have, and the adventurers who died in it, many of
         // them, each to be searched for what's left on them: place.js, play.js FALLEN)
         chests: 2,
@@ -316,7 +323,7 @@ export const THEMES = {
         id: "hell",
         name: "a hell",
         // (Its final boss's arena, a level of its own past the last: build.js)
-        arena: "the Throne of the Pit",
+        arena: w`the Throne of the Pit`,
         // (Each level dug as its realm digs it: `realms`' `layout`; this for whatever asks of the
         // theme as a whole)
         layout: "caves",
@@ -330,14 +337,19 @@ export const THEMES = {
         ground: GROUND.soil,
         sound: "hellBreach",
         names: {
-            forms: ["the {adj} Pit", "the Gates of {place}", "the {adj} Abyss", "the Descent into {place}", "the Hells of {place}"],
-            adj: ["Burning", "Screaming", "Blackened", "Bleeding", "Howling", "Smouldering", "Endless", "Nameless"],
+            forms: [w`the {adj} Pit`, w`the Gates of {place}`, w`the {adj} Abyss`, w`the Descent into {place}`, w`the Hells of {place}`],
+            adj: [w`Burning`, w`Screaming`, w`Blackened`, w`Bleeding`, w`Howling`, w`Smouldering`, w`Endless`, w`Nameless`],
+            // ("Burning" and "Bleeding" are what ails someone too: afflictions.js)
+            whole: {
+                "the {adj} Pit": { Burning: w`the Burning Pit`, Bleeding: w`the Bleeding Pit` },
+                "the {adj} Abyss": { Burning: w`the Burning Abyss`, Bleeding: w`the Bleeding Abyss` },
+            },
             place: ["Gehenna", "Malebolge", "Dis", "Tophet", "Acheron", "Abaddon", "Erebus", "Avernus"],
         },
         realms: [
             {
                 id: "breach",
-                name: "the Breach",
+                name: w`the Breach`,
                 layout: "caves",
                 look: "hell-breach",
                 style: "dungeon-caves",
@@ -359,15 +371,15 @@ export const THEMES = {
                     { id: "walkers", creatures: ["brimstoneWalker"], size: [1, 2], weight: 1 },
                 ],
                 minis: [
-                    { id: "fireCaller", creature: "cultist", title: "Fire-caller", weight: 2 },
-                    { id: "magmaHeart", creature: "magmaSlime", title: "Magma heart", weight: 1 },
-                    { id: "breachHound", creature: "blackShuck", title: "Hound of the Breach", weight: 1 },
+                    { id: "fireCaller", creature: "cultist", title: w`Fire-caller`, weight: 2 },
+                    { id: "magmaHeart", creature: "magmaSlime", title: w`Magma heart`, weight: 1 },
+                    { id: "breachHound", creature: "blackShuck", title: w`Hound of the Breach`, weight: 1 },
                     // (The Breach Priest, the Breach's master before its demon: its cult's high priest now)
-                    { id: "breachPriest", creature: "cultist", title: "the Breach Priest", weight: 1 },
+                    { id: "breachPriest", creature: "cultist", title: w`the Breach Priest`, weight: 1 },
                 ],
                 // (Its master: the demon that holds the Breach, where the thin place first tore open
                 // (creatures.js demonBoss), its cultists and magma about it)
-                warden: { id: "breachDemon", creature: "demonBoss", title: "the Demon of the Breach", guard: ["cultist", "magmaSlime"] },
+                warden: { id: "breachDemon", creature: "demonBoss", title: w`the Demon of the Breach`, guard: ["cultist", "magmaSlime"] },
                 rooms: {
                     mouth: [{ id: "breach", props: [{ char: "*", count: [1, 2], at: "wall" }, { char: "k", count: [2, 2], at: "wall", mirror: true }, { char: "j", count: [1, 2], at: "open" }, { char: "i", count: [0, 1], at: "open" }, { char: "d", count: [2, 3], at: "wall" }], torches: [1, 1] }],
                     cavern: [
@@ -384,7 +396,7 @@ export const THEMES = {
             },
             {
                 id: "bone",
-                name: "the Halls of Bone",
+                name: w`the Halls of Bone`,
                 layout: "accretion",
                 look: "hell-bone",
                 style: "dungeon-ancient",
@@ -405,15 +417,15 @@ export const THEMES = {
                     { id: "walkers", creatures: ["ashWalker"], size: [1, 2], weight: 1 },
                 ],
                 minis: [
-                    { id: "boneChampion", creature: "skeleton", title: "Bone champion", weight: 2 },
-                    { id: "flayedKing", creature: "draugr", title: "Flayed king", weight: 1 },
-                    { id: "wailer", creature: "wraith", title: "Wailing shade", weight: 1 },
+                    { id: "boneChampion", creature: "skeleton", title: w`Bone champion`, weight: 2 },
+                    { id: "flayedKing", creature: "draugr", title: w`Flayed king`, weight: 1 },
+                    { id: "wailer", creature: "wraith", title: w`Wailing shade`, weight: 1 },
                     // (The Bone Lord, the Halls' master before their hound: one of their great dead now)
-                    { id: "boneLord", creature: "wightLord", title: "the Bone Lord", weight: 1 },
+                    { id: "boneLord", creature: "wightLord", title: w`the Bone Lord`, weight: 1 },
                 ],
                 // (Their master: the hound chained at the way down, so the dead stay down (creatures.js
                 // cerberus), the dead about it)
-                warden: { id: "hound", creature: "cerberus", title: "the Hound of the Halls", guard: ["skeleton"] },
+                warden: { id: "hound", creature: "cerberus", title: w`the Hound of the Halls`, guard: ["skeleton"] },
                 rooms: {
                     gate: [{ id: "gate", props: [{ char: "Z", count: [2, 2], at: "wall", mirror: true }, { char: "&", count: [0, 1], at: "open", size: [2, 2] }, { char: "j", count: [1, 3], at: "open" }, { char: "k", count: [0, 2], at: "corner" }, { char: "d", count: [1, 2], at: "wall" }], torches: [1, 1] }],
                     hall: [
@@ -430,7 +442,7 @@ export const THEMES = {
             },
             {
                 id: "fire",
-                name: "the River of Fire",
+                name: w`the River of Fire`,
                 layout: "caves",
                 look: "hell-fire",
                 style: "dungeon-caves",
@@ -457,12 +469,12 @@ export const THEMES = {
                     { id: "colossus", creatures: ["orichalcumColossus"], size: [1, 1], weight: 1 },
                 ],
                 minis: [
-                    { id: "moltenLord", creature: "magmaSlime", title: "Molten lord", weight: 1 },
-                    { id: "brander", creature: "salamander", title: "Fire-brander", weight: 2 },
-                    { id: "forgeChimera", creature: "chimera", title: "Forge chimera", weight: 1 },
+                    { id: "moltenLord", creature: "magmaSlime", title: w`Molten lord`, weight: 1 },
+                    { id: "brander", creature: "salamander", title: w`Fire-brander`, weight: 2 },
+                    { id: "forgeChimera", creature: "chimera", title: w`Forge chimera`, weight: 1 },
                 ],
                 // (Its master the Greater Demon, by the Hellforge: the Lord of the Pit's before)
-                warden: { id: "forgeDemon", creature: "greaterDemon", title: "the Forge Demon", guard: ["salamander"] },
+                warden: { id: "forgeDemon", creature: "greaterDemon", title: w`the Forge Demon`, guard: ["salamander"] },
                 rooms: {
                     mouth: [{ id: "landing", props: [{ char: "*", count: [1, 2], at: "wall" }, { char: "y", count: [1, 2], at: "wall" }, { char: "d", count: [2, 3], at: "wall" }], torches: [1, 1] }],
                     cavern: [
@@ -478,7 +490,7 @@ export const THEMES = {
             },
             {
                 id: "pit",
-                name: "the Pit",
+                name: w`the Pit`,
                 layout: "axial",
                 look: "hell-pit",
                 style: "dungeon-ancient",
@@ -504,11 +516,11 @@ export const THEMES = {
                     { id: "walkers", creatures: ["bileWalker"], size: [1, 2], weight: 1 },
                 ],
                 minis: [
-                    { id: "pitPriest", creature: "cultist", title: "Pit priest", weight: 1 },
-                    { id: "doomedKnight", creature: "draugr", title: "Doomed knight", weight: 1 },
-                    { id: "herald", creature: "wraith", title: "Herald of the Pit", weight: 1 },
+                    { id: "pitPriest", creature: "cultist", title: w`Pit priest`, weight: 1 },
+                    { id: "doomedKnight", creature: "draugr", title: w`Doomed knight`, weight: 1 },
+                    { id: "herald", creature: "wraith", title: w`Herald of the Pit`, weight: 1 },
                 ],
-                warden: { id: "gatekeeper", creature: "ogre", title: "the Gatekeeper", guard: ["draugr"] },
+                warden: { id: "gatekeeper", creature: "ogre", title: w`the Gatekeeper`, guard: ["draugr"] },
                 rooms: {
                     vestibule: [{ id: "vestibule", props: [{ char: "Z", count: [2, 2], at: "wall", mirror: true }, { char: "y", count: [2, 2], at: "open", mirror: true }, { char: "j", count: [0, 2], at: "open" }], torches: [1, 2] }],
                     hypostyle: [{ id: "pillars", props: [{ char: "I", count: [6, 14], at: "rows" }, { char: "y", count: [1, 2], at: "open" }, { char: "j", count: [0, 2], at: "open" }, { char: "i", count: [0, 1], at: "open" }], torches: [1, 3] }],
@@ -524,7 +536,7 @@ export const THEMES = {
             },
         ],
         // (The Lord of the Pit, its henchmen about it)
-        bosses: [{ id: "demonLord", creature: "demonLord", title: "the Lord of the Pit", weight: 1, guard: ["henchman"] }],
+        bosses: [{ id: "demonLord", creature: "demonLord", title: w`the Lord of the Pit`, weight: 1, guard: ["henchman"] }],
         // (Its realms' packs, mini-bosses (their wardens among them) and rooms all together, for
         // whatever asks of the theme as a whole: who may be in it, beasts/model.js modelsInside)
         get packs() {
@@ -553,7 +565,7 @@ export const THEMES = {
         id: "keep",
         name: "a castle keep",
         // (Its final boss's arena, a level of its own past the last: build.js)
-        arena: "the Bell Chamber",
+        arena: w`the Bell Chamber`,
         layout: "axial",
         wild: false,
         levels: 4,
@@ -566,11 +578,11 @@ export const THEMES = {
         style: "dungeon-ancient",
         ground: GROUND.courtyard,
         sound: "keep",
-        names: { forms: ["the Keep of {place}"], adj: ["White"], place: ["Bellhaven"] },
+        names: { forms: [w`the Keep of {place}`], adj: [w`White`], place: ["Bellhaven"] },
         realms: [
             {
                 id: "hall",
-                name: "the Great Hall",
+                name: w`the Great Hall`,
                 look: "keep",
                 layout: "axial",
                 packs: [
@@ -581,10 +593,10 @@ export const THEMES = {
                     { id: "patrol", creatures: ["bellBrother", "bellInitiate"], size: [3, 4], weight: 2 },
                 ],
                 minis: [
-                    { id: "sergeant", creature: "bellBrother", title: "a Sergeant of the Bell", weight: 2 },
-                    { id: "masterAtArms", creature: "bellSpearman", title: "the Master-at-arms", weight: 1 },
+                    { id: "sergeant", creature: "bellBrother", title: w`a Sergeant of the Bell`, weight: 2 },
+                    { id: "masterAtArms", creature: "bellSpearman", title: w`the Master-at-arms`, weight: 1 },
                 ],
-                warden: { id: "castellan", creature: "choirKnight", title: "the Castellan of Bellhaven", guard: ["bellBrother", "bellSpearman"] },
+                warden: { id: "castellan", creature: "choirKnight", title: w`the Castellan of Bellhaven`, guard: ["bellBrother", "bellSpearman"] },
                 rooms: {
                     vestibule: [{ id: "doors", props: [{ char: "Z", count: [2, 2], at: "wall", mirror: true }, { char: "y", count: [2, 2], at: "wall", mirror: true }, { char: "m", count: [0, 1], at: "corner" }], torches: [2, 2] }],
                     hypostyle: [{ id: "greatHall", props: [{ char: "I", count: [6, 16], at: "rows" }, { char: "Y", count: [0, 1], at: "head" }, { char: "T", count: [1, 2], at: "open", size: [2, 1] }, { char: "j", count: [0, 2], at: "open" }, { char: "i", count: [0, 2], at: "open" }], torches: [2, 4] }],
@@ -599,7 +611,7 @@ export const THEMES = {
             },
             {
                 id: "cloister",
-                name: "the Cloister",
+                name: w`the Cloister`,
                 look: "keep",
                 layout: "accretion",
                 packs: [
@@ -610,10 +622,10 @@ export const THEMES = {
                     { id: "bowmen", creatures: ["bellArcher"], size: [2, 3], weight: 1 },
                 ],
                 minis: [
-                    { id: "novicemaster", creature: "bellBrother", title: "the Master of Initiates", weight: 2 },
-                    { id: "almoner", creature: "bellSpearman", title: "the Almoner", weight: 1 },
+                    { id: "novicemaster", creature: "bellBrother", title: w`the Master of Initiates`, weight: 2 },
+                    { id: "almoner", creature: "bellSpearman", title: w`the Almoner`, weight: 1 },
                 ],
-                warden: { id: "subprior", creature: "choirKnight", title: "the Sub-Prior", guard: ["bellInitiate", "bellBrother"] },
+                warden: { id: "subprior", creature: "choirKnight", title: w`the Sub-Prior`, guard: ["bellInitiate", "bellBrother"] },
                 rooms: {
                     gate: [{ id: "cloisterGate", props: [{ char: "Z", count: [1, 2], at: "wall" }, { char: "v", count: [1, 2], at: "wall" }, { char: "d", count: [0, 2], at: "wall" }], torches: [1, 2] }],
                     hall: [
@@ -628,7 +640,7 @@ export const THEMES = {
             },
             {
                 id: "library",
-                name: "the Library",
+                name: w`the Library`,
                 look: "keep",
                 layout: "axial",
                 packs: [
@@ -639,10 +651,10 @@ export const THEMES = {
                     { id: "bowmen", creatures: ["bellArcher", "bellBrother"], size: [2, 3], weight: 2 },
                 ],
                 minis: [
-                    { id: "ruleKeeper", creature: "bellBrother", title: "the Keeper of the Rule", weight: 2 },
-                    { id: "chorister", creature: "choirKnight", title: "a Chorister of the Black Choir", weight: 1 },
+                    { id: "ruleKeeper", creature: "bellBrother", title: w`the Keeper of the Rule`, weight: 2 },
+                    { id: "chorister", creature: "choirKnight", title: w`a Chorister of the Black Choir`, weight: 1 },
                 ],
-                warden: { id: "lector", creature: "choirKnight", title: "the Lector of the Choir", guard: ["choirKnight"] },
+                warden: { id: "lector", creature: "choirKnight", title: w`the Lector of the Choir`, guard: ["choirKnight"] },
                 rooms: {
                     vestibule: [{ id: "landing", props: [{ char: "Z", count: [2, 2], at: "wall", mirror: true }, { char: "v", count: [0, 2], at: "wall" }], torches: [2, 2] }],
                     hypostyle: [{ id: "scriptorium", props: [{ char: "I", count: [6, 12], at: "rows" }, { char: "T", count: [2, 4], at: "open", size: [2, 1] }, { char: "e", count: [2, 4], at: "wall" }, { char: "k", count: [0, 2], at: "open" }], torches: [2, 4] }],
@@ -657,7 +669,7 @@ export const THEMES = {
             },
             {
                 id: "belfry",
-                name: "the Belfry",
+                name: w`the Belfry`,
                 look: "keep",
                 layout: "axial",
                 packs: [
@@ -668,8 +680,8 @@ export const THEMES = {
                     { id: "bowmen", creatures: ["bellArcher"], size: [2, 3], weight: 1 },
                 ],
                 minis: [
-                    { id: "bellRinger", creature: "choirKnight", title: "the Bell-ringer", weight: 2 },
-                    { id: "precentor", creature: "choirKnight", title: "the Precentor of the Choir", weight: 1 },
+                    { id: "bellRinger", creature: "choirKnight", title: w`the Bell-ringer`, weight: 2 },
+                    { id: "precentor", creature: "choirKnight", title: w`the Precentor of the Choir`, weight: 1 },
                 ],
                 rooms: {
                     vestibule: [{ id: "landing", props: [{ char: "Z", count: [2, 2], at: "wall", mirror: true }, { char: "y", count: [0, 2], at: "wall", mirror: true }], torches: [2, 2] }],
@@ -685,7 +697,7 @@ export const THEMES = {
                 },
             },
         ],
-        bosses: [{ id: "prior", creature: "priorVane", title: "Prior Osric Vane, the Voice of the Bell", weight: 1, guard: ["choirKnight"] }],
+        bosses: [{ id: "prior", creature: "priorVane", title: w`Prior Osric Vane, the Voice of the Bell`, weight: 1, guard: ["choirKnight"] }],
         get packs() {
             return this.realms.flatMap(({ id, packs }) => packs.map((pack) => ({ ...pack, id: `${id}-${pack.id}` })));
         },
@@ -720,13 +732,18 @@ export function realmOf(theme, index) {
 
 /**
  * A dungeon's name, from its theme's names (forms with {adj} and {place} filled in), by seed,
- * stable as names are added.
+ * stable as names are added. A name whose adjective is said otherwise of something else is a
+ * sentence of its own (`whole`, by form and adjective): a word with no slot can't be told apart
+ * (core/words.js).
  */
 export function dungeonName(theme, seed) {
     const strings = (list) => list.map((id) => ({ id }));
     const form = pickStable(seed, "name", strings(theme.names.forms)).id;
 
-    return form.replace("{adj}", pickStable(seed, "adj", strings(theme.names.adj)).id).replace("{place}", pickStable(seed, "place", strings(theme.names.place)).id);
+    const adj = pickStable(seed, "adj", strings(theme.names.adj)).id;
+    const told = theme.names.whole?.[form];
+
+    return told && Object.hasOwn(told, adj) ? told[adj] : filled(form, { adj, place: pickStable(seed, "place", strings(theme.names.place)).id });
 }
 
 /** Add a theme (as THEMES' own), or replace one with the same id. */

@@ -101,6 +101,12 @@ const STYLE_SHEET = /<link rel="stylesheet" href="styles\.css(?:\?h=[0-9a-f]{10}
 const LANGUAGES = "js/i18n";
 const LANGUAGE_FILES = /const LANGUAGE_FILES = .*;/;
 
+// The plain pages a player reads beside the game (client/privacy.html, client/rules.html): each
+// reads only its language's own file of words for them, named in the page by its own line
+const POLICY_PAGES = Object.freeze(["privacy.html", "rules.html"]);
+const POLICY_WORDS = "policy.js";
+const POLICY_FILES = /const POLICY_FILES = .*;/;
+
 /** Each language's files, sorted: { es: ["js/i18n/es/page.js", ...], ja: [...] } (paths from the page). */
 export async function languageFiles() {
     const found = {};
@@ -256,6 +262,35 @@ export async function languagesLine() {
     const files = await languageFiles();
 
     return `const LANGUAGE_FILES = ${JSON.stringify(files)};`;
+}
+
+/**
+ * The privacy and rules pages' line naming each language's file of their words (POLICY_WORDS,
+ * which says everything those pages and client/js/app/policy-page.js do: test/words.test.js):
+ * by name, as the game's page names its own (languagesLine). A language without the file reads
+ * those pages in English.
+ */
+export async function policyLine() {
+    const files = Object.entries(await languageFiles()).map(([code, each]) => [code, each.filter((file) => file.endsWith(`/${POLICY_WORDS}`))]);
+
+    return `const POLICY_FILES = ${JSON.stringify(Object.fromEntries(files.filter(([, each]) => each.length)))};`;
+}
+
+/** The privacy and rules pages (paths from the game's page), each with its line (policyLine) written: [[name, html]]. */
+export async function policyPages() {
+    const line = await policyLine();
+    const pages = [];
+
+    for (const name of POLICY_PAGES) {
+        // (A copy of the game without them has none)
+        const html = await readFile(path.join(client, name), "utf8").catch(() => null);
+
+        if (html !== null) {
+            pages.push([name, html.replace(POLICY_FILES, () => line)]);
+        }
+    }
+
+    return pages;
 }
 
 /** The manifest module's source text. */
@@ -455,7 +490,8 @@ export async function pageSource(html, groups, started, made) {
 }
 
 /**
- * Write the manifest, the catalog and the page's import map, for the folder rootAt names (the
+ * Write the manifest, the catalog, the page's import map and each page's line of its languages'
+ * files, for the folder rootAt names (the
  * repository's client folder, unless told). `made(source, file)` gives each of the two modules as
  * it's to be written (the Pages deploy's are stripped, as the rest of its code is).
  */
@@ -466,6 +502,10 @@ export async function build({ made = (source) => source } = {}) {
     await writeFile(output, await made(await manifestSource(groups), MADE[0]));
     await writeFile(catalogOutput, await made(await catalogSource(groups, undefined, started), MADE[1]));
     await writeFile(page, await pageSource(undefined, groups, started));
+
+    for (const [name, html] of await policyPages()) {
+        await writeFile(path.join(client, name), html);
+    }
 
     return { groups, started };
 }

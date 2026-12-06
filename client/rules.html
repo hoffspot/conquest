@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-page="rules">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,6 +10,30 @@
 
         <link rel="icon" href="images/icons/icon-192.png" type="image/png">
         <link rel="stylesheet" href="pages.css">
+        <!-- The page's language, as the game's own page reads it (index.html; js/core/words.js; docs/LANGUAGES.md): ?lang=, or the one chosen in the game. Its words for this page are read here, before the page's module. English reads nothing. The file's name is written by scripts/build-manifest.js -->
+        <script>
+            (() => {
+                const POLICY_FILES = {"es":["js/i18n/es/policy.js"],"ja":["js/i18n/ja/policy.js"]};
+                let chosen = new URLSearchParams(location.search).get("lang");
+
+                try {
+                    chosen ??= JSON.parse(localStorage.getItem("pellagos.settings") ?? "{}")?.language;
+                } catch {
+                    // (Nothing kept, or nothing can be: English)
+                }
+
+                // ("xx": everything worded is marked, to find what isn't yet)
+                if (chosen === "xx" || Object.hasOwn(POLICY_FILES, chosen ?? "")) {
+                    globalThis.PELLAGOS_LANGUAGE = chosen;
+                    globalThis.PELLAGOS_WORDS = {};
+                    document.documentElement.lang = chosen === "xx" ? "en" : chosen;
+
+                    for (const file of POLICY_FILES[chosen] ?? []) {
+                        document.write(`<script src="${file}"><\/script>`);
+                    }
+                }
+            })();
+        </script>
         <script type="module" src="js/app/policy-page.js"></script>
     </head>
     <body>

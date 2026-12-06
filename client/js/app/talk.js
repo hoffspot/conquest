@@ -65,7 +65,7 @@ export class TalkPanel {
     }
 
     /**
-     * Show the player's guild card by who they're talking to: its rank ({ title, merit, to, next }:
+     * Show the player's guild card by who they're talking to: its rank ({ title, key, merit, to, next }:
      * game.js guildCard), "Not registered" ({ title: null }), or nothing (null).
      */
     setCard(card) {
@@ -78,7 +78,7 @@ export class TalkPanel {
 
         const rank = element("span", "talk-card-rank", card.title ? tr(card.title) : t`Not registered`);
 
-        rank.dataset.rank = card.title?.toLowerCase() ?? "none";
+        rank.dataset.rank = card.title ? card.key : "none";
         this.card.append(element("span", "talk-card-label", t`Your rank`), rank);
 
         if (card.title) {

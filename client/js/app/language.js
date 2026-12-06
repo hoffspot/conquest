@@ -9,10 +9,11 @@ import { pageUnits, readSentence } from "./pagewords.js";
 export { LANGUAGES };
 
 /**
- * Whether the languages are offered to choose from. Not yet: until every part of the game's
- * said in each, a language is read only by its address (?lang=ja), for those wording it.
+ * Whether the languages are offered to choose from (on the title, and in Game options): they
+ * are, every part of the game being said in each. (Off, a language is read only by its address,
+ * ?lang=ja: how one's worded before it's offered.)
  */
-export const LANGUAGES_OFFERED = false;
+export const LANGUAGES_OFFERED = true;
 
 /** The language a setting names: one of LANGUAGES, or "en" for none or any other. */
 export const languageFor = (setting) => (Object.hasOwn(LANGUAGES, setting ?? "") ? setting : "en");
@@ -24,7 +25,8 @@ const marked = () => languageOf() === MARKED;
 function said(key) {
     const told = tr(key);
 
-    return told === key && marked() ? `${MARKS[0]}${key}${MARKS[1]}` : told;
+    // (A key no language says is its English: without what tells it apart, pagewords.js MEANT)
+    return told === key && marked() ? `${MARKS[0]}${key.includes("##") ? key.slice(0, key.lastIndexOf("##")) : key}${MARKS[1]}` : told;
 }
 
 // A text node's words changed, the white space round them kept
@@ -116,6 +118,32 @@ export function addressWithout(address = location.href) {
     url.searchParams.delete("lang");
 
     return url.href;
+}
+
+/** The game's pages said in the player's language, as one links another (an <a>'s href). */
+export const WORDED_PAGES = Object.freeze(["./", "privacy.html", "rules.html"]);
+
+/**
+ * A link to one of the game's pages (WORDED_PAGES), as this page must ask for it: with this
+ * address's ?lang=, where the language came by the address (it's no setting, so the next page
+ * wouldn't know it). Any other link, or with no ?lang=, as it is.
+ */
+export function languageLink(href, address = location.href) {
+    const asked = new URL(address).searchParams.get("lang");
+
+    return asked && WORDED_PAGES.includes(href) ? `${href}?lang=${encodeURIComponent(asked)}` : href;
+}
+
+/** Every link under `root` to one of the game's pages, set to keep the address's language (languageLink). */
+export function keepLanguage(root = document) {
+    for (const link of root.querySelectorAll("a[href]")) {
+        const href = link.getAttribute("href");
+        const kept = languageLink(href);
+
+        if (kept !== href) {
+            link.setAttribute("href", kept);
+        }
+    }
 }
 
 /**

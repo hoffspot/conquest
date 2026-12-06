@@ -17,30 +17,32 @@
 //   - Short enough for a chip on a phone (QUICK_MOST characters), and none a way to say what a
 //     typed line is kept from saying: no numbers, no names, nothing that asks for either.
 
+import { w } from "./words.js";
+
 /** The longest a phrase may be (characters). */
 export const QUICK_MOST = 16;
 
 /** The phrases, by id (1 and up, none skipped). */
 export const QUICK_CHAT = Object.freeze(
     [
-        "On my way!",
-        "Wait for me.",
-        "Follow me!",
-        "Help!",
-        "Ready.",
-        "Thanks!",
-        "Well fought!",
-        "Back to town.",
-        "Over here!",
-        "Let's go!",
-        "Yes.",
-        "No.",
-        "Hello!",
-        "Goodbye!",
-        "Sorry!",
-        "Not ready.",
-        "Heal me!",
-        "Good idea.",
+        w`On my way!`,
+        w`Wait for me.`,
+        w`Follow me!`,
+        w`Help!`,
+        w`Ready.`,
+        w`Thanks!`,
+        w`Well fought!`,
+        w`Back to town.`,
+        w`Over here!`,
+        w`Let's go!`,
+        w`Yes.`,
+        w`No.`,
+        w`Hello!`,
+        w`Goodbye!`,
+        w`Sorry!`,
+        w`Not ready.`,
+        w`Heal me!`,
+        w`Good idea.`,
     ].map((text, k) => Object.freeze({ id: k + 1, text })),
 );
 

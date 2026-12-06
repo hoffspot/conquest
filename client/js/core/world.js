@@ -34,6 +34,7 @@ import { namePeople } from "./names.js";
 import { createRandom } from "./random.js";
 import { GROUND, homeTree, landmarkKey, PLOT, TREE_VARIANTS } from "./setpieces/pieces.js";
 import { layoutTown } from "./setpieces/town.js";
+import { w } from "./words.js";
 
 export { PLOT };
 
@@ -135,7 +136,7 @@ export function generateWorld({ seed = 1, kind = "town", exits = null, people = 
 
     const tavern = tavernOf(town);
     const floors = tavernFloors();
-    const maps = { town: { id: "town", name: "Town", width, height, blocked, opaque, ground, origin: MAP_ORIGINS.town } };
+    const maps = { town: { id: "town", name: w`Town`, width, height, blocked, opaque, ground, origin: MAP_ORIGINS.town } };
     const links = [];
 
     if (tavern) {

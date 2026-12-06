@@ -24,25 +24,26 @@ import { pow } from "./exact.js";
 import { BLOW_EFFECTS, effectFor, EFFECTS } from "./legendary.js";
 import { ON_BLOW } from "./materials.js";
 import { ADJECTIVES } from "./war/peoples.js";
+import { w } from "./words.js";
 
 /**
  * The slots, as the pack shows them: what each takes (a piece's `slot`: a ring goes on either
  * hand).
  */
 export const GEAR_SLOTS = Object.freeze([
-    { id: "head", label: "Head", takes: "head" },
-    { id: "amulet", label: "Amulet", takes: "amulet" },
-    { id: "cloak", label: "Cloak", takes: "cloak" },
-    { id: "chest", label: "Chest", takes: "chest" },
-    { id: "bracers", label: "Bracers", takes: "bracers" },
-    { id: "gloves", label: "Gloves", takes: "gloves" },
-    { id: "belt", label: "Belt", takes: "belt" },
-    { id: "legs", label: "Legs", takes: "legs" },
-    { id: "boots", label: "Boots", takes: "boots" },
-    { id: "ring1", label: "Ring", takes: "ring" },
-    { id: "ring2", label: "Ring", takes: "ring" },
-    { id: "mainHand", label: "Main hand", takes: "mainHand" },
-    { id: "offHand", label: "Off hand", takes: "offHand" },
+    { id: "head", label: w`Head`, takes: "head" },
+    { id: "amulet", label: w`Amulet`, takes: "amulet" },
+    { id: "cloak", label: w`Cloak`, takes: "cloak" },
+    { id: "chest", label: w`Chest`, takes: "chest" },
+    { id: "bracers", label: w`Bracers`, takes: "bracers" },
+    { id: "gloves", label: w`Gloves`, takes: "gloves" },
+    { id: "belt", label: w`Belt`, takes: "belt" },
+    { id: "legs", label: w`Legs`, takes: "legs" },
+    { id: "boots", label: w`Boots`, takes: "boots" },
+    { id: "ring1", label: w`Ring`, takes: "ring" },
+    { id: "ring2", label: w`Ring`, takes: "ring" },
+    { id: "mainHand", label: w`Main hand`, takes: "mainHand" },
+    { id: "offHand", label: w`Off hand`, takes: "offHand" },
 ]);
 
 /** The slots' ids, in order. */
@@ -99,63 +100,63 @@ export const makersOf = (id, look) => Object.keys(DESIGNS[id] ?? {}).filter((mak
 export const GEAR = Object.freeze({
     // Weapons (core/weapons.js WEAPONS: how they fight)
     // (A sword, and a kite or tower shield, in one of its maker's designs: DESIGNS)
-    sword: { label: "Sword", slot: "mainHand", hands: 1, price: 30, looks: designed("sword") },
-    wand: { label: "Wand", slot: "mainHand", hands: 1, price: 40, magic: true, ward: true },
-    staff: { label: "Staff", slot: "mainHand", hands: 2, price: 20 },
-    hammer: { label: "War hammer", slot: "mainHand", hands: 2, price: 35 },
-    greatsword: { label: "Greatsword", slot: "mainHand", hands: 2, price: 45 },
-    axe: { label: "Battle axe", slot: "mainHand", hands: 2, price: 40 },
+    sword: { label: w`Sword`, slot: "mainHand", hands: 1, price: 30, looks: designed("sword") },
+    wand: { label: w`Wand`, slot: "mainHand", hands: 1, price: 40, magic: true, ward: true },
+    staff: { label: w`Staff`, slot: "mainHand", hands: 2, price: 20 },
+    hammer: { label: w`War hammer`, slot: "mainHand", hands: 2, price: 35 },
+    greatsword: { label: w`Greatsword`, slot: "mainHand", hands: 2, price: 45 },
+    axe: { label: w`Battle axe`, slot: "mainHand", hands: 2, price: 40 },
     // (A mace looks like one of `looks`, rolled on each as it's made: characters/equipment.js MACE_LOOKS)
-    mace: { label: "Mace", slot: "mainHand", hands: 1, price: 32, looks: Object.freeze(["ornate", "studded", "star", "bronze", "morningStar"]) },
-    bow: { label: "Bow", slot: "mainHand", hands: 2, price: 35, quiver: true },
-    gauntlets: { label: "Spiked gauntlets", slot: "mainHand", hands: 2, price: 25 },
+    mace: { label: w`Mace`, slot: "mainHand", hands: 1, price: 32, looks: Object.freeze(["ornate", "studded", "star", "bronze", "morningStar"]) },
+    bow: { label: w`Bow`, slot: "mainHand", hands: 2, price: 35, quiver: true },
+    gauntlets: { label: w`Spiked gauntlets`, slot: "mainHand", hands: 2, price: 25 },
     // (Held open in both hands, its spells a quarter stronger again than a wand's: `spellTimes`)
-    grimoire: { label: "Grimoire", slot: "mainHand", hands: 2, price: 45, magic: true, spellTimes: 1.25 },
+    grimoire: { label: w`Grimoire`, slot: "mainHand", hands: 2, price: 45, magic: true, spellTimes: 1.25 },
     // The other hand: shields, with a one-handed weapon (a wand's, only a spellward: `ward`); a
     // quiver, with a bow. A shield's `robust`: how much of a blow it can take, as a share of
     // what a tower shield can (BLOCK_MOST); a spellward turns spells too (`spells`)
-    roundShield: { label: "Round shield", slot: "offHand", armor: 0.06, price: 20, robust: 0.6 },
-    kiteShield: { label: "Kite shield", slot: "offHand", armor: 0.1, price: 45, robust: 0.8, looks: designed("kiteShield") },
-    towerShield: { label: "Tower shield", slot: "offHand", armor: 0.12, price: 70, robust: 1, looks: designed("towerShield") },
-    spellward: { label: "Spellward", slot: "offHand", armor: 0.04, price: 50, robust: 0.5, spells: true, ward: true },
-    shield: { label: "Shield", slot: "offHand", armor: 0.08, price: 40, uniform: true, robust: 0.7 },
-    quiver: { label: "Quiver", slot: "offHand", bonus: { ranged: 0.05 }, price: 15, withBow: true },
+    roundShield: { label: w`Round shield`, slot: "offHand", armor: 0.06, price: 20, robust: 0.6 },
+    kiteShield: { label: w`Kite shield`, slot: "offHand", armor: 0.1, price: 45, robust: 0.8, looks: designed("kiteShield") },
+    towerShield: { label: w`Tower shield`, slot: "offHand", armor: 0.12, price: 70, robust: 1, looks: designed("towerShield") },
+    spellward: { label: w`Spellward`, slot: "offHand", armor: 0.04, price: 50, robust: 0.5, spells: true, ward: true },
+    shield: { label: w`Shield`, slot: "offHand", armor: 0.08, price: 40, uniform: true, robust: 0.7 },
+    quiver: { label: w`Quiver`, slot: "offHand", bonus: { ranged: 0.05 }, price: 15, withBow: true },
     // The head
-    cap: { label: "Leather cap", slot: "head", armor: 0.02, price: 8 },
-    nasalHelm: { label: "Nasal helm", slot: "head", armor: 0.04, price: 30 },
-    wizardHat: { label: "Wizard's hat", slot: "head", bonus: { spell: 0.05 }, price: 30 },
-    helm: { label: "Helm", slot: "head", armor: 0.05, price: 40, uniform: true },
+    cap: { label: w`Leather cap`, slot: "head", armor: 0.02, price: 8 },
+    nasalHelm: { label: w`Nasal helm`, slot: "head", armor: 0.04, price: 30 },
+    wizardHat: { label: w`Wizard's hat`, slot: "head", bonus: { spell: 0.05 }, price: 30 },
+    helm: { label: w`Helm`, slot: "head", armor: 0.05, price: 40, uniform: true },
     // The body
-    jerkin: { label: "Leather jerkin", slot: "chest", armor: 0.05, price: 15 },
-    gambeson: { label: "Gambeson", slot: "chest", armor: 0.08, price: 25 },
-    mail: { label: "Mail shirt", slot: "chest", armor: 0.14, price: 80 },
-    plate: { label: "Plate armour", slot: "chest", armor: 0.2, price: 180 },
-    hauberk: { label: "Hauberk", slot: "chest", armor: 0.16, price: 120, uniform: true },
+    jerkin: { label: w`Leather jerkin`, slot: "chest", armor: 0.05, price: 15 },
+    gambeson: { label: w`Gambeson`, slot: "chest", armor: 0.08, price: 25 },
+    mail: { label: w`Mail shirt`, slot: "chest", armor: 0.14, price: 80 },
+    plate: { label: w`Plate armour`, slot: "chest", armor: 0.2, price: 180 },
+    hauberk: { label: w`Hauberk`, slot: "chest", armor: 0.16, price: 120, uniform: true },
     // The forearms and hands
-    bracers: { label: "Leather bracers", slot: "bracers", armor: 0.015, price: 10 },
-    vambraces: { label: "Vambraces", slot: "bracers", armor: 0.03, price: 30, uniform: true },
-    gloves: { label: "Gloves", slot: "gloves", armor: 0.01, price: 6 },
-    platedGloves: { label: "Plated gloves", slot: "gloves", armor: 0.025, price: 25 },
-    warGloves: { label: "Gauntlets", slot: "gloves", armor: 0.025, price: 25, uniform: true },
+    bracers: { label: w`Leather bracers`, slot: "bracers", armor: 0.015, price: 10 },
+    vambraces: { label: w`Vambraces`, slot: "bracers", armor: 0.03, price: 30, uniform: true },
+    gloves: { label: w`Gloves`, slot: "gloves", armor: 0.01, price: 6 },
+    platedGloves: { label: w`Plated gloves`, slot: "gloves", armor: 0.025, price: 25 },
+    warGloves: { label: w`Gauntlets`, slot: "gloves", armor: 0.025, price: 25, uniform: true },
     // The waist
-    belt: { label: "Belt", slot: "belt", armor: 0.005, bonus: { stamina: 5 }, price: 5 },
-    girdle: { label: "War belt", slot: "belt", armor: 0.01, bonus: { stamina: 5 }, price: 20, uniform: true },
+    belt: { label: w`Belt`, slot: "belt", armor: 0.005, bonus: { stamina: 5 }, price: 5 },
+    girdle: { label: w`War belt`, slot: "belt", armor: 0.01, bonus: { stamina: 5 }, price: 20, uniform: true },
     // The legs and feet
-    trousers: { label: "Trousers", slot: "legs", armor: 0.005, price: 5 },
-    breeches: { label: "Leather breeches", slot: "legs", armor: 0.02, price: 12 },
-    greaves: { label: "Greaves", slot: "legs", armor: 0.04, price: 40 },
-    legguards: { label: "Leg guards", slot: "legs", armor: 0.04, price: 40, uniform: true },
-    leatherBoots: { label: "Leather boots", slot: "boots", armor: 0.015, price: 10 },
-    sabatons: { label: "Plate boots", slot: "boots", armor: 0.03, price: 35 },
-    warBoots: { label: "War boots", slot: "boots", armor: 0.03, price: 30, uniform: true },
+    trousers: { label: w`Trousers`, slot: "legs", armor: 0.005, price: 5 },
+    breeches: { label: w`Leather breeches`, slot: "legs", armor: 0.02, price: 12 },
+    greaves: { label: w`Greaves`, slot: "legs", armor: 0.04, price: 40 },
+    legguards: { label: w`Leg guards`, slot: "legs", armor: 0.04, price: 40, uniform: true },
+    leatherBoots: { label: w`Leather boots`, slot: "boots", armor: 0.015, price: 10 },
+    sabatons: { label: w`Plate boots`, slot: "boots", armor: 0.03, price: 35 },
+    warBoots: { label: w`War boots`, slot: "boots", armor: 0.03, price: 30, uniform: true },
     // (Spiked boots kick: core/weapons.js; worn with no weapon, they're all a player fights with)
-    boots: { label: "Spiked boots", slot: "boots", armor: 0.02, price: 25, kicks: true },
+    boots: { label: w`Spiked boots`, slot: "boots", armor: 0.02, price: 25, kicks: true },
     // The back
-    travelCloak: { label: "Travelling cloak", slot: "cloak", armor: 0.005, bonus: { stamina: 5 }, price: 12 },
-    cloak: { label: "Cloak", slot: "cloak", armor: 0.01, bonus: { stamina: 5 }, price: 25, uniform: true },
+    travelCloak: { label: w`Travelling cloak`, slot: "cloak", armor: 0.005, bonus: { stamina: 5 }, price: 12 },
+    cloak: { label: w`Cloak`, slot: "cloak", armor: 0.01, bonus: { stamina: 5 }, price: 25, uniform: true },
     // Jewellery
-    amulet: { label: "Amulet", slot: "amulet", price: 60, jewel: true },
-    ring: { label: "Ring", slot: "ring", price: 40, jewel: true },
+    amulet: { label: w`Amulet`, slot: "amulet", price: 60, jewel: true },
+    ring: { label: w`Ring`, slot: "ring", price: 40, jewel: true },
 });
 
 /** The pieces of each people's uniform (GEAR ids), as their soldiers wear them. */
@@ -195,30 +196,30 @@ const BLOCK_LEAST = Object.freeze([0.5, 0.75]);
 
 /** What each bonus is called, and how it's shown (`share`: a percentage). */
 export const STATS = Object.freeze({
-    armor: { label: "Armour", share: true },
-    hp: { label: "Hit points" },
-    stamina: { label: "Stamina" },
-    melee: { label: "Melee damage", share: true },
-    ranged: { label: "Ranged damage", share: true },
-    spell: { label: "Spell power", share: true },
-    heal: { label: "Healing", share: true },
-    stun: { label: "Stun length", share: true },
-    block: { label: "Block chance", share: true },
-    bash: { label: "Shield bash", share: true },
-    haggle: { label: "Haggling", share: true },
-    persuade: { label: "Persuasion", share: true },
-    dodge: { label: "Dodge", share: true },
-    haste: { label: "Blow speed", share: true },
-    leech: { label: "Life from blows", share: true },
-    bleed: { label: "Bleeding blows", share: true },
+    armor: { label: w`Armour`, share: true },
+    hp: { label: w`Hit points` },
+    stamina: { label: w`Stamina` },
+    melee: { label: w`Melee damage`, share: true },
+    ranged: { label: w`Ranged damage`, share: true },
+    spell: { label: w`Spell power`, share: true },
+    heal: { label: w`Healing`, share: true },
+    stun: { label: w`Stun length`, share: true },
+    block: { label: w`Block chance`, share: true },
+    bash: { label: w`Shield bash`, share: true },
+    haggle: { label: w`Haggling`, share: true },
+    persuade: { label: w`Persuasion`, share: true },
+    dodge: { label: w`Dodge`, share: true },
+    haste: { label: w`Blow speed`, share: true },
+    leech: { label: w`Life from blows`, share: true },
+    bleed: { label: w`Bleeding blows`, share: true },
     // (A charm's, and a piece's ward rolled on it: core/goods.js CHARMS)
-    fortune: { label: "Gold found", share: true },
-    endurance: { label: "Running's toll", share: true, less: true },
-    wardFire: { label: "Fire's harm", share: true, less: true },
-    wardWater: { label: "Water's harm", share: true, less: true },
-    wardAir: { label: "Air's harm", share: true, less: true },
-    wardEarth: { label: "Earth's harm", share: true, less: true },
-    wardMagic: { label: "Spells' harm", share: true, less: true },
+    fortune: { label: w`Gold found`, share: true },
+    endurance: { label: w`Running's toll`, share: true, less: true },
+    wardFire: { label: w`Fire's harm`, share: true, less: true },
+    wardWater: { label: w`Water's harm`, share: true, less: true },
+    wardAir: { label: w`Air's harm`, share: true, less: true },
+    wardEarth: { label: w`Earth's harm`, share: true, less: true },
+    wardMagic: { label: w`Spells' harm`, share: true, less: true },
     // (A crafted weapon's blows: so much of each blow's harm again, of an element, landing with it,
     // core/materials.js ON_BLOW, as its label says; battle.js lets them loose)
     ...Object.fromEntries(Object.entries(ON_BLOW).map(([stat, { label }]) => [stat, { label, share: true }])),
@@ -233,33 +234,35 @@ const JEWELS = ["amulet", "ring"];
 /**
  * The bonuses that can be rolled on a piece: each a word before its name (`prefix`: "Keen") or
  * after it ("of the Bear"), what it adds to (STATS), how much ([least, most] on a fine piece: more
- * on better ones), and what it can be on (slots, or weapons by id).
+ * on better ones), and what it can be on (slots, or weapons by id). A word that's said otherwise
+ * of something else (a follower's "Tireless", followers.js) has the piece's name with it as one
+ * sentence (`named`): words with no slot can't be told apart (core/words.js).
  */
 export const AFFIXES = Object.freeze({
-    sturdy: { prefix: "Sturdy", stat: "armor", range: [0.01, 0.025], on: [...ARMOUR_SLOTS, "amulet"] },
-    keen: { prefix: "Keen", stat: "melee", range: [0.04, 0.1], on: [...MELEE_WEAPONS, "gloves", "bracers", ...JEWELS] },
-    trueShot: { prefix: "True", stat: "ranged", range: [0.04, 0.1], on: ["bow", "quiver", "gloves", "bracers", ...JEWELS] },
-    arcane: { prefix: "Arcane", stat: "spell", range: [0.04, 0.1], on: [...MAGIC_WEAPONS, "spellward", "head", "cloak", ...JEWELS] },
-    tireless: { prefix: "Tireless", stat: "stamina", range: [5, 15], on: ["mainHand", "quiver", "chest", "bracers", "boots", "legs", "belt", "cloak", ...JEWELS] },
-    bear: { suffix: "of the Bear", stat: "hp", range: [5, 15], on: ["mainHand", "chest", "head", "bracers", "gloves", "belt", "legs", "boots", "cloak", "offHand", ...JEWELS] },
-    mending: { suffix: "of Mending", stat: "heal", range: [0.05, 0.15], on: ["staff", "wand", "grimoire", "spellward", "head", "chest", "belt", "cloak", ...JEWELS] },
-    binding: { suffix: "of Binding", stat: "stun", range: [0.08, 0.2], on: [...MAGIC_WEAPONS, "spellward", "gloves", "head", ...JEWELS] },
-    stalwart: { prefix: "Stalwart", stat: "block", range: [0.02, 0.05], on: SHIELDS },
-    ram: { suffix: "of the Ram", stat: "bash", range: [0.15, 0.35], on: SHIELDS.filter((id) => !GEAR[id].spells) },
-    fox: { suffix: "of the Fox", stat: "haggle", range: [0.02, 0.06], on: ["gloves", "belt", ...JEWELS] },
-    eloquence: { suffix: "of Eloquence", stat: "persuade", range: [0.05, 0.12], on: ["head", "cloak", ...JEWELS] },
+    sturdy: { prefix: w`Sturdy`, stat: "armor", range: [0.01, 0.025], on: [...ARMOUR_SLOTS, "amulet"] },
+    keen: { prefix: w`Keen`, stat: "melee", range: [0.04, 0.1], on: [...MELEE_WEAPONS, "gloves", "bracers", ...JEWELS] },
+    trueShot: { prefix: w`True`, stat: "ranged", range: [0.04, 0.1], on: ["bow", "quiver", "gloves", "bracers", ...JEWELS] },
+    arcane: { prefix: w`Arcane`, stat: "spell", range: [0.04, 0.1], on: [...MAGIC_WEAPONS, "spellward", "head", "cloak", ...JEWELS] },
+    tireless: { prefix: "Tireless", named: (piece) => w`Tireless ${piece}##gear: a word before it, what it is`, stat: "stamina", range: [5, 15], on: ["mainHand", "quiver", "chest", "bracers", "boots", "legs", "belt", "cloak", ...JEWELS] },
+    bear: { suffix: w`of the Bear`, stat: "hp", range: [5, 15], on: ["mainHand", "chest", "head", "bracers", "gloves", "belt", "legs", "boots", "cloak", "offHand", ...JEWELS] },
+    mending: { suffix: w`of Mending`, stat: "heal", range: [0.05, 0.15], on: ["staff", "wand", "grimoire", "spellward", "head", "chest", "belt", "cloak", ...JEWELS] },
+    binding: { suffix: w`of Binding`, stat: "stun", range: [0.08, 0.2], on: [...MAGIC_WEAPONS, "spellward", "gloves", "head", ...JEWELS] },
+    stalwart: { prefix: "Stalwart", named: (piece) => w`Stalwart ${piece}##gear: a word before it, what it is`, stat: "block", range: [0.02, 0.05], on: SHIELDS },
+    ram: { suffix: w`of the Ram`, stat: "bash", range: [0.15, 0.35], on: SHIELDS.filter((id) => !GEAR[id].spells) },
+    fox: { suffix: w`of the Fox`, stat: "haggle", range: [0.02, 0.06], on: ["gloves", "belt", ...JEWELS] },
+    eloquence: { suffix: w`of Eloquence`, stat: "persuade", range: [0.05, 0.12], on: ["head", "cloak", ...JEWELS] },
     // (Slipping blows; blows coming sooner; health from the harm they do; and blows that leave
     // their foe bleeding (core/afflictions.js bleed), as often as its share)
-    nimble: { prefix: "Nimble", stat: "dodge", range: [0.01, 0.025], on: ["chest", "legs", "boots", "belt", "cloak", ...JEWELS] },
-    swift: { prefix: "Swift", stat: "haste", range: [0.02, 0.05], on: ["mainHand", "gloves"] },
-    leeching: { suffix: "of Leeching", stat: "leech", range: [0.02, 0.05], on: ["mainHand", ...JEWELS] },
-    vicious: { prefix: "Vicious", stat: "bleed", range: [0.05, 0.12], on: [...MELEE_WEAPONS, "bow", "gloves", "bracers"] },
+    nimble: { prefix: "Nimble", named: (piece) => w`Nimble ${piece}##gear: a word before it, what it is`, stat: "dodge", range: [0.01, 0.025], on: ["chest", "legs", "boots", "belt", "cloak", ...JEWELS] },
+    swift: { prefix: w`Swift`, stat: "haste", range: [0.02, 0.05], on: ["mainHand", "gloves"] },
+    leeching: { suffix: w`of Leeching`, stat: "leech", range: [0.02, 0.05], on: ["mainHand", ...JEWELS] },
+    vicious: { prefix: w`Vicious`, stat: "bleed", range: [0.05, 0.12], on: [...MELEE_WEAPONS, "bow", "gloves", "bracers"] },
     // (Less of an element's harm, or of every spell's: as a charm's wards, core/goods.js)
-    salamander: { suffix: "of the Salamander", stat: "wardFire", range: [0.02, 0.05], on: ["chest", "cloak", "boots", "offHand", "quiver", ...JEWELS] },
-    kelpie: { suffix: "of the Kelpie", stat: "wardWater", range: [0.02, 0.05], on: ["chest", "cloak", "legs", "head", ...JEWELS] },
-    wyvern: { suffix: "of the Wyvern", stat: "wardAir", range: [0.02, 0.05], on: ["head", "cloak", "gloves", "bracers", "quiver", ...JEWELS] },
-    mountain: { suffix: "of the Mountain", stat: "wardEarth", range: [0.02, 0.05], on: ["chest", "legs", "boots", "belt", "offHand", ...JEWELS] },
-    warding: { suffix: "of Warding", stat: "wardMagic", range: [0.02, 0.05], on: ["head", "cloak", "belt", "spellward", ...JEWELS] },
+    salamander: { suffix: w`of the Salamander`, stat: "wardFire", range: [0.02, 0.05], on: ["chest", "cloak", "boots", "offHand", "quiver", ...JEWELS] },
+    kelpie: { suffix: w`of the Kelpie`, stat: "wardWater", range: [0.02, 0.05], on: ["chest", "cloak", "legs", "head", ...JEWELS] },
+    wyvern: { suffix: w`of the Wyvern`, stat: "wardAir", range: [0.02, 0.05], on: ["head", "cloak", "gloves", "bracers", "quiver", ...JEWELS] },
+    mountain: { suffix: w`of the Mountain`, stat: "wardEarth", range: [0.02, 0.05], on: ["chest", "legs", "boots", "belt", "offHand", ...JEWELS] },
+    warding: { suffix: w`of Warding`, stat: "wardMagic", range: [0.02, 0.05], on: ["head", "cloak", "belt", "spellward", ...JEWELS] },
 });
 
 /**
@@ -326,12 +329,12 @@ const LEGEND = Object.freeze({
  * this many of them on (3 and 6).
  */
 export const SETS = Object.freeze({
-    human: { name: "Kingdom's Guard", bonus: { 3: { armor: 0.03 }, 6: { hp: 20, melee: 0.05 } } },
-    elf: { name: "Court Wardens", bonus: { 3: { ranged: 0.08 }, 6: { stamina: 20, heal: 0.1 } } },
-    darkElf: { name: "Dominion's Shadow", bonus: { 3: { stun: 0.15 }, 6: { spell: 0.1, melee: 0.05 } } },
-    cat: { name: "Pride of the Sun", bonus: { 3: { stamina: 15 }, 6: { melee: 0.1, haggle: 0.05 } } },
-    lizard: { name: "Covenant Scales", bonus: { 3: { hp: 15 }, 6: { heal: 0.15, armor: 0.03 } } },
-    orc: { name: "Horde Ironhide", bonus: { 3: { melee: 0.08 }, 6: { hp: 25, stun: 0.1 } } },
+    human: { name: w`Kingdom's Guard`, bonus: { 3: { armor: 0.03 }, 6: { hp: 20, melee: 0.05 } } },
+    elf: { name: w`Court Wardens`, bonus: { 3: { ranged: 0.08 }, 6: { stamina: 20, heal: 0.1 } } },
+    darkElf: { name: w`Dominion's Shadow`, bonus: { 3: { stun: 0.15 }, 6: { spell: 0.1, melee: 0.05 } } },
+    cat: { name: w`Pride of the Sun`, bonus: { 3: { stamina: 15 }, 6: { melee: 0.1, haggle: 0.05 } } },
+    lizard: { name: w`Covenant Scales`, bonus: { 3: { hp: 15 }, 6: { heal: 0.15, armor: 0.03 } } },
+    orc: { name: w`Horde Ironhide`, bonus: { 3: { melee: 0.08 }, 6: { hp: 25, stun: 0.1 } } },
 });
 
 /** The pieces that together pass for one of a people's soldiers (all of theirs). */
@@ -506,24 +509,33 @@ export function effectOf(item) {
 /**
  * A piece's name: a legendary one's own ("Stormward"), or its make's words round what it is: a
  * word before it, its people's ("Orcish helm"), and one after ("Keen orcish helm of the Bear").
+ * `follows`: as it stands after another word, its first letter small (progress.js itemLabel).
  */
-export function gearName({ id, people = null, affixes = [], name = null }) {
+export function gearName({ id, people = null, affixes = [], name = null }, { follows = false } = {}) {
     const def = GEAR[id];
+    // (Its first letter: a capital, or small after another word, `follows`: "Fine orcish helm")
+    const begun = (text) => (follows ? text.charAt(0).toLowerCase() : text.charAt(0).toUpperCase()) + text.slice(1);
 
     if (!def) {
-        return id;
+        return follows ? begun(id) : id;
     }
 
     if (name) {
-        return name;
+        return follows ? begun(name) : name;
     }
 
-    const prefix = affixes.map((key) => AFFIXES[key]?.prefix).find(Boolean);
+    const before = affixes.map((key) => AFFIXES[key]).find((affix) => affix?.prefix);
+    const prefix = before?.prefix;
     const suffix = affixes.map((key) => AFFIXES[key]?.suffix).find(Boolean);
-    const own = people && def.uniform ? `${ADJECTIVES[people] ?? people} ${def.label.toLowerCase()}` : def.label;
-    const words = [prefix, prefix ? own.toLowerCase() : own, suffix].filter(Boolean).join(" ");
+    // (A people's word small, as its table has it: the whole name's begun with a capital below,
+    // once it's worded, wherever a language puts the word)
+    const adjective = ADJECTIVES[people] ?? (prefix ? people?.toLowerCase() : people);
+    const own = people && def.uniform ? w`${adjective} ${def.label.toLowerCase()}##a people's, a piece of gear` : prefix ? def.label.toLowerCase() : def.label;
+    // (A word before it that's said with it, whole: AFFIXES `named`)
+    const told = before?.named?.(own);
+    const words = told ? (suffix ? w`${told} ${suffix}##gear: what it is, a word after` : told) : prefix && suffix ? w`${prefix} ${own} ${suffix}##gear: a word before it, what it is, a word after` : prefix ? w`${prefix} ${own}##gear: a word before it, what it is` : suffix ? w`${own} ${suffix}##gear: what it is, a word after` : own;
 
-    return words.charAt(0).toUpperCase() + words.slice(1);
+    return begun(words);
 }
 
 /**

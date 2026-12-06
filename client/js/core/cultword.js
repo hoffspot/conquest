@@ -8,6 +8,7 @@
 
 import { hypot } from "./exact.js";
 import { compass } from "./ways.js";
+import { filled, w } from "./words.js";
 
 /**
  * How near (metres, from the town to the camp) a hell's cult is spoken of as near (`near`: which
@@ -21,42 +22,42 @@ export const CULT_WORD = Object.freeze({ near: 2500, closest: 2, middle: 5000, l
 // What's named of a site that stands by a camp, by its kind ("by the old ruins"), or by its name
 // (a dungeon's way in, a works': "by the Hollow Deeps")
 const LANDMARKS = Object.freeze({
-    ruins: "by the old ruins",
-    cave: "out by the caves",
-    shrine: "near the old shrine",
-    "standing stones": "past the standing stones",
-    watchtower: "by the broken watchtower",
-    "ruined castle": "under the ruined castle",
-    graveyard: "past the old graveyard",
-    "lumber mill": "past the lumber mill",
-    mine: "out past the mine",
-    quarry: "beyond the quarry",
+    ruins: w`by the old ruins`,
+    cave: w`out by the caves`,
+    shrine: w`near the old shrine`,
+    "standing stones": w`past the standing stones`,
+    watchtower: w`by the broken watchtower`,
+    "ruined castle": w`under the ruined castle`,
+    graveyard: w`past the old graveyard`,
+    "lumber mill": w`past the lumber mill`,
+    mine: w`out past the mine`,
+    quarry: w`beyond the quarry`,
 });
 
 // What's said, by how near: {dir} which way from the town, {town} the town, {dist} how far on foot,
 // {landmark} what stands by it (with a comma before it, or nothing)
 const WORDS = Object.freeze({
     near: [
-        "Robed folk out {dir} of {town}, {dist}{landmark}. Chanting, every night. Don't go after dark.",
-        "There's a red light some nights out {dir}, {dist}{landmark}. Folk who go to look don't come back.",
-        "Found a goat out {dir} of {town}, {dist}{landmark}, bled out in a ring burnt in the grass. Only ever happens at night.",
-        "Three gone this month, all last seen {dir} of {town}{landmark}. At night, every one.",
+        w`Robed folk out {dir} of {town}, {dist}{landmark}. Chanting, every night. Don't go after dark.`,
+        w`There's a red light some nights out {dir}, {dist}{landmark}. Folk who go to look don't come back.`,
+        w`Found a goat out {dir} of {town}, {dist}{landmark}, bled out in a ring burnt in the grass. Only ever happens at night.`,
+        w`Three gone this month, all last seen {dir} of {town}{landmark}. At night, every one.`,
     ],
     middle: [
-        "They say there's chanting out {dir}, a long way off. Robed folk, by night.",
-        "A carter swore he saw lights out {dir} of {town}, red as a forge. {dist}, he said.",
-        "Something's wrong out {dir}. Folk who travel that way by night don't arrive.",
+        w`They say there's chanting out {dir}, a long way off. Robed folk, by night.`,
+        w`A carter swore he saw lights out {dir} of {town}, red as a forge. {dist}, he said.`,
+        w`Something's wrong out {dir}. Folk who travel that way by night don't arrive.`,
     ],
     far: [
-        "Folk go missing out in the wilds, {dir}. Nobody says why.",
-        "There's talk of robed folk out {dir}. Cultists, some say. A long way off, thank the gods.",
-        "A traveller told of fires out {dir}, past where anyone lives. Red ones.",
+        w`Folk go missing out in the wilds, {dir}. Nobody says why.`,
+        w`There's talk of robed folk out {dir}. Cultists, some say. A long way off, thank the gods.`,
+        w`A traveller told of fires out {dir}, past where anyone lives. Red ones.`,
     ],
 });
 
 // How far it is on foot, said: within an hour's walk; an hour or two; half a day out; farther than
 // anyone goes
-const distanceOf = (metres, band) => (band === "far" ? "farther than anyone goes" : band === "middle" ? "Half a day out" : metres <= CULT_WORD.walk ? "not an hour's walk" : "an hour or two on foot");
+const distanceOf = (metres, band) => (band === "far" ? w`farther than anyone goes` : band === "middle" ? w`Half a day out` : metres <= CULT_WORD.walk ? w`not an hour's walk` : w`an hour or two on foot`);
 
 /**
  * Of the hells' camps in a world's plan, the nearest to `at` ([x, y] metres: the town where it's
@@ -93,7 +94,7 @@ export function landmarkBy(plan, site) {
         .filter((one) => one !== site && one.theme !== "hell" && (LANDMARKS[one.kind] || one.kind === "dungeon") && hypot(one.at[0] - site.at[0], one.at[1] - site.at[1]) <= CULT_WORD.landmark)
         .sort((a, b) => hypot(a.at[0] - site.at[0], a.at[1] - site.at[1]) - hypot(b.at[0] - site.at[0], b.at[1] - site.at[1]) || (a.id < b.id ? -1 : 1))[0];
 
-    return by ? (LANDMARKS[by.kind] ?? (by.name ? `by ${by.name}` : null)) : null;
+    return by ? (LANDMARKS[by.kind] ?? (by.name ? w`by ${by.name}` : null)) : null;
 }
 
 /**
@@ -103,11 +104,8 @@ export function landmarkBy(plan, site) {
 export function cultWord(near, town, which = 0) {
     const lines = WORDS[near.band];
 
-    return lines[((which % lines.length) + lines.length) % lines.length]
-        .replaceAll("{dir}", near.dir)
-        .replaceAll("{town}", town)
-        .replaceAll("{dist}", distanceOf(near.far, near.band))
-        .replaceAll("{landmark}", near.landmark ? `, ${near.landmark}` : "");
+    // (What stands by it comes after a comma, or not at all)
+    return filled(lines[((which % lines.length) + lines.length) % lines.length], { dir: near.dir, town, dist: distanceOf(near.far, near.band), landmark: near.landmark ? w`, ${near.landmark}##and what stands by it` : "" });
 }
 
 /** How many ways there are of saying it in a band (cultWord's `which`). */

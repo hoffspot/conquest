@@ -361,7 +361,8 @@ function invaderName({ band, chief }, weapon) {
     const { adjective, arms, names } = BANDS[band];
     const role = Object.keys(arms).find((each) => arms[each].includes(weapon)) ?? "front";
 
-    return `${adjective} ${chief ? names.chief : raiderName(band, role, weapon)}`;
+    // (A band's word is small as its table has it, core/invasions.js: the name's begun with a capital)
+    return `${adjective.charAt(0).toUpperCase()}${adjective.slice(1)} ${chief ? names.chief : raiderName(band, role, weapon)}`;
 }
 
 /**

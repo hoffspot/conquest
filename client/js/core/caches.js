@@ -20,6 +20,7 @@ import { CHEST_GOLD, placesOf } from "./places.js";
 import { fallenOff, ITEMS, rollBoost } from "./progress.js";
 import { ELITE_SPOILS } from "./spoils.js";
 import { landAt } from "./worldplan/plan.js";
+import { w } from "./words.js";
 
 /**
  * Where and how the caches are put out: one each `every` metres a player crosses the wilds (out
@@ -65,11 +66,11 @@ export const CACHES = Object.freeze({
  * found, any of them (cacheBand); where none is, outlaws.
  */
 export const CACHE_BANDS = Object.freeze({
-    bandits: { name: "outlaws", leader: "banditChief", folk: "bandit", lands: ["farmland", "meadow", "woods", "heath", "elfwood", "beach"] },
-    raiders: { name: "goblin raiders", leader: "ogre", folk: "goblin", lands: ["badlands", "savannah", "heath"] },
-    trolls: { name: "goblins under a troll", leader: "troll", folk: "goblin", lands: ["mountain", "snow", "tundra"] },
-    dead: { name: "the restless dead", leader: "skeleton", folk: "skeleton", lands: ["marsh", "tundra"] },
-    cultists: { name: "cultists", leader: "cultist", folk: "cultist", lands: ["marsh", "darkwood", "jungle", "volcanic"] },
+    bandits: { name: w`outlaws`, leader: "banditChief", folk: "bandit", lands: ["farmland", "meadow", "woods", "heath", "elfwood", "beach"] },
+    raiders: { name: w`goblin raiders`, leader: "ogre", folk: "goblin", lands: ["badlands", "savannah", "heath"] },
+    trolls: { name: w`goblins under a troll`, leader: "troll", folk: "goblin", lands: ["mountain", "snow", "tundra"] },
+    dead: { name: w`the restless dead`, leader: "skeleton", folk: "skeleton", lands: ["marsh", "tundra"] },
+    cultists: { name: w`cultists`, leader: "cultist", folk: "cultist", lands: ["marsh", "darkwood", "jungle", "volcanic"] },
 });
 
 /**

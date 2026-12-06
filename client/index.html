@@ -18,7 +18,7 @@
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="icon" href="images/icons/icon-192.png" type="image/png">
         <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
-        <link rel="stylesheet" href="styles.css?h=b76994835b">
+        <link rel="stylesheet" href="styles.css?h=a62721f40d">
         <!-- The import map must come before any module script, and before any module's preloaded (Safari 16 and 17 ignore a map that comes after one). Three.js draws the world (vendored: see scripts/vendor-three.js): "three" and "three/addons/" are written here by hand; the rest (every module at its address with the hash of its bytes, so the page asks only for its own release's files: generated/game_delivery_plan.md) is written by npm run build:manifest, as are the style sheet's address above (by its hash too, and named in the map so the page's release lists it), the modules preloaded after the map (those main.js imports itself, so they're all asked for at once, not a level of imports at a time) and main.js's address below. -->
         <script type="importmap">
             {
@@ -35,62 +35,63 @@
                     "three/addons/utils/BufferGeometryUtils.js": "./vendor/three-r186/addons/utils/BufferGeometryUtils.js?h=aba9507c8d",
                     "three/addons/utils/SkeletonUtils.js": "./vendor/three-r186/addons/utils/SkeletonUtils.js?h=6c660e1682",
                     "three/addons/utils/WorkerPool.js": "./vendor/three-r186/addons/utils/WorkerPool.js?h=d46dc565a8",
-                    "./js/app/assets.js": "./js/app/assets.js?h=c2f4b5e12f",
+                    "./js/app/assets.js": "./js/app/assets.js?h=9ddc127019",
                     "./js/app/backdrop.js": "./js/app/backdrop.js?h=c9aa55b56c",
-                    "./js/app/battlemap.js": "./js/app/battlemap.js?h=1c2876aa6e",
+                    "./js/app/battlemap.js": "./js/app/battlemap.js?h=bac5886777",
                     "./js/app/beacon.js": "./js/app/beacon.js?h=dbd2eeccb5",
-                    "./js/app/bestiary.js": "./js/app/bestiary.js?h=2c6b320ea2",
+                    "./js/app/bestiary.js": "./js/app/bestiary.js?h=1fcdc1af2e",
                     "./js/app/budget.js": "./js/app/budget.js?h=c4120529d7",
-                    "./js/app/building.js": "./js/app/building.js?h=7353481fbd",
+                    "./js/app/building.js": "./js/app/building.js?h=10a7929814",
                     "./js/app/camera.js": "./js/app/camera.js?h=c96d110528",
                     "./js/app/catalog.js": "./js/app/catalog.js?h=e7d7150a22",
                     "./js/app/character-file.js": "./js/app/character-file.js?h=a5660f07d7",
                     "./js/app/charge.js": "./js/app/charge.js?h=d193454297",
-                    "./js/app/choices.js": "./js/app/choices.js?h=6fb924f11f",
+                    "./js/app/choices.js": "./js/app/choices.js?h=36f101d101",
                     "./js/app/clocks.js": "./js/app/clocks.js?h=a8e80104a4",
-                    "./js/app/craftinfo.js": "./js/app/craftinfo.js?h=7661036122",
+                    "./js/app/craftinfo.js": "./js/app/craftinfo.js?h=6935a30816",
                     "./js/app/crash-reports.js": "./js/app/crash-reports.js?h=54b2e6e4ad",
-                    "./js/app/creator.js": "./js/app/creator.js?h=83f635844f",
+                    "./js/app/creator.js": "./js/app/creator.js?h=d934f5f97d",
                     "./js/app/crest.js": "./js/app/crest.js?h=032fda00b4",
                     "./js/app/debug.js": "./js/app/debug.js?h=648180006c",
                     "./js/app/device.js": "./js/app/device.js?h=6d0cadfda0",
                     "./js/app/devicetests.js": "./js/app/devicetests.js?h=df6723b3b0",
                     "./js/app/doors.js": "./js/app/doors.js?h=7367740e5d",
                     "./js/app/fate.js": "./js/app/fate.js?h=1002c37469",
-                    "./js/app/fetcher.js": "./js/app/fetcher.js?h=e3b62355b9",
+                    "./js/app/fetcher.js": "./js/app/fetcher.js?h=c3dbc84464",
                     "./js/app/fight.js": "./js/app/fight.js?h=b35ab3d88c",
                     "./js/app/forecast.js": "./js/app/forecast.js?h=f6fc2209f0",
                     "./js/app/frames.js": "./js/app/frames.js?h=623012b1ec",
                     "./js/app/fullscreen.js": "./js/app/fullscreen.js?h=34493b7fd9",
-                    "./js/app/game.js": "./js/app/game.js?h=9e17a44de8",
+                    "./js/app/game.js": "./js/app/game.js?h=610ba82550",
                     "./js/app/gamepad.js": "./js/app/gamepad.js?h=e363e29587",
                     "./js/app/gathering.js": "./js/app/gathering.js?h=8a2a0a1e16",
-                    "./js/app/gearinfo.js": "./js/app/gearinfo.js?h=a6edd4edae",
+                    "./js/app/gearinfo.js": "./js/app/gearinfo.js?h=9d5e49ac06",
                     "./js/app/governor.js": "./js/app/governor.js?h=3ad846f3f9",
                     "./js/app/graphicsnotes.js": "./js/app/graphicsnotes.js?h=4f271df72e",
                     "./js/app/handhelds.js": "./js/app/handhelds.js?h=eb7ed055f5",
-                    "./js/app/hero-basics.js": "./js/app/hero-basics.js?h=a1aec1e642",
+                    "./js/app/hero-basics.js": "./js/app/hero-basics.js?h=ce7b07afe2",
                     "./js/app/heroes.js": "./js/app/heroes.js?h=8044f6c022",
                     "./js/app/homescreen.js": "./js/app/homescreen.js?h=8245ee2219",
-                    "./js/app/hud.js": "./js/app/hud.js?h=9bc36b0ca0",
+                    "./js/app/hud.js": "./js/app/hud.js?h=c35c8465f3",
                     "./js/app/icons.js": "./js/app/icons.js?h=13d5005cf0",
-                    "./js/app/journal.js": "./js/app/journal.js?h=adf239f64c",
+                    "./js/app/journal.js": "./js/app/journal.js?h=9710ccd188",
                     "./js/app/journey.js": "./js/app/journey.js?h=c089c49e7e",
                     "./js/app/keys.js": "./js/app/keys.js?h=f5b338f5e8",
-                    "./js/app/language.js": "./js/app/language.js?h=99e173f255",
-                    "./js/app/loader.js": "./js/app/loader.js?h=37d37bbdf1",
-                    "./js/app/manifest.js": "./js/app/manifest.js?h=6b69acedea",
-                    "./js/app/mapicons.js": "./js/app/mapicons.js?h=6987e11795",
+                    "./js/app/language.js": "./js/app/language.js?h=e1dd9efd7a",
+                    "./js/app/loader.js": "./js/app/loader.js?h=17a6d101eb",
+                    "./js/app/manifest.js": "./js/app/manifest.js?h=443205071a",
+                    "./js/app/mapicons.js": "./js/app/mapicons.js?h=158afcc06a",
                     "./js/app/memoryguard.js": "./js/app/memoryguard.js?h=927481090c",
                     "./js/app/minimap.js": "./js/app/minimap.js?h=74b29b46c7",
                     "./js/app/multiplayer.js": "./js/app/multiplayer.js?h=f184879d20",
                     "./js/app/nannylock.js": "./js/app/nannylock.js?h=5d16ddaae1",
+                    "./js/app/numbers.js": "./js/app/numbers.js?h=2b6bb5ecb4",
                     "./js/app/pacing.js": "./js/app/pacing.js?h=a056ae14c6",
                     "./js/app/pack.js": "./js/app/pack.js?h=6b08c9a3b2",
                     "./js/app/padkeys.js": "./js/app/padkeys.js?h=48dba3e835",
                     "./js/app/padplay.js": "./js/app/padplay.js?h=957525adf6",
-                    "./js/app/pagewords.js": "./js/app/pagewords.js?h=072c999d79",
-                    "./js/app/partypanel.js": "./js/app/partypanel.js?h=d72ff87338",
+                    "./js/app/pagewords.js": "./js/app/pagewords.js?h=c7bb2091f4",
+                    "./js/app/partypanel.js": "./js/app/partypanel.js?h=69addb52c2",
                     "./js/app/peer.js": "./js/app/peer.js?h=2cc06bd89b",
                     "./js/app/plan-worker.js": "./js/app/plan-worker.js?h=a83a0bcb7e",
                     "./js/app/plans.js": "./js/app/plans.js?h=4ec56330af",
@@ -98,28 +99,28 @@
                     "./js/app/precedence.js": "./js/app/precedence.js?h=457777616e",
                     "./js/app/press.js": "./js/app/press.js?h=1c72a211da",
                     "./js/app/quickbar.js": "./js/app/quickbar.js?h=5e7a92412c",
-                    "./js/app/reader.js": "./js/app/reader.js?h=4966326500",
-                    "./js/app/readying.js": "./js/app/readying.js?h=016d6cd077",
+                    "./js/app/reader.js": "./js/app/reader.js?h=5e020b17ed",
+                    "./js/app/readying.js": "./js/app/readying.js?h=2828498879",
                     "./js/app/rejoin.js": "./js/app/rejoin.js?h=3b4b0da14e",
                     "./js/app/save.js": "./js/app/save.js?h=1b4e04b62b",
                     "./js/app/scramble.js": "./js/app/scramble.js?h=85bb50d057",
                     "./js/app/session.js": "./js/app/session.js?h=1a2ca8823f",
                     "./js/app/shadowing.js": "./js/app/shadowing.js?h=3b441bc05e",
                     "./js/app/sidecosts.js": "./js/app/sidecosts.js?h=84b68e770b",
-                    "./js/app/sigil.js": "./js/app/sigil.js?h=3dff2da25f",
-                    "./js/app/spellbook.js": "./js/app/spellbook.js?h=7b3c117340",
+                    "./js/app/sigil.js": "./js/app/sigil.js?h=1d8b8c7457",
+                    "./js/app/spellbook.js": "./js/app/spellbook.js?h=58e12aeb37",
                     "./js/app/spellicons.js": "./js/app/spellicons.js?h=3a8e267f80",
                     "./js/app/steering.js": "./js/app/steering.js?h=4a19c11cf0",
                     "./js/app/surroundings.js": "./js/app/surroundings.js?h=32c7226c5a",
-                    "./js/app/talk.js": "./js/app/talk.js?h=c70763768a",
+                    "./js/app/talk.js": "./js/app/talk.js?h=06c5982156",
                     "./js/app/telemetry.js": "./js/app/telemetry.js?h=2a39b56382",
                     "./js/app/throng.js": "./js/app/throng.js?h=ade669d474",
                     "./js/app/together.js": "./js/app/together.js?h=427aeea8d1",
                     "./js/app/updater.js": "./js/app/updater.js?h=a19b257f32",
-                    "./js/app/wheel.js": "./js/app/wheel.js?h=16ff329cd5",
+                    "./js/app/wheel.js": "./js/app/wheel.js?h=e921669667",
                     "./js/app/wheelsetup.js": "./js/app/wheelsetup.js?h=67f13eaf49",
                     "./js/app/worldlink.js": "./js/app/worldlink.js?h=27ecfc757d",
-                    "./js/app/worldmap.js": "./js/app/worldmap.js?h=5fb16e7a6b",
+                    "./js/app/worldmap.js": "./js/app/worldmap.js?h=151733cdd4",
                     "./js/audio/ambience.js": "./js/audio/ambience.js?h=7f1291690f",
                     "./js/audio/battle.js": "./js/audio/battle.js?h=4c8e772993",
                     "./js/audio/cat-folk.js": "./js/audio/cat-folk.js?h=b601ad3ac6",
@@ -210,25 +211,25 @@
                     "./js/characters/soldiers.js": "./js/characters/soldiers.js?h=1b89f8a7a1",
                     "./js/characters/surfaces.js": "./js/characters/surfaces.js?h=a0ee0af6e7",
                     "./js/characters/wardrobe.js": "./js/characters/wardrobe.js?h=d2a2b98542",
-                    "./js/core/afflictions.js": "./js/core/afflictions.js?h=8d6965bc3b",
+                    "./js/core/afflictions.js": "./js/core/afflictions.js?h=47951aa2c9",
                     "./js/core/ambush.js": "./js/core/ambush.js?h=d983c74f5a",
                     "./js/core/aqueducts.js": "./js/core/aqueducts.js?h=6e70aed948",
                     "./js/core/arches.js": "./js/core/arches.js?h=c074d59168",
                     "./js/core/battle.js": "./js/core/battle.js?h=b90d1acbd2",
-                    "./js/core/bestiary.js": "./js/core/bestiary.js?h=20dfa4c8ea",
+                    "./js/core/bestiary.js": "./js/core/bestiary.js?h=f40f87fc22",
                     "./js/core/blinkers.js": "./js/core/blinkers.js?h=a0fe987cd1",
-                    "./js/core/burnt.js": "./js/core/burnt.js?h=a94738f753",
-                    "./js/core/caches.js": "./js/core/caches.js?h=4ec406d34c",
+                    "./js/core/burnt.js": "./js/core/burnt.js?h=fc7ff5eb2e",
+                    "./js/core/caches.js": "./js/core/caches.js?h=84ace0817f",
                     "./js/core/commandshape.js": "./js/core/commandshape.js?h=1745074561",
-                    "./js/core/crafting.js": "./js/core/crafting.js?h=d5474327f6",
-                    "./js/core/creatures.js": "./js/core/creatures.js?h=bec6a1cea4",
-                    "./js/core/credit.js": "./js/core/credit.js?h=cd63000018",
-                    "./js/core/crying.js": "./js/core/crying.js?h=834d1efe9b",
-                    "./js/core/cultword.js": "./js/core/cultword.js?h=be56ad53c8",
+                    "./js/core/crafting.js": "./js/core/crafting.js?h=f555a8feaa",
+                    "./js/core/creatures.js": "./js/core/creatures.js?h=b137c6cfca",
+                    "./js/core/credit.js": "./js/core/credit.js?h=2ca979fce7",
+                    "./js/core/crying.js": "./js/core/crying.js?h=66b7a19a2f",
+                    "./js/core/cultword.js": "./js/core/cultword.js?h=c4b474dcac",
                     "./js/core/daytime.js": "./js/core/daytime.js?h=6c6b6e7859",
-                    "./js/core/dens.js": "./js/core/dens.js?h=76cbd46e07",
-                    "./js/core/dialogue.js": "./js/core/dialogue.js?h=2af7938935",
-                    "./js/core/director.js": "./js/core/director.js?h=ac84e81f0f",
+                    "./js/core/dens.js": "./js/core/dens.js?h=e04bd63613",
+                    "./js/core/dialogue.js": "./js/core/dialogue.js?h=b01892fa25",
+                    "./js/core/director.js": "./js/core/director.js?h=7347398956",
                     "./js/core/drawn.js": "./js/core/drawn.js?h=c97e786671",
                     "./js/core/dungeons/air.js": "./js/core/dungeons/air.js?h=c16efe3a4e",
                     "./js/core/dungeons/build.js": "./js/core/dungeons/build.js?h=9a7d8251ad",
@@ -238,42 +239,42 @@
                     "./js/core/dungeons/place.js": "./js/core/dungeons/place.js?h=4e5d4a61b8",
                     "./js/core/dungeons/play.js": "./js/core/dungeons/play.js?h=9d59431a72",
                     "./js/core/dungeons/seeds.js": "./js/core/dungeons/seeds.js?h=660258f39e",
-                    "./js/core/dungeons/themes.js": "./js/core/dungeons/themes.js?h=a1232a4ef3",
-                    "./js/core/emotes.js": "./js/core/emotes.js?h=640d29dcd1",
-                    "./js/core/engagement.js": "./js/core/engagement.js?h=26e9a873f7",
+                    "./js/core/dungeons/themes.js": "./js/core/dungeons/themes.js?h=5253825c82",
+                    "./js/core/emotes.js": "./js/core/emotes.js?h=c21bf2e3a8",
+                    "./js/core/engagement.js": "./js/core/engagement.js?h=4b38181361",
                     "./js/core/eventscope.js": "./js/core/eventscope.js?h=2c50cbfb08",
                     "./js/core/exact.js": "./js/core/exact.js?h=acb08af9ec",
                     "./js/core/explored.js": "./js/core/explored.js?h=f889126dc2",
                     "./js/core/fields.js": "./js/core/fields.js?h=0e98bf51ec",
-                    "./js/core/fights.js": "./js/core/fights.js?h=44c400c286",
-                    "./js/core/followers.js": "./js/core/followers.js?h=cf546acc99",
-                    "./js/core/formation.js": "./js/core/formation.js?h=74ea6ea444",
-                    "./js/core/gear.js": "./js/core/gear.js?h=b050bcac58",
-                    "./js/core/goods.js": "./js/core/goods.js?h=51f5692a70",
+                    "./js/core/fights.js": "./js/core/fights.js?h=97b02b8baf",
+                    "./js/core/followers.js": "./js/core/followers.js?h=fab5a331b9",
+                    "./js/core/formation.js": "./js/core/formation.js?h=03cd6b4364",
+                    "./js/core/gear.js": "./js/core/gear.js?h=0e352cf178",
+                    "./js/core/goods.js": "./js/core/goods.js?h=bef6107bb9",
                     "./js/core/grid.js": "./js/core/grid.js?h=04891a8840",
                     "./js/core/guid.js": "./js/core/guid.js?h=2ddfcb272c",
-                    "./js/core/hellrift.js": "./js/core/hellrift.js?h=f1c9483981",
-                    "./js/core/host.js": "./js/core/host.js?h=19fe2badc0",
+                    "./js/core/hellrift.js": "./js/core/hellrift.js?h=7a0a07bada",
+                    "./js/core/host.js": "./js/core/host.js?h=198c95ab01",
                     "./js/core/hotevents.js": "./js/core/hotevents.js?h=2b44491f17",
                     "./js/core/hurry.js": "./js/core/hurry.js?h=3563c756d4",
-                    "./js/core/insides.js": "./js/core/insides.js?h=4badbf259e",
+                    "./js/core/insides.js": "./js/core/insides.js?h=f00403e72c",
                     "./js/core/interest.js": "./js/core/interest.js?h=635ec3bafc",
-                    "./js/core/interiors.js": "./js/core/interiors.js?h=4f10d36337",
-                    "./js/core/invasions.js": "./js/core/invasions.js?h=2bf48308ca",
+                    "./js/core/interiors.js": "./js/core/interiors.js?h=b0cb00cf71",
+                    "./js/core/invasions.js": "./js/core/invasions.js?h=6fcfc1e947",
                     "./js/core/journey.js": "./js/core/journey.js?h=5aebf9d099",
                     "./js/core/keptactor.js": "./js/core/keptactor.js?h=5617ec94c7",
                     "./js/core/lagoons.js": "./js/core/lagoons.js?h=974efa9b62",
-                    "./js/core/legendary.js": "./js/core/legendary.js?h=2490be9e30",
+                    "./js/core/legendary.js": "./js/core/legendary.js?h=8a2616de60",
                     "./js/core/light.js": "./js/core/light.js?h=e62cb4840a",
                     "./js/core/lonetrees.js": "./js/core/lonetrees.js?h=5923dfe87c",
-                    "./js/core/lore/bestiary.js": "./js/core/lore/bestiary.js?h=eb9be77976",
-                    "./js/core/lore/gods.js": "./js/core/lore/gods.js?h=f56a9730af",
-                    "./js/core/lore/taverns.js": "./js/core/lore/taverns.js?h=4bb660c617",
-                    "./js/core/markers.js": "./js/core/markers.js?h=5a43fde611",
-                    "./js/core/materials.js": "./js/core/materials.js?h=c8e8d8fb19",
+                    "./js/core/lore/bestiary.js": "./js/core/lore/bestiary.js?h=6d27098ba0",
+                    "./js/core/lore/gods.js": "./js/core/lore/gods.js?h=9dd830ba6f",
+                    "./js/core/lore/taverns.js": "./js/core/lore/taverns.js?h=84c47571a9",
+                    "./js/core/markers.js": "./js/core/markers.js?h=45508c46cf",
+                    "./js/core/materials.js": "./js/core/materials.js?h=cd9991692b",
                     "./js/core/might.js": "./js/core/might.js?h=d7b783536d",
                     "./js/core/mirror.js": "./js/core/mirror.js?h=d5130421e8",
-                    "./js/core/missions.js": "./js/core/missions.js?h=9cfd0bb356",
+                    "./js/core/missions.js": "./js/core/missions.js?h=7eda725bbc",
                     "./js/core/motion.js": "./js/core/motion.js?h=2fac1c9f0b",
                     "./js/core/mounts.js": "./js/core/mounts.js?h=1f3cdc31bd",
                     "./js/core/names.js": "./js/core/names.js?h=b6e65bca40",
@@ -285,25 +286,25 @@
                     "./js/core/navigation/tiles.js": "./js/core/navigation/tiles.js?h=f3d4f32ede",
                     "./js/core/navigation/walk.js": "./js/core/navigation/walk.js?h=53daf90e1d",
                     "./js/core/near.js": "./js/core/near.js?h=e7fe07145e",
-                    "./js/core/netplay.js": "./js/core/netplay.js?h=43f4a8646f",
+                    "./js/core/netplay.js": "./js/core/netplay.js?h=a0024bc50c",
                     "./js/core/noise.js": "./js/core/noise.js?h=bcaaa4faa1",
-                    "./js/core/overworld.js": "./js/core/overworld.js?h=4c9520a069",
-                    "./js/core/places.js": "./js/core/places.js?h=53b20200d6",
+                    "./js/core/overworld.js": "./js/core/overworld.js?h=316d9812be",
+                    "./js/core/places.js": "./js/core/places.js?h=976133fa3f",
                     "./js/core/playout.js": "./js/core/playout.js?h=c241e0e836",
                     "./js/core/portals.js": "./js/core/portals.js?h=e05e814777",
                     "./js/core/prismatic.js": "./js/core/prismatic.js?h=6f6e67827f",
                     "./js/core/probe.js": "./js/core/probe.js?h=4dacb55d64",
-                    "./js/core/progress.js": "./js/core/progress.js?h=e11157d14c",
-                    "./js/core/quickchat.js": "./js/core/quickchat.js?h=ea1ba827b5",
+                    "./js/core/progress.js": "./js/core/progress.js?h=ea45399d0c",
+                    "./js/core/quickchat.js": "./js/core/quickchat.js?h=a8ee2c5c8a",
                     "./js/core/random.js": "./js/core/random.js?h=916ec0468e",
-                    "./js/core/rare.js": "./js/core/rare.js?h=998abac299",
-                    "./js/core/recipes.js": "./js/core/recipes.js?h=8de4a0546e",
+                    "./js/core/rare.js": "./js/core/rare.js?h=dea6eed6b3",
+                    "./js/core/recipes.js": "./js/core/recipes.js?h=318be07c01",
                     "./js/core/remote.js": "./js/core/remote.js?h=39dc752c3c",
-                    "./js/core/rings.js": "./js/core/rings.js?h=21b8abe487",
-                    "./js/core/roles.js": "./js/core/roles.js?h=b2ef8feb4a",
-                    "./js/core/rumours.js": "./js/core/rumours.js?h=9077fc6618",
+                    "./js/core/rings.js": "./js/core/rings.js?h=da03ba6253",
+                    "./js/core/roles.js": "./js/core/roles.js?h=297a61c4ea",
+                    "./js/core/rumours.js": "./js/core/rumours.js?h=4f6e28ef98",
                     "./js/core/runner.js": "./js/core/runner.js?h=39c598d780",
-                    "./js/core/scenery.js": "./js/core/scenery.js?h=2658c258a9",
+                    "./js/core/scenery.js": "./js/core/scenery.js?h=7028c7e73a",
                     "./js/core/scenery/bellhaven.walk.js": "./js/core/scenery/bellhaven.walk.js?h=9e01fa5891",
                     "./js/core/selfstate.js": "./js/core/selfstate.js?h=b4baf4c9ab",
                     "./js/core/setpieces/castle.js": "./js/core/setpieces/castle.js?h=3daa8eef5e",
@@ -319,14 +320,14 @@
                     "./js/core/setpieces/works.js": "./js/core/setpieces/works.js?h=c12cc846f3",
                     "./js/core/settlements.js": "./js/core/settlements.js?h=3875509d1d",
                     "./js/core/shadow.js": "./js/core/shadow.js?h=4fcb8c7242",
-                    "./js/core/shrines.js": "./js/core/shrines.js?h=bde1c2b65a",
+                    "./js/core/shrines.js": "./js/core/shrines.js?h=74bcd16415",
                     "./js/core/sighting.js": "./js/core/sighting.js?h=6fcd04b565",
                     "./js/core/signposts.js": "./js/core/signposts.js?h=34bc828d85",
                     "./js/core/sites.js": "./js/core/sites.js?h=ac09b63811",
                     "./js/core/smartcast.js": "./js/core/smartcast.js?h=13b9918c66",
-                    "./js/core/spells.js": "./js/core/spells.js?h=f2ba78a368",
-                    "./js/core/spoils.js": "./js/core/spoils.js?h=099edf622a",
-                    "./js/core/standing.js": "./js/core/standing.js?h=3f8f492034",
+                    "./js/core/spells.js": "./js/core/spells.js?h=e49f9f2c28",
+                    "./js/core/spoils.js": "./js/core/spoils.js?h=8763f5d314",
+                    "./js/core/standing.js": "./js/core/standing.js?h=325048e5fc",
                     "./js/core/steps.js": "./js/core/steps.js?h=ea932948d4",
                     "./js/core/stock.js": "./js/core/stock.js?h=a1499547b3",
                     "./js/core/strength.js": "./js/core/strength.js?h=959d70036b",
@@ -340,8 +341,8 @@
                     "./js/core/terrain/simplex.js": "./js/core/terrain/simplex.js?h=80c32ba391",
                     "./js/core/terrain/waters.js": "./js/core/terrain/waters.js?h=822dbcdb87",
                     "./js/core/terrain/ways.js": "./js/core/terrain/ways.js?h=12b905b7fd",
-                    "./js/core/townsfolk.js": "./js/core/townsfolk.js?h=4559662011",
-                    "./js/core/tracks.js": "./js/core/tracks.js?h=c39355a281",
+                    "./js/core/townsfolk.js": "./js/core/townsfolk.js?h=5634c8a7e7",
+                    "./js/core/tracks.js": "./js/core/tracks.js?h=4d5532cf76",
                     "./js/core/trails.js": "./js/core/trails.js?h=eec83447d4",
                     "./js/core/treasure.js": "./js/core/treasure.js?h=101ecc81e2",
                     "./js/core/variety.js": "./js/core/variety.js?h=b76cb33e16",
@@ -352,28 +353,28 @@
                     "./js/core/war/armies.js": "./js/core/war/armies.js?h=365228f2c5",
                     "./js/core/war/forts.js": "./js/core/war/forts.js?h=e322539893",
                     "./js/core/war/muster.js": "./js/core/war/muster.js?h=90a9625f87",
-                    "./js/core/war/news.js": "./js/core/war/news.js?h=fe33cd1a3b",
-                    "./js/core/war/peoples.js": "./js/core/war/peoples.js?h=ea5dbe09ff",
+                    "./js/core/war/news.js": "./js/core/war/news.js?h=032f4686fa",
+                    "./js/core/war/peoples.js": "./js/core/war/peoples.js?h=63fe13929c",
                     "./js/core/war/roads.js": "./js/core/war/roads.js?h=a68b8783d6",
                     "./js/core/war/stockade.js": "./js/core/war/stockade.js?h=3dbee1b273",
                     "./js/core/war/supply.js": "./js/core/war/supply.js?h=804a6ddf9a",
-                    "./js/core/war/war.js": "./js/core/war/war.js?h=102973f1e7",
+                    "./js/core/war/war.js": "./js/core/war/war.js?h=d5f4d87b87",
                     "./js/core/wartable.js": "./js/core/wartable.js?h=9136801e6e",
                     "./js/core/wary.js": "./js/core/wary.js?h=4c9a7b0ca4",
-                    "./js/core/ways.js": "./js/core/ways.js?h=c26ef5a476",
-                    "./js/core/weapons.js": "./js/core/weapons.js?h=85cc8a6624",
+                    "./js/core/ways.js": "./js/core/ways.js?h=598e755bc3",
+                    "./js/core/weapons.js": "./js/core/weapons.js?h=81246f179b",
                     "./js/core/wilds.js": "./js/core/wilds.js?h=559849ef83",
                     "./js/core/wire.js": "./js/core/wire.js?h=8ad2adaaf6",
-                    "./js/core/words.js": "./js/core/words.js?h=a27d1bf6f6",
-                    "./js/core/world.js": "./js/core/world.js?h=69b8adca90",
+                    "./js/core/words.js": "./js/core/words.js?h=b92357a290",
+                    "./js/core/world.js": "./js/core/world.js?h=c5aaae9ce5",
                     "./js/core/worldplan/plan.js": "./js/core/worldplan/plan.js?h=4c268e9427",
                     "./js/core/worldplan/queue.js": "./js/core/worldplan/queue.js?h=9cdef56d5f",
-                    "./js/core/worldplan/races.js": "./js/core/worldplan/races.js?h=0a706bb24d",
+                    "./js/core/worldplan/races.js": "./js/core/worldplan/races.js?h=ffed8418f2",
                     "./js/core/worldplan/settle.js": "./js/core/worldplan/settle.js?h=5f257e9df8",
                     "./js/core/worldplan/terrain.js": "./js/core/worldplan/terrain.js?h=d0b35d7867",
                     "./js/core/worldview.js": "./js/core/worldview.js?h=464d88a860",
-                    "./js/core/writings.js": "./js/core/writings.js?h=aea4ce4f29",
-                    "./js/main.js": "./js/main.js?h=7dbd23355e",
+                    "./js/core/writings.js": "./js/core/writings.js?h=ab4829869d",
+                    "./js/main.js": "./js/main.js?h=b5f9ac1f39",
                     "./js/world/ailments3d.js": "./js/world/ailments3d.js?h=1d60de08f8",
                     "./js/world/art/engine/atlas.js": "./js/world/art/engine/atlas.js?h=5086c15ffa",
                     "./js/world/art/engine/corners.js": "./js/world/art/engine/corners.js?h=cdfc8fe165",
@@ -402,14 +403,15 @@
                     "./js/world/art/kits/ivy.js": "./js/world/art/kits/ivy.js?h=68c30a1108",
                     "./js/world/art/kits/kithouse.js": "./js/world/art/kits/kithouse.js?h=facbab4b6a",
                     "./js/world/art/kits/kitshop.js": "./js/world/art/kits/kitshop.js?h=c67c47f84e",
-                    "./js/world/art/kits/landmarks.js": "./js/world/art/kits/landmarks.js?h=93eb4e6f42",
+                    "./js/world/art/kits/landmarks.js": "./js/world/art/kits/landmarks.js?h=be43a2ed71",
                     "./js/world/art/kits/leftovers.js": "./js/world/art/kits/leftovers.js?h=c2ac933a91",
                     "./js/world/art/kits/neutral.js": "./js/world/art/kits/neutral.js?h=aae59bfb57",
                     "./js/world/art/kits/props.js": "./js/world/art/kits/props.js?h=a7ed3f6d5e",
                     "./js/world/art/kits/rocks.js": "./js/world/art/kits/rocks.js?h=54b3e4828a",
                     "./js/world/art/kits/roofs.js": "./js/world/art/kits/roofs.js?h=0727a03d56",
-                    "./js/world/art/kits/shopfront.js": "./js/world/art/kits/shopfront.js?h=cbab5efcd1",
-                    "./js/world/art/kits/signs.js": "./js/world/art/kits/signs.js?h=1041c8b09e",
+                    "./js/world/art/kits/shopfront.js": "./js/world/art/kits/shopfront.js?h=96509fb765",
+                    "./js/world/art/kits/signs.js": "./js/world/art/kits/signs.js?h=d479240c1f",
+                    "./js/world/art/kits/signwords.js": "./js/world/art/kits/signwords.js?h=589fa624c1",
                     "./js/world/art/kits/steps.js": "./js/world/art/kits/steps.js?h=df3bd0c7ee",
                     "./js/world/art/kits/torches.js": "./js/world/art/kits/torches.js?h=51c3721e59",
                     "./js/world/art/kits/town.js": "./js/world/art/kits/town.js?h=364533888d",
@@ -419,16 +421,16 @@
                     "./js/world/art/kits/works.js": "./js/world/art/kits/works.js?h=49b7dab3b0",
                     "./js/world/art/kits/yards.js": "./js/world/art/kits/yards.js?h=088532529b",
                     "./js/world/art/peoples/camp.js": "./js/world/art/peoples/camp.js?h=36bb7ca79a",
-                    "./js/world/art/peoples/cat-landmarks.js": "./js/world/art/peoples/cat-landmarks.js?h=9af2fbc6c1",
+                    "./js/world/art/peoples/cat-landmarks.js": "./js/world/art/peoples/cat-landmarks.js?h=3224951e93",
                     "./js/world/art/peoples/cat-places.js": "./js/world/art/peoples/cat-places.js?h=690a37d15d",
                     "./js/world/art/peoples/cat.js": "./js/world/art/peoples/cat.js?h=c4055830ee",
-                    "./js/world/art/peoples/darkelf.js": "./js/world/art/peoples/darkelf.js?h=7c1ca1de0b",
-                    "./js/world/art/peoples/elf.js": "./js/world/art/peoples/elf.js?h=7c70105690",
+                    "./js/world/art/peoples/darkelf.js": "./js/world/art/peoples/darkelf.js?h=683e555371",
+                    "./js/world/art/peoples/elf.js": "./js/world/art/peoples/elf.js?h=797080f1a1",
                     "./js/world/art/peoples/index.js": "./js/world/art/peoples/index.js?h=fb75d92de6",
                     "./js/world/art/peoples/kit.js": "./js/world/art/peoples/kit.js?h=2bcb54fee6",
-                    "./js/world/art/peoples/lizard-places.js": "./js/world/art/peoples/lizard-places.js?h=e88fc5c0a3",
+                    "./js/world/art/peoples/lizard-places.js": "./js/world/art/peoples/lizard-places.js?h=b9c5294ac2",
                     "./js/world/art/peoples/lizard.js": "./js/world/art/peoples/lizard.js?h=d9ea962f7d",
-                    "./js/world/art/peoples/orc-places.js": "./js/world/art/peoples/orc-places.js?h=9d1b44767d",
+                    "./js/world/art/peoples/orc-places.js": "./js/world/art/peoples/orc-places.js?h=c486856839",
                     "./js/world/art/peoples/orc.js": "./js/world/art/peoples/orc.js?h=7130823d9c",
                     "./js/world/art/peoples/props.js": "./js/world/art/peoples/props.js?h=18f2de15a5",
                     "./js/world/art/peoples/sylvan.js": "./js/world/art/peoples/sylvan.js?h=28773a9ade",
@@ -451,6 +453,7 @@
                     "./js/world/dungeons3d.js": "./js/world/dungeons3d.js?h=b1021726a4",
                     "./js/world/effects.js": "./js/world/effects.js?h=357e5e174d",
                     "./js/world/environment.js": "./js/world/environment.js?h=c97f06487c",
+                    "./js/world/faces.js": "./js/world/faces.js?h=41b8aafca4",
                     "./js/world/falls.js": "./js/world/falls.js?h=ca63a754b9",
                     "./js/world/far/far-worker.js": "./js/world/far/far-worker.js?h=7fd16af628",
                     "./js/world/far/far.js": "./js/world/far/far.js?h=438767fb8a",
@@ -502,7 +505,7 @@
                     "./js/world/obstacles3d.js": "./js/world/obstacles3d.js?h=43307c2fc4",
                     "./js/world/pin3d.js": "./js/world/pin3d.js?h=f610592f13",
                     "./js/world/pit.js": "./js/world/pit.js?h=220eea82eb",
-                    "./js/world/plates3d.js": "./js/world/plates3d.js?h=dab9533f5d",
+                    "./js/world/plates3d.js": "./js/world/plates3d.js?h=d940904580",
                     "./js/world/propkits.js": "./js/world/propkits.js?h=488d57276d",
                     "./js/world/release.js": "./js/world/release.js?h=1fec61e796",
                     "./js/world/roomlight.js": "./js/world/roomlight.js?h=3179630446",
@@ -528,13 +531,13 @@
                     "./js/world/trickles.js": "./js/world/trickles.js?h=a6b891b721",
                     "./js/world/vault3d.js": "./js/world/vault3d.js?h=efeb06255f",
                     "./js/world/veil.js": "./js/world/veil.js?h=c988416ae5",
-                    "./js/world/view.js": "./js/world/view.js?h=6e3594726c",
+                    "./js/world/view.js": "./js/world/view.js?h=959852016d",
                     "./js/world/water.js": "./js/world/water.js?h=c938d22f42",
                     "./js/world/wild3d.js": "./js/world/wild3d.js?h=9fd1f05f9c",
                     "./js/world/wind.js": "./js/world/wind.js?h=48d9358cdc",
                     "./js/world/windowpools.js": "./js/world/windowpools.js?h=58c487d41f",
                     "./js/world/wounds.js": "./js/world/wounds.js?h=b7356b2c2f",
-                    "./styles.css": "./styles.css?h=b76994835b",
+                    "./styles.css": "./styles.css?h=a62721f40d",
                     "./vendor/meshoptimizer-1.3.0/meshopt_simplifier.min.js": "./vendor/meshoptimizer-1.3.0/meshopt_simplifier.min.js?h=0edf7c5d6b",
                     "./vendor/recast-navigation-0.44.0/core.min.mjs": "./vendor/recast-navigation-0.44.0/core.min.mjs?h=33eb65a037",
                     "./vendor/recast-navigation-0.44.0/recast-navigation.wasm.js": "./vendor/recast-navigation-0.44.0/recast-navigation.wasm.js?h=991e05aec0",
@@ -554,9 +557,9 @@
                 }
             }
         </script>
-        <link rel="modulepreload" href="js/app/language.js?h=99e173f255">
-        <link rel="modulepreload" href="js/core/words.js?h=a27d1bf6f6">
-        <link rel="modulepreload" href="js/app/assets.js?h=c2f4b5e12f">
+        <link rel="modulepreload" href="js/app/language.js?h=e1dd9efd7a">
+        <link rel="modulepreload" href="js/core/words.js?h=b92357a290">
+        <link rel="modulepreload" href="js/app/assets.js?h=9ddc127019">
         <link rel="modulepreload" href="js/app/shadowing.js?h=3b441bc05e">
         <link rel="modulepreload" href="js/core/blinkers.js?h=a0fe987cd1">
         <link rel="modulepreload" href="js/app/backdrop.js?h=c9aa55b56c">
@@ -564,12 +567,13 @@
         <link rel="modulepreload" href="js/app/catalog.js?h=e7d7150a22">
         <link rel="modulepreload" href="js/app/device.js?h=6d0cadfda0">
         <link rel="modulepreload" href="js/app/debug.js?h=648180006c">
-        <link rel="modulepreload" href="js/app/fetcher.js?h=e3b62355b9">
+        <link rel="modulepreload" href="js/app/fetcher.js?h=c3dbc84464">
         <link rel="modulepreload" href="js/app/fullscreen.js?h=34493b7fd9">
         <link rel="modulepreload" href="js/app/graphicsnotes.js?h=4f271df72e">
         <link rel="modulepreload" href="js/app/homescreen.js?h=8245ee2219">
-        <link rel="modulepreload" href="js/app/loader.js?h=37d37bbdf1">
-        <link rel="modulepreload" href="js/app/manifest.js?h=6b69acedea">
+        <link rel="modulepreload" href="js/app/loader.js?h=17a6d101eb">
+        <link rel="modulepreload" href="js/app/manifest.js?h=443205071a">
+        <link rel="modulepreload" href="js/app/numbers.js?h=2b6bb5ecb4">
         <link rel="modulepreload" href="js/app/multiplayer.js?h=f184879d20">
         <link rel="modulepreload" href="js/app/pointer.js?h=a4c31cdac5">
         <link rel="modulepreload" href="js/app/rejoin.js?h=3b4b0da14e">
@@ -584,52 +588,52 @@
         <link rel="modulepreload" href="js/app/padplay.js?h=957525adf6">
         <link rel="modulepreload" href="js/app/keys.js?h=f5b338f5e8">
         <link rel="modulepreload" href="js/app/handhelds.js?h=eb7ed055f5">
-        <link rel="modulepreload" href="js/core/markers.js?h=5a43fde611">
+        <link rel="modulepreload" href="js/core/markers.js?h=45508c46cf">
         <link rel="modulepreload" href="js/core/steps.js?h=ea932948d4">
-        <link rel="modulepreload" href="js/core/weapons.js?h=85cc8a6624">
+        <link rel="modulepreload" href="js/core/weapons.js?h=81246f179b">
         <link rel="modulepreload" href="js/world/release.js?h=1fec61e796">
-        <link rel="modulepreload" href="js/app/pagewords.js?h=072c999d79">
+        <link rel="modulepreload" href="js/app/pagewords.js?h=c7bb2091f4">
         <link rel="modulepreload" href="js/core/exact.js?h=acb08af9ec">
-        <link rel="modulepreload" href="js/core/invasions.js?h=2bf48308ca">
-        <link rel="modulepreload" href="js/core/rare.js?h=998abac299">
+        <link rel="modulepreload" href="js/core/invasions.js?h=6fcfc1e947">
+        <link rel="modulepreload" href="js/core/rare.js?h=dea6eed6b3">
         <link rel="modulepreload" href="js/app/devicetests.js?h=df6723b3b0">
         <link rel="modulepreload" href="js/app/pacing.js?h=a056ae14c6">
         <link rel="modulepreload" href="js/core/guid.js?h=2ddfcb272c">
-        <link rel="modulepreload" href="js/core/spells.js?h=f2ba78a368">
-        <link rel="modulepreload" href="js/app/journal.js?h=adf239f64c">
+        <link rel="modulepreload" href="js/core/spells.js?h=e49f9f2c28">
+        <link rel="modulepreload" href="js/app/journal.js?h=9710ccd188">
         <link rel="modulepreload" href="js/core/wire.js?h=8ad2adaaf6">
         <link rel="modulepreload" href="js/app/press.js?h=1c72a211da">
         <link rel="modulepreload" href="js/app/padkeys.js?h=48dba3e835">
         <link rel="modulepreload" href="js/core/daytime.js?h=6c6b6e7859">
-        <link rel="modulepreload" href="js/core/director.js?h=ac84e81f0f">
-        <link rel="modulepreload" href="js/core/gear.js?h=b050bcac58">
-        <link rel="modulepreload" href="js/core/legendary.js?h=2490be9e30">
+        <link rel="modulepreload" href="js/core/director.js?h=7347398956">
+        <link rel="modulepreload" href="js/core/gear.js?h=0e352cf178">
+        <link rel="modulepreload" href="js/core/legendary.js?h=8a2616de60">
         <link rel="modulepreload" href="js/core/random.js?h=916ec0468e">
         <link rel="modulepreload" href="js/app/frames.js?h=623012b1ec">
-        <link rel="modulepreload" href="js/core/quickchat.js?h=ea1ba827b5">
-        <link rel="modulepreload" href="js/core/caches.js?h=4ec406d34c">
-        <link rel="modulepreload" href="js/core/creatures.js?h=bec6a1cea4">
-        <link rel="modulepreload" href="js/core/places.js?h=53b20200d6">
-        <link rel="modulepreload" href="js/core/progress.js?h=e11157d14c">
+        <link rel="modulepreload" href="js/core/quickchat.js?h=a8ee2c5c8a">
+        <link rel="modulepreload" href="js/core/caches.js?h=84ace0817f">
+        <link rel="modulepreload" href="js/core/creatures.js?h=b137c6cfca">
+        <link rel="modulepreload" href="js/core/places.js?h=976133fa3f">
+        <link rel="modulepreload" href="js/core/progress.js?h=ea45399d0c">
         <link rel="modulepreload" href="js/core/treasure.js?h=101ecc81e2">
-        <link rel="modulepreload" href="js/core/materials.js?h=c8e8d8fb19">
-        <link rel="modulepreload" href="js/core/war/peoples.js?h=ea5dbe09ff">
-        <link rel="modulepreload" href="js/core/goods.js?h=51f5692a70">
-        <link rel="modulepreload" href="js/core/spoils.js?h=099edf622a">
+        <link rel="modulepreload" href="js/core/materials.js?h=cd9991692b">
+        <link rel="modulepreload" href="js/core/war/peoples.js?h=63fe13929c">
+        <link rel="modulepreload" href="js/core/goods.js?h=bef6107bb9">
+        <link rel="modulepreload" href="js/core/spoils.js?h=8763f5d314">
         <link rel="modulepreload" href="js/core/worldplan/plan.js?h=4c268e9427">
         <link rel="modulepreload" href="js/core/near.js?h=e7fe07145e">
-        <link rel="modulepreload" href="js/core/afflictions.js?h=8d6965bc3b">
-        <link rel="modulepreload" href="js/core/bestiary.js?h=20dfa4c8ea">
-        <link rel="modulepreload" href="js/core/recipes.js?h=8de4a0546e">
+        <link rel="modulepreload" href="js/core/afflictions.js?h=47951aa2c9">
+        <link rel="modulepreload" href="js/core/bestiary.js?h=f40f87fc22">
+        <link rel="modulepreload" href="js/core/recipes.js?h=318be07c01">
         <link rel="modulepreload" href="js/core/mounts.js?h=1f3cdc31bd">
         <link rel="modulepreload" href="js/core/journey.js?h=5aebf9d099">
-        <link rel="modulepreload" href="js/core/worldplan/races.js?h=0a706bb24d">
+        <link rel="modulepreload" href="js/core/worldplan/races.js?h=ffed8418f2">
         <link rel="modulepreload" href="js/core/worldplan/settle.js?h=5f257e9df8">
         <link rel="modulepreload" href="js/core/worldplan/terrain.js?h=d0b35d7867">
         <link rel="modulepreload" href="js/core/terrain/waters.js?h=822dbcdb87">
         <link rel="modulepreload" href="js/core/terrain/height.js?h=cad9220743">
         <link rel="modulepreload" href="js/core/worldplan/queue.js?h=9cdef56d5f">
-        <link rel="modulepreload" href="js/core/dungeons/themes.js?h=a1232a4ef3">
+        <link rel="modulepreload" href="js/core/dungeons/themes.js?h=5253825c82">
         <link rel="modulepreload" href="js/core/setpieces/pieces.js?h=ae4af3d5f0">
         <link rel="modulepreload" href="js/core/terrain/curve.js?h=30bcf52cea">
         <link rel="modulepreload" href="js/core/terrain/scenes.js?h=b72fe4b35c">
@@ -676,7 +680,7 @@
         <!-- The game's language (js/core/words.js; docs/LANGUAGES.md): the one chosen (Game options; kept with the settings), or ?lang= for this once. Its words are read here, before any of the game's modules, so they're there for whatever a module words as it's read. English reads nothing. A language's files are asked for by name each time the page starts (the service worker keeps the last it had, for when there's no network): they're no part of what everyone downloads. Their names are written by scripts/build-manifest.js -->
         <script>
             (() => {
-                const LANGUAGE_FILES = {"es":["js/i18n/es/game1.js","js/i18n/es/game2.js","js/i18n/es/main.js","js/i18n/es/page.js","js/i18n/es/panels.js","js/i18n/es/screens.js"],"ja":["js/i18n/ja/game1.js","js/i18n/ja/game2.js","js/i18n/ja/main.js","js/i18n/ja/page.js","js/i18n/ja/panels.js","js/i18n/ja/screens.js"]};
+                const LANGUAGE_FILES = {"es":["js/i18n/es/core-01.js","js/i18n/es/core-02.js","js/i18n/es/core-03.js","js/i18n/es/core-04.js","js/i18n/es/core-05.js","js/i18n/es/core-06.js","js/i18n/es/core-07.js","js/i18n/es/core-08.js","js/i18n/es/core-09.js","js/i18n/es/core-10.js","js/i18n/es/drawn.js","js/i18n/es/fix-a.js","js/i18n/es/fix-b.js","js/i18n/es/fix-c.js","js/i18n/es/game1.js","js/i18n/es/game2.js","js/i18n/es/main.js","js/i18n/es/numbers.js","js/i18n/es/page.js","js/i18n/es/panels.js","js/i18n/es/policy.js","js/i18n/es/screens.js","js/i18n/es/sweep.js"],"ja":["js/i18n/ja/core-01.js","js/i18n/ja/core-02.js","js/i18n/ja/core-03.js","js/i18n/ja/core-04.js","js/i18n/ja/core-05.js","js/i18n/ja/core-06.js","js/i18n/ja/core-07.js","js/i18n/ja/core-08.js","js/i18n/ja/core-09.js","js/i18n/ja/core-10.js","js/i18n/ja/drawn.js","js/i18n/ja/fix-a.js","js/i18n/ja/fix-b.js","js/i18n/ja/fix-c.js","js/i18n/ja/game1.js","js/i18n/ja/game2.js","js/i18n/ja/main.js","js/i18n/ja/numbers.js","js/i18n/ja/page.js","js/i18n/ja/panels.js","js/i18n/ja/policy.js","js/i18n/ja/screens.js","js/i18n/ja/sweep.js"]};
                 let chosen = new URLSearchParams(location.search).get("lang");
 
                 try {
@@ -697,7 +701,7 @@
                 }
             })();
         </script>
-        <script type="module" src="js/main.js?h=7dbd23355e"></script>
+        <script type="module" src="js/main.js?h=b5f9ac1f39"></script>
     </head>
     <body>
         <!-- The world, and the character being made, are drawn here, behind every screen -->
@@ -1448,7 +1452,7 @@
                     <input type="checkbox" id="worldpanelopen" role="switch">
                     <span class="track" aria-hidden="true"></span>
                 </label>
-                <h3 class="worlds-heading">Keys</h3>
+                <h3 class="worlds-heading" data-meant="to a world">Keys</h3>
                 <ul class="character-list" id="worldpanelkeys"></ul>
                 <!-- Deleting it, its owner's alone: its name typed to be sure -->
                 <div class="world-delete" id="worldpaneldeleting" hidden>
@@ -1675,7 +1679,7 @@
                 <button type="button" data-to="about-party">Your party</button>
                 <button type="button" data-to="about-together">Playing together</button>
                 <button type="button" data-to="about-saving">Saving</button>
-                <button type="button" data-to="about-keys">Keys</button>
+                <button type="button" data-to="about-keys" data-meant="of the keyboard">Keys</button>
                 <button type="button" data-to="about-options">Options</button>
                 <button type="button" data-to="about-credits">Credits</button>
             </nav>
@@ -1784,7 +1788,7 @@
                     </ul>
                 </section>
                 <section id="about-keys">
-                    <h3>Keys</h3>
+                    <h3 data-meant="of the keyboard">Keys</h3>
                     <p class="about-keys-note">With a keyboard and mouse, click where you'd tap. And:</p>
                     <table class="about-keys">
                         <tbody>

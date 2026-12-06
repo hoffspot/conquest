@@ -287,7 +287,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Trails": "Rastros",
     "Tonight's moon: the {0}. By night, step into a ring's middle and the stones carry you to the ring it wakes. Under a full moon, choose any ring you've stood in; under a new moon, they sleep.": "Luna de esta noche: {0}. De noche, entra en el centro de un círculo de piedras y las piedras te llevarán al círculo que esa luna despierta. Con luna llena, elige cualquier círculo en el que hayas estado; con luna nueva, duermen.",
     "Awake tonight": "Despierto esta noche",
-    "The {0}": "Con {0}",
+    "The {0}": "Los {0}",
     "Wakes under the {0}": "Despierta con {0}",
     "Moon roads": "Caminos de la luna",
     "Kept with you": "Lo llevas contigo",

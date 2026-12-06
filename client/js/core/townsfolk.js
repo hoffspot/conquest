@@ -16,6 +16,7 @@ import { atan2, cos, hypot, sin } from "./exact.js";
 import { namePeople } from "./names.js";
 import { createRandom } from "./random.js";
 import { PLOT } from "./setpieces/pieces.js";
+import { w } from "./words.js";
 
 /** How many townsfolk are out in a settlement by day, by its kind (setpieces/town.js SETTLEMENT_KINDS'); and in a castle's wards. */
 export const TOWNSFOLK = Object.freeze({ farmstead: 2, hamlet: 3, village: 5, town: 8, city: 12, capital: 14, castle: 5 });
@@ -36,14 +37,14 @@ export const TOWNSFOLK_REACH = Object.freeze({ near: 100, far: 220 });
  */
 export const CALLINGS = Object.freeze({
     shopper: { title: null, sexes: ["f", "f", "m"], goes: ["stall", "trade", "well", "home", "market", "church"] },
-    porter: { title: "Porter", sexes: ["m", "m", "f"], goes: ["trade", "stall", "yard", "exit", "market"] },
-    fieldhand: { title: "Field hand", sexes: ["m", "f"], goes: ["exit", "yard", "well", "market", "home"] },
-    merchant: { title: "Merchant", sexes: ["m", "f"], goes: ["market", "stall", "guild", "hall", "tavern", "trade"] },
-    sweeper: { title: "Sweeper", sexes: ["m", "f"], goes: ["market", "stall", "church", "tavern", "hall", "home"] },
-    friar: { title: "Friar", sexes: ["m", "m", "f"], goes: ["church", "market", "home", "well"] },
-    servant: { title: "Servant", sexes: ["f", "m"], goes: ["court", "keep", "heart"] },
-    groom: { title: "Groom", sexes: ["m", "f"], goes: ["heart", "court"] },
-    scribe: { title: "Scribe", sexes: ["m", "f"], goes: ["keep", "court"] },
+    porter: { title: w`Porter`, sexes: ["m", "m", "f"], goes: ["trade", "stall", "yard", "exit", "market"] },
+    fieldhand: { title: w`Field hand`, sexes: ["m", "f"], goes: ["exit", "yard", "well", "market", "home"] },
+    merchant: { title: w`Merchant`, sexes: ["m", "f"], goes: ["market", "stall", "guild", "hall", "tavern", "trade"] },
+    sweeper: { title: w`Sweeper`, sexes: ["m", "f"], goes: ["market", "stall", "church", "tavern", "hall", "home"] },
+    friar: { title: w`Friar`, sexes: ["m", "m", "f"], goes: ["church", "market", "home", "well"] },
+    servant: { title: w`Servant`, sexes: ["f", "m"], goes: ["court", "keep", "heart"] },
+    groom: { title: w`Groom`, sexes: ["m", "f"], goes: ["heart", "court"] },
+    scribe: { title: w`Scribe`, sexes: ["m", "f"], goes: ["keep", "court"] },
 });
 
 // Who's out, by the kind of place: the callings taken in turn from a shuffle of these
@@ -248,7 +249,7 @@ export function townsfolkOf({ place, kind, people = "human", name = "", errands,
  * with a square to cry the news in (a village and bigger), and every castle (its herald, in its
  * heart); not a hamlet or a farmstead.
  */
-export const CRIERS = Object.freeze({ village: "Village crier", town: "Town crier", city: "Town crier", capital: "Town crier", castle: "Herald" });
+export const CRIERS = Object.freeze({ village: w`Village crier`, town: w`Town crier`, city: w`Town crier`, capital: w`Town crier`, castle: w`Herald` });
 
 /**
  * Where a crier cries the news (his routine's stops, in turn: by the market's middle, facing it,
@@ -305,7 +306,7 @@ export function stablemasterOf({ place, people = "human", name = "", errands, se
     }
 
     const sex = createRandom(hashOf(`${place}|stablemaster|${seed}`)).pick(["m", "m", "f"]);
-    const one = { id: `stablemaster:${place}`, local: "stablemaster", title: "Stablemaster", role: "stablemaster", look: "stablemaster", sex, seed: hashOf(`${place}/stablemaster|${seed}`), people, map: "town", square: [...stand.square], facing: stand.facing, routine: { order: "alternate", wait: [6000, 14000], stops: [{ ...stand, group: "stable", wait: [30000, 60000] }] }, place, townName: name };
+    const one = { id: `stablemaster:${place}`, local: "stablemaster", title: w`Stablemaster`, role: "stablemaster", look: "stablemaster", sex, seed: hashOf(`${place}/stablemaster|${seed}`), people, map: "town", square: [...stand.square], facing: stand.facing, routine: { order: "alternate", wait: [6000, 14000], stops: [{ ...stand, group: "stable", wait: [30000, 60000] }] }, place, townName: name };
 
     return namePeople([one], hashOf(`${place}|stablemaster's name|${seed}`), people)[0];
 }
@@ -359,7 +360,7 @@ export function countOut(kind, night = false) {
 // Each people's own name for a friar's calling (their priests about the town, characters/dress.js
 // their dress): the elves' moon-priests, the dark elves' web-priests, the cat folk's sun-priests,
 // the lizard folk's serpent-priests, the orcs' shamans; [a man's, a woman's]
-const PRIESTS = Object.freeze({ elf: ["Moon-priest", "Moon-priestess"], darkElf: ["Web-priest", "Web-priestess"], cat: ["Sun-priest", "Sun-priestess"], lizard: ["Serpent-priest", "Serpent-priestess"], orc: ["Shaman", "Shaman"] });
+const PRIESTS = Object.freeze({ elf: [w`Moon-priest`, w`Moon-priestess`], darkElf: [w`Web-priest`, w`Web-priestess`], cat: [w`Sun-priest`, w`Sun-priestess`], lizard: [w`Serpent-priest`, w`Serpent-priestess`], orc: [w`Shaman`, w`Shaman`] });
 
 // A calling's title: a shopper's by where they live and who they are, a friar's by their people
 function titleOf(calling, kind, sex, people) {
@@ -372,10 +373,10 @@ function titleOf(calling, kind, sex, people) {
     }
 
     if (SMALL.has(kind)) {
-        return "Villager";
+        return w`Villager`;
     }
 
-    return sex === "f" ? "Townswoman" : "Townsman";
+    return sex === "f" ? w`Townswoman` : w`Townsman`;
 }
 
 // A whole number from a string (FNV-1a), for seeds

@@ -139,7 +139,7 @@ export class Sigil {
                 petal.style.setProperty("--filled", climbing ? (prism.step / SCHOOLS[element].tiers.length).toFixed(3) : "0");
             }
 
-            this.bonus.textContent = `+${Math.round(bonusOf(prism) * 100)}%`;
+            this.bonus.textContent = t`+${Math.round(bonusOf(prism) * 100)}%`;
             this.element.setAttribute("aria-label", sigilSaid(prism));
             this.element.title = sigilSaid(prism);
         }

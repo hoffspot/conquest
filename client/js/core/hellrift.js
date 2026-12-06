@@ -21,6 +21,7 @@ import { calledTier } from "./might.js";
 import { createRandom } from "./random.js";
 import { compass } from "./ways.js";
 import { landAt, WORLD_SIZE } from "./worldplan/plan.js";
+import { filled, w } from "./words.js";
 
 const MINUTE = 60000;
 
@@ -94,7 +95,7 @@ export const RIFT_DEMONS = Object.freeze([
 ]);
 
 /** Its guards: the Rift Warden (a Demon of the Breach, a boss's strength), the cult's high priest, and fiends. */
-export const RIFT_GUARDS = Object.freeze({ warden: "demonBoss", title: "Rift Warden", priest: "cultLeader", fiend: "fiend" });
+export const RIFT_GUARDS = Object.freeze({ warden: "demonBoss", title: w`Rift Warden`, priest: "cultLeader", fiend: "fiend" });
 
 /** When in a world's day (`day`: which day it is, from 0) its rift is due (ms from midnight), the same on every machine. */
 export function dueOf(seed, day) {
@@ -221,31 +222,31 @@ export function hellFor(plan, at, found = () => false) {
 }
 
 // How far a walk it is, said (metres)
-const walkOf = (metres) => (metres < 700 ? "not half an hour's walk" : metres < 1600 ? "an hour's walk" : metres < 3200 ? "two hours' walk or more" : "the best part of a day's walk");
+const walkOf = (metres) => (metres < 700 ? w`not half an hour's walk` : metres < 1600 ? w`an hour's walk` : metres < 3200 ? w`two hours' walk or more` : w`the best part of a day's walk`);
 
 // What the letter says, each way of saying it: {dir} which way from the altar, {dist} how far,
 // {landmark} what stands by the camp (with a comma before it, or nothing)
 const LETTERS = Object.freeze([
     Object.freeze({
         text: Object.freeze([
-            "Brother, the rite is begun. The Warden stands at the altar and the gate will hold till the hour is out. Feed it what you can.",
-            "When it is done, come home to the camp, {dir} of here, {dist}{landmark}. Come by night: the portal sleeps by day, and they burn their lamps against us till dark.",
+            w`Brother, the rite is begun. The Warden stands at the altar and the gate will hold till the hour is out. Feed it what you can.`,
+            w`When it is done, come home to the camp, {dir} of here, {dist}{landmark}. Come by night: the portal sleeps by day, and they burn their lamps against us till dark.`,
         ]),
-        signed: "Your brother in the Choir",
+        signed: w`Your brother in the Choir`,
     }),
     Object.freeze({
         text: Object.freeze([
-            "To whoever keeps this altar. The Choir sings the gate open again tonight, at the camp {dir} of here, {dist}{landmark}. Bring the brimstone you gather, and the blood if you can.",
-            "Mind the ones who come with swords. If they break the altar, the rift closes, and we start again.",
+            w`To whoever keeps this altar. The Choir sings the gate open again tonight, at the camp {dir} of here, {dist}{landmark}. Bring the brimstone you gather, and the blood if you can.`,
+            w`Mind the ones who come with swords. If they break the altar, the rift closes, and we start again.`,
         ]),
-        signed: "Hierophant of the Hollow Choir",
+        signed: w`Hierophant of the Hollow Choir`,
     }),
     Object.freeze({
         text: Object.freeze([
-            "The thin place here will not hold long. The true door is {dir}, {dist}{landmark}: a ring burnt in the grass, a portal of black stone, the braziers lit at dusk.",
-            "Kill the priests and the door opens till sunrise. That is the bargain. Do not let the outsiders learn it.",
+            w`The thin place here will not hold long. The true door is {dir}, {dist}{landmark}: a ring burnt in the grass, a portal of black stone, the braziers lit at dusk.`,
+            w`Kill the priests and the door opens till sunrise. That is the bargain. Do not let the outsiders learn it.`,
         ]),
-        signed: "A cantor of the Choir",
+        signed: w`A cantor of the Choir`,
     }),
 ]);
 
@@ -258,16 +259,13 @@ const LETTERS = Object.freeze([
 export function letterOf(plan, at, site, which = 0) {
     const letter = LETTERS[((which % LETTERS.length) + LETTERS.length) % LETTERS.length];
     const landmark = landmarkBy(plan, site);
-    const fill = (line) =>
-        line
-            .replaceAll("{dir}", compass(at, site.at))
-            .replaceAll("{dist}", walkOf(hypot(site.at[0] - at[0], site.at[1] - at[1])))
-            .replaceAll("{landmark}", landmark ? `, ${landmark}` : "");
+    const names = { dir: compass(at, site.at), dist: walkOf(hypot(site.at[0] - at[0], site.at[1] - at[1])), landmark: landmark ? w`, ${landmark}##a letter's landmark, after how far` : "" };
+    const fill = (line) => filled(line, names);
 
     return {
-        title: "A cultist's letter",
-        by: "One of the Hollow Choir",
-        found: "On the altar of a hell rift, smashed",
-        entries: [{ heading: "Undated", hand: "In a cramped hand, in ink the colour of rust", text: letter.text.map(fill), signed: letter.signed }],
+        title: w`A cultist's letter`,
+        by: w`One of the Hollow Choir`,
+        found: w`On the altar of a hell rift, smashed`,
+        entries: [{ heading: w`Undated`, hand: w`In a cramped hand, in ink the colour of rust`, text: letter.text.map(fill), signed: letter.signed }],
     };
 }

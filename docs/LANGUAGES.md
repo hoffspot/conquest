@@ -3,16 +3,18 @@
 Pellagos is written in English, and can be read in Spanish and Japanese. This is how that
 works, how to word new text so it can be said in every language, and how to add a language.
 
-**Where it's got to.** The languages are being added a part of the game at a time. Until every
-part's said in each, they aren't offered to choose from (`client/js/app/language.js`
-`LANGUAGES_OFFERED`): a language is read only by the page's address, `?lang=es` or `?lang=ja`,
-which also shows the choice of language on the title and in Game options. What's said in each so
-far: the page's own words (`client/index.html`: the title, the menus, Game options, the guides and
-About), and what the page's code words as it runs (`client/js/main.js`, `client/js/app`: the
-screens, the HUD, the panels, the banners). Still English: what comes from the core
-(`client/js/core`: the names of things and creatures, what's refused and why, the lore, talk, news
-and requests), which shows as English words inside sentences otherwise said; the letters drawn on
-signs; the privacy and rules pages; and the server's own page and the labs, which stay English.
+**Where it's got to.** Both languages are offered: a choice of language on the title and in Game
+options (`client/js/app/language.js` `LANGUAGES_OFFERED`), kept with the settings on the device;
+`?lang=es` or `?lang=ja` reads one for this once. English stays what a new player's given: the
+browser's language isn't followed. Everything a player reads is said in each: the page's own
+words (`client/index.html`), the privacy and rules pages, what the page's code words as it runs
+(`client/js/main.js`, `client/js/app`), what comes from the core (`client/js/core`: the names of
+things and creatures, what's refused and why, the lore, talk, news and requests), the letters
+drawn on signs and the map, and dates and numbers. Still English: names the world makes (places,
+people, taverns' own proper names), what players type, the `<noscript>` line and the installed
+app's description, the server's own page and the labs. The translations are the project's own and
+haven't been read through by a native speaker of either language: each language's `GLOSSARY.md`
+is where its terms are settled.
 
 ## How it works
 
@@ -52,10 +54,23 @@ signs; the privacy and rules pages; and the server's own page and the labs, whic
     language: "Key" is the map's key and a keyboard's. What follows `##` at a template's end
     tells them apart: ``t`Key##of the keyboard` `` is "Key" in English, and a key of its own,
     `Key##of the keyboard`, for a language. So too the joiners: `{0} {1}##distance, way` is
-    "120 m north", and Japanese says it `{1}に{0}`.
+    "120 m north", and Japanese says it `{1}に{0}`. In the page, `data-meant="of the keyboard"`
+    on an element does the same for its own run of words (`Keys##of the keyboard`). In the core,
+    words with no slot can't be told apart (``w`Silver` `` is "Silver", whatever it's said of):
+    where one's meant two ways, the less common is worded whole with what it's said of
+    (``w`The Silver ${thing}##a tavern's name` ``; `core/lore/taverns.js`, `core/gear.js`
+    `named`, `core/dungeons/themes.js` `whole`).
   - **A slot's words are found whatever their capitals.** Where the code sets a name in small
     letters to put it in a sentence ("the giant rat", from "Giant rat"), or begins one with a
     capital, the language's words for it as it was are found and set the same way.
+  - **A sentence begun with a capital by the code is still found.** "The wolf flees.", from
+    `` w`the ${name} flees.` `` begun with a capital afterwards, is found as it was made, and
+    said begun with a capital (past a language's own opening marks: "¡Qué día!"). Where the page
+    sets the case of something it's already said, it does so after `tr`, never before.
+  - **What a language runs together once its slots are filled is run together** (`TIDIED`, by
+    language): Spanish's "de el Foso" is "del Foso", "a el norte" is "al norte" (a name's own
+    article, "de El Salvador", is left). Only what `t`, `tr` and `listed` say: never English,
+    never what `w` makes.
   - `tr(text)` says a sentence made with `w`, or any whole sentence a language lists; a name, a
     number or words already said are left as they are.
 - **The core is English, always.** What a host makes, keeps in a save and sends to others is
@@ -63,7 +78,36 @@ signs; the privacy and rules pages; and the server's own page and the labs, whic
   (`test/words.test.js` checks). The core words things with `w`, and the page says them with
   `tr` where it shows them. Players in one world can each read it in their own language.
 - **Japanese** uses the device's own Japanese faces (`client/styles.css`, `html:lang(ja)`): the
-  game's lettering faces have no Japanese letters.
+  game's lettering faces have no Japanese letters. What's painted on a canvas has no style sheet:
+  the world's signs and the map's names take the same faces from `client/js/world/faces.js`. A
+  sign's name is lettered whole in one face: blackletter if it has every letter of the name
+  (Spanish's are all there), else a serif that has.
+- **A sign's words** are English where the sign's built and kept (`world/art/kits/signwords.js`
+  `SIGNS`), and said only as they're painted (`signSaid`), each a key of its own,
+  `Blacksmith##on a sign`. A player's name is never said otherwise: only a creature's or one of
+  the world's people's goes through `tr` on its plate (`client/js/app/hud.js` `track`).
+
+## The privacy and rules pages
+
+`client/privacy.html` and `client/rules.html` are said in the player's language the same way,
+with less to read:
+
+- Each has the game's page's first script, and reads one file, the language's `policy.js`
+  (`const POLICY_FILES`, written by `npm run build:manifest` too). Everything those pages say is
+  in that file and no other: their own words (they're in `PAGES`, `scripts/words.js`), and their
+  module's (`client/js/app/policy-page.js`: the title, the description, and how to reach whoever
+  runs the server). `test/words.test.js` holds `policy.js` to exactly those keys, so a word of
+  theirs said in another file fails.
+- The game's page reads `policy.js` with the rest: the rules a player agrees to before a public
+  world (`PUBLIC_RULES`, `client/js/main.js`) are the rules page's own, word for word
+  (`test/policy-pages.test.js`), kept plain in the code and said with `tr`.
+- A language that came by the address goes with the links between the three pages
+  (`keepLanguage`, `client/js/app/language.js`): `rules.html?lang=ja` links
+  `privacy.html?lang=ja`. A language that's the setting needs nothing: each page reads it.
+- They're a privacy notice and a code of conduct: say them plainly and exactly, nothing added or
+  softened, with the words the game uses for the same things (the buttons under You, Report,
+  Block, the Players tab). The numbers stay in their elements (`<0>30</0> days`): the page's
+  times are held to the server's there.
 
 ## Wording something new
 
@@ -77,13 +121,46 @@ signs; the privacy and rules pages; and the server's own page and the labs, whic
   compared with English, cut by a pattern, or used as a key or a class: carry what's meant
   beside it (a flag, an id) and test that. `bearing()`'s "here" is `HERE`; a pack's "Read" is
   its `read`.
+- **A kind is an id, not a word.** A works' `kind` is "lumber mill", a place's "ruins", and it
+  reads as English only by chance: put in a sentence as it is, it's said in no other language.
+  Each has a table of its words in the core (`WORKS_WORDS`, `RESOURCE_WORDS` and `worksNamed`,
+  `core/war/peoples.js`; `PLACE_WORDS`, `placeWord` and `placeThe`, `core/places.js`;
+  `FORT_NAMES`, `core/war/news.js`): take the word from there. Where there are few kinds and the
+  words round them would change with each (a language's "the mine of Calbury" isn't its "the
+  mill of Calbury"), give each kind its whole sentence, as `worksNamed` and
+  `core/missions.js` `rewardWords` do.
+- **A capital goes on last.** Word a name with its parts as their tables have them, then begin
+  the whole with a capital (`core/gear.js` `gearName`, a soldier's name in `core/host.js`):
+  another language may put another word first.
 - **A list is the language's to join**: `listed(items)` for "a, b and c"; a joiner template
   for any other (``t`${all}, ${each}##a list, by commas` ``), never `join(", ")`.
 - **What's kept or sent stays English**, and is said where it's shown: a world's default name, a
   request's words. What a player's told (the banner, the journal's Messages) is kept as it was
   said, in the language it was said in.
-- Words in `client/index.html` need nothing: they're found. Keep a sentence's inline elements
-  inline (`INLINE`, `pagewords.js`), so it's keyed whole.
+- **Numbers, measures and dates are the game's language's, not the browser's**
+  (`client/js/app/numbers.js`): `number(value, digits)` for anything with a point in it ("1,5" in
+  Spanish; English as `toFixed` writes it), a measure through its template (`kilometresSaid`,
+  `metresSaid`, `secondsSaid`, `percentSaid`: a language sets the unit where and as it writes
+  it), `dateSaid` and `dateTimeSaid` for a day and a time. The page's alone: the core has no
+  `Intl`, and its distances are English's.
+- **So many of a thing** is English's own word for many ("3 iron ingots") in English alone:
+  another language says the thing's name for one and how many
+  (`{0} {1}##so many of a thing`, "lingote de hierro ×3"; `thingsSaid`, `app/craftinfo.js`).
+- **What a server refuses** is said by its code, in the game's own words
+  (`client/js/app/servers.js` `SERVER_REFUSALS`). A code the server says many things by
+  (`bad-request`) is the server's own sentence in English; another language says that sentence
+  where it's listed (`SERVER_SENTENCES`), and what the code means where it isn't
+  (`SERVER_MEANT`). `test/refusals.test.js` holds every code a player's game can meet to one or
+  the other. What the server sends never changes for a language.
+- **An error the game throws** and shows later is made with `w` where it's thrown and said with
+  `tr` where it's shown (`app/loader.js`, `app/fetcher.js`): what's logged and reported stays
+  English.
+- Words in `client/index.html`, `client/privacy.html` and `client/rules.html` need nothing:
+  they're found. Keep a sentence's inline elements
+  inline (`INLINE`, `pagewords.js`), so it's keyed whole. What a script can't reach stays
+  English: `<noscript>`, and the description in `client/manifest.webmanifest`. The page's own
+  description (`<meta name="description">`) is said by `client/js/main.js`, from the same words
+  (`test/numbers.test.js`).
 - Then say it in every language: `npm run words` lists what each lacks, and
   `npm run words -- --missing ja` gives the keys. Each language's `GLOSSARY.md`
   (`client/js/i18n/<code>/`) has the words already settled on; keep to them.

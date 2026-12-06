@@ -7,6 +7,8 @@
 //
 // Pure data, no DOM: the crafters' rules are crafting.js's.
 
+import { w } from "./words.js";
+
 // A recipe: the noun a piece made by it is named with (crafting.js nameOf), its main material
 // (`kind`, materials.js INGREDIENT_KINDS, and how many of it), and its second: each a slot, and
 // last the essence, that can be left empty (`optional`)
@@ -22,59 +24,59 @@ export const RECIPES = Object.freeze({
     // Weapons: blades and heads of metal on a leather grip or a wooden haft; bows, staves and
     // wands of wood, a bow strung with cloth, a staff and a wand tipped with a gem; a grimoire
     // bound in leather, a gem in its clasp
-    sword: recipe("Sword", ["metal", 1], ["leather", 1]),
-    wand: recipe("Wand", ["wood", 1], ["gem", 1]),
-    staff: recipe("Staff", ["wood", 2], ["gem", 1]),
-    hammer: recipe("War Hammer", ["metal", 2], ["wood", 1]),
-    greatsword: recipe("Greatsword", ["metal", 2], ["leather", 1]),
-    axe: recipe("Battle Axe", ["metal", 2], ["wood", 1]),
-    mace: recipe("Mace", ["metal", 1], ["leather", 1]),
-    bow: recipe("Bow", ["wood", 2], ["cloth", 1]),
-    gauntlets: recipe("Spiked Gauntlets", ["metal", 1], ["leather", 1]),
-    grimoire: recipe("Grimoire", ["leather", 2], ["gem", 1]),
+    sword: recipe(w`Sword`, ["metal", 1], ["leather", 1]),
+    wand: recipe(w`Wand`, ["wood", 1], ["gem", 1]),
+    staff: recipe(w`Staff`, ["wood", 2], ["gem", 1]),
+    hammer: recipe(w`War Hammer`, ["metal", 2], ["wood", 1]),
+    greatsword: recipe(w`Greatsword`, ["metal", 2], ["leather", 1]),
+    axe: recipe(w`Battle Axe`, ["metal", 2], ["wood", 1]),
+    mace: recipe(w`Mace`, ["metal", 1], ["leather", 1]),
+    bow: recipe(w`Bow`, ["wood", 2], ["cloth", 1]),
+    gauntlets: recipe(w`Spiked Gauntlets`, ["metal", 1], ["leather", 1]),
+    grimoire: recipe(w`Grimoire`, ["leather", 2], ["gem", 1]),
     // The other hand: a round shield of boards bound in metal, the rest of metal on leather
     // straps or a wooden core; a spellward of warded wood, a gem at its boss; a quiver of leather
-    roundShield: recipe("Round Shield", ["wood", 2], ["metal", 1]),
-    kiteShield: recipe("Kite Shield", ["metal", 2], ["leather", 1]),
-    towerShield: recipe("Tower Shield", ["metal", 3], ["wood", 1]),
-    spellward: recipe("Spellward", ["wood", 2], ["gem", 1]),
-    shield: recipe("Shield", ["metal", 2], ["leather", 1]),
-    quiver: recipe("Quiver", ["leather", 1], ["wood", 1]),
+    roundShield: recipe(w`Round Shield`, ["wood", 2], ["metal", 1]),
+    kiteShield: recipe(w`Kite Shield`, ["metal", 2], ["leather", 1]),
+    towerShield: recipe(w`Tower Shield`, ["metal", 3], ["wood", 1]),
+    spellward: recipe(w`Spellward`, ["wood", 2], ["gem", 1]),
+    shield: recipe(w`Shield`, ["metal", 2], ["leather", 1]),
+    quiver: recipe(w`Quiver`, ["leather", 1], ["wood", 1]),
     // The head
-    cap: recipe("Cap", ["leather", 1], ["cloth", 1]),
-    nasalHelm: recipe("Nasal Helm", ["metal", 1], ["leather", 1]),
-    wizardHat: recipe("Wizard's Hat", ["cloth", 2], ["gem", 1]),
-    helm: recipe("Helm", ["metal", 2], ["leather", 1]),
+    cap: recipe(w`Cap`, ["leather", 1], ["cloth", 1]),
+    nasalHelm: recipe(w`Nasal Helm`, ["metal", 1], ["leather", 1]),
+    wizardHat: recipe(w`Wizard's Hat`, ["cloth", 2], ["gem", 1]),
+    helm: recipe(w`Helm`, ["metal", 2], ["leather", 1]),
     // The body
-    jerkin: recipe("Jerkin", ["leather", 2], ["cloth", 1]),
-    gambeson: recipe("Gambeson", ["cloth", 3], ["leather", 1]),
-    mail: recipe("Mail Shirt", ["metal", 2], ["leather", 1]),
-    plate: recipe("Plate", ["metal", 3], ["leather", 1]),
-    hauberk: recipe("Hauberk", ["metal", 3], ["cloth", 1]),
+    jerkin: recipe(w`Jerkin`, ["leather", 2], ["cloth", 1]),
+    gambeson: recipe(w`Gambeson`, ["cloth", 3], ["leather", 1]),
+    mail: recipe(w`Mail Shirt`, ["metal", 2], ["leather", 1]),
+    plate: recipe(w`Plate`, ["metal", 3], ["leather", 1]),
+    hauberk: recipe(w`Hauberk`, ["metal", 3], ["cloth", 1]),
     // The forearms and hands
-    bracers: recipe("Bracers", ["leather", 1], ["metal", 1]),
-    vambraces: recipe("Vambraces", ["metal", 1], ["leather", 1]),
-    gloves: recipe("Gloves", ["leather", 1], ["cloth", 1]),
-    platedGloves: recipe("Plated Gloves", ["metal", 1], ["leather", 1]),
-    warGloves: recipe("Gauntlets", ["metal", 1], ["leather", 1]),
+    bracers: recipe(w`Bracers`, ["leather", 1], ["metal", 1]),
+    vambraces: recipe(w`Vambraces`, ["metal", 1], ["leather", 1]),
+    gloves: recipe(w`Gloves`, ["leather", 1], ["cloth", 1]),
+    platedGloves: recipe(w`Plated Gloves`, ["metal", 1], ["leather", 1]),
+    warGloves: recipe(w`Gauntlets`, ["metal", 1], ["leather", 1]),
     // The waist
-    belt: recipe("Belt", ["leather", 1], ["metal", 1]),
-    girdle: recipe("War Belt", ["leather", 2], ["metal", 1]),
+    belt: recipe(w`Belt`, ["leather", 1], ["metal", 1]),
+    girdle: recipe(w`War Belt`, ["leather", 2], ["metal", 1]),
     // The legs and feet
-    trousers: recipe("Trousers", ["cloth", 2], ["leather", 1]),
-    breeches: recipe("Breeches", ["leather", 2], ["cloth", 1]),
-    greaves: recipe("Greaves", ["metal", 2], ["leather", 1]),
-    legguards: recipe("Leg Guards", ["metal", 2], ["leather", 1]),
-    leatherBoots: recipe("Boots", ["leather", 2], ["cloth", 1]),
-    sabatons: recipe("Sabatons", ["metal", 2], ["leather", 1]),
-    warBoots: recipe("War Boots", ["leather", 2], ["metal", 1]),
-    boots: recipe("Spiked Boots", ["leather", 2], ["metal", 1]),
+    trousers: recipe(w`Trousers`, ["cloth", 2], ["leather", 1]),
+    breeches: recipe(w`Breeches`, ["leather", 2], ["cloth", 1]),
+    greaves: recipe(w`Greaves`, ["metal", 2], ["leather", 1]),
+    legguards: recipe(w`Leg Guards`, ["metal", 2], ["leather", 1]),
+    leatherBoots: recipe(w`Boots`, ["leather", 2], ["cloth", 1]),
+    sabatons: recipe(w`Sabatons`, ["metal", 2], ["leather", 1]),
+    warBoots: recipe(w`War Boots`, ["leather", 2], ["metal", 1]),
+    boots: recipe(w`Spiked Boots`, ["leather", 2], ["metal", 1]),
     // The back
-    travelCloak: recipe("Travelling Cloak", ["cloth", 2], ["leather", 1]),
-    cloak: recipe("Cloak", ["cloth", 2], ["leather", 1]),
+    travelCloak: recipe(w`Travelling Cloak`, ["cloth", 2], ["leather", 1]),
+    cloak: recipe(w`Cloak`, ["cloth", 2], ["leather", 1]),
     // Jewellery: a stone, set in metal
-    amulet: recipe("Amulet", ["gem", 1], ["metal", 1]),
-    ring: recipe("Ring", ["gem", 1], ["metal", 1]),
+    amulet: recipe(w`Amulet`, ["gem", 1], ["metal", 1]),
+    ring: recipe(w`Ring`, ["gem", 1], ["metal", 1]),
 });
 
 // What's worked in metal at a smith's: its blades and heads, and its armour and shields

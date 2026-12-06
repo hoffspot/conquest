@@ -6,17 +6,18 @@
 // lengths), how it's called, and its face (characters/expressions.js FACES; null: as it is).
 
 import { hypot } from "./exact.js";
+import { w } from "./words.js";
 
 /** Every emote, in the order a player's offered them. */
 export const EMOTES = Object.freeze({
-    wave: { label: "Wave", hitAt: 1.2, duration: 4.833, face: "smiling" },
-    bow: { label: "Bow", hitAt: 1.1, duration: 2.8, face: null },
-    nod: { label: "Nod", hitAt: 0.4, duration: 0.867, face: null },
-    no: { label: "Shake head", hitAt: 1, duration: 3.8, face: null },
-    cheer: { label: "Cheer", hitAt: 1, duration: 2.167, face: "smiling" },
-    fistPump: { label: "Fist pump", hitAt: 0.9, duration: 2.267, face: "smiling" },
-    puzzled: { label: "Puzzled", hitAt: 1, duration: 2.933, face: null },
-    beckon: { label: "Beckon", hitAt: 0.9, duration: 3.4, face: "smiling" },
+    wave: { label: w`Wave`, hitAt: 1.2, duration: 4.833, face: "smiling" },
+    bow: { label: w`Bow`, hitAt: 1.1, duration: 2.8, face: null },
+    nod: { label: w`Nod`, hitAt: 0.4, duration: 0.867, face: null },
+    no: { label: w`Shake head`, hitAt: 1, duration: 3.8, face: null },
+    cheer: { label: w`Cheer`, hitAt: 1, duration: 2.167, face: "smiling" },
+    fistPump: { label: w`Fist pump`, hitAt: 0.9, duration: 2.267, face: "smiling" },
+    puzzled: { label: w`Puzzled`, hitAt: 1, duration: 2.933, face: null },
+    beckon: { label: w`Beckon`, hitAt: 0.9, duration: 3.4, face: "smiling" },
 });
 
 /** Whether `name` is an emote. */

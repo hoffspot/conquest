@@ -16,8 +16,8 @@ export const HERO_PEOPLES = Object.freeze([
     { id: "human", label: t`Human` },
     { id: "elf", label: t`Elf` },
     { id: "darkElf", label: t`Dark elf` },
-    { id: "cat", label: t`Cat folk` },
-    { id: "lizard", label: t`Lizard folk` },
+    { id: "cat", label: t`Cat folk##one of them` },
+    { id: "lizard", label: t`Lizard folk##one of them` },
     { id: "orc", label: t`Orc` },
 ]);
 

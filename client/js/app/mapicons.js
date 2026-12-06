@@ -937,7 +937,7 @@ export const ICON_NAMES = Object.freeze({
     church: t`Temple`,
     guild: t`Adventurers' guild`,
     hall: t`Town hall`,
-    keep: t`Keep`,
+    keep: t`Keep##a ruler's`,
     barracks: t`Barracks`,
     swordsmith: t`Swordsmith`,
     armorer: t`Armorer`,

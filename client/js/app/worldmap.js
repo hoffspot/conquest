@@ -29,8 +29,10 @@ import { WET } from "../core/overworld.js";
 import { BIOMES, CELL, CELLS, CHUNK, CHUNKS, WATER, WORLD_SIZE } from "../core/worldplan/plan.js";
 import { MARKER_NAMES } from "../core/markers.js";
 import { t, tr } from "../core/words.js";
+import { mapFaces } from "../world/faces.js";
 import { drawBuildingIcon, drawMarker, drawMissionMark, drawPartyPin, drawPing, drawSearch, drawTracked, drawWarMark, FORT_ICONS, ICON_NAMES, MARKER_COLOURS } from "./mapicons.js";
 import { FORD_MARK, grassOf, paintPatch, WATER_COLOURS } from "./minimap.js";
+import { kilometresSaid, metresSaid, number } from "./numbers.js";
 import { HOLD_MS } from "./press.js";
 
 // The land's picture: pixels to a cell of the plan (32 metres)
@@ -131,8 +133,8 @@ export function iconAbout({ kind, about = null, finder = null, tracked = false }
 const PIN = { colour: "#64b4ff", glow: "rgba(100, 180, 255, 0.9)", way: "rgba(130, 196, 255, 0.85)" };
 
 /** How far something is, in words: "640 m"; past a kilometre, to a tenth of one ("1.3 km"). */
-export function distanceLabel(metres) {
-    return metres > 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`;
+export function distanceLabel(far) {
+    return far > 1000 ? kilometresSaid(number(far / 1000, 1)) : metresSaid(Math.round(far));
 }
 
 // How far it is along a way ([[x, z], ...] metres)
@@ -705,7 +707,7 @@ export class WorldMap {
         const names = [];
 
         if (view.scale <= NAMES_FROM) {
-            context.font = `600 ${view.scale <= 4 ? 15 : 13}px Georgia, "Times New Roman", serif`;
+            context.font = `600 ${view.scale <= 4 ? 15 : 13}px ${mapFaces()}`;
             context.textAlign = "center";
             context.textBaseline = "middle";
             context.lineJoin = "round";
@@ -751,7 +753,7 @@ export class WorldMap {
 
                     // (Found for them by another of their party: who, under it)
                     if (icon.finder && view.scale <= FINDERS_FROM) {
-                        context.font = `italic 600 11px Georgia, "Times New Roman", serif`;
+                        context.font = `italic 600 11px ${mapFaces()}`;
                         context.textAlign = "center";
                         context.textBaseline = "top";
                         context.lineJoin = "round";
@@ -791,7 +793,7 @@ export class WorldMap {
             }
 
             drawBuildingIcon(context, branch.icon ?? "guild", x, y, BRANCH_SIZE);
-            context.font = `600 14px Georgia, "Times New Roman", serif`;
+            context.font = `600 14px ${mapFaces()}`;
             context.textAlign = "center";
             context.textBaseline = "middle";
             context.lineJoin = "round";
@@ -984,7 +986,7 @@ export class WorldMap {
             const words = view.scale <= MARKER_WORDS_FROM ? (marker.words || (marker.from ? t`${marker.from}'s##a marker, whose it is` : "")) : "";
 
             if (words) {
-                context.font = `600 12px Georgia, "Times New Roman", serif`;
+                context.font = `600 12px ${mapFaces()}`;
                 context.textAlign = "center";
                 context.textBaseline = "top";
                 context.lineJoin = "round";
@@ -1007,7 +1009,7 @@ export class WorldMap {
             }
 
             drawPing(context, x, y, { size: 26, age: ping.age });
-            context.font = `600 12px Georgia, "Times New Roman", serif`;
+            context.font = `600 12px ${mapFaces()}`;
             context.textAlign = "center";
             context.textBaseline = "top";
             context.lineJoin = "round";
@@ -1027,7 +1029,7 @@ export class WorldMap {
         // drawn again as they go (PARTY_REDRAW)
         const party = this.partyOf?.() ?? [];
 
-        context.font = `600 12px Georgia, "Times New Roman", serif`;
+        context.font = `600 12px ${mapFaces()}`;
         context.textAlign = "center";
         context.textBaseline = "top";
         context.lineJoin = "round";
@@ -1143,7 +1145,7 @@ export class WorldMap {
         const { context, view } = this;
         const inView = (x, y) => x > -60 && y > -40 && x < width + 60 && y < height + 40;
         const label = (text, x, y, colour, size = 12, align = "center") => {
-            context.font = `600 ${size}px Georgia, "Times New Roman", serif`;
+            context.font = `600 ${size}px ${mapFaces()}`;
             context.textAlign = align;
             context.textBaseline = "middle";
             context.lineJoin = "round";
@@ -1272,7 +1274,7 @@ export class WorldMap {
     #drawBuild(at, width, height, icons) {
         const context = this.context;
         const label = (text, x, y, colour, size = 13) => {
-            context.font = `600 ${size}px Georgia, "Times New Roman", serif`;
+            context.font = `600 ${size}px ${mapFaces()}`;
             context.textAlign = "center";
             context.textBaseline = "middle";
             context.lineJoin = "round";
@@ -1332,7 +1334,7 @@ export class WorldMap {
             context.lineWidth = 1.5;
             context.strokeStyle = "#2a1608";
             context.stroke();
-            context.font = `700 11px Georgia, "Times New Roman", serif`;
+            context.font = `700 11px ${mapFaces()}`;
             context.textAlign = "center";
             context.textBaseline = "middle";
             context.fillStyle = "#2a1608";
@@ -1474,7 +1476,7 @@ export class WorldMap {
             // (On the pin's right, or its left if that's off the edge)
             const [width] = this.#size();
 
-            context.font = `600 13px Georgia, "Times New Roman", serif`;
+            context.font = `600 13px ${mapFaces()}`;
             context.textBaseline = "middle";
 
             const wide = context.measureText(this.pinDistance).width;

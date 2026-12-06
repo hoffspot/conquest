@@ -20,6 +20,7 @@ import { ICONS, useDefs } from "./icons.js";
 import { HOLD_MS, TAP_SLOP } from "./press.js";
 import { unreadLabel } from "./partypanel.js";
 import { t, tr } from "../core/words.js";
+import { secondsSaid } from "./numbers.js";
 
 // How a fight can look on a plate (core/might.js fightLook)
 const FIGHT_LOOKS = Object.freeze(["easy", "fair", "hard", "deadly"]);
@@ -331,7 +332,7 @@ export class Hud {
         // (A message's little X, at its top right: tapped, it's put away; no words of its own)
         this.bannerClose = element("button", "banner-close");
         this.bannerClose.type = "button";
-        this.bannerClose.setAttribute("aria-label", t`Dismiss`);
+        this.bannerClose.setAttribute("aria-label", t`Dismiss##a message`);
         this.bannerClose.addEventListener("click", () => this.message(""));
         this.quick = root.querySelector(".quickbar");
 
@@ -505,7 +506,7 @@ export class Hud {
         const share = foe.maxHp ? Math.max(0, foe.hp / foe.maxHp) : 0;
 
         this.bossShown = shown;
-        this.bossBar.querySelector(".name").textContent = foe.name;
+        this.bossBar.querySelector(".name").textContent = tr(foe.name);
         this.bossBar.querySelector(".fill").style.transform = `scaleX(${share.toFixed(3)})`;
         this.bossBar.setAttribute("aria-label", t`${foe.name}: ${Math.round(share * 100)}% of its strength left`);
         this.bossBar.hidden = false;
@@ -546,12 +547,18 @@ export class Hud {
         bar.append(element("div", "fill"), element("span", "value"));
         breath.append(element("div", "fill"), element("span", "value"));
         breath.hidden = true;
-        plate.append(element("span", "name", name), bar, breath);
+        // (A creature's name, or one of the world's people's, in the player's language; a player's
+        // own is never said otherwise, whatever it is: one called "Wolf" is Wolf)
+        plate.append(element("span", "name", kind === "player" ? name : tr(name)), bar, breath);
         plate.dataset.id = id;
 
-        // (A creature of the wild's: its level, by its name)
+        // (A creature of the wild's: its level, by its name: "Lv 3", the "Lv" the style sheet's,
+        // from here)
         if (level) {
-            plate.querySelector(".name").append(element("span", "level", String(level)));
+            const chip = element("span", "level", String(level));
+
+            chip.dataset.before = t`Lv ##before a creature's level, on its plate`;
+            plate.querySelector(".name").append(chip);
         }
 
         if (this.away.has(id)) {
@@ -572,7 +579,7 @@ export class Hud {
 
     /**
      * Show the player's rank in the adventurers' guilds on their card, by their name: a chip of
-     * its metal (`card`: game.js guildCard, { title, merit, to, next }), or none till they register.
+     * its metal (`card`: game.js guildCard, { title, key, merit, to, next }), or none till they register.
      */
     setGuild(card) {
         const chip = this.plate.querySelector(".guild");
@@ -588,7 +595,7 @@ export class Hud {
             const told = card.next ? t`Adventurers' Guild: ${card.title} rank, ${card.to - card.merit} merit to ${card.next.title}` : t`Adventurers' Guild: ${card.title} rank`;
 
             chip.textContent = tr(card.title);
-            chip.dataset.rank = card.title.toLowerCase();
+            chip.dataset.rank = card.key;
             chip.title = told;
             chip.setAttribute("aria-label", told);
         }
@@ -630,6 +637,8 @@ export class Hud {
 
         if (!chip) {
             chip = element("span", "power");
+            // ("Pw 31": the "Pw" the style sheet's, from here)
+            chip.dataset.before = t`Pw ##before a creature's power, on its plate`;
             plate.querySelector(".name").append(chip);
         }
 
@@ -1730,7 +1739,7 @@ export class Hud {
         };
 
         for (const each of countdowns) {
-            const button = element("button", "button ready-length", `${each} s`);
+            const button = element("button", "button ready-length", secondsSaid(each));
 
             button.type = "button";
             button.dataset.seconds = String(each);

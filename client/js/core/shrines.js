@@ -13,6 +13,7 @@ import { hypot } from "./exact.js";
 import { PANTHEON, PANTHEON_IDS } from "./lore/gods.js";
 import { createRandom } from "./random.js";
 import { restingOf } from "./sites.js";
+import { w } from "./words.js";
 
 /**
  * How near a shrine's heart (sites.js heartOf: before its figure) one must be to pray there
@@ -34,18 +35,18 @@ export const giftId = (god) => `god-${god}`;
  * (`recoveryTimes`), and seeing in the dark (`darkSight`)).
  */
 export const GIFTS = Object.freeze({
-    aurelia: { label: "Aurelia's Dawn", does: "your blood runs warm: twenty more hit points, and your healing a sixth the stronger", hp: 20, heal: 0.15 },
-    brannoc: { label: "The Red Horn", does: "your blows and your shots land a twelfth the harder", melee: 0.08, ranged: 0.08 },
-    ithriel: { label: "A Thread of the Veil", does: "your spells strike a sixth the harder", spell: 0.15 },
-    morvaine: { label: "The Lantern's Ward", does: "a quarter of magic's harm kept off you, and your armour the stronger", wardMagic: 0.25, armor: 0.03 },
-    seliane: { label: "The Rose's Grace", does: "your healing a quarter the stronger, and your breath back a quarter the faster", heal: 0.25, recoveryTimes: 1.25 },
-    dunmar: { label: "Anvilhand's Mettle", does: "your armour the stronger, and your shield's bash the harder", armor: 0.06, bash: 0.15 },
-    tharos: { label: "Thunder in the Hand", does: "your blows stun the more and land a little harder, and a quarter of the storm's harm kept off you", stun: 0.2, melee: 0.05, wardAir: 0.25 },
-    nerreth: { label: "The Tide's Strength", does: "a quarter more breath, and a third of water's harm kept off you", staminaTimes: 1.25, wardWater: 0.3 },
-    ceryn: { label: "Harvest Plenty", does: "fifteen more hit points, and your breath back a third the faster", hp: 15, recoveryTimes: 1.3 },
-    lunara: { label: "Moonsight", does: "you see in the dark as the night's creatures do, and dodge the more", darkSight: true, dodge: 0.05 },
-    wick: { label: "Fortune's Wink", does: "you dodge the more, and find a quarter more gold", dodge: 0.06, fortune: 0.25 },
-    bacchar: { label: "Revelry", does: "half as much breath again and your blows the harder, if your guard's the looser", staminaTimes: 1.5, melee: 0.06, armor: -0.02 },
+    aurelia: { label: w`Aurelia's Dawn`, does: w`your blood runs warm: twenty more hit points, and your healing a sixth the stronger`, hp: 20, heal: 0.15 },
+    brannoc: { label: w`The Red Horn`, does: w`your blows and your shots land a twelfth the harder`, melee: 0.08, ranged: 0.08 },
+    ithriel: { label: w`A Thread of the Veil`, does: w`your spells strike a sixth the harder`, spell: 0.15 },
+    morvaine: { label: w`The Lantern's Ward`, does: w`a quarter of magic's harm kept off you, and your armour the stronger`, wardMagic: 0.25, armor: 0.03 },
+    seliane: { label: w`The Rose's Grace`, does: w`your healing a quarter the stronger, and your breath back a quarter the faster`, heal: 0.25, recoveryTimes: 1.25 },
+    dunmar: { label: w`Anvilhand's Mettle`, does: w`your armour the stronger, and your shield's bash the harder`, armor: 0.06, bash: 0.15 },
+    tharos: { label: w`Thunder in the Hand`, does: w`your blows stun the more and land a little harder, and a quarter of the storm's harm kept off you`, stun: 0.2, melee: 0.05, wardAir: 0.25 },
+    nerreth: { label: w`The Tide's Strength`, does: w`a quarter more breath, and a third of water's harm kept off you`, staminaTimes: 1.25, wardWater: 0.3 },
+    ceryn: { label: w`Harvest Plenty`, does: w`fifteen more hit points, and your breath back a third the faster`, hp: 15, recoveryTimes: 1.3 },
+    lunara: { label: w`Moonsight`, does: w`you see in the dark as the night's creatures do, and dodge the more`, darkSight: true, dodge: 0.05 },
+    wick: { label: w`Fortune's Wink`, does: w`you dodge the more, and find a quarter more gold`, dodge: 0.06, fortune: 0.25 },
+    bacchar: { label: w`Revelry`, does: w`half as much breath again and your blows the harder, if your guard's the looser`, staminaTimes: 1.5, melee: 0.06, armor: -0.02 },
 });
 
 /** Each god's gift as a boon (host.js), for SHRINE.ms: by its id. */
@@ -74,7 +75,7 @@ export function shrinesOf(plan) {
 export const shrineOf = (plan, id) => shrinesOf(plan).find(({ site }) => site.id === id) ?? null;
 
 /** The god a shrine's to, as they're named: "Tharos, the Thunderlord". */
-export const godWords = (god) => (PANTHEON[god] ? `${PANTHEON[god].name}, ${PANTHEON[god].title}` : "a forgotten god");
+export const godWords = (god) => (PANTHEON[god] ? w`${PANTHEON[god].name}, ${PANTHEON[god].title}##a god, and what they're called` : w`a forgotten god`);
 
 /** The shrine whose sanctuary a point's in ([x, y] metres, out in the world: SHRINE.sanctuary of where it rests), or null. */
 export function sanctuaryAt(plan, [x, y]) {

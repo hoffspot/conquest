@@ -22,6 +22,7 @@
 
 import { atan2, cos, hypot, sin } from "./exact.js";
 import { FORMATION, placeAt, placesOf, rolesOf } from "./formation.js";
+import { w } from "./words.js";
 
 /**
  * How a side stands (metres, and shares of it):
@@ -60,13 +61,13 @@ export const COMMANDER = Object.freeze({ hp: 6, power: 1.3, armor: 0.2, aura: 14
  * troops are called (`guard`: "Northern huscarl"), the first of them their standard-bearer.
  */
 export const COMMANDERS = Object.freeze({
-    bandits: Object.freeze({ title: "Bandit King", guard: "king's man", names: Object.freeze(["Mord", "Garrick", "Black Tam", "Vosk", "Red Hale", "Crake"]) }),
-    northmen: Object.freeze({ title: "Jarl", guard: "huscarl", names: Object.freeze(["Ulfgar", "Hrothmar", "Sigvald", "Eirik", "Thorbrand", "Ragnvald"]) }),
-    cult: Object.freeze({ title: "Ash Prophet", guard: "flame-sworn", names: Object.freeze(["Vael", "Morrow", "Isca", "Cinder", "Oseth", "Harrow"]) }),
-    sellswords: Object.freeze({ title: "Captain", guard: "veteran", names: Object.freeze(["Varro", "Dunstan", "Ilse", "Marek", "Corvin", "Brenna"]) }),
-    corsairs: Object.freeze({ title: "Corsair Captain", guard: "old salt", names: Object.freeze(["Saltjaw", "Ness", "Quill", "Barra", "Doyle", "Mags"]) }),
-    town: Object.freeze({ title: "Captain of the Guard", guard: "household guard", names: Object.freeze(["Aldric", "Maren", "Tobin", "Elsbeth", "Rowan", "Hale"]) }),
-    army: Object.freeze({ title: "General", guard: "household guard", names: Object.freeze(["Aldous", "Severa", "Kendrick", "Ysolde", "Bram", "Corwen"]) }),
+    bandits: Object.freeze({ title: w`Bandit King`, guard: w`king's man`, names: Object.freeze(["Mord", "Garrick", "Black Tam", "Vosk", "Red Hale", "Crake"]) }),
+    northmen: Object.freeze({ title: w`Jarl`, guard: w`huscarl`, names: Object.freeze(["Ulfgar", "Hrothmar", "Sigvald", "Eirik", "Thorbrand", "Ragnvald"]) }),
+    cult: Object.freeze({ title: w`Ash Prophet`, guard: w`flame-sworn`, names: Object.freeze(["Vael", "Morrow", "Isca", "Cinder", "Oseth", "Harrow"]) }),
+    sellswords: Object.freeze({ title: w`Captain`, guard: w`veteran`, names: Object.freeze(["Varro", "Dunstan", "Ilse", "Marek", "Corvin", "Brenna"]) }),
+    corsairs: Object.freeze({ title: w`Corsair Captain`, guard: w`old salt`, names: Object.freeze(["Saltjaw", "Ness", "Quill", "Barra", "Doyle", "Mags"]) }),
+    town: Object.freeze({ title: w`Captain of the Guard`, guard: w`household guard`, names: Object.freeze(["Aldric", "Maren", "Tobin", "Elsbeth", "Rowan", "Hale"]) }),
+    army: Object.freeze({ title: w`General`, guard: w`household guard`, names: Object.freeze(["Aldous", "Severa", "Kendrick", "Ysolde", "Bram", "Corwen"]) }),
 });
 
 /** What a standard-bearer's called ("Northern standard-bearer"). */

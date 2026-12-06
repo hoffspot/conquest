@@ -36,6 +36,7 @@
 // It only shows and asks: what's done is the host's (core/host.js commands), through the game.
 
 import { t, tr } from "../core/words.js";
+import { kilometresSaid, metresSaid, number } from "./numbers.js";
 
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
 
@@ -63,7 +64,7 @@ export function bearing(from, to, near = 60) {
 
     const way = COMPASS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
 
-    return t`${distance < 1000 ? `${Math.round(distance / 10) * 10} m` : `${(distance / 1000).toFixed(1)} km`} ${way}##distance, way`;
+    return t`${distance < 1000 ? metresSaid(Math.round(distance / 10) * 10) : kilometresSaid(number(distance / 1000, 1))} ${way}##distance, way`;
 }
 
 /** Which way alone somewhere is from a point ("north-east"), or null for none or "here". */
@@ -245,7 +246,7 @@ export class JournalPanel {
 
     /**
      * Show (or show again) where the player stands: { standing: { title, points, from, to, opens,
-     * next }, guild (their card from the adventurers' guilds: { title, merit, from, to, opens,
+     * next }, guild (their card from the adventurers' guilds: { title, key, merit, from, to, opens,
      * next }, or null till they register), requests: [{ id, title, from, text, progress, where, left,
      * shared (who of their party shared it with them, or null) }], party (whether they're in one, with
      * others: each request to share with them), people: { name,
@@ -322,7 +323,7 @@ export class JournalPanel {
                 guildBar,
                 element("p", "journal-note", guild.next ? t`${guild.to - guild.merit} more merit to ${guild.next.title}: ${guild.next.opens}` : t`Mithril: there's no higher rank.`),
             );
-            card.dataset.rank = guild.title.toLowerCase();
+            card.dataset.rank = guild.key;
         } else {
             card.append(element("p", "journal-note", t`Not registered. Any guild's receptionist will sign you up: one card, good at every branch.`));
         }
@@ -502,7 +503,7 @@ export class JournalPanel {
                     const row = element("li", `journal-trail${tonight ? " tracked" : ""}`);
                     const head = element("div", "journal-request-head");
 
-                    head.append(element("span", "journal-request-title", tr(name)), element("span", "journal-request-from", tonight ? t`Awake tonight` : t`The ${phase}`));
+                    head.append(element("span", "journal-request-title", tr(name)), element("span", "journal-request-from", tonight ? t`Awake tonight` : t`The ${phase}##the moon a ring wakes under`));
                     row.append(head, element("p", "journal-request-progress", [t`Wakes under the ${phase}`, tr(where)].filter(Boolean).join(" · ")));
 
                     return row;

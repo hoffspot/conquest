@@ -4,7 +4,8 @@ import { expect, playing, test } from "./fixtures.js";
 // The game read in another language (client/js/core/words.js, app/language.js;
 // docs/LANGUAGES.md): the page's own words said in it as the page starts, the language chosen at
 // the title and kept, and the page's words found by the browser just as the tests' own reading of
-// the page finds them (scripts/words.js), which is what holds every language to every key.
+// the page finds them (scripts/words.js), which is what holds every language to every key; a game
+// played in Spanish, the core's names with it; and the rules page in Japanese.
 
 test.beforeEach(async ({ page }) => {
     page.on("pageerror", (error) => {
@@ -17,12 +18,14 @@ const title = async (page, address) => {
     await expect(page.locator("#title")).toBeVisible({ timeout: 120000 });
 };
 
-test("in English nothing's read and nothing's changed: no language's words, the page as it's written, and no choice of language till they're offered", async ({ page }) => {
+test("in English nothing's read and nothing's changed: no language's words, the page as it's written; and the languages offered on the title, each named in itself, English chosen", async ({ page }) => {
     await title(page, "/");
 
     expect(await page.evaluate(() => [document.documentElement.lang, typeof globalThis.PELLAGOS_WORDS, [...document.scripts].filter((each) => each.src.includes("/i18n/")).length])).toEqual(["en", "undefined", 0]);
     await expect(page.locator("#newbutton")).toHaveText("New character");
-    await expect(page.locator("#titlelanguage")).toBeHidden();
+    await expect(page.locator("#titlelanguage")).toBeVisible();
+    await expect(page.locator("#titlelanguagechoice")).toHaveValue("en");
+    expect(await page.locator("#titlelanguagechoice option").allTextContents()).toEqual(["English", "Español", "日本語"]);
 });
 
 test("the page read in Japanese by its address: its words said in Japanese before anything's shown, a sentence's own elements kept and put where Japanese wants them; then Spanish chosen at the title, kept, and the page started again in it", async ({ page }) => {
@@ -109,4 +112,22 @@ test("a game played in Spanish: what the game's code words as it runs is said in
     await expect(page.locator("section.pack")).toContainText(words.Skills);
     expect([words.Pack, words.Skills]).not.toEqual(["Pack", "Skills"]);
     expect(await page.locator("section.pack").innerText()).not.toMatch(/\bSkills\b|\bPack\b/);
+
+    // What the core names (core/gear.js: what's worn), said where the page shows it
+    expect(words["Leather boots"]).not.toBe("Leather boots");
+    await expect(page.locator("section.pack")).toContainText(words["Leather boots"]);
+    expect(await page.locator("section.pack").innerText()).not.toMatch(/Leather boots/);
+});
+
+test("the rules page read in Japanese by its address: its own words said in it, and its links keeping the language", async ({ page }) => {
+    await page.goto("/rules.html?lang=ja");
+    await expect(page.locator("h1")).toBeVisible();
+
+    const words = await page.evaluate(() => globalThis.PELLAGOS_WORDS);
+    const said = Object.entries(words).filter(([key, value]) => key !== value);
+
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe("ja");
+    expect(said.length).toBeGreaterThan(40);
+    expect(Object.values(words)).toContain(await page.locator("h1").innerText());
+    expect(await page.locator("a[href*='privacy.html']").first().getAttribute("href")).toContain("lang=ja");
 });

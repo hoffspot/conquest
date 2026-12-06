@@ -26,6 +26,7 @@ import { rollGear } from "./gear.js";
 import { CHEST_GOLD } from "./places.js";
 import { ITEMS, rollBoost } from "./progress.js";
 import { foundMap } from "./treasure.js";
+import { w } from "./words.js";
 
 /**
  * How often a card's dealt: one each `every` metres ([least, most]) a player crosses the wilds; and
@@ -161,7 +162,7 @@ export const FINDS = Object.freeze({
 });
 
 /** The boon of a night at an old campsite: the breath back half again as fast, a little more healed by every heal, for 20 minutes. */
-export const WELL_RESTED = Object.freeze({ id: "rested", label: "Well rested", recoveryTimes: 1.5, heal: 0.1, ms: 20 * 60000 });
+export const WELL_RESTED = Object.freeze({ id: "rested", label: w`Well rested`, recoveryTimes: 1.5, heal: 0.1, ms: 20 * 60000 });
 
 /**
  * A player's share of a fallen adventurer's remains, out where the land's of a tier (random.js

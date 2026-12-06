@@ -18,6 +18,7 @@
 // Pure data, no DOM; the same for the same plan.
 
 import { createRandom } from "./random.js";
+import { w } from "./words.js";
 
 /** Who can hold a place: its people (friendly to those not at war with them), outlaws, the restless dead, a great beast, or no one. */
 export const HOLDERS = Object.freeze(["friendly", "bandits", "dead", "beast"]);
@@ -85,6 +86,55 @@ export const PLACE_KINDS = Object.freeze({
     // The wild camps (the world plan's): their faction's
     camp: { size: "medium", icon: "camp", holds: [] },
 });
+
+/**
+ * What each kind of place is called: a kind is its own English word (a plan's site has it as its
+ * `kind`), and it's worded here so a language has it. `word`: the bare noun, small, no article,
+ * as a slot takes it ("Oakmere (watchtower)"); `the`: as a sentence names a place with no name
+ * of its own ("Outlaws hold the cave"), whole, the article the language's own.
+ */
+export const PLACE_WORDS = Object.freeze({
+    castle: { word: w`castle`, the: w`the castle` },
+    manor: { word: w`manor`, the: w`the manor` },
+    abbey: { word: w`abbey`, the: w`the abbey` },
+    windmill: { word: w`windmill`, the: w`the windmill` },
+    watchtower: { word: w`watchtower`, the: w`the watchtower` },
+    "tree hall": { word: w`tree hall`, the: w`the tree hall` },
+    starwatch: { word: w`starwatch`, the: w`the starwatch` },
+    moonwell: { word: w`moonwell`, the: w`the moonwell` },
+    "spider shrine": { word: w`spider shrine`, the: w`the spider shrine` },
+    "obsidian spire": { word: w`obsidian spire`, the: w`the obsidian spire` },
+    "shadow gate": { word: w`shadow gate`, the: w`the shadow gate` },
+    "sun temple": { word: w`sun temple`, the: w`the sun temple` },
+    "pride rock": { word: w`pride rock`, the: w`the pride rock` },
+    "watering hole": { word: w`watering hole`, the: w`the watering hole` },
+    ziggurat: { word: w`ziggurat`, the: w`the ziggurat` },
+    hatchery: { word: w`hatchery`, the: w`the hatchery` },
+    "serpent pool": { word: w`serpent pool`, the: w`the serpent pool` },
+    "war totem": { word: w`war totem`, the: w`the war totem` },
+    "skull pit": { word: w`skull pit`, the: w`the skull pit` },
+    "fighting pit": { word: w`fighting pit`, the: w`the fighting pit` },
+    ruins: { word: w`ruins`, the: w`the ruins` },
+    "ruined castle": { word: w`ruined castle`, the: w`the ruined castle` },
+    cave: { word: w`cave`, the: w`the cave` },
+    "dragon's lair": { word: w`dragon's lair`, the: w`the dragon's lair` },
+    "dreadthorn's lair": { word: w`dreadthorn's lair`, the: w`the dreadthorn's lair` },
+    "werewolf's den": { word: w`werewolf's den`, the: w`the werewolf's den` },
+    "rift tower": { word: w`rift tower`, the: w`the rift tower` },
+    "ruined quarry": { word: w`ruined quarry`, the: w`the ruined quarry` },
+    "sundered ring": { word: w`sundered ring`, the: w`the sundered ring` },
+    bellhaven: { word: w`bellhaven`, the: w`the bellhaven` },
+    shrine: { word: w`shrine`, the: w`the shrine` },
+    "standing stones": { word: w`standing stones`, the: w`the standing stones` },
+    graveyard: { word: w`graveyard`, the: w`the graveyard` },
+    camp: { word: w`camp`, the: w`the camp` },
+});
+
+/** A kind of place, in a word: PLACE_WORDS', or the kind as it is. */
+export const placeWord = (kind) => PLACE_WORDS[kind]?.word ?? kind;
+
+/** A place with no name of its own, by its kind: "the ruins". */
+export const placeThe = (kind) => PLACE_WORDS[kind]?.the ?? w`the ${kind}##a kind of place`;
 
 /**
  * Who holds a place held by outlaws or the dead, and how many (host.js #places): the band (`folk`:

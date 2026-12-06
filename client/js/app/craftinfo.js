@@ -16,7 +16,7 @@ import { blockMost, GEAR, levelFactor, levelOf, statsOf } from "../core/gear.js"
 import { INGREDIENTS } from "../core/materials.js";
 import { ITEMS, itemLabel, priceOf, QUALITIES } from "../core/progress.js";
 import { RECIPES } from "../core/recipes.js";
-import { listed, t, tr } from "../core/words.js";
+import { listed, t, tr, worded as inLanguage } from "../core/words.js";
 import { whereOf } from "./bestiary.js";
 import { blowsOf, boostsWorded, effectWords, kindOf, MAKES, rangeWorded, worded } from "./gearinfo.js";
 
@@ -87,8 +87,16 @@ const UNCOUNTED = /(wood|silk|leather|hair|fur|mahogany|grave-iron|quartz|jasper
 // more than one ("rings") as it is
 const more = (word) => (word.endsWith("tooth") ? `${word.slice(0, -5)}teeth` : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : /(s|x|z|ch|sh)$/.test(word) ? word : `${word}s`);
 
-/** Some of a thing, in words: "an iron ingot", "3 iron ingots", "2 bolts of linen", "2 pieces of oak wood". */
+/**
+ * Some of a thing, in words: "an iron ingot", "3 iron ingots", "2 bolts of linen", "2 pieces of
+ * oak wood". More than one, in another language: so many of its name for one (never cut at
+ * " of ", which is English's), which the language sets down as needs no word for many.
+ */
 export function thingsSaid({ id, count = 1 }) {
+    if (count > 1 && inLanguage()) {
+        return t`${count} ${tr(itemLabel({ id })).toLowerCase()}##so many of a thing`;
+    }
+
     const name = itemLabel({ id }).toLowerCase();
 
     if (count <= 1) {
@@ -262,11 +270,11 @@ export function previewInfo(shown, base) {
 const READ_AS = Object.freeze([
     ["sword", t`In a weapon`],
     ["wand", t`In a wand or grimoire`],
-    ["helm", t`Worn`],
+    ["helm", t`Worn##a material, in what's worn`],
 ]);
 
 // Some pieces' names, in words: the first few, and how many more
-const someNames = (bases, most = 6) => listed([...bases.slice(0, most).map((base) => itemLabel({ id: base }).toLowerCase()), ...(bases.length > most ? [t`${bases.length - most} more`] : [])]);
+const someNames = (bases, most = 6) => listed([...bases.slice(0, most).map((base) => tr(itemLabel({ id: base })).toLowerCase()), ...(bases.length > most ? [t`${bases.length - most} more`] : [])]);
 
 // How many creatures not yet in the bestiary an ingredient's card says where they're met
 const UNKNOWN_SAID = 3;

@@ -13,10 +13,10 @@
 // Pure data and a little bookkeeping, no DOM.
 
 import { candidatesAt, CREATURES, tierAt } from "./creatures.js";
-import { bandOf, holderOf, placesOf } from "./places.js";
+import { bandOf, holderOf, placesOf, placeThe } from "./places.js";
 import { PARTS, SPOILS } from "./spoils.js";
 import { rollTome, SPELLS } from "./spells.js";
-import { ADJECTIVES } from "./war/peoples.js";
+import { ADJECTIVES, resourceWord, worksNamed } from "./war/peoples.js";
 import { STAGES } from "./war/war.js";
 import { hypot } from "./exact.js";
 import { circleOf, rumoursNear, rumourWord, warningOf } from "./rumours.js";
@@ -24,15 +24,16 @@ import { compass, wayOf } from "./ways.js";
 import { landAt } from "./worldplan/plan.js";
 import { KEEP_MISSIONS, MISSIONS, MOST_MISSIONS } from "./missions.js";
 import { dueAt, onTheRoad, untilOf } from "./hurry.js";
+import { w } from "./words.js";
 
 /** The ranks: each one's title, the standing it takes, and what it opens. */
 export const STANDINGS = Object.freeze([
-    { title: "Commoner", points: 0, opens: "Work from the reeves at the town halls." },
-    { title: "Freeholder", points: 60, opens: "Scouting for the reeves." },
-    { title: "Retainer", points: 180, opens: "An audience at the keep, work from the ruler, and the pick of its armoury." },
-    { title: "Knight", points: 400, opens: "The war table in the keep, a say in where the army marches next and where the council builds, and, serving another, when to rise." },
-    { title: "Lord", points: 800, opens: "Orders for the army at the war table, and a say in war and peace." },
-    { title: "Councillor", points: 1500, opens: "A seat on the council: your word weighs the most." },
+    { title: w`Commoner`, points: 0, opens: w`Work from the reeves at the town halls.` },
+    { title: w`Freeholder`, points: 60, opens: w`Scouting for the reeves.` },
+    { title: w`Retainer`, points: 180, opens: w`An audience at the keep, work from the ruler, and the pick of its armoury.` },
+    { title: w`Knight`, points: 400, opens: w`The war table in the keep, a say in where the army marches next and where the council builds, and, serving another, when to rise.` },
+    { title: w`Lord`, points: 800, opens: w`Orders for the army at the war table, and a say in war and peace.` },
+    { title: w`Councillor`, points: 1500, opens: w`A seat on the council: your word weighs the most.` },
 ]);
 
 /** The rank that opens each thing. */
@@ -63,37 +64,37 @@ const KEEP_DONE = 12;
  * guilds' a little more for the same work, as they pay in gold and merit, not standing.
  */
 export const REQUESTS = Object.freeze({
-    message: { title: "A letter to carry", rank: 0, turns: 12, reward: { standing: 10, gold: 12, perKm: { standing: 5, gold: 12 } } },
-    tithe: { title: "A tithe for the treasury", rank: 0, turns: 30, reward: { standing: 0, gold: 0 } },
-    bounty: { title: "Thin their numbers", rank: 0, turns: 60, reward: { standing: 4, gold: 8, each: { standing: 6, gold: 6 } } },
-    wild: { title: "Clear the roads", rank: 0, turns: 45, reward: { standing: 6, gold: 8, each: { standing: 8, gold: 5 } } },
-    scout: { title: "Scouting", rank: OPENS.scout, turns: 40, reward: { standing: 25, gold: 30 } },
-    defend: { title: "Hold the town", rank: OPENS.defend, turns: null, reward: { standing: 50, gold: 60 } },
-    rout: { title: "Break the camp", rank: OPENS.rout, turns: 40, reward: { standing: 60, gold: 80 } },
-    escort: { title: "See the envoy there", rank: OPENS.escort, turns: null, reward: { standing: 70, gold: 80 } },
-    waylay: { title: "Stop their envoy", rank: OPENS.waylay, turns: null, reward: { standing: 70, gold: 100 } },
+    message: { title: w`A letter to carry`, rank: 0, turns: 12, reward: { standing: 10, gold: 12, perKm: { standing: 5, gold: 12 } } },
+    tithe: { title: w`A tithe for the treasury`, rank: 0, turns: 30, reward: { standing: 0, gold: 0 } },
+    bounty: { title: w`Thin their numbers`, rank: 0, turns: 60, reward: { standing: 4, gold: 8, each: { standing: 6, gold: 6 } } },
+    wild: { title: w`Clear the roads`, rank: 0, turns: 45, reward: { standing: 6, gold: 8, each: { standing: 8, gold: 5 } } },
+    scout: { title: w`Scouting`, rank: OPENS.scout, turns: 40, reward: { standing: 25, gold: 30 } },
+    defend: { title: w`Hold the town`, rank: OPENS.defend, turns: null, reward: { standing: 50, gold: 60 } },
+    rout: { title: w`Break the camp`, rank: OPENS.rout, turns: 40, reward: { standing: 60, gold: 80 } },
+    escort: { title: w`See the envoy there`, rank: OPENS.escort, turns: null, reward: { standing: 70, gold: 80 } },
+    waylay: { title: w`Stop their envoy`, rank: OPENS.waylay, turns: null, reward: { standing: 70, gold: 100 } },
     // (The works and their convoys: docs/WAR.md *Convoys*)
-    convoy: { title: "See the convoy in", rank: OPENS.convoy, turns: null, reward: { standing: 45, gold: 60 } },
-    plunder: { title: "Fall on their convoy", rank: OPENS.plunder, turns: null, reward: { standing: 55, gold: 80 } },
-    retake: { title: "Win back the works", rank: OPENS.retake, turns: 40, reward: { standing: 50, gold: 70 } },
-    seize: { title: "Take their works", rank: OPENS.seize, turns: 40, reward: { standing: 70, gold: 90 } },
+    convoy: { title: w`See the convoy in`, rank: OPENS.convoy, turns: null, reward: { standing: 45, gold: 60 } },
+    plunder: { title: w`Fall on their convoy`, rank: OPENS.plunder, turns: null, reward: { standing: 55, gold: 80 } },
+    retake: { title: w`Win back the works`, rank: OPENS.retake, turns: 40, reward: { standing: 50, gold: 70 } },
+    seize: { title: w`Take their works`, rank: OPENS.seize, turns: 40, reward: { standing: 70, gold: 90 } },
     // (An enemy's town taken, its whole garrison put to the sword: docs/WAR.md *Standing armies*)
-    take: { title: "Take the town", rank: OPENS.take, turns: 60, reward: { standing: 120, gold: 160 } },
+    take: { title: w`Take the town`, rank: OPENS.take, turns: 60, reward: { standing: 120, gold: 160 } },
     // The adventurers' guild's contracts (M8): open to any registered adventurer, of any people,
     // paid in gold and the guild's merit, never their people's standing; `rank` here is the guild
     // rank each is first offered at (GUILD_RANKS)
-    beasts: { title: "Beasts on the roads", rank: 0, turns: 45, reward: { standing: 0, gold: 10, each: { standing: 0, gold: 7 }, merit: 3 } },
-    hunt: { title: "A bounty", rank: 1, turns: 60, reward: { standing: 0, gold: 8, each: { standing: 0, gold: 6 }, merit: 4 } },
-    camp: { title: "The camp outside the walls", rank: 2, turns: 40, reward: { standing: 0, gold: 70, merit: 6 } },
-    parts: { title: "Wanted at the guild", rank: 0, turns: 60, reward: { standing: 0, gold: 4, share: 1.6, merit: 2 } },
+    beasts: { title: w`Beasts on the roads`, rank: 0, turns: 45, reward: { standing: 0, gold: 10, each: { standing: 0, gold: 7 }, merit: 3 } },
+    hunt: { title: w`A bounty`, rank: 1, turns: 60, reward: { standing: 0, gold: 8, each: { standing: 0, gold: 6 }, merit: 4 } },
+    camp: { title: w`The camp outside the walls`, rank: 2, turns: 40, reward: { standing: 0, gold: 70, merit: 6 } },
+    parts: { title: w`Wanted at the guild`, rank: 0, turns: 60, reward: { standing: 0, gold: 4, share: 1.6, merit: 2 } },
     // (A place said to be out there, still to be found, gone near enough to see: what's said of it,
     // core/rumours.js; nothing lost for letting it run out)
-    survey: { title: "A look round", rank: 0, turns: 45, reward: { standing: 0, gold: 12, merit: 2 } },
+    survey: { title: w`A look round`, rank: 0, turns: 45, reward: { standing: 0, gold: 12, merit: 2 } },
     // (A sealed package to another town's guild, on the way to strangers: offerCourier)
-    courier: { title: "A sealed package", rank: 0, turns: 12, reward: { standing: 0, gold: 14, perKm: { standing: 0, gold: 14 }, merit: 3 } },
+    courier: { title: w`A sealed package`, rank: 0, turns: 12, reward: { standing: 0, gold: 14, perKm: { standing: 0, gold: 14 }, merit: 3 } },
     // (A place held by outlaws or the dead put to the sword: more for a bigger place, and more for
     // each tier of its land's danger; its merit by its size)
-    clear: { title: "Put them to the sword", rank: 0, turns: 90, reward: { standing: 0, gold: 30, size: { small: 0, medium: 25, large: 60 }, tier: 9, merit: { small: 4, medium: 7, large: 12 } } },
+    clear: { title: w`Put them to the sword`, rank: 0, turns: 90, reward: { standing: 0, gold: 30, size: { small: 0, medium: 25, large: 60 }, tier: 9, merit: { small: 4, medium: 7, large: 12 } } },
 });
 
 /**
@@ -106,12 +107,12 @@ export const REQUESTS = Object.freeze({
  * step through the guild's portals costs them, times the Copper's (`fare`: core/portals.js).
  */
 export const GUILD_RANKS = Object.freeze([
-    { title: "Copper", merit: 0, more: 0, level: 1, pay: 1, fare: 1, opens: "Beasts on the roads, parts wanted at the guild, sealed packages, and the small places to clear." },
-    { title: "Iron", merit: 10, more: 1, level: 1, pay: 1.1, fare: 0.8, opens: "Bounties on the soldiers of a people at war, more of everything asked, and a fifth off the portals." },
-    { title: "Bronze", merit: 30, more: 1, level: 2, pay: 1.25, fare: 0.6, opens: "The camps outside the walls, the middling places to clear, beasts of level 2 or more, and two fifths off the portals." },
-    { title: "Silver", merit: 70, more: 2, level: 3, pay: 1.4, fare: 0.4, opens: "Beasts of level 3 or more, more of everything asked, and three fifths off the portals." },
-    { title: "Gold", merit: 140, more: 3, level: 4, pay: 1.6, fare: 0.2, opens: "The great places to clear, beasts of level 4 or more, more of everything asked, and four fifths off the portals." },
-    { title: "Mithril", merit: 250, more: 4, level: 5, pay: 1.8, fare: 0, opens: "The hardest work the guilds have, beasts of level 5 or more, the best pay, and the portals free." },
+    { title: w`Copper`, merit: 0, more: 0, level: 1, pay: 1, fare: 1, opens: w`Beasts on the roads, parts wanted at the guild, sealed packages, and the small places to clear.` },
+    { title: w`Iron`, merit: 10, more: 1, level: 1, pay: 1.1, fare: 0.8, opens: w`Bounties on the soldiers of a people at war, more of everything asked, and a fifth off the portals.` },
+    { title: w`Bronze`, merit: 30, more: 1, level: 2, pay: 1.25, fare: 0.6, opens: w`The camps outside the walls, the middling places to clear, beasts of level 2 or more, and two fifths off the portals.` },
+    { title: w`Silver`, merit: 70, more: 2, level: 3, pay: 1.4, fare: 0.4, opens: w`Beasts of level 3 or more, more of everything asked, and three fifths off the portals.` },
+    { title: w`Gold`, merit: 140, more: 3, level: 4, pay: 1.6, fare: 0.2, opens: w`The great places to clear, beasts of level 4 or more, more of everything asked, and four fifths off the portals.` },
+    { title: w`Mithril`, merit: 250, more: 4, level: 5, pay: 1.8, fare: 0, opens: w`The hardest work the guilds have, beasts of level 5 or more, the best pay, and the portals free.` },
 ]);
 
 /**
@@ -168,7 +169,7 @@ export const WANTED_PARTS = Object.freeze([...new Set(WANTED_FROM.flatMap(partsO
 const LAND_STEP = 100;
 
 // A thing's name for more than one ("wolf fangs", "slime jelly", "frog legs")
-const many = (label) => (/(s|y|dust|silk|meat|jelly|blood|skin)$/i.test(label) ? label : `${label}s`).toLowerCase();
+const many = (label) => (/(s|y|dust|silk|meat|jelly|blood|skin)$/i.test(label) ? label.toLowerCase() : w`${label.toLowerCase()}s##more than one of a thing`);
 
 /**
  * How near (m) a player goes to see what they're scouting, to be there to hold a town (from its
@@ -209,7 +210,7 @@ export function armouryGift(rank, weapon, withShield, people = "human") {
 const apart = ([ax, ay], [bx, by]) => hypot(ax - bx, ay - by);
 
 // The words for a people's soldiers ("orcish soldiers")
-const soldiersOf = (realm) => `${ADJECTIVES[realm] ?? realm} soldiers`;
+const soldiersOf = (realm) => w`${ADJECTIVES[realm] ?? realm} soldiers`;
 
 // Which towns have someone to take a letter to: a reeve at a town hall, or the steward at a keep
 const HALLED = Object.freeze(["town", "city", "capital"]);
@@ -347,13 +348,13 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
         case "message": {
             const to = random.pick(others);
             const km = apart(to.at, town.at) / 1000;
-            const whom = to.kind === "capital" ? `the steward at the keep in ${to.name}` : `the reeve at ${to.name}'s town hall`;
+            const whom = to.kind === "capital" ? w`the steward at the keep in ${to.name}` : w`the reeve at ${to.name}'s town hall`;
 
             return {
                 ...base,
                 key: to.id,
                 target: { town: to.id, name: to.name, at: [...to.at], post: to.kind === "capital" ? "keep" : "hall" },
-                text: `Carry this letter to ${whom}. It's sealed: see it stays that way.`,
+                text: w`Carry this letter to ${whom}. It's sealed: see it stays that way.`,
                 until: untilOf(war.turn, turns, town.at, to.at),
                 reward: worth(reward.standing + reward.perKm.standing * km, reward.gold + reward.perKm.gold * km),
             };
@@ -361,7 +362,7 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
         case "tithe": {
             const amount = 20 + 10 * Math.min(4, rank + war.stage);
 
-            const text = rising ? `Quietly, now. We're putting by arms against ${war.realm(rising).name}, for when the day comes. Bring ${amount} gold for them.` : `The treasury's thin. Bring ${amount} gold for it, and it won't be forgotten.`;
+            const text = rising ? w`Quietly, now. We're putting by arms against ${war.realm(rising).name}, for when the day comes. Bring ${amount} gold for them.` : w`The treasury's thin. Bring ${amount} gold for it, and it won't be forgotten.`;
 
             return { ...base, key: "tithe", target: { gold: amount }, text, until: untilOf(war.turn, turns), reward: worth(amount / 2, 0) };
         }
@@ -373,7 +374,7 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
                 ...base,
                 key: foe,
                 target: { realm: foe, need },
-                text: `We're at war with ${war.realm(foe).name}. Bring down ${need} of the ${soldiersOf(foe)}, wherever you find them.`,
+                text: w`We're at war with ${war.realm(foe).name}. Bring down ${need} of the ${soldiersOf(foe)}, wherever you find them.`,
                 until: untilOf(war.turn, turns),
                 reward: worth(reward.standing + reward.each.standing * need, reward.gold + reward.each.gold * need),
             };
@@ -385,7 +386,7 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
                 ...base,
                 key: "wild",
                 target: { wild: true, need },
-                text: `Beasts and worse have been at travellers on the roads round ${town.name}. Put an end to ${need === 1 ? "one of them" : `${need} of them`}.`,
+                text: need === 1 ? w`Beasts and worse have been at travellers on the roads round ${town.name}. Put an end to one of them.` : w`Beasts and worse have been at travellers on the roads round ${town.name}. Put an end to ${need} of them.`,
                 until: untilOf(war.turn, turns),
                 reward: worth(reward.standing + reward.each.standing * need, reward.gold + reward.each.gold * need),
             };
@@ -395,7 +396,7 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
 
             const going = war.force(target.force)?.path?.at(-1) ?? target.at;
 
-            return { ...base, key, target, text: `Go and look at ${what}: how many, how armed, how dug in. Then come back and tell me.`, until: Math.max(timeFor(target.at), timeFor(going)), reward: worth(reward.standing, reward.gold) };
+            return { ...base, key, target, text: w`Go and look at ${what}: how many, how armed, how dug in. Then come back and tell me.`, until: Math.max(timeFor(target.at), timeFor(going)), reward: worth(reward.standing, reward.gold) };
         }
         case "defend": {
             const { town: held, camp } = random.pick(threatened);
@@ -404,7 +405,7 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
                 ...base,
                 key: held.id,
                 target: { town: held.id, name: held.name, at: [...held.at], camp: camp.id, realm: camp.realm },
-                text: `${war.realm(camp.realm).name} have camped within a march of ${held.name}. Get there, and help hold it until they're gone.`,
+                text: w`${war.realm(camp.realm).name} have camped within a march of ${held.name}. Get there, and help hold it until they're gone.`,
                 until: null,
                 due: dueBy(held.at),
                 reward: worth(reward.standing, reward.gold),
@@ -417,7 +418,7 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
                 ...base,
                 key: camp.id,
                 target: { force: camp.id, realm: camp.realm, at: [...camp.at], town: held.id, name: held.name },
-                text: `${war.realm(camp.realm).name} have a camp outside ${held.name}. Take what help you can find, and break it up: bring its soldiers down until it's too few to hold.`,
+                text: w`${war.realm(camp.realm).name} have a camp outside ${held.name}. Take what help you can find, and break it up: bring its soldiers down until it's too few to hold.`,
                 until: timeFor(camp.at),
                 due: dueBy(camp.at),
                 reward: worth(reward.standing, reward.gold),
@@ -430,8 +431,8 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
             return {
                 ...base,
                 key: envoy.id,
-                target: { force: envoy.id, realm: envoy.target, at: [...envoy.at], name: `our envoy to ${to.name}` },
-                text: `Our envoy is on the road to ${to.name}, and not everyone wants them to get there. Find them, and see them safe to ${war.town(to.seat)?.name ?? "their seat"}.`,
+                target: { force: envoy.id, realm: envoy.target, at: [...envoy.at], name: w`our envoy to ${to.name}` },
+                text: w`Our envoy is on the road to ${to.name}, and not everyone wants them to get there. Find them, and see them safe to ${war.town(to.seat)?.name ?? w`their seat`}.`,
                 until: null,
                 due: meetBy(envoy),
                 reward: worth(reward.standing, reward.gold),
@@ -444,8 +445,8 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
             return {
                 ...base,
                 key: envoy.id,
-                target: { force: envoy.id, realm: envoy.realm, at: [...envoy.at], name: `the envoy of ${from.name}` },
-                text: `${from.name} have an envoy on the road, and whatever they carry, it's no good to us. See they don't get where they're going.`,
+                target: { force: envoy.id, realm: envoy.realm, at: [...envoy.at], name: w`the envoy of ${from.name}` },
+                text: w`${from.name} have an envoy on the road, and whatever they carry, it's no good to us. See they don't get where they're going.`,
                 until: null,
                 due: meetBy(envoy),
                 reward: worth(reward.standing, reward.gold),
@@ -459,8 +460,8 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
             return {
                 ...base,
                 key: convoy.id,
-                target: { force: convoy.id, realm: convoy.realm, at: [...convoy.at], name: `our convoy of ${load}`, works: convoy.home },
-                text: `A convoy of ${Math.round(amount)} ${load} is on the road from ${worksName(war, convoy.home)} to ${to?.name ?? "the seat"}, and there are those who'd have it. Find it, and see it in.`,
+                target: { force: convoy.id, realm: convoy.realm, at: [...convoy.at], name: w`our convoy of ${resourceWord(load)}`, works: convoy.home },
+                text: w`A convoy of ${Math.round(amount)} ${resourceWord(load)} is on the road from ${worksName(war, convoy.home)} to ${to?.name ?? w`the seat`}, and there are those who'd have it. Find it, and see it in.`,
                 until: null,
                 due: meetBy(convoy),
                 reward: worth(reward.standing, reward.gold),
@@ -474,8 +475,8 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
             return {
                 ...base,
                 key: convoy.id,
-                target: { force: convoy.id, realm: convoy.realm, at: [...convoy.at], name: `the convoy of ${from.name}`, works: convoy.home },
-                text: `${from.name} have a convoy of ${load} on the road from ${worksName(war, convoy.home)}: their towers and garrisons are built of it. Fall on it, bring its guard down, and its goods are ours.`,
+                target: { force: convoy.id, realm: convoy.realm, at: [...convoy.at], name: w`the convoy of ${from.name}`, works: convoy.home },
+                text: w`${from.name} have a convoy of ${resourceWord(load)} on the road from ${worksName(war, convoy.home)}: their towers and garrisons are built of it. Fall on it, bring its guard down, and its goods are ours.`,
                 until: null,
                 due: meetBy(convoy),
                 reward: worth(reward.standing, reward.gold),
@@ -488,23 +489,21 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
             return {
                 ...base,
                 key: works.id,
-                target: { works: works.id, at: [...works.at], name: name.replace(/^the /, ""), realm: works.held ? null : works.owner },
+                target: { works: works.id, at: [...works.at], name: worksBare(war, works.id), realm: works.held ? null : works.owner },
                 text: works.held
-                    ? `Brigands hold ${name}, and nothing comes from it. Put them to the sword, and it's ours again.`
-                    : `${war.realm(works.owner).name} hold ${name}, and its goods go to them. Bring its guard down, and win it back for us.`,
+                    ? w`Brigands hold ${name}, and nothing comes from it. Put them to the sword, and it's ours again.`
+                    : w`${war.realm(works.owner).name} hold ${name}, and its goods go to them. Bring its guard down, and win it back for us.`,
                 until: timeFor(works.at),
                 reward: worth(reward.standing, reward.gold),
             };
         }
         case "seize": {
             const works = nearestTo(theirWorks, town.at);
-            const name = worksName(war, works.id);
-
             return {
                 ...base,
                 key: works.id,
-                target: { works: works.id, at: [...works.at], name: name.replace(/^the /, ""), realm: works.owner },
-                text: `${name[0].toUpperCase()}${name.slice(1)} keeps ${war.realm(works.owner).name} in ${YIELDED[works.kind] ?? "goods"}. Bring its guard down and it's ours, and its goods with it.`,
+                target: { works: works.id, at: [...works.at], name: worksBare(war, works.id), realm: works.owner },
+                text: w`${worksFirst(war, works.id)} keeps ${war.realm(works.owner).name} in ${YIELDED[works.kind] ?? w`goods`}. Bring its guard down and it's ours, and its goods with it.`,
                 until: timeFor(works.at),
                 reward: worth(reward.standing, reward.gold),
             };
@@ -517,7 +516,11 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
                 ...base,
                 key: there.id,
                 target: { town: there.id, at: [...there.at], name: there.name, realm: there.owner, quarters },
-                text: `${there.name} is held by ${war.realm(there.owner).name}. Put its whole garrison to the sword: its guards and patrols, and the guardsmen and their captain in its ${quarters}, and it's ours: our soldiers in it, and its taxes ours.`,
+                // (Each quarters' sentence whole: a guardhouse isn't a barracks in any language)
+                text:
+                    quarters === "guardhouse"
+                        ? w`${there.name} is held by ${war.realm(there.owner).name}. Put its whole garrison to the sword: its guards and patrols, and the guardsmen and their captain in its guardhouse, and it's ours: our soldiers in it, and its taxes ours.`
+                        : w`${there.name} is held by ${war.realm(there.owner).name}. Put its whole garrison to the sword: its guards and patrols, and the guardsmen and their captain in its barracks, and it's ours: our soldiers in it, and its taxes ours.`,
                 until: timeFor(there.at),
                 reward: worth(reward.standing, reward.gold),
             };
@@ -528,13 +531,27 @@ export function offerRequest({ war, realm, town: townId, post, giver, rank, held
 }
 
 // What each kind of works yields, in words
-const YIELDED = Object.freeze({ "lumber mill": "timber", mine: "iron", quarry: "stone" });
+const YIELDED = Object.freeze({ "lumber mill": w`timber`, mine: w`iron`, quarry: w`stone` });
 
 // A works, by name: "the Calbury lumber mill"
 const worksName = (war, id) => {
     const works = war.workAt?.(id);
 
-    return works ? `the ${works.name} ${works.kind}` : "their works";
+    return works ? worksNamed(works) : w`their works`;
+};
+
+// The same beginning a sentence, "The Calbury lumber mill", and as a request's target has it,
+// "Calbury lumber mill": each whole, for another language to say its own way
+const worksFirst = (war, id) => {
+    const works = war.workAt?.(id);
+
+    return works ? worksNamed(works, "first") : w`Their works`;
+};
+
+const worksBare = (war, id) => {
+    const works = war.workAt?.(id);
+
+    return works ? worksNamed(works, "bare") : w`their works`;
 };
 
 // The one of `things` (each with its `at`) nearest a point
@@ -548,7 +565,7 @@ const nearestTo = (things, at) => things.reduce((best, each) => (apart(each.at, 
 export const GUILD_TOMES = Object.freeze({ camp: 1, hunt: 0.35, clear: 0.5 });
 
 // A tome offered with a contract, in words
-const fromTheLibrary = (tome) => `The guild will add the Tome of ${SPELLS[tome].label} from its library.`;
+const fromTheLibrary = (tome) => w`The guild will add the Tome of ${SPELLS[tome].label} from its library.`;
 
 /**
  * A contract from an adventurers' guild's board in a town (docs/WAR.md M8), for anyone of any
@@ -615,7 +632,7 @@ export function offerContract({ war, town: townId, giver, realm = null, home = n
     const asked = (least) => least + grade.more + random.int(0, 2);
     // (Where the foes brought down count: within the guild's reach of its town)
     const near = { town: town.id, name: town.name, at: [...town.at], reach: GUILD_REACH };
-    const within = `within ${GUILD_REACH / 1000} km of ${town.name}`;
+    const within = w`within ${GUILD_REACH / 1000} km of ${town.name}`;
 
     switch (kind) {
         case "beasts": {
@@ -627,23 +644,35 @@ export function offerContract({ war, town: townId, giver, realm = null, home = n
             // the town, or on the hunting ground)
             const level = grade.level > 1 ? Math.min(grade.level, levelNear(war.plan, ground ?? town.at, home ?? town.at, ground ? HUNTING.reach : GUILD_REACH)) : 1;
             const need = asked(2);
-            const strong = level > 1 ? `, level ${level} or more` : "";
             const paid = pay(reward.gold + reward.each.gold * need);
 
             if (ground) {
-                const hunting = { town: null, name: "the hunting ground", at: ground, reach: HUNTING.reach };
+                const hunting = { town: null, name: w`the hunting ground`, at: ground, reach: HUNTING.reach };
 
                 return {
                     ...base,
                     key: town.id,
                     target: { wild: true, need, level, near: hunting, at: [...ground], name: hunting.name, towards: towards.id },
-                    text: `Wanted: someone to see off the beasts troubling the farms out ${wayOf(town, ground)}. ${need} of them${strong}, within ${HUNTING.reach} m of there, and the farmers will breathe again. Don't go much further out, mind. ${warningOf(towards)}`,
+                    text:
+                        level > 1
+                            ? w`Wanted: someone to see off the beasts troubling the farms out ${wayOf(town, ground)}. ${need} of them, level ${level} or more, within ${HUNTING.reach} m of there, and the farmers will breathe again. Don't go much further out, mind. ${warningOf(towards)}`
+                            : w`Wanted: someone to see off the beasts troubling the farms out ${wayOf(town, ground)}. ${need} of them, within ${HUNTING.reach} m of there, and the farmers will breathe again. Don't go much further out, mind. ${warningOf(towards)}`,
                     until: untilOf(war.turn, turns, town.at, ground),
                     reward: paid,
                 };
             }
 
-            return { ...base, key: town.id, target: { wild: true, need, level, near }, text: `Wanted: someone to see off the beasts on the roads round ${town.name}. ${need} of them${strong}, ${within}, and the carters will breathe again.`, until: untilOf(war.turn, turns), reward: paid };
+            return {
+                ...base,
+                key: town.id,
+                target: { wild: true, need, level, near },
+                text:
+                    level > 1
+                        ? w`Wanted: someone to see off the beasts on the roads round ${town.name}. ${need} of them, level ${level} or more, ${within}, and the carters will breathe again.`
+                        : w`Wanted: someone to see off the beasts on the roads round ${town.name}. ${need} of them, ${within}, and the carters will breathe again.`,
+                until: untilOf(war.turn, turns),
+                reward: paid,
+            };
         }
         case "survey": {
             // (The nearest place they're still to find, round about where it's said to be: its
@@ -654,8 +683,8 @@ export function offerContract({ war, town: townId, giver, realm = null, home = n
             return {
                 ...base,
                 key: place.id,
-                target: { place: place.id, at, radius, name: `somewhere ${compass(town.at, at)} of ${town.name}` },
-                text: `Folk in ${town.name} are saying: "${rumourWord(war.plan, place, town)}" The guild wants to know what's out there. Go near enough to see it, then come back and tell us. No need to fight it.`,
+                target: { place: place.id, at, radius, name: w`somewhere ${compass(town.at, at)} of ${town.name}` },
+                text: w`Folk in ${town.name} are saying: "${rumourWord(war.plan, place, town)}" The guild wants to know what's out there. Go near enough to see it, then come back and tell us. No need to fight it.`,
                 until: untilOf(war.turn, turns, town.at, at),
                 reward: pay(reward.gold),
             };
@@ -665,13 +694,15 @@ export function offerContract({ war, town: townId, giver, realm = null, home = n
             const need = asked(2);
             const tome = random.chance(GUILD_TOMES.hunt) ? rollTome(random) : null;
             const [nearest] = soldiers.get(foe);
-            const where = nearest.camp ? `They have a camp ${wayOf(town, nearest.at)}.` : `They hold ${nearest.name}, ${wayOf(town, nearest.at)}.`;
+            const where = nearest.camp ? w`They have a camp ${wayOf(town, nearest.at)}.` : w`They hold ${nearest.name}, ${wayOf(town, nearest.at)}.`;
 
             return {
                 ...base,
                 key: foe,
                 target: { realm: foe, need, near },
-                text: `Bounty, posted for ${war.realm(holders).name}: ${need} of the ${soldiersOf(foe)}, brought down ${within}. ${where}${tome ? ` ${fromTheLibrary(tome)}` : ""}`,
+                text: tome
+                    ? w`Bounty, posted for ${war.realm(holders).name}: ${need} of the ${soldiersOf(foe)}, brought down ${within}. ${where} ${fromTheLibrary(tome)}`
+                    : w`Bounty, posted for ${war.realm(holders).name}: ${need} of the ${soldiersOf(foe)}, brought down ${within}. ${where}`,
                 until: untilOf(war.turn, turns),
                 reward: { ...pay(reward.gold + reward.each.gold * need), ...(tome ? { tome } : {}) },
             };
@@ -684,29 +715,29 @@ export function offerContract({ war, town: townId, giver, realm = null, home = n
             const need = asked(worth <= 4 ? 3 : 2);
             const paid = pay(reward.gold + worth * need * reward.share);
 
-            return { ...base, key: part, target: { part, name: label, need }, text: `Wanted at the guild in ${town.name}: ${need} ${many(label)}, for the makers who use them. What they come off lives round here. ${paid.gold} gold for the lot, brought in.`, until: untilOf(war.turn, turns), reward: paid };
+            return { ...base, key: part, target: { part, name: label, need }, text: w`Wanted at the guild in ${town.name}: ${need} ${many(label)}, for the makers who use them. What they come off lives round here. ${paid.gold} gold for the lot, brought in.`, until: untilOf(war.turn, turns), reward: paid };
         }
         case "camp": {
             const camp = random.pick(camps);
             const tome = random.chance(GUILD_TOMES.camp) ? rollTome(random) : null;
 
-            return { ...base, key: camp.id, target: { force: camp.id, realm: camp.realm, at: [...camp.at], town: town.id, name: town.name }, text: `${war.realm(camp.realm).name} have a camp outside ${town.name}, ${wayOf(town, camp.at)}, and the merchants want it gone. Break it up.${tome ? ` ${fromTheLibrary(tome)}` : ""}`, until: untilOf(war.turn, turns, town.at, camp.at), due: dueAt(town.at, camp.at, war.turn), reward: { ...pay(reward.gold), ...(tome ? { tome } : {}) } };
+            return { ...base, key: camp.id, target: { force: camp.id, realm: camp.realm, at: [...camp.at], town: town.id, name: town.name }, text: tome ? w`${war.realm(camp.realm).name} have a camp outside ${town.name}, ${wayOf(town, camp.at)}, and the merchants want it gone. Break it up. ${fromTheLibrary(tome)}` : w`${war.realm(camp.realm).name} have a camp outside ${town.name}, ${wayOf(town, camp.at)}, and the merchants want it gone. Break it up.`, until: untilOf(war.turn, turns, town.at, camp.at), due: dueAt(town.at, camp.at, war.turn), reward: { ...pay(reward.gold), ...(tome ? { tome } : {}) } };
         }
         case "clear": {
             const { place, holder, tier } = random.pick(occupied);
-            const name = place.name ?? `the ${place.kind}`;
+            const name = place.name ?? placeThe(place.kind);
             const way = wayOf(town, place.at);
             const tome = random.chance(GUILD_TOMES.clear) ? rollTome(random) : null;
             const text =
                 holder === "dead"
-                    ? `The dead walk at ${name}, ${way}, and no one will go near it. Lay them to rest, the ${CREATURES[bandOf(place, holder).leader].name.toLowerCase()} that leads them with them.`
-                    : `Outlaws hold ${name}, ${way}, and rob all who pass. Put them to the sword, their chief with them.`;
+                    ? w`The dead walk at ${name}, ${way}, and no one will go near it. Lay them to rest, the ${CREATURES[bandOf(place, holder).leader].name.toLowerCase()} that leads them with them.`
+                    : w`Outlaws hold ${name}, ${way}, and rob all who pass. Put them to the sword, their chief with them.`;
 
             return {
                 ...base,
                 key: place.id,
                 target: { place: place.id, holder, at: [...place.at], name, kind: place.kind },
-                text: `${text}${tome ? ` ${fromTheLibrary(tome)}` : ""}`,
+                text: tome ? w`${text} ${fromTheLibrary(tome)}##sentence, sentence` : text,
                 until: untilOf(war.turn, turns, town.at, place.at),
                 reward: { ...pay(reward.gold + reward.size[place.size] + reward.tier * tier, reward.merit[place.size]), ...(tome ? { tome } : {}) },
             };
@@ -752,7 +783,7 @@ export function offerCourier({ war, realm, town: townId, giver, held = [], guild
         count: 0,
         key: to.town.id,
         target: { town: to.town.id, name: to.town.name, at: [...to.town.at], post: "guild", towards: to.towards.id },
-        text: `The guild in ${to.town.name} wants this package, sealed, by someone who'll get it there: ${wayOf(town, to.town.at)}, on the way to ${war.realm(to.towards.owner).name} at ${to.towards.name}.`,
+        text: w`The guild in ${to.town.name} wants this package, sealed, by someone who'll get it there: ${wayOf(town, to.town.at)}, on the way to ${war.realm(to.towards.owner).name} at ${to.towards.name}.`,
         until: untilOf(war.turn, turns, town.at, to.town.at),
         reward: { standing: 0, gold: Math.round((reward.gold + reward.perKm.gold * km) * gradeOf(guildRank).pay), merit: reward.merit },
     };
@@ -796,19 +827,23 @@ export function briefOf(request) {
 
     switch (kind) {
         case "beasts":
-            return `${target.level > 1 ? `Beasts of level ${target.level}+` : "Beasts"} ${target.towards ? `out from ${request.from.townName}` : `round ${target.near?.name ?? request.from.townName}`}`;
+            if (target.level > 1) {
+                return target.towards ? w`Beasts of level ${target.level}+ out from ${request.from.townName}` : w`Beasts of level ${target.level}+ round ${target.near?.name ?? request.from.townName}`;
+            }
+
+            return target.towards ? w`Beasts out from ${request.from.townName}` : w`Beasts round ${target.near?.name ?? request.from.townName}`;
         case "survey":
-            return `A look round out past ${request.from.townName}`;
+            return w`A look round out past ${request.from.townName}`;
         case "hunt":
-            return `A bounty on ${soldiersOf(target.realm)}`;
+            return w`A bounty on ${soldiersOf(target.realm)}`;
         case "parts":
-            return `${target.need} ${many(target.name)} wanted`;
+            return w`${target.need} ${many(target.name)} wanted`;
         case "camp":
-            return `The camp outside ${target.name}`;
+            return w`The camp outside ${target.name}`;
         case "clear":
-            return `${target.holder === "dead" ? "The dead" : "Outlaws"} at ${target.name}`;
+            return target.holder === "dead" ? w`The dead at ${target.name}` : w`Outlaws at ${target.name}`;
         case "courier":
-            return `A package for ${target.name}`;
+            return w`A package for ${target.name}`;
         default:
             return request.title;
     }
@@ -835,7 +870,7 @@ function courierTo(war, realm, town) {
 }
 
 // Who a guild's work is from: its receptionist, at its counter in a town
-const guildOf = (town, giver) => ({ id: giver.id, name: giver.name, title: giver.title || "Guild receptionist", town: town.id, townName: town.name, post: "guild" });
+const guildOf = (town, giver) => ({ id: giver.id, name: giver.name, title: giver.title || w`Guild receptionist`, town: town.id, townName: town.name, post: "guild" });
 
 // A guild rank's row (GUILD_RANKS), and its index (`rank`): Copper's for none or no such rank
 const gradeOf = (rank) => {
@@ -985,7 +1020,7 @@ function heldNear(war, town) {
 function scoutable(war, liege, town) {
     const forces = [...war.camps, ...war.forces.filter((force) => force.kind === "army" && force.mission !== "muster" && force.size > 0)]
         .filter((each) => war.hostile(liege, war.liege(each.realm)) && apart(each.at, town.at) < 4000)
-        .map((each) => ({ key: each.id, target: { force: each.id, realm: each.realm, at: [...each.at] }, what: `the ${each.kind === "army" ? "army on the march" : "camp"} ${war.realm(each.realm).name} have ${each.kind === "army" ? "sent out" : "set up"} near ${town.name}` }));
+        .map((each) => ({ key: each.id, target: { force: each.id, realm: each.realm, at: [...each.at] }, what: each.kind === "army" ? w`the army on the march ${war.realm(each.realm).name} have sent out near ${town.name}` : w`the camp ${war.realm(each.realm).name} have set up near ${town.name}` }));
 
     if (forces.length) {
         return forces;
@@ -993,7 +1028,7 @@ function scoutable(war, liege, town) {
 
     const enemy = war.towns.filter((each) => war.hostile(liege, war.liege(each.owner))).sort((a, b) => apart(a.at, town.at) - apart(b.at, town.at))[0];
 
-    return enemy ? [{ key: enemy.id, target: { town: enemy.id, name: enemy.name, realm: enemy.owner, at: [...enemy.at] }, what: `${enemy.name}, held by ${war.realm(enemy.owner).name}` }] : [];
+    return enemy ? [{ key: enemy.id, target: { town: enemy.id, name: enemy.name, realm: enemy.owner, at: [...enemy.at] }, what: w`${enemy.name}, held by ${war.realm(enemy.owner).name}` }] : [];
 }
 
 // A people's towns with an enemy army's camp near them (THREAT)
@@ -1034,7 +1069,7 @@ export function whereTo(request, war) {
     if (target.force) {
         const force = war?.force(target.force) ?? war?.camp?.(target.force);
 
-        return { at: force ? force.at : target.at, name: target.name ?? "the enemy" };
+        return { at: force ? force.at : target.at, name: target.name ?? w`the enemy` };
     }
 
     if (target.at) {
@@ -1052,7 +1087,7 @@ export function progressOf(request) {
     const back = handInAt(request);
 
     if (state === "done") {
-        return kind === "message" || kind === "courier" ? deliver(target) : `Done: go back to ${back.name} in ${back.townName}.`;
+        return kind === "message" || kind === "courier" ? deliver(target) : w`Done: go back to ${back.name} in ${back.townName}.`;
     }
 
     switch (kind) {
@@ -1060,45 +1095,45 @@ export function progressOf(request) {
         case "courier":
             return deliver(target);
         case "tithe":
-            return `Bring ${target.gold} gold to ${back.name} in ${back.townName}.`;
+            return w`Bring ${target.gold} gold to ${back.name} in ${back.townName}.`;
         case "bounty":
         case "wild":
         case "beasts":
         case "hunt":
-            return `${count} of ${target.need} brought down${target.near ? ` within ${target.near.reach / 1000} km of ${target.near.name}` : ""}.`;
+            return target.near ? w`${count} of ${target.need} brought down within ${target.near.reach / 1000} km of ${target.near.name}.` : w`${count} of ${target.need} brought down.`;
         case "parts":
-            return `Bring ${target.need} ${many(target.name)} to ${request.from.name} in ${request.from.townName}.`;
+            return w`Bring ${target.need} ${many(target.name)} to ${request.from.name} in ${request.from.townName}.`;
         case "scout":
-            return "Go near enough to see them.";
+            return w`Go near enough to see them.`;
         case "survey":
-            return "Go near enough to see what's there.";
+            return w`Go near enough to see what's there.`;
         case "defend":
-            return request.there ? "Hold on until they're gone." : `Get to ${target.name}.`;
+            return request.there ? w`Hold on until they're gone.` : w`Get to ${target.name}.`;
         case "rout":
         case "camp":
-            return request.there ? "Bring its soldiers down." : `Find the camp outside ${target.name}.`;
+            return request.there ? w`Bring its soldiers down.` : w`Find the camp outside ${target.name}.`;
         case "clear":
-            return target.holder === "dead" ? `Lay the dead of ${target.name} to rest, and the one that leads them.` : `Put the outlaws at ${target.name} to the sword, and their chief.`;
+            return target.holder === "dead" ? w`Lay the dead of ${target.name} to rest, and the one that leads them.` : w`Put the outlaws at ${target.name} to the sword, and their chief.`;
         case "escort":
-            return request.there ? "Stay with them to the end of the road." : "Find them on the road.";
+            return request.there ? w`Stay with them to the end of the road.` : w`Find them on the road.`;
         case "waylay":
-            return "Find them on the road, and stop them.";
+            return w`Find them on the road, and stop them.`;
         case "convoy":
-            return request.there ? "Stay with it to the end of the road." : "Find it on the road.";
+            return request.there ? w`Stay with it to the end of the road.` : w`Find it on the road.`;
         case "plunder":
-            return "Find it on the road, and bring its guard down.";
+            return w`Find it on the road, and bring its guard down.`;
         case "retake":
         case "seize":
-            return request.there ? "Bring down whoever holds it." : `Get to the ${target.name}.`;
+            return request.there ? w`Bring down whoever holds it.` : w`Get to the ${target.name}.`;
         case "take":
-            return request.there ? `Put down its guards and patrols, and the guardsmen and their captain in its ${target.quarters ?? "barracks"}.` : `Get to ${target.name}.`;
+            return request.there ? (target.quarters === "guardhouse" ? w`Put down its guards and patrols, and the guardsmen and their captain in its guardhouse.` : w`Put down its guards and patrols, and the guardsmen and their captain in its barracks.`) : w`Get to ${target.name}.`;
         default:
             return "";
     }
 }
 
 // Where a letter or a package is to be taken, in words
-const deliver = ({ post, name }) => `Take it to ${post === "keep" ? "the steward" : post === "guild" ? "the guild" : "the reeve"} in ${name}.`;
+const deliver = ({ post, name }) => (post === "keep" ? w`Take it to the steward in ${name}.` : post === "guild" ? w`Take it to the guild in ${name}.` : w`Take it to the reeve in ${name}.`);
 
 /** A request as kept: one kept when the money was coppers has what it pays and asks read as gold. */
 function inGold(request) {

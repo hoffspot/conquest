@@ -21,6 +21,8 @@
 //
 // Pure data and arithmetic: the host (core/host.js #invasions) brings them to life.
 
+import { filled, w } from "./words.js";
+
 /**
  * How invasions come and go (ms of a character's time in towns, and metres):
  *  - `first`: the time before a character's first; `every`: between one and the next after (from
@@ -135,8 +137,9 @@ export function sizeFor(work, device = "high") {
 export const isSize = (size) => Number.isInteger(size) && size >= SIZE.least && size <= Math.max(...Object.values(SIZE.most));
 
 /**
- * The bands that invade, each: its name (`label`), what one of it is called (`adjective`: "Bandit
- * cutthroat") and many of it (`many`); its mix of roles in a line (core/formation.js MIX's) and
+ * The bands that invade, each: its name (`label`), what one of it is called (`adjective`: small,
+ * as a people's is, the name it makes begun with a capital once it's worded, "Bandit cutthroat":
+ * core/host.js #enlist) and many of it (`many`); its mix of roles in a line (core/formation.js MIX's) and
  * what each role fights with (the first of several the most; WEAPONS keys, or weapons.js NATURAL's
  * own); each role's name (or a weapon's, where it has one of its own), and its chiefs' (one leading
  * every `chiefs` of it, the first among them, with `chief` in hand; each `chiefHp` times as hard
@@ -171,29 +174,29 @@ export const isSize = (size) => Number.isInteger(size) && size >= SIZE.least && 
  */
 export const BANDS = Object.freeze({
     bandits: Object.freeze({
-        label: "Bandits",
-        adjective: "Bandit",
-        many: "bandits",
+        label: w`Bandits`,
+        adjective: w`bandit`,
+        many: w`bandits`,
         mix: Object.freeze({ front: 0.5, heavy: 0.2, archer: 0.3, caster: 0, healer: 0 }),
         arms: Object.freeze({ front: Object.freeze(["cleaver", "sword"]), heavy: Object.freeze(["hammer", "axe"]), archer: Object.freeze(["bow"]) }),
-        names: Object.freeze({ front: "cutthroat", heavy: "brute", archer: "archer", chief: "chief" }),
+        names: Object.freeze({ front: w`cutthroat`, heavy: w`brute`, archer: w`archer`, chief: w`chief` }),
         chiefs: 25,
         chief: "sword",
         chiefHp: 2.5,
         hp: 0.85,
         march: 1.3,
         rout: 0,
-        cry: "Bandits on the {way} road!",
-        beaten: "The bandits are beaten!",
+        cry: w`Bandits on the {way} road!`,
+        beaten: w`The bandits are beaten!`,
         loot: "raider",
     }),
     northmen: Object.freeze({
-        label: "Northmen",
-        adjective: "Northern",
-        many: "northmen",
+        label: w`Northmen`,
+        adjective: w`northern`,
+        many: w`northmen`,
         mix: Object.freeze({ front: 0.3, heavy: 0.4, archer: 0.3, caster: 0, healer: 0 }),
         arms: Object.freeze({ front: Object.freeze(["sword", "cleaver"]), heavy: Object.freeze(["axe", "greatsword", "hammer"]), archer: Object.freeze(["throwingAxes", "bow"]) }),
-        names: Object.freeze({ front: "raider", heavy: "berserker", archer: "archer", throwingAxes: "axe-thrower", chief: "chieftain" }),
+        names: Object.freeze({ front: w`raider`, heavy: w`berserker`, archer: w`archer`, throwingAxes: w`axe-thrower`, chief: w`chieftain` }),
         chiefs: 30,
         chief: "greatsword",
         chiefHp: 3,
@@ -201,17 +204,17 @@ export const BANDS = Object.freeze({
         march: 1.5,
         leash: Object.freeze({ heavy: 18 }),
         rout: 0.2,
-        cry: "Northmen on the {way} road, axes high!",
-        beaten: "The northmen are put to flight!",
+        cry: w`Northmen on the {way} road, axes high!`,
+        beaten: w`The northmen are put to flight!`,
         loot: "raider",
     }),
     cult: Object.freeze({
-        label: "The Ashen Cult",
-        adjective: "Ashen",
-        many: "cultists",
+        label: w`The Ashen Cult`,
+        adjective: w`ashen`,
+        many: w`cultists`,
         mix: Object.freeze({ front: 0.45, heavy: 0.15, archer: 0, caster: 0.3, healer: 0.1 }),
         arms: Object.freeze({ front: Object.freeze(["staff"]), heavy: Object.freeze(["hammer"]), caster: Object.freeze(["grimoire", "wand"]), healer: Object.freeze(["staff"]) }),
-        names: Object.freeze({ front: "zealot", heavy: "zealot", caster: "fire-caller", healer: "ash-priest", chief: "high priest" }),
+        names: Object.freeze({ front: w`zealot`, heavy: w`zealot`, caster: w`fire-caller`, healer: w`ash-priest`, chief: w`high priest` }),
         chiefs: 40,
         chief: "ashenPriest",
         chiefHp: 3,
@@ -220,17 +223,17 @@ export const BANDS = Object.freeze({
         advance: false,
         stand: 10,
         rout: 0.25,
-        cry: "The Ashen Cult on the {way} road, with fire!",
-        beaten: "The cult's fires are put out!",
+        cry: w`The Ashen Cult on the {way} road, with fire!`,
+        beaten: w`The cult's fires are put out!`,
         loot: "raider",
     }),
     sellswords: Object.freeze({
-        label: "Sellswords",
-        adjective: "Sellsword",
-        many: "sellswords",
+        label: w`Sellswords`,
+        adjective: w`sellsword`,
+        many: w`sellswords`,
         mix: Object.freeze({ front: 0.45, heavy: 0.2, archer: 0.3, caster: 0, healer: 0.05 }),
         arms: Object.freeze({ front: Object.freeze(["sword"]), heavy: Object.freeze(["greatsword", "greatsword", "hammer"]), archer: Object.freeze(["bow"]), healer: Object.freeze(["staff"]) }),
-        names: Object.freeze({ front: "swordsman", heavy: "two-hander", archer: "archer", healer: "surgeon", chief: "captain" }),
+        names: Object.freeze({ front: w`swordsman`, heavy: w`two-hander`, archer: w`archer`, healer: w`surgeon`, chief: w`captain` }),
         chiefs: 30,
         chief: "greatsword",
         chiefHp: 2.5,
@@ -238,17 +241,17 @@ export const BANDS = Object.freeze({
         armor: 0.1,
         march: 1.1,
         rout: 0.15,
-        cry: "A sellsword company on the {way} road!",
-        beaten: "The sellswords' company breaks!",
+        cry: w`A sellsword company on the {way} road!`,
+        beaten: w`The sellswords' company breaks!`,
         loot: "raider",
     }),
     corsairs: Object.freeze({
-        label: "Corsairs",
-        adjective: "Corsair",
-        many: "corsairs",
+        label: w`Corsairs`,
+        adjective: w`corsair`,
+        many: w`corsairs`,
         mix: Object.freeze({ front: 0.4, heavy: 0.1, archer: 0.5, caster: 0, healer: 0 }),
         arms: Object.freeze({ front: Object.freeze(["cleaver", "sword"]), heavy: Object.freeze(["axe"]), archer: Object.freeze(["bow"]) }),
-        names: Object.freeze({ front: "cutthroat", heavy: "brute", archer: "archer", chief: "captain" }),
+        names: Object.freeze({ front: w`cutthroat`, heavy: w`brute`, archer: w`archer`, chief: w`captain` }),
         chiefs: 25,
         chief: "sword",
         chiefHp: 2.5,
@@ -256,8 +259,8 @@ export const BANDS = Object.freeze({
         march: 1.6,
         rout: 0.4,
         coastal: true,
-        cry: "Corsairs up from the shore, on the {way} road!",
-        beaten: "The corsairs flee for their ships!",
+        cry: w`Corsairs up from the shore, on the {way} road!`,
+        beaten: w`The corsairs flee for their ships!`,
         loot: "raider",
     }),
 });
@@ -301,10 +304,10 @@ export const BEHEMOTH = Object.freeze({
     away: 60,
     last: 0.05,
     lasts: 900000,
-    label: "The Behemoth of the Rift",
-    many: "the Behemoth",
-    cry: "A great beast out of the rift, on the {way} road!",
-    beaten: "The Behemoth of the Rift is slain!",
+    label: w`The Behemoth of the Rift`,
+    many: w`the Behemoth`,
+    cry: w`A great beast out of the rift, on the {way} road!`,
+    beaten: w`The Behemoth of the Rift is slain!`,
 });
 
 /**
@@ -323,8 +326,8 @@ export const ENGINES = Object.freeze({
     worth: 9,
     crew: 2,
     kinds: Object.freeze({
-        catapult: Object.freeze({ weapon: "catapult", name: "catapult", hp: 160, armor: 0.35, speed: 0.9 }),
-        ballista: Object.freeze({ weapon: "ballista", name: "ballista", hp: 140, armor: 0.3, speed: 1 }),
+        catapult: Object.freeze({ weapon: "catapult", name: w`catapult`, hp: 160, armor: 0.35, speed: 0.9 }),
+        ballista: Object.freeze({ weapon: "ballista", name: w`ballista`, hp: 140, armor: 0.3, speed: 1 }),
     }),
 });
 
@@ -384,12 +387,12 @@ export function bandFor({ first, coastal, random }) {
  * throwers with goblin bombs.
  */
 export const BOMBERS = Object.freeze({
-    human: Object.freeze({ weapon: "grenadier", name: "grenadier" }),
-    elf: Object.freeze({ weapon: "starfireSower", name: "starfire sower" }),
-    darkElf: Object.freeze({ weapon: "shadowfireSlinger", name: "shadowfire slinger" }),
-    cat: Object.freeze({ weapon: "naphthaThrower", name: "naphtha thrower" }),
-    lizard: Object.freeze({ weapon: "bladderThrower", name: "bladder thrower" }),
-    orc: Object.freeze({ weapon: "bombardier", name: "bomb thrower" }),
+    human: Object.freeze({ weapon: "grenadier", name: w`grenadier` }),
+    elf: Object.freeze({ weapon: "starfireSower", name: w`starfire sower` }),
+    darkElf: Object.freeze({ weapon: "shadowfireSlinger", name: w`shadowfire slinger` }),
+    cat: Object.freeze({ weapon: "naphthaThrower", name: w`naphtha thrower` }),
+    lizard: Object.freeze({ weapon: "bladderThrower", name: w`bladder thrower` }),
+    orc: Object.freeze({ weapon: "bombardier", name: w`bomb thrower` }),
 });
 
 /** A people's town's bomb throwers (BOMBERS): any other people's, goblin bombs. */
@@ -509,7 +512,7 @@ export function behemothReward({ share, held = true }) {
 }
 
 /** How the crier opens his calls while an invasion's on (core/crying.js OPENINGS, his others). */
-export const ALARM = "To arms! To arms!";
+export const ALARM = w`To arms! To arms!`;
 
 /**
  * The crier's cries as an invasion comes (each at most 90 characters, as every cry: core/
@@ -517,10 +520,11 @@ export const ALARM = "To arms! To arms!";
  * road, then his plea to every able hand, the adventurers first, to defend the town.
  */
 export function criesOf(band, way) {
-    const them = band === BEHEMOTH.id ? "it" : "them";
-
-    return [`${bandOf(band).cry.replace("{way}", way)} Every able hand, defend the town!`, `Adventurers! Able hands! To the ${way} road, and drive ${them} off!`];
+    return [
+        w`${filled(bandOf(band).cry, { way })} ${w`Every able hand, defend the town!`}##sentence, sentence`,
+        band === BEHEMOTH.id ? w`Adventurers! Able hands! To the ${way} road, and drive it off!` : w`Adventurers! Able hands! To the ${way} road, and drive them off!`,
+    ];
 }
 
 /** The crier's thanks once they're beaten off (at most 90 characters): the band's own `beaten`, and the town's thanks. */
-export const thanksOf = (band) => `${bandOf(band).beaten} The town thanks every brave soul who stood for it!`;
+export const thanksOf = (band) => w`${bandOf(band).beaten} ${w`The town thanks every brave soul who stood for it!`}##sentence, sentence`;

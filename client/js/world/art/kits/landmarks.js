@@ -17,6 +17,7 @@ import { weathering } from "../peoples/kit.js";
 import { churchBody } from "./church.js";
 import { buildHouse, planHouse, STYLES as HOUSE_STYLES } from "./house.js";
 import { emblemSignTexture, hangingSignTexture, loadSignFont, nameBoardTexture, paintBothFaces, signMaterial, TAVERN_NAME } from "./signs.js";
+import { SIGNS, templeSign } from "./signwords.js";
 import { shopLookOf } from "./kitshop.js";
 import { pitchedRoof } from "./roofs.js";
 import { dressShop, SHOP_NAMES, SHOPFRONTS } from "./shopfront.js";
@@ -241,9 +242,9 @@ export async function guild(piece) {
     const ground = plan.levels[0];
     const face = frontOf(ground);
     const middle = face.length / 2;
-    const [v0, v1] = overDoor(solid, ground, door, board, nameBoardTexture({ name: "Adventurers' Guild", ground: "#1f3552", dark: "#0e1a2a" }), "board guild", plan.frame ?? "timber");
+    const [v0, v1] = overDoor(solid, ground, door, board, nameBoardTexture({ name: SIGNS.guild, ground: "#1f3552", dark: "#0e1a2a" }), "board guild", plan.frame ?? "timber");
 
-    hangingSign(solid, face, middle + board / 2 + m(OVER_DOOR.aside), v1 + m(OVER_DOOR.over), emblemSignTexture({ name: "Adventurers' Guild", emblem: "shield", tint: 2 }), "sign guild");
+    hangingSign(solid, face, middle + board / 2 + m(OVER_DOOR.aside), v1 + m(OVER_DOOR.over), emblemSignTexture({ name: SIGNS.guild, emblem: "shield", tint: 2 }), "sign guild");
 
     // Banners in the guild's blue and gold either side of the door, hanging from poles under the
     // board (`hung`: their poles' height)
@@ -323,7 +324,7 @@ export async function church(piece) {
     const front = { origin: [0, 0, sign.z], across: [1, 0, 0], out: [0, 0, 1], length: width };
 
     // (On a shorter bracket than most, out from a buttress's face over the street)
-    hangingSign(solid, front, sign.u, sign.top, emblemSignTexture({ name: `${patron.name} ${patron.title}`, emblem: GOD_EMBLEMS[piece.patron] ?? "sun", tint: 2 + Object.keys(GODS).indexOf(piece.patron) }), `sign ${patron.name}`, { reach: 1 });
+    hangingSign(solid, front, sign.u, sign.top, emblemSignTexture({ name: templeSign(patron), emblem: GOD_EMBLEMS[piece.patron] ?? "sun", tint: 2 + Object.keys(GODS).indexOf(piece.patron) }), `sign ${patron.name}`, { reach: 1 });
 
     return solid.toObject();
 }
@@ -348,7 +349,7 @@ export async function blacksmith(piece) {
     solid.roof(x0 - m(0.4), z0 - m(0.4), x1 + m(0.4), z1 + m(0.4), m(3.4), (z1 - z0) * 0.5, { ridge: "x", material: material("slate-grey"), gable: stone });
     door(solid, x0 + m(3.8), z1, { width: 1.3, height: 2.1, floor: 0.3 });
     window(solid, x0 + m(1.6), 1.2, z1, 1, 1, "timber");
-    hangingSign(solid, { origin: [x0, 0, z1], across: [1, 0, 0], out: [0, 0, 1], length: x1 - x0 }, m(5), m(3), emblemSignTexture({ name: "Blacksmith", emblem: "anvil", tint: seedOf(piece) % 6 }), "sign blacksmith", { above: 0.35 });
+    hangingSign(solid, { origin: [x0, 0, z1], across: [1, 0, 0], out: [0, 0, 1], length: x1 - x0 }, m(5), m(3), emblemSignTexture({ name: SIGNS.blacksmith, emblem: "anvil", tint: seedOf(piece) % 6 }), "sign blacksmith", { above: 0.35 });
 
     // The open shed: a lean-to roof on posts, against the workshop's east wall
     const [sx1, sz0, sz1] = [m(11.3), z0 + m(0.4), z1 + m(0.6)];
@@ -526,9 +527,9 @@ export async function hall(piece) {
     const ground = plan.levels[0];
     const face = frontOf(ground);
     const middle = face.length / 2;
-    const [v0, v1] = overDoor(solid, ground, door, board, nameBoardTexture({ name: "Town Hall", ground: "#4a1c1c", dark: "#260c0c" }), "board hall", plan.frame ?? "timber");
+    const [v0, v1] = overDoor(solid, ground, door, board, nameBoardTexture({ name: SIGNS.hall, ground: "#4a1c1c", dark: "#260c0c" }), "board hall", plan.frame ?? "timber");
 
-    hangingSign(solid, face, middle + board / 2 + m(OVER_DOOR.aside), v1 + m(OVER_DOOR.over), emblemSignTexture({ name: "Town Hall", emblem: "keys", tint: seedOf(piece) % 6 }), "sign hall");
+    hangingSign(solid, face, middle + board / 2 + m(OVER_DOOR.aside), v1 + m(OVER_DOOR.over), emblemSignTexture({ name: SIGNS.hall, emblem: "keys", tint: seedOf(piece) % 6 }), "sign hall");
 
     // A stone step before the door, and a lantern on an iron arm either side of it, under the
     // board (`arm`: how high its arm is)
@@ -651,7 +652,7 @@ export async function keep(piece) {
     // (Its sign by the door, from the wall beside the doorway's surround)
     const face = { origin: [x0, 0, z1], across: [1, 0, 0], out: [0, 0, 1], length: x1 - x0 };
 
-    hangingSign(solid, face, mid - x0 + m(1.9), m(4.6), emblemSignTexture({ name: "The Keep", emblem: "crown", tint: seedOf(piece) % 6 }), "sign keep");
+    hangingSign(solid, face, mid - x0 + m(1.9), m(4.6), emblemSignTexture({ name: SIGNS.keep, emblem: "crown", tint: seedOf(piece) % 6 }), "sign keep");
 
     return solid.toObject();
 }
@@ -667,7 +668,7 @@ export async function barracks(piece) {
     await loadSignFont();
 
     const { w, h } = piece;
-    const name = piece.grade === "guardhouse" ? "Guardhouse" : "Barracks";
+    const name = piece.grade === "guardhouse" ? SIGNS.guardhouse : SIGNS.barracks;
     const style = HOUSE_STYLES[piece.style] && piece.style !== "cottage" ? piece.style : "stone";
     const reveal = HOUSE_STYLES[style].reveal + 0.04;
     const [width, depth] = [w * 20, h * 20];
@@ -1030,7 +1031,7 @@ export async function stable(piece) {
     const front = { origin: [x0, base, z1 + m(0.11)], across: [1, 0, 0], out: [0, 0, 1], length };
     const corner = (way) => (way < 0 ? posts[0] : posts.at(-1));
 
-    hangingSign(solid, front, corner(side) - x0, m(2.2), emblemSignTexture({ name: "Stables", emblem: "horseshoe", tint: seedOf(piece) % 6 }), "sign stable", { reach: 1.2, above: 0 });
+    hangingSign(solid, front, corner(side) - x0, m(2.2), emblemSignTexture({ name: SIGNS.stables, emblem: "horseshoe", tint: seedOf(piece) % 6 }), "sign stable", { reach: 1.2, above: 0 });
 
     const lantern = [corner(-side), y(2.05), z1 + m(0.45)];
 

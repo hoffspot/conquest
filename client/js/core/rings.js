@@ -12,9 +12,10 @@ import { DAY, dayOf, moonPhase, MOON_DAYS, timeOfDay } from "./daytime.js";
 import { hypot } from "./exact.js";
 import { createRandom } from "./random.js";
 import { restingOf } from "./sites.js";
+import { w } from "./words.js";
 
 /** The moon's phases, a world day each, from the new moon: what each night's is called. */
-export const PHASES = Object.freeze(["new moon", "waxing crescent", "first quarter", "waxing gibbous", "full moon", "waning gibbous", "last quarter", "waning crescent"]);
+export const PHASES = Object.freeze([w`new moon`, w`waxing crescent`, w`first quarter`, w`waxing gibbous`, w`full moon`, w`waning gibbous`, w`last quarter`, w`waning crescent`]);
 
 /** The new moon's phase (the rings sleep) and the full moon's (any ring stood in). */
 export const NEW_MOON = 0;
@@ -89,7 +90,7 @@ export function ringName(plan, ring) {
     const far = ({ at }) => hypot(at[0] - ring.at[0], at[1] - ring.at[1]);
     const town = [...(plan.places ?? [])].sort((a, b) => far(a) - far(b))[0];
 
-    return town?.name ? `the stones near ${town.name}` : "a ring of stones";
+    return town?.name ? w`the stones near ${town.name}` : w`a ring of stones`;
 }
 
 /**
@@ -100,7 +101,7 @@ export function ringName(plan, ring) {
  * turn); how near a player comes for it to wake (`near`, metres) and how far they all go for it to
  * be let go (`far`); how many tiers above the land's there it is (`up`).
  */
-export const TRIAL = Object.freeze({ near: 60, far: 140, up: 2, guardians: Object.freeze([Object.freeze({ creature: "hart", title: "the Pale Stag" }), Object.freeze({ creature: "direWolf", title: "the Silver Wolf" })]) });
+export const TRIAL = Object.freeze({ near: 60, far: 140, up: 2, guardians: Object.freeze([Object.freeze({ creature: "hart", title: w`the Pale Stag` }), Object.freeze({ creature: "direWolf", title: w`the Silver Wolf` })]) });
 
 /** The full moon's trial on a night (nightOf's): { id, ring, guardian ({ creature, title }) }, the same every time. */
 export function trialOf(plan, night) {
