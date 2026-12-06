@@ -180,6 +180,22 @@ keeper.onTake = (text, worldTime) => {
     supply = supplyIn(host);
 };
 const ahead = new Ahead(host.world, { host, clock });
+// The frames made while the world's being stepped (tick), each player's link and then its bytes,
+// handed to the supervisor in one word as the steps end ("binaries")
+let framing = false;
+let framed = [];
+
+function handFrames() {
+    framing = false;
+
+    if (framed.length) {
+        const frames = framed;
+
+        framed = [];
+        parentPort.postMessage({ type: "binaries", frames }, frames.filter((each) => each instanceof ArrayBuffer));
+    }
+}
+
 const hosting = new Hosting(host, {
     send: (peer, text) => post({ type: "send", peer, text }),
     sendAll: (sent, text) => post({ type: "send", peers: sent, text }),
@@ -188,7 +204,13 @@ const hosting = new Hosting(host, {
     sendBinary: (peer, bytes) => {
         const buffer = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer : bytes.slice().buffer;
 
-        parentPort.postMessage({ type: "binary", peer, buffer }, [buffer]);
+        // (A step's frames, one for each player, handed over together once it's done: a word
+        // to the supervisor for each was a twentieth of this thread's work with a hundred in)
+        if (framing) {
+            framed.push(peer, buffer);
+        } else {
+            parentPort.postMessage({ type: "binary", peer, buffer }, [buffer]);
+        }
     },
     clock,
 });
@@ -767,7 +789,14 @@ function tick() {
     if (running) {
         // (Each step's parts read off the probes before it and after it's sent, and a late one
         // kept with them: world-metrics.js LateSteps)
-        runner.advance(now - last, { most: RUNNER.catchUp, before: stepBegins });
+        framing = true;
+
+        try {
+            runner.advance(now - last, { most: RUNNER.catchUp, before: stepBegins });
+        } finally {
+            handFrames();
+        }
+
         metrics.late.end(host.battle.time, ground.chunksMade, navigation.baked, Navigation.floorTiles);
         fellBehind(runner.letGo(), now);
     }

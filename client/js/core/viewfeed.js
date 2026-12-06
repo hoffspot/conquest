@@ -14,7 +14,7 @@ import { EventPacker } from "./hotevents.js";
 import { interestOf } from "./interest.js";
 import { count } from "./probe.js";
 import { ownParts, patchesText, SUMMARY, summaryOf, Told, worldParts } from "./summary.js";
-import { encodeFrame, NONE, originFor, SECTION_MOST, VIEW, ViewState, WHO, whoOf } from "./view.js";
+import { encodeFrame, NONE, originFor, SECTION_MOST, VIEW, ViewState, whoOf } from "./view.js";
 import { decode } from "./wire.js";
 
 /**
@@ -130,6 +130,13 @@ export function dressOf(host, actor) {
 
 // A step of the world, in ms (core/battle.js STEP_MS): the time a frame's of, by its step
 const STEP = 50;
+
+// Whether a character's still who a player was told they are (core/view.js WHO, each by its
+// name: asked of everyone a player knows of each time they look, a hundred thousand times a
+// second in a full world, where reading each by a list of names was a sixteenth of the thread)
+export function sameWho(actor, who) {
+    return (actor.id ?? null) === who.id && (actor.kind ?? null) === who.kind && (actor.name ?? null) === who.name && (actor.team ?? null) === who.team && (actor.map ?? null) === who.map && (actor.weapon ?? null) === who.weapon && (actor.boots ?? null) === who.boots && (actor.neutral ?? null) === who.neutral && (actor.role ?? null) === who.role && (actor.side ?? null) === who.side && (actor.maxHp ?? null) === who.maxHp;
+}
 
 const RANK = Object.freeze({ pinned: 0, hostile: 1, other: 2 });
 
@@ -279,6 +286,8 @@ export class ViewFeed {
 
         let fresh = false;
         let shared = null;
+        // (What every player's own parts are made from alike, made once a step: core/summary.js)
+        const alike = {};
 
         this.pending = [];
 
@@ -329,12 +338,21 @@ export class ViewFeed {
             // (Half as often, and half again, for a link that isn't keeping up: LAG)
             if (step % (SUMMARY.every << viewer.lag.level) === 0 && this.shadowing.has(id)) {
                 shared ??= worldParts(host);
-                this.#summarise(viewer, { ...shared, ...ownParts(host, id) }, step);
-            } else if (session?.viewing?.has(viewer.peer) && (events.length || session.done.get(viewer.peer) !== viewer.done)) {
+                this.#summarise(viewer, { ...shared, ...ownParts(host, id, alike) }, step);
+                viewer.ownDue = false;
+            } else if (session?.viewing?.has(viewer.peer)) {
                 // (A game played from views alone shows its player's own record as it changes,
-                // not a second on: looked at whenever anything's happened, or a command of
-                // theirs been done)
-                this.#summarise(viewer, ownParts(host, id), null);
+                // not a second on: looked at at once when a command of theirs has been done,
+                // and within SUMMARY.own steps of anything's happening in the world, each
+                // player in their own step of those: looking is a record made into text, which
+                // with a hundred players and something happening every step was a fifth of
+                // all the world's thread did)
+                viewer.ownDue ||= events.length > 0;
+
+                if (session.done.get(viewer.peer) !== viewer.done || (viewer.ownDue && (step + viewer.phase) % SUMMARY.own === 0)) {
+                    this.#summarise(viewer, ownParts(host, id, alike), null);
+                    viewer.ownDue = false;
+                }
             }
 
             // (Its events put into bytes where they can be, core/hotevents.js: this frame's
@@ -575,7 +593,7 @@ export class ViewFeed {
         // (Anyone who's no longer who the player was told they are, their name or their map
         // changed, say: told again)
         for (const entry of viewer.list) {
-            if (entry.entered && WHO.some((field) => (entry.actor[field] ?? null) !== entry.who[field])) {
+            if (entry.entered && !sameWho(entry.actor, entry.who)) {
                 entry.entered = false;
             }
 

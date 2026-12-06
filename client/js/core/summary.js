@@ -23,7 +23,7 @@ import { decode, encode } from "./wire.js";
  * must be to be told of (m, on the hero's map); and how many of the war's latest events are
  * told as its news (whole turns of them).
  */
-export const SUMMARY = Object.freeze({ every: 20, frame: 6000, near: 512, news: 60 });
+export const SUMMARY = Object.freeze({ every: 20, own: 4, frame: 6000, near: 512, news: 60 });
 
 /** The parts that are every player's alike (worldParts), and those that are one player's (ownParts). */
 export const WORLD_PARTS = Object.freeze(["rules", "clock", "realms", "towns", "works", "forces", "forts", "relations", "parties", "roster", "invasions", "burnt", "rifts", "done", "dungeons", "camps", "depots", "places", "news", "engagements", "squads"]);
@@ -178,7 +178,7 @@ export function loreOf(legends, me) {
  * one that doesn't say where it is is told of wherever the hero is: wide, never narrow). Null if
  * they're no player of the world's.
  */
-export function ownParts(host, me) {
+export function ownParts(host, me, shared = {}) {
     const player = host.players.get(me);
 
     if (!player) {
@@ -236,7 +236,7 @@ export function ownParts(host, me) {
         trades: byKey([...(host.trades?.entries() ?? [])].filter(([, trade]) => trade?.from === me || trade?.to === me)),
         // (The world's rare encounters, as much of them as is this player's to know: loreOf. A
         // field an entry, so a second's telling is of their clocks and no more)
-        lore: byKey(Object.entries(loreOf(host.legends.toJSON(), me))),
+        lore: byKey(Object.entries(loreOf((shared.legends ??= host.legends.toJSON()), me))),
         // (The duel they're in, both its sides, core/host.js DUEL: whom they're an enemy of by
         // it, which a game that holds no copy of the world can't work out)
         duels: byKey([...(host.duels?.entries() ?? [])].filter(([id, duel]) => id === me || duel?.with === me)),

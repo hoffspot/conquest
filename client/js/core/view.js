@@ -145,6 +145,7 @@ export function healthOf(hp, most) {
 export const originFor = (x, y) => [Math.floor((x - VIEW.lead) / VIEW.origin), Math.floor((y - VIEW.lead) / VIEW.origin)];
 
 const CHANGES = ["place", "heading", "going", "health", "target", "placed"];
+const BITS = CHANGES.map((field) => FIELD[field]);
 
 /**
  * How a character is, as a record says it: { x, y (cm), heading, going, speed, health, target
@@ -214,6 +215,7 @@ export class ViewState {
 
         /** The step each field last changed in, by slot: { place, heading, going, health, target }. */
         this.changed = Object.fromEntries(CHANGES.map((field) => [field, grown(Uint32Array, this.changed?.[field])]));
+        this.marks = CHANGES.map((field) => this.changed[field]);
         this.room = room;
     }
 
@@ -412,13 +414,15 @@ export function encodeFrame(state, { step, origin, leaves = [], known = [], inde
     const [ox, oy] = origin;
     const [baseX, baseY] = [ox * VIEW.origin * 100, oy * VIEW.origin * 100];
     const due = [];
+    // (Each field's marks, in CHANGES' order)
+    const marks = state.marks;
 
     for (const { index, slot, sent } of known) {
         let mask = 0;
 
-        for (const field of CHANGES) {
-            if (state.changed[field][slot] > sent) {
-                mask |= FIELD[field];
+        for (let k = 0; k < marks.length; k++) {
+            if (marks[k][slot] > sent) {
+                mask |= BITS[k];
             }
         }
 
