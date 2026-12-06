@@ -145,6 +145,12 @@ export function healthOf(hp, most) {
 export const originFor = (x, y) => [Math.floor((x - VIEW.lead) / VIEW.origin), Math.floor((y - VIEW.lead) / VIEW.origin)];
 
 const CHANGES = ["place", "heading", "going", "health", "target", "placed"];
+const BITS = CHANGES.map((field) => FIELD[field]);
+// A frame's own working room (encodeFrame): those due as numbers to sort, and each one's slot and
+// what of it is to be told, by its index
+const DUE = new Float64Array(VIEW.most);
+const DUE_SLOT = new Int32Array(VIEW.most);
+const DUE_MASK = new Uint8Array(VIEW.most);
 
 /**
  * How a character is, as a record says it: { x, y (cm), heading, going, speed, health, target
@@ -211,9 +217,11 @@ export class ViewState {
 
         // (The step each was last quantised in, and 1 more: 0 is never)
         this.seen = grown(Uint32Array, this.seen);
+        this.map ??= [];
 
         /** The step each field last changed in, by slot: { place, heading, going, health, target }. */
         this.changed = Object.fromEntries(CHANGES.map((field) => [field, grown(Uint32Array, this.changed?.[field])]));
+        this.marks = CHANGES.map((field) => this.changed[field]);
         this.room = room;
     }
 
@@ -265,6 +273,10 @@ export class ViewState {
 
         const first = this.seen[slot] === 0;
         const { x, y, heading, going, speed, health, target } = quantised(battle, actor);
+
+        // (The map it's on, for whoever asks whether it's gone onto another since they were told:
+        // read here once a step, not of the character by each who knows of it)
+        this.map[slot] = actor.map ?? null;
 
         if (first || this.x[slot] !== x || this.y[slot] !== y) {
             // (Further than anyone goes in the steps since it was last looked at: set there)
@@ -411,14 +423,19 @@ export function encodeFrame(state, { step, origin, leaves = [], known = [], inde
     const room = Math.max(Math.min(budget, VIEW.frame) - more, reserve ? VIEW.header + leaves.length + reserve : -Infinity);
     const [ox, oy] = origin;
     const [baseX, baseY] = [ox * VIEW.origin * 100, oy * VIEW.origin * 100];
-    const due = [];
+    // (Those with something to tell, each as one number, how long untold and then its index,
+    // which sorted as numbers is their order: the longest untold first, the same wherever it's
+    // made. Nothing's made for each of them: a frame's made for every player every step)
+    let due = 0;
+    // (Each field's marks, in CHANGES' order)
+    const marks = state.marks;
 
     for (const { index, slot, sent } of known) {
         let mask = 0;
 
-        for (const field of CHANGES) {
-            if (state.changed[field][slot] > sent) {
-                mask |= FIELD[field];
+        for (let k = 0; k < marks.length; k++) {
+            if (marks[k][slot] > sent) {
+                mask |= BITS[k];
             }
         }
 
@@ -436,24 +453,27 @@ export function encodeFrame(state, { step, origin, leaves = [], known = [], inde
         }
 
         if (mask) {
-            due.push({ index, slot, sent, mask, size: sizeOf(mask) });
+            DUE[due++] = (sent + 1) * VIEW.most + index;
+            DUE_SLOT[index] = slot;
+            DUE_MASK[index] = mask;
         }
     }
 
-    if (!due.length && !leaves.length && !extra.length && !always) {
+    if (!due && !leaves.length && !extra.length && !always) {
         return { bytes: null, told: [] };
     }
 
-    // (Those longest untold first; the same order wherever it's made)
-    due.sort((a, b) => a.sent - b.sent || a.index - b.index);
-
+    const order = DUE.subarray(0, due).sort();
     let length = VIEW.header + leaves.length;
     const chosen = [];
 
-    for (const one of due) {
-        if (length + one.size <= room) {
-            chosen.push(one);
-            length += one.size;
+    for (let k = 0; k < due; k++) {
+        const index = order[k] % VIEW.most;
+        const size = sizeOf(DUE_MASK[index]);
+
+        if (length + size <= room) {
+            chosen.push(index);
+            length += size;
         }
     }
 
@@ -480,7 +500,9 @@ export function encodeFrame(state, { step, origin, leaves = [], known = [], inde
     view.setUint16(at, chosen.length, true);
     at += 2;
 
-    for (const { index, slot, mask } of chosen) {
+    for (const index of chosen) {
+        const [slot, mask] = [DUE_SLOT[index], DUE_MASK[index]];
+
         view.setUint8(at++, index);
         view.setUint8(at++, mask);
 
@@ -523,7 +545,7 @@ export function encodeFrame(state, { step, origin, leaves = [], known = [], inde
         at += 3 + held.length;
     }
 
-    return { bytes, told: chosen.map(({ index }) => index), dropped };
+    return { bytes, told: chosen, dropped };
 }
 
 /**

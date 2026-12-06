@@ -7,8 +7,8 @@ import { Host } from "../client/js/core/host.js";
 import { Hosting, NET_VERSION } from "../client/js/core/netplay.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { COUNTERS, FLUSH_PASSES } from "../client/js/core/probe.js";
-import { cmOf, decodeFrame, NONE, VIEW } from "../client/js/core/view.js";
-import { ENTERS, KNOWN, VIEW_MODES, ViewFeed } from "../client/js/core/viewfeed.js";
+import { cmOf, decodeFrame, NONE, VIEW, WHO, whoOf } from "../client/js/core/view.js";
+import { ENTERS, KNOWN, sameWho, VIEW_MODES, ViewFeed } from "../client/js/core/viewfeed.js";
 import { encode } from "../client/js/core/wire.js";
 import { startFor } from "../client/js/core/worldplan/plan.js";
 
@@ -357,5 +357,23 @@ describe("the view feed (core/viewfeed.js)", () => {
         assert.ok([...theirs].filter((actor) => known.has(actor)).length > 100);
         assert.equal(feed.state.size, either.size);
         assert.equal(feed.totals.steps, 60);
+    });
+
+    it("knows a character's no longer who a player was told, by every part of who they are (WHO), and that nothing of them is the same as none of it", () => {
+        const actor = { id: "a1", kind: "soldier", name: "Guard", team: "human", map: "town", weapon: "sword", boots: true, neutral: false, role: "guard", side: null, maxHp: 40, x: 1, y: 2 };
+        const who = whoOf(actor);
+
+        assert.ok(sameWho(actor, who));
+        assert.ok(sameWho({ ...actor, x: 9, hp: 3 }, who), "what isn't who they are doesn't matter");
+
+        for (const field of WHO) {
+            assert.ok(!sameWho({ ...actor, [field]: "another" }, who), field);
+        }
+
+        // (A part there's none of is told as null, and is the same as that)
+        const bare = { id: "a2", kind: "creature", name: "Wolf", team: "wild", maxHp: 10 };
+
+        assert.ok(sameWho(bare, whoOf(bare)));
+        assert.ok(!sameWho({ ...bare, weapon: "claws" }, whoOf(bare)));
     });
 });

@@ -510,4 +510,30 @@ describe("a view's frames (core/view.js)", () => {
             assert.equal(told.health, actor.dead ? 0 : healthOf(actor.hp, actor.maxHp));
         });
     });
+
+    it("tells those longest untold first, then by their index, whatever order they're known in; and reads the map each is on once a step", () => {
+        const folk = [someone(10, 10), someone(12, 10), someone(14, 10), someone(16, 10)];
+        const battle = battleOf(folk);
+        const state = new ViewState(2);
+        const slots = folk.map((actor) => state.touch(battle, actor, 5));
+        // (Known in no order; told of at steps 4, never, 2 and 4: everything of each is to tell)
+        const known = [{ index: 9, slot: slots[0], sent: 4 }, { index: 3, slot: slots[1], sent: -1 }, { index: 7, slot: slots[2], sent: 2 }, { index: 1, slot: slots[3], sent: 4 }];
+        const all = encodeFrame(state, { step: 5, origin: originFor(0, 0), known });
+
+        assert.deepEqual(all.told, [3, 7, 1, 9]);
+        assert.deepEqual(decodeFrame(all.bytes).records.map(({ index }) => index), [3, 7, 1, 9]);
+
+        // (Room for two records and no more: the two longest untold)
+        const two = encodeFrame(state, { step: 5, origin: originFor(0, 0), known, budget: all.bytes.length - 2 * ((all.bytes.length - VIEW.header) / 4) });
+
+        assert.deepEqual(two.told, [3, 7]);
+
+        // (The map: as it was when the step first looked, till the next step's look)
+        assert.equal(state.map[slots[0]], folk[0].map ?? null);
+        folk[0].map = "elsewhere";
+        state.touch(battle, folk[0], 5);
+        assert.equal(state.map[slots[0]], null);
+        state.touch(battle, folk[0], 6);
+        assert.equal(state.map[slots[0]], "elsewhere");
+    });
 });

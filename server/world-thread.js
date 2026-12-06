@@ -81,6 +81,13 @@ export class WorldThread {
                 this.onBinary?.(message.peer, Buffer.from(message.buffer));
 
                 break;
+            case "binaries":
+                // (A step's frames together, each player's link and then its bytes)
+                for (let at = 0; at < message.frames.length; at += 2) {
+                    this.onBinary?.(message.frames[at], Buffer.from(message.frames[at + 1]));
+                }
+
+                break;
             case "close":
                 this.onClose(message.peer, message.reason);
                 break;

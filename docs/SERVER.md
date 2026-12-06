@@ -1282,6 +1282,60 @@ What they say:
   told what couldn't be so, 31 KB a second made for each where it was 41. The feed's own time
   is as it was (22 ms a step): the battles weren't what it costs.
 
+**The view feed made cheaper** (6 December 2026; the plan's advice on `4-1`, change 150). The
+same soak profiled (`NODE_OPTIONS=--cpu-prof`) said where the feed's 20 ms went, and none of it
+was in what a frame says. A fifth of the whole thread was each player's own record made into
+text on every step anything had happened in; then the look at who each knows of, the frame's
+loop over them, and a word to the supervisor for every frame. Each is put right
+(docs/WAR.md, *The view feed*), with every frame's bytes as they were. The same three runs:
+
+| Players | The view feed, ms a step: before | After | Worst minute's p99 step: before | After | Pace: before | After | Made for each, KB/s |
+|---|---|---|---|---|---|---|---|
+| 25 | 2.7 | 1.5 | 8.7 ms | 9.8 ms | 1.000 | 1.000 | 12.8 |
+| 50 | 6.2 | 3.4 | 12.2 ms | 17.1 ms | 1.000 | 1.000 | 17.0 |
+| 100 | 19.9 | 10.5 | 50.2 ms | 59.5 ms | 0.886 | 0.960 | 30.1 |
+
+(The same container, with other work on it and the soak's hundred players in a process on the
+same four cores: its worst minutes are as much the machine's as the world's. The mean is what's
+read.) The feed is about half what it was at every size. It still grows faster than the players
+(0.06 ms for each player's frame at 25, 0.07 at 50, 0.10 at 100), and at 100 in six towns the
+world still fell 4% behind its clock here, where it had fallen 11%. What's left of the feed at
+100, by the profile: making each frame (15% of the thread's work), each player's own record
+(7%), the look (5%); beside it, the battle (28%) and the ground made ahead of players (10%).
+
+**Instance threads, weighed again with the feed cheaper** (the plan's Stage 4, `4-2` to `4-10`).
+The 100-player run, minute by minute, says what a step's time is now:
+
+| Minutes | Characters in the battle | Mean step (99th percentile) | The thread busy | Let go |
+|---|---|---|---|---|
+| 3 and 4: fights here and there | about 200 | 9 to 10 ms (15 ms) | 25 to 27% | none |
+| 1, 2, 5 and 6: field battles under way | about 1,370 | 11 to 13 ms (52 to 61 ms) | 62 to 84% | all 10.7 s of it |
+
+With a hundred players and no field battle the world is a quarter busy. It falls behind only
+while armies are on the field, out of doors, where a step is the battle's 1,370 characters and
+each nearby player's frame of them. Over the whole run a step was 11.0 ms of the world's own,
+10.8 of the feed, 1.0 telling each player of their own hero, and 2.4 making ground ahead.
+
+What threads for dungeons, hells and keeps would take of that, with 40 of the 100 inside (the
+stage's gate):
+- of the battle, what's on their levels: 0.5 ms at the most (`4-13`);
+- of the feed, those 40 players' frames, which are the cheap ones (a party knows of its own
+  and a level's foes, 10 to 20 characters where a town's player knows of 80): about 2 ms.
+
+About 2.5 ms of 25, a tenth, and none of it in the minutes the world falls behind in, which are
+out of doors. Against that: ten slices, the largest of them a `Host` that can run one site
+without a world (`4-4`), a two-phase door, and services across threads. They would still buy
+what they always would: a dungeon's stall or crash kept from the world, and room past one core
+if a world ever holds several hundred. They don't buy the hundred.
+
+What would, in the order the numbers give:
+1. **The field battle's step and its frames**, profiled in those minutes alone: the battle is
+   28% of the thread over the run and more of it there; each frame near an army tells of the
+   most a game may know (`KNOWN.most`).
+2. **The feed on a thread of its own** (`4-12`), now that a step's frames already leave in one
+   word: it takes all 10.8 ms wherever the players are, where instance threads take 2.
+3. Instance threads last, for isolation, if ever.
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run
