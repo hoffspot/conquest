@@ -4113,6 +4113,19 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     two more sections of a frame, `own` and `world`, 6,000 bytes a frame at the most beside
     its budget. The world's parts are made once for everyone told that step. When nothing's
     left waiting the frame says the step everything's told as of.
+    A game played from views alone is told its own record sooner: with the frame of the step a
+    command of its own was done in, and within `SUMMARY.own` steps (0.2 s) of anything's
+    happening in the world, each player in a step of their own of those. (It was every step
+    anything happened in: with a hundred players something always has, and making a hundred
+    records into text twenty times a second was a fifth of all the world's thread did.)
+  - **What it costs, and what was done about it** (docs/SERVER.md, *The view feed made
+    cheaper*): a player's own record looked at as above, and what all their records share
+    made once a step; a kept record that doesn't build the followers it leaves out, nor copy
+    what's written at once; the explored map's text kept till another chunk's set foot in;
+    each known character's map read once a step for all who know of them, and whether they're
+    still who a player was told asked by each part's name; a frame's records chosen as
+    numbers sorted, nothing made for each; and a step's frames handed to the supervisor in
+    one word. None of it changes a byte of a frame.
   - **The welcome** (`Session`, `ViewFeed.welcome`): a game whose hello says `mode: "view"` is
     welcomed with its id, the world's seed and people, the step, whether the world's stopped,
     its own record and the summary, and no snapshot: 33 KB for a world of eight players, where

@@ -1282,6 +1282,27 @@ What they say:
   told what couldn't be so, 31 KB a second made for each where it was 41. The feed's own time
   is as it was (22 ms a step): the battles weren't what it costs.
 
+**The view feed made cheaper** (6 December 2026; the plan's advice on `4-1`, change 150). The
+same soak profiled (`NODE_OPTIONS=--cpu-prof`) said where the feed's 20 ms went, and none of it
+was in what a frame says. A fifth of the whole thread was each player's own record made into
+text on every step anything had happened in; then the look at who each knows of, the frame's
+loop over them, and a word to the supervisor for every frame. Each is put right
+(docs/WAR.md, *The view feed*), with every frame's bytes as they were. The same three runs:
+
+| Players | The view feed, ms a step: before | After | Worst minute's p99 step: before | After | Pace: before | After | Made for each, KB/s |
+|---|---|---|---|---|---|---|---|
+| 25 | 2.7 | 1.5 | 8.7 ms | 9.8 ms | 1.000 | 1.000 | 12.8 |
+| 50 | 6.2 | 3.4 | 12.2 ms | 17.1 ms | 1.000 | 1.000 | 17.0 |
+| 100 | 19.9 | 10.5 | 50.2 ms | 59.5 ms | 0.886 | 0.960 | 30.1 |
+
+(The same container, with other work on it and the soak's hundred players in a process on the
+same four cores: its worst minutes are as much the machine's as the world's. The mean is what's
+read.) The feed is about half what it was at every size. It still grows faster than the players
+(0.06 ms for each player's frame at 25, 0.07 at 50, 0.10 at 100), and at 100 in six towns the
+world still fell 4% behind its clock here, where it had fallen 11%. What's left of the feed at
+100, by the profile: making each frame (15% of the thread's work), each player's own record
+(7%), the look (5%); beside it, the battle (28%) and the ground made ahead of players (10%).
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run

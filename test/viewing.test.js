@@ -1062,4 +1062,57 @@ describe("a replicated world's link (core/viewing.js)", () => {
         world.play(40);
         assert.deepEqual(mine.battle.projectiles, [], "and none's left once the shooting's done");
     });
+
+    it("tells a game its own record within SUMMARY.own steps of anything's happening in the world, at once when a command of its own is done, and not at all while nothing happens", async () => {
+        const world = replicated();
+        const ann = world.come("a", character("Ann"));
+
+        world.play(40);
+        await ann.link.started;
+
+        const { host, hosting } = world;
+        const me = ann.link.me;
+        const [theirs, mine] = [host.players.get(me).progress, () => ann.link.host.players.get(me).progress.gold];
+        const quiet = (steps) => {
+            for (let k = 0; k < steps; k++) {
+                hosting.views.pending = [];
+                world.play(1);
+            }
+        };
+
+        // (Nothing happening, nothing asked: gold come by isn't looked for)
+        quiet(2);
+        theirs.gold += 7;
+        hosting.views.pending = [];
+        hosting.flush();
+        assert.notEqual(mine(), theirs.gold);
+
+        // (Something's happened somewhere: told within SUMMARY.own steps, not a second on)
+        let steps = 0;
+
+        hosting.views.heard([{ type: "test", at: [0, 0] }]);
+
+        while (mine() !== theirs.gold && steps < SUMMARY.every) {
+            world.play(1);
+            steps++;
+        }
+
+        assert.ok(steps <= SUMMARY.own, `${steps} steps`);
+        assert.ok(SUMMARY.own < SUMMARY.every);
+
+        // (A command of their own done: with that very step's frame)
+        theirs.gold += 5;
+
+        const from = host.battle.actor(me);
+
+        ann.link.command({ type: "move", to: [from.square[0] + 1, from.square[1]] }, () => {});
+        steps = 0;
+
+        while (mine() !== theirs.gold && steps < SUMMARY.every) {
+            quiet(1);
+            steps++;
+        }
+
+        assert.ok(steps <= 2, `${steps} steps`);
+    });
 });
