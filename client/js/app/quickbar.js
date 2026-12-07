@@ -81,6 +81,10 @@ const empty = '<circle r="15" fill="none" stroke="currentColor" stroke-width="2"
  * thing to use). (Also drawn by the Action Bar options: app/quicksetup.js.)
  */
 export function fillSlot(slot, key, count = 0) {
+    // (Its own icon and name, `:scope >`: while one's rolling out of it, roll's ghost holds copies of
+    // them and comes first in it. A slot filled again in that fifth of a second, a Prismatic chain's
+    // last spell cast as soon as it rolled in, wrote its new name into the ghost, which then went,
+    // and kept the old one for good: it took itself to be showing the new)
     // (Filled with the same, as many, the last time, and still holding it: nothing to look up in
     // the page, no label to write out to compare. The bar fills every slot each time it's shown.)
     if (slot.filledWith === key && slot.filledCount === count && slot.dataset.action === (key ?? "")) {
@@ -96,8 +100,8 @@ export function fillSlot(slot, key, count = 0) {
     if (slot.dataset.action !== (key ?? "")) {
         useDefs();
         slot.dataset.action = key ?? "";
-        slot.querySelector(".quick-icon").innerHTML = action ? iconOf(key) : empty;
-        slot.querySelector(".quick-label").textContent = label;
+        slot.querySelector(":scope > .quick-icon").innerHTML = action ? iconOf(key) : empty;
+        slot.querySelector(":scope > .quick-label").textContent = label;
         slot.classList.toggle("empty", !action);
         slot.classList.toggle("foe", Boolean(action) && offensive(key));
         slot.classList.toggle("own", Boolean(action) && !offensive(key));
@@ -446,7 +450,7 @@ export class QuickBar {
             return;
         }
 
-        const parts = [slot.querySelector(".quick-icon"), slot.querySelector(".quick-label")];
+        const parts = [slot.querySelector(":scope > .quick-icon"), slot.querySelector(":scope > .quick-label")];
         const ghost = document.createElement("span");
 
         ghost.className = "quick-ghost";
@@ -484,14 +488,14 @@ export class QuickBar {
 
         const give = (way === "up" ? -1 : 1) * REEL.give;
 
-        for (const part of [slot.querySelector(".quick-icon"), slot.querySelector(".quick-label")]) {
+        for (const part of [slot.querySelector(":scope > .quick-icon"), slot.querySelector(":scope > .quick-label")]) {
             part.animate([{ transform: "translateY(0)" }, { transform: `translateY(${give}px)`, offset: 0.35 }, { transform: `translateY(${-give * 0.25}px)`, offset: 0.7 }, { transform: "translateY(0)" }], { duration: REEL.bounce, easing: "ease-out" });
         }
     }
 
     // Where only icons are shown (six across, narrow: styles.css), a slot's name said a moment over it
     #name(slot, label) {
-        const shownLabel = slot.querySelector(".quick-label");
+        const shownLabel = slot.querySelector(":scope > .quick-label");
 
         if (!label || !globalThis.getComputedStyle || getComputedStyle(shownLabel).display !== "none") {
             return;

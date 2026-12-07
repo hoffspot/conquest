@@ -73,7 +73,7 @@ export const MANIFEST = Object.freeze([
             ["js/app/plan-worker.js", 1669, "a83a0bcb7e"],
             ["js/app/plans.js", 11719, "4ec56330af"],
             ["js/app/precedence.js", 10776, "457777616e"],
-            ["js/app/quickbar.js", 23949, "5e7a92412c"],
+            ["js/app/quickbar.js", 24393, "4a216945f3"],
             ["js/app/reader.js", 4612, "5e020b17ed"],
             ["js/app/readying.js", 5316, "2828498879"],
             ["js/app/scramble.js", 4437, "85bb50d057"],
