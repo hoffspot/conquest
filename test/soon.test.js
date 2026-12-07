@@ -152,6 +152,34 @@ describe("what the world will soon want made (core/host.js soon)", () => {
         assert.deepEqual(wanted(), []);
     });
 
+    it("says where a player who's fallen will be up again, and what's there, for as long as they're down: not for one alive, nor one only knocked down", () => {
+        // (Far from the city, which is where they started and will be up again)
+        const { host, at, place, edge } = worldNear(CITY, MUSTER.near + SOON.margin + 600);
+        const actor = host.battle.actor("p1");
+        const home = at(10);
+        const holds = (boxes) => boxes.some(([x0, y0, x1, y1]) => x0 <= place.at[0] - edge && x1 >= place.at[0] + edge && y0 <= place.at[1] && y1 >= place.at[1]);
+
+        Object.assign(actor, { spawn: home, spawnMap: "town" });
+        assert.equal(host.soon().around.length, 1);
+        assert.ok(!holds(host.soon().boxes));
+
+        // (Knocked down: up again where they lie)
+        Object.assign(actor, { dead: true, downed: true });
+        assert.equal(host.soon().around.length, 1);
+
+        // (Fallen: up again at the city in a few seconds, with no walking to it)
+        actor.downed = false;
+
+        const { around, boxes } = host.soon();
+
+        assert.deepEqual(around, [[actor.x, actor.y], [home[0] + 0.5, home[1] + 0.5]]);
+        assert.ok(holds(boxes), "the ground its soldiers and townsfolk will stand on");
+
+        // (Up again inside somewhere: nothing out in the world to make)
+        actor.spawnMap = "inside";
+        assert.equal(host.soon().around.length, 1);
+    });
+
     it("changes nothing for the asking: no chunk made, nothing set down, the world kept as it was", () => {
         const game = worldNear(CITY, MUSTER.near + SOON.margin - 20);
         const { host, world, overworld } = game;

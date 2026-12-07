@@ -1336,6 +1336,24 @@ What would, in the order the numbers give:
    word: it takes all 10.8 ms wherever the players are, where instance threads take 2.
 3. Instance threads last, for isolation, if ever.
 
+**The 200 ms step, and where it came from** (7 December 2026; change 152). `npm run load --
+--players 100 --layout towns --activity battle,fights` had a step of 226 ms and one of 104 ms,
+and the soak's worst was 217 ms: all of it in `muster`, a town's soldiers stood out on ground
+that step made for itself, five or six chunks at 40 ms each. It wasn't a player walking up
+(the host asks for that ground 80 m before, `SOON.margin`) nor one carried there by magic. It
+was a player who'd fallen: up again five seconds later where they started, with no walking to
+it, at a town no one else was in, and its soldiers and townsfolk out for them the look after.
+The host now says where each fallen player will be up again as it says where the others are
+(`Host.soon`'s `around`, `#rising`), so the ground's made in the five seconds they're down.
+Nothing of the world's steps changes, and no version: it's what's asked for ahead, no more.
+The same load: no step over 50 ms but the one the battle of 400 begins in (81 ms), where
+there were five.
+
+A player carried somewhere at once (a recall, a way opened, a scroll read, a ring's road) gives
+no such warning, and would cost the same step if they came to a town no one's near. Not seen in
+any run here; if it is, the cure is in how the world plays (what they've come to coming out a
+moment after they do), which needs the owner's say.
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run
