@@ -167,7 +167,7 @@ import { w } from "./words.js";
  * Bumped whenever what's said changes: a game of another version can't join. (Not for what's
  * added and opted into: contribution.md, section 3.)
  */
-export const NET_VERSION = 266;
+export const NET_VERSION = 267;
 
 /**
  * The ways a world can be played with those who join it (its netcode): `lockstep`, each game

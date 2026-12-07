@@ -120,8 +120,13 @@ export const ORC_ROUTED_MS = 600000;
 /**
  * When a town's soldiers come to life (docs/WAR.md M2): once a player's this near its edge
  * (metres, out in the world); let go once every player's this far.
+ * They come out once a player's been that near for `wait` ms, not the look they're first near
+ * in: the ground they stand on is made between the world's steps in that while (soon, SOON),
+ * where a player carried there at once (a recall, a way opened, a scroll read) gave no warning,
+ * and the look that stood them out made the ground itself, 200 ms and more of a step's 50. A
+ * town that's changed hands has its new holder's out at once: the ground's there.
  */
-export const MUSTER = Object.freeze({ near: 120, far: 250 });
+export const MUSTER = Object.freeze({ near: 120, far: 250, wait: 2000 });
 
 /**
  * What the world will soon want made (Host soon: generated/multiplayer_scaling_plan.md 1-6), for
@@ -933,7 +938,7 @@ const KEEP_DONE = 50;
  * (npm run snapshot-fixture): a world kept by an older version is carried on, not lost
  * (generated/world_server_plan.md §5.1).
  */
-export const SNAPSHOT_VERSION = 56;
+export const SNAPSHOT_VERSION = 57;
 
 /**
  * The steps that bring a world kept by an older version forward (Host.forward): [n] takes its
@@ -1145,6 +1150,9 @@ export const SNAPSHOT_STEPS = Object.freeze({
     // (A dungeon's run kept by its site and its making, delveKey, where it was kept by its site
     // alone: the scaling plan's 2-19. One run to a site still: the one it had, under its making's key)
     55: (snapshot) => ({ ...snapshot, version: 56, dungeons: (snapshot.dungeons ?? []).map(([site, delve]) => [delveKey(site, delve?.generation ?? 0), delve]) }),
+    // 57: the towns a player's near whose soldiers aren't out yet (MUSTER.wait): none waited for,
+    // so any near and not out is first near at the next look
+    56: (snapshot) => ({ ...snapshot, version: 57, nearing: [] }),
 });
 
 // A band's invasion kept from before battles were fought in bodies (SNAPSHOT_STEPS 40): its two
@@ -1654,6 +1662,9 @@ export class Host {
          * seed } (how they look), and the fallen, to be taken away ([{ id, at }]).
          */
         this.mustered = new Map();
+        // (The towns a player's near whose soldiers aren't out yet, by when (ms of the battle's
+        // time) one first was: out once that's MUSTER.wait ago)
+        this.nearing = new Map();
         this.soldiers = new Map();
         this.fallen = [];
 
@@ -3833,6 +3844,7 @@ export class Host {
             war: this.war?.snapshot() ?? null,
             random: this.random.state,
             mustered: [...this.mustered.entries()],
+            nearing: [...this.nearing.entries()],
             worksOut: [...this.worksOut.entries()],
             townsfolk: [...this.townsfolk.entries()].map(([place, ids]) => [place, ids.map((id) => copy(this.folk.get(id))).filter(Boolean)]),
             camps: [...this.camps.entries()],
@@ -4074,6 +4086,7 @@ export class Host {
         host.rules = rulesOf(snapshot.rules);
         host.lookAt = snapshot.lookAt;
         host.mustered = new Map(structuredClone(snapshot.mustered ?? []));
+        host.nearing = new Map(snapshot.nearing ?? []);
         host.worksOut = new Map(structuredClone(snapshot.worksOut ?? []));
         host.townsfolk = new Map(
             (snapshot.townsfolk ?? []).map(([place, folk]) => {
@@ -7375,15 +7388,23 @@ export class Host {
             const middle = this.#middleOf(place);
             const edge = SETTLEMENT_KINDS[place.kind].radius;
             const mustered = this.mustered.get(town.id);
+            // (Changed hands with its soldiers out: its new holder's out in this same look)
+            const taken = Boolean(mustered) && mustered.people !== town.owner;
 
-            if (mustered && (mustered.people !== town.owner || beyond(middle, edge, MUSTER.far))) {
+            if (mustered && (taken || beyond(middle, edge, MUSTER.far))) {
                 this.#dismiss(town.id);
             }
 
-            if (!this.mustered.has(town.id) && within(middle, edge, MUSTER.near)) {
-                this.#raise(town, place, middle);
-            } else if (this.mustered.has(town.id)) {
+            if (this.mustered.has(town.id)) {
                 this.#relieve(town, place, middle);
+            } else if (!within(middle, edge, MUSTER.near)) {
+                this.nearing.delete(town.id);
+            } else if (taken || this.battle.time - (this.nearing.get(town.id) ?? Infinity) >= MUSTER.wait) {
+                this.nearing.delete(town.id);
+                this.#raise(town, place, middle);
+            } else if (!this.nearing.has(town.id)) {
+                // (First near: out MUSTER.wait on, its ground made meanwhile)
+                this.nearing.set(town.id, this.battle.time);
             }
         }
 
