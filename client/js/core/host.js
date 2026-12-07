@@ -7115,6 +7115,22 @@ export class Host {
         return [...this.players.values()].map((player) => this.#whereIs(player)).filter(Boolean);
     }
 
+    // Where each player who's fallen, not knocked down, will be up again out in the world
+    // ([[x, y]...], metres: battle.js #respawn, where they started)
+    #rising() {
+        const places = [];
+
+        for (const player of this.players.values()) {
+            const actor = this.battle.actor(player.id);
+
+            if (actor?.dead && !actor.downed && actor.spawnMap === "town" && actor.spawn) {
+                places.push([actor.spawn[0] + 0.5, actor.spawn[1] + 0.5]);
+            }
+        }
+
+        return places;
+    }
+
     // Where a player is in the world ([x, y] metres): out in it, or in a building (at its door)
     #whereIs(player) {
         const actor = this.battle.actor(player.id);
@@ -7535,7 +7551,10 @@ export class Host {
      * as ever). The distances are the world's own (#muster, #townsfolk, #dungeons), which is why
      * it's the host that says, and the server and the game only make. Returns:
      *  - `around`: where each player is out in the world, or the door of the building they're in
-     *    ([[x, y]...], metres): what's round them is wanted while they're there;
+     *    ([[x, y]...], metres): what's round them is wanted while they're there; and where each
+     *    of them who's fallen will be up again, out in the world (#rising), for as long as
+     *    they're down: a town's soldiers and its townsfolk come out for them the look after
+     *    they're up, on ground that was made in that step, 200 ms of it, when no one had asked;
      *  - `boxes`: the ground each town's soldiers, settlement's townsfolk, works' guards, camp,
      *    army, envoy, convoy, wagon or fortification not out yet will stand on, a player being
      *    within SOON.margin of where it comes out ([[x0, y0, x1, y1]...], squares, both ends in);
@@ -7556,7 +7575,9 @@ export class Host {
      */
     soon(coming = [], { turn = false } = {}) {
         const outside = Boolean(this.world.plan && this.world.maps?.town?.chunk);
-        const around = outside ? this.#whereabouts() : [];
+        // (And where each player who's fallen will be up again, battle.js #respawn: there in
+        // a few seconds with no walking to it, and what's there comes out for them the look after)
+        const around = outside ? [...this.#whereabouts(), ...this.#rising()] : [];
         const places = outside && coming.length ? [...around, ...coming] : around;
         const boxes = [];
         const dungeons = [];
