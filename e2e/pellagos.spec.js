@@ -11707,7 +11707,9 @@ test("the war table in the keep: a Retainer's told it isn't theirs to read; a Kn
     await page.evaluate(() => (window.pellagos.game.standing.points = 420));
     at = await tap();
     await page.mouse.click(at.x, at.y);
-    await page.waitForFunction(() => document.querySelector("#worldmap").open && window.pellagos.worldMap?.drawn?.war, null, { timeout: 60000, polling: 100 });
+    // (And its key made: its marks are drawn by a module asked for as the table's first opened,
+    // main.js warKey, which the map's own drawing doesn't wait for)
+    await page.waitForFunction(() => document.querySelector("#worldmap").open && window.pellagos.worldMap?.drawn?.war && document.querySelector("#warmapkey li"), null, { timeout: 60000, polling: 100 });
 
     const map = await page.evaluate(() => {
         const { game, worldMap } = window.pellagos;
