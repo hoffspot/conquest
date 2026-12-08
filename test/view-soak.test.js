@@ -72,5 +72,27 @@ describe("a short view soak (scripts/view-soak.js soakView)", () => {
 
         assert.ok(report.viewers.bytesASecond > 0 && report.viewers.bytesASecond < VIEW_SOAK.bytes);
         assert.ok(report.views.frames >= 300, "the world's feed made their frames");
+        assert.equal(report.views.apart, undefined, "on the world's own thread, as it ships");
+    });
+
+    it("has them play the same with the frames made on a thread of their own (the server's feedThread setting; the scaling plan's 4-12): all stay in, a frame a step, no faults, and the feed's own thread's time said", { timeout: 120000 }, async () => {
+        const report = await soakView({ minutes: 0.25, players: 3, oneTown: true, feedThread: "own", log: () => {} });
+
+        assert.deepEqual(report.failures, []);
+        assert.equal(report.options.feedThread, "own");
+        assert.equal(report.players.length, 3);
+
+        for (const one of report.players) {
+            assert.ok(one.me && one.viewer && one.self, `${one.name} in, its hero in its mirror`);
+            // (A step's frame comes a moment after the step, from the other thread: the last
+            // may not have come as the run ends)
+            assert.ok(one.frames >= 100 && one.steps - one.frames <= 2, `${one.name}: ${one.frames} frames over ${one.steps} steps`);
+            assert.equal(one.faults, 0);
+            assert.equal(one.heard.ops, undefined, "no step of the world's sent to it");
+        }
+
+        assert.ok(report.viewers.bytesASecond > 0 && report.viewers.bytesASecond < VIEW_SOAK.bytes);
+        assert.ok(report.views.frames >= 300, "counted on the world's thread as the feed's own are");
+        assert.ok(report.views.apart > 0 && report.views.apart < 50, `${report.views.apart} ms a step on the feed's thread`);
     });
 });

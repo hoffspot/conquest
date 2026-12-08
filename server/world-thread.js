@@ -22,7 +22,7 @@ export class WorldThread {
      *     whatever the world's says), and { mostPlayers }, taken in place of both, from a server
      *     opened with one (world-server.js open's `limits`); none, on any server that's run as one.
      */
-    constructor(stored, { onSend = () => {}, onClose = () => {}, onState = () => {}, onJournal = () => {}, onExit = () => {}, onBinary = null, onSaid = null, onReport = null, onBlock = null, onFlood = null, onTally = null } = {}, { words = null, mostPlayers = null, ceiling = null, replication = null, saveEvery = null } = {}) {
+    constructor(stored, { onSend = () => {}, onClose = () => {}, onState = () => {}, onJournal = () => {}, onExit = () => {}, onBinary = null, onSaid = null, onReport = null, onBlock = null, onFlood = null, onTally = null } = {}, { words = null, mostPlayers = null, ceiling = null, replication = null, saveEvery = null, feedThread = null } = {}) {
         this.stored = stored;
         this.id = stored.id;
         Object.assign(this, { onSend, onClose, onState, onJournal, onExit, onBinary, onSaid, onReport, onBlock, onFlood, onTally });
@@ -38,7 +38,7 @@ export class WorldThread {
         });
         this.opened.catch(() => {});
 
-        this.thread = new Worker(new URL("./world-worker.js", import.meta.url), { workerData: { folder: stored.folder, ...(stored.storage ? { storage: stored.storage } : {}), ...(words?.length ? { words } : {}), ...(mostPlayers ? { mostPlayers } : {}), ...(ceiling ? { ceiling } : {}), ...(replication ? { replication } : {}), ...(saveEvery ? { saveEvery } : {}) } });
+        this.thread = new Worker(new URL("./world-worker.js", import.meta.url), { workerData: { folder: stored.folder, ...(stored.storage ? { storage: stored.storage } : {}), ...(words?.length ? { words } : {}), ...(mostPlayers ? { mostPlayers } : {}), ...(ceiling ? { ceiling } : {}), ...(replication ? { replication } : {}), ...(saveEvery ? { saveEvery } : {}), ...(feedThread ? { feedThread } : {}) } });
         this.thread.on("message", (message) => this.#heard(message));
         this.thread.on("error", (error) => {
             this.error = error;

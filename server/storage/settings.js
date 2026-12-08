@@ -42,6 +42,13 @@ export const CAPS = Object.freeze({ players: LIMITS.players, mostPlayers: 8 });
 export const SAVE_EVERY = Object.freeze(["turn", "half-turn"]);
 
 /**
+ * Where a world's view feed makes its frames (the `feedThread` setting; the scaling plan's
+ * 4-12, server/feed-worker.js): on the world's own thread, beside its steps, as it ever did; or
+ * on a thread of its own, from a copy of what it reads that the world's thread says each step.
+ */
+export const FEED_THREADS = Object.freeze(["world", "own"]);
+
+/**
  * Every setting: its kind ("text", "boolean", "integer", "number", "choice": one of its `of`,
  * each with its words, `words`, as the management page lists them; or "list": a list its own
  * `reason` checks, shown on the management page and changed in the settings file), its range (a text's most
@@ -132,6 +139,13 @@ export const SETTINGS = Object.freeze({
         words: { turn: "Each war turn: a minute of the world's time", "half-turn": "Twice a turn: every 30 seconds" },
         default: "turn",
         about: "How often a world's saved while it's played (generated/multiplayer_scaling_plan.md 6D-7). Each save writes the whole world out in one step of its thread, so twice as often halves what a world that stops dead loses and doubles that cost: fine up to 50 players or so, a late step each time with many more. Its five autosaves then go back two and a half minutes, not five. A world takes it when it's next started",
+    },
+    feedThread: {
+        kind: "choice",
+        of: FEED_THREADS,
+        words: { world: "The world's own thread, beside its steps", own: "A thread of its own, from a copy of the world" },
+        default: "world",
+        about: "Where a world's views are made (generated/multiplayer_scaling_plan.md 4-12). With many players in a replicated world, making their frames is half of what its thread does each step: on a thread of their own the world keeps its steps, for one more of the computer's cores a world. Someone new to a player is then shown a twentieth of a second later. Nothing to gain under 25 players or so. A world takes it when it's next started",
     },
     updateHour: { kind: "integer", min: 0, max: 23, default: 3, about: "The hour it installs new versions by itself from, and takes the restart below, this computer's time (3 is 3 in the morning)" },
     updateNotice: { kind: "integer", min: 0, max: 60, default: 0, about: "With players in at that hour, install a new version anyway after this many minutes' notice to them: they're told, sent out as it restarts, and their games bring them back by themselves. 0: it waits for a night when nobody's in" },

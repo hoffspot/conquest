@@ -65,8 +65,9 @@ export class FeedCopy {
 
     /**
      * @param {object} [given]
-     * @param {(peer: string, bytes: Uint8Array) => void} [given.send] - Sends a player's frame
-     *     (a hosting's `sendBinary`): none, and frames are made and let go of.
+     * @param {(peer: string, bytes: Uint8Array, epoch: number) => void} [given.send] - Sends a
+     *     player's frame (a hosting's `sendBinary`; `epoch`: FeedTap.current): none, and frames
+     *     are made and let go of.
      * @param {(message: object) => void} [given.back] - Says a message back to the world's side
      *     (core/feedtap.js FeedTap.take).
      */
@@ -90,7 +91,9 @@ export class FeedCopy {
             host: { battle, players: new Map(), parties: new Map(), partyIds: new Map() },
             // (`done`: asked after for the summary, which is the world's side's to look at)
             session: { players: new Map(), viewing: new Set(), toldSelf: new Map(), done: new Map() },
-            ...(send ? { sendBinary: send } : {}),
+            // (With how many times that player's been begun again, as the world's side last said:
+            // a frame of an earlier time isn't one their game can take now)
+            ...(send ? { sendBinary: (peer, bytes) => send(peer, bytes, this.#epochs.get(this.hosting.session.players.get(peer)) ?? 0) } : {}),
         };
 
         /** The feed, making frames from the copy. */

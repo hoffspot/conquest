@@ -181,6 +181,9 @@ export const COUNTERS = Object.freeze([
     "heard.misshapen",
     "views.enters",
     "views.sent",
+    // (How long the feed's own thread took over a step's frames, in microseconds, where a
+    // world's views are made on one: server/feed-worker.js)
+    "views.apart",
     "views.summary",
     // (And what was left out of a frame for being more than a section holds, core/view.js SECTION_MOST: none, in a world that's well)
     "views.oversize",

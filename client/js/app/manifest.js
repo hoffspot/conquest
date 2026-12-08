@@ -242,7 +242,7 @@ export const MANIFEST = Object.freeze([
             ["js/core/playout.js", 3112, "c241e0e836"],
             ["js/core/portals.js", 5207, "e05e814777"],
             ["js/core/prismatic.js", 7362, "6f6e67827f"],
-            ["js/core/probe.js", 17054, "4dacb55d64"],
+            ["js/core/probe.js", 17225, "0f0a775ed8"],
             ["js/core/remote.js", 5268, "39dc752c3c"],
             ["js/core/rings.js", 5921, "da03ba6253"],
             ["js/core/roles.js", 19397, "297a61c4ea"],

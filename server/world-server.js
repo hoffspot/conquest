@@ -248,7 +248,7 @@ export class WorldServer {
             standing: () => this.settings.get("publicWorlds") === true && [...this.worlds.values()].some((stored) => stored.meta?.settings?.public === true && !isOffline(stored.meta)),
             // (Its worlds' threads told the most players they take: no more than the server's ceiling
             // as it stands when they're started; or, opened with one in place of their own setting's, that)
-            spawn: (stored, hooks) => new WorldThread(stored, hooks, { words: this.blockedWords, mostPlayers: this.limits.mostPlayers ?? null, ceiling: this.ceilingFor(stored.meta.settings), replication: this.settings.get("replication"), saveEvery: this.settings.get("saveEvery") }),
+            spawn: (stored, hooks) => new WorldThread(stored, hooks, { words: this.blockedWords, mostPlayers: this.limits.mostPlayers ?? null, ceiling: this.ceilingFor(stored.meta.settings), replication: this.settings.get("replication"), saveEvery: this.settings.get("saveEvery"), feedThread: this.settings.get("feedThread") }),
             onSend: (world, peer, text) => this.play?.send(world, peer, text),
             onBinary: (world, peer, bytes) => this.play?.sendBinary(world, peer, bytes),
             onClose: (world, peer, reason) => this.play?.kicked(world, peer, reason),

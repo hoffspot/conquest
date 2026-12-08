@@ -32,6 +32,9 @@
 //     --one-town   everyone human, in the humans' town
 //     --tunnel     everyone comes in through the tunnel listener (world-server.js listenTunnel:
 //                  where Tailscale Funnel brings the internet), so as the internet's, not home's
+//     --feed-thread own
+//                  the server's `feedThread` setting: the views made on a thread of their own
+//                  (server/feed-worker.js; the scaling plan's 4-12), where they're made at all
 //     --replication dark
 //                  the server's `replication` setting dark: each player's views made and counted
 //                  beside lockstep, never sent (core/viewfeed.js; the scaling plan's 3-14). The
@@ -461,6 +464,9 @@ export function viewsOf({ passes, work }, players) {
         records: work["views.records"] ?? 0,
         known: (work["views.known"] ?? 0) / steps / players,
         bytesASecond: ((work["views.bytes"] ?? 0) / steps / players) * (1000 / STEP_MS),
+        // (Where the frames are made on a thread of their own, what a step's took there (ms):
+        // `ms` is then what saying the step to it cost the world's thread. The server's feedThread)
+        ...(work["views.apart"] ? { apart: work["views.apart"] / 1000 / steps } : {}),
     };
 }
 
@@ -541,7 +547,7 @@ export function loopOf(samples) {
     return loops.length ? { mean: Math.round((loops.reduce((sum, one) => sum + one.mean, 0) / loops.length) * 100) / 100, p99: Math.max(...loops.map((one) => one.p99)), max: Math.max(...loops.map((one) => one.max)) } : null;
 }
 
-export async function soakServer({ seed = 2, minutes = 120, players: count = 8, thin = 0, hold = false, fights = false, oneTown = false, tunnel = false, replication = null, shadow = false, scenario = null, sockets = 0, log = console.log } = {}) {
+export async function soakServer({ seed = 2, minutes = 120, players: count = 8, thin = 0, hold = false, fights = false, oneTown = false, tunnel = false, replication = null, shadow = false, feedThread = null, scenario = null, sockets = 0, log = console.log } = {}) {
     // (Stage 2's scenario: a `shared` world, everyone human in the humans' town, in parties)
     const stage2 = scenario === "stage2";
 
@@ -561,6 +567,11 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
         // (Its views dark, if that's asked: before the world's opened, so its thread begins so)
         if (replication || shadow) {
             await server.settings.change({ replication: replication ?? "dark" });
+        }
+
+        // (And made on a thread of their own, if that's asked: the server's feedThread)
+        if (feedThread) {
+            await server.settings.change({ feedThread });
         }
 
         // (Through the tunnel listener: the internet answered there, as with Funnel on, on a port
@@ -645,7 +656,7 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
 
         const passes = server.metrics.passesOf(made.world);
 
-        return { seed, minutes, options: { players: count, thin, hold, fights, layout: oneTown ? "one-town" : "spread", tunnel, ...(stage2 ? { scenario } : {}), ...(replication ? { replication } : {}), ...(shadow ? { shadow } : {}), ...(sockets ? { sockets } : {}) }, limits, players: reports, samples, loop: loopOf(samples), ...(held ? { sockets: held } : {}), histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count + thin), ...(shadows ? { shadows } : {}), ...(staged ? { stage2: staged } : {}), judged, resyncs: sum("resyncs"), desyncs: sum("desyncs"), skips: sum("skips"), failures };
+        return { seed, minutes, options: { players: count, thin, hold, fights, layout: oneTown ? "one-town" : "spread", tunnel, ...(stage2 ? { scenario } : {}), ...(replication ? { replication } : {}), ...(shadow ? { shadow } : {}), ...(feedThread ? { feedThread } : {}), ...(sockets ? { sockets } : {}) }, limits, players: reports, samples, loop: loopOf(samples), ...(held ? { sockets: held } : {}), histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count + thin), ...(shadows ? { shadows } : {}), ...(staged ? { stage2: staged } : {}), judged, resyncs: sum("resyncs"), desyncs: sum("desyncs"), skips: sum("skips"), failures };
     } finally {
         for (const one of players) {
             one.stop();
@@ -669,6 +680,7 @@ const { values } = parseArgs({
         "one-town": { type: "boolean" },
         tunnel: { type: "boolean" },
         replication: { type: "string" },
+        "feed-thread": { type: "string" },
         shadow: { type: "boolean" },
         scenario: { type: "string" },
         sockets: { type: "string" },
@@ -704,6 +716,7 @@ if (values.join) {
         oneTown: values["one-town"] === true,
         tunnel: values.tunnel === true,
         replication: values.replication ?? null,
+        feedThread: values["feed-thread"] ?? null,
         shadow: values.shadow === true,
         scenario: values.scenario ?? null,
         sockets: Number(values.sockets ?? 0),

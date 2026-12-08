@@ -48,10 +48,11 @@
 //                          { type: "saved", id, ok } / "stopped"
 
 import { performance } from "node:perf_hooks";
-import { parentPort, workerData } from "node:worker_threads";
+import { parentPort, Worker, workerData } from "node:worker_threads";
 import { salvageKept } from "../client/js/app/character-file.js";
 import { copyOf, freshOf, isGuid } from "../client/js/core/guid.js";
-import { install } from "../client/js/core/probe.js";
+import { FeedTap } from "../client/js/core/feedtap.js";
+import { count, install } from "../client/js/core/probe.js";
 import { Navigation, navigatorOf } from "../client/js/core/navigation.js";
 import { characterFrom, Hosting } from "../client/js/core/netplay.js";
 import { VIEW_MODES } from "../client/js/core/viewfeed.js";
@@ -196,6 +197,16 @@ function handFrames() {
     }
 }
 
+// The view feed's own thread, where the server's set for one (feed-worker.js; the scaling plan's
+// 4-12): if it stops, so does this one, as for a fault of its own
+const feeder = workerData.feedThread === "own" ? new Worker(new URL("./feed-worker.js", import.meta.url)) : null;
+let tap = null;
+
+feeder?.unref();
+feeder?.on("error", (error) => {
+    throw error;
+});
+
 const hosting = new Hosting(host, {
     send: (peer, text) => post({ type: "send", peer, text }),
     sendAll: (sent, text) => post({ type: "send", peers: sent, text }),
@@ -213,7 +224,59 @@ const hosting = new Hosting(host, {
         }
     },
     clock,
+    // (Its frames made on a thread of their own, the server's feedThread setting as this thread
+    // took it: the feed's tap in the feed's place, saying each step what the feed reads)
+    ...(feeder ? { views: (given) => (tap = new FeedTap(given, (message, transfer) => feeder.postMessage(message, transfer))) } : {}),
 });
+
+// What the feed's thread says after each step (feed-worker.js): its frames, sent on as the
+// feed's own are, but for one made before its player was begun again from nothing and come
+// after (their game's been told its view anew, and can't take it), or for one who's gone; what
+// the world's side needs of the feed; and what it counted, counted here as the feed's would be
+feeder?.on("message", ({ frames, back, counts, took }) => {
+    const sent = [];
+
+    for (let k = 0; k < frames.length; k += 3) {
+        const id = hosting.session.players.get(frames[k]);
+
+        if (id !== undefined && tap.current(id, frames[k + 1])) {
+            sent.push(frames[k], frames[k + 2]);
+        }
+    }
+
+    if (sent.length) {
+        parentPort.postMessage({ type: "binaries", frames: sent }, sent.filter((each) => each instanceof ArrayBuffer));
+    }
+
+    if (back) {
+        tap.take(back);
+    }
+
+    for (const [name, n] of Object.entries(counts)) {
+        count(name, n);
+    }
+
+    count("views.apart", Math.round(took * 1000));
+});
+
+// How far behind the world the feed's thread may fall (steps): past `say`, the journal's told,
+// once till it's caught up; past `most`, a minute of steps waiting to be made frames of and
+// more each second, this thread stops as for a fault, and the server opens the world again
+const FEED_BEHIND = Object.freeze({ say: 100, most: 1200 });
+let feedLate = false;
+
+function feedKept() {
+    const behind = tap.answered < 0 ? 0 : tap.flushed - tap.answered;
+
+    if (behind > FEED_BEHIND.most) {
+        throw new Error(`The view feed's thread fell ${behind} steps behind the world`);
+    }
+
+    if (behind > FEED_BEHIND.say !== feedLate) {
+        feedLate = behind > FEED_BEHIND.say;
+        post({ type: "journal", text: feedLate ? `The view feed's thread is ${behind} steps behind the world: its frames are late. Fewer players, or the server's feedThread setting back to the world's own thread, would spare it` : "The view feed's thread has caught up with the world" });
+    }
+}
 
 runner.hosting = hosting;
 
@@ -752,6 +815,8 @@ function report() {
         saved: keeper.saved,
         // (How often it's saved: keeper.js, the server's saveEvery as this thread took it)
         saveEvery: keeper.every,
+        // (Where its views are made: the server's feedThread as this thread took it)
+        feedThread: feeder ? "own" : "world",
         supply,
         failed: keeper.failed ? { why: keeper.failed.why, message: keeper.failed.error.message } : null,
         steps: runner.times?.toJSON() ?? null,
@@ -795,6 +860,10 @@ function tick() {
             runner.advance(now - last, { most: RUNNER.catchUp, before: stepBegins });
         } finally {
             handFrames();
+        }
+
+        if (tap) {
+            feedKept();
         }
 
         metrics.late.end(host.battle.time, ground.chunksMade, navigation.baked, Navigation.floorTiles);

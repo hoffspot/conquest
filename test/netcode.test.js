@@ -45,6 +45,8 @@ const SWITCHES = Object.freeze({
     "server keepAwakeWhen": "2027-12-03",
     // (How often a world's saved while it's played: each war turn as it ships, or twice a turn. 6D-7)
     "server saveEvery": "2027-12-05",
+    // (Where a world's views are made: on its own thread as it ships, or a thread of their own. 4-12)
+    "server feedThread": "2027-12-08",
 });
 
 const CHEAP = Object.freeze({ N: 2 ** 10, r: 8, p: 1, length: 32, maxmem: 32 * 1024 * 1024 });
