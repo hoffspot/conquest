@@ -1354,6 +1354,19 @@ no such warning, and would cost the same step if they came to a town no one's ne
 any run here; if it is, the cure is in how the world plays (what they've come to coming out a
 moment after they do), which needs the owner's say.
 
+**The field battle's own step, looked at** (8 December 2026; change 153). In the soak's worst
+minutes (field battles under way, some 1,370 in the battle) the battle is 7 ms of a step at a
+hundred players: looking for the nearest enemy 2.0, a patrol's thinking 1.3, its walking 1.0,
+the mesh 0.7. Of 182,740 searches for the nearest enemy in a run, 177,696 found no one, at
+about 11 µs each; whether a character's in a fight (`#fighting`) is asked 310,000 times, 6 µs
+when it is and 11 when it isn't. One thing's changed: `#fighting` asks first of whoever the
+character's set on (near, in sight, an enemy), who is one of those its look round would come
+to and say the same of. The world's checksums are the same step for step; the search is a
+fifth less of a step in a 200-a-side battle at 25 players and no different, within the
+container's noise, at a hundred spread. More would need the index to hold each character's
+side beside its place, so a search passes over its own without asking, kept right as grudges
+and sides change: not built; the view feed on a thread of its own (`4-12`) is next.
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run

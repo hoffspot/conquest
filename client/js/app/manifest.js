@@ -184,7 +184,7 @@ export const MANIFEST = Object.freeze([
             ["js/core/ambush.js", 9085, "d983c74f5a"],
             ["js/core/aqueducts.js", 12827, "6e70aed948"],
             ["js/core/arches.js", 9655, "c074d59168"],
-            ["js/core/battle.js", 478716, "b90d1acbd2"],
+            ["js/core/battle.js", 479105, "a0adb0eaea"],
             ["js/core/burnt.js", 5545, "fc7ff5eb2e"],
             ["js/core/commandshape.js", 9461, "1745074561"],
             ["js/core/crafting.js", 21679, "f555a8feaa"],

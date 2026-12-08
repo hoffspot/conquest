@@ -3679,6 +3679,12 @@ export class Battle {
             return true;
         }
 
+        // (Whoever it's set on, near and in sight: one of those the look round below would come
+        // to, and say the same of, asked first. Most who are in a fight are set on someone)
+        if (sought && !sought.dead && sought.map === actor.map && this.#near(actor, sought, SIGHT) && this.hostile(sought, actor) && this.canSee(actor, sought)) {
+            return true;
+        }
+
         const id = actor.id;
         const chasers = this.#chasers.get(id);
 
