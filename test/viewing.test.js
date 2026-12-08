@@ -15,8 +15,13 @@ import { loreOf, SUMMARY, worldParts } from "../client/js/core/summary.js";
 import { dressOf, LAG, SUMMARY_MOST } from "../client/js/core/viewfeed.js";
 import { Viewing, VIEW_ASKS } from "../client/js/core/viewing.js";
 import { decode } from "../client/js/core/wire.js";
+import { apart } from "./apart.js";
 import { lookIn } from "./helpers.js";
 import { answerOf, ASKED_FOR, ToldView } from "../client/js/core/worldview.js";
+
+// Every test here played with the world's frames made beside it, or (test/viewing-apart.test.js)
+// from a copy of it, as a feed on a thread of its own makes them (core/feedtap.js)
+const APART = process.env.FEED_APART === "1";
 
 const character = (name, weapon = "sword") => ({ hero: { name, shape: {}, look: {}, weapon, boots: false, race: "human" }, progress: { gold: 50, skills: { blade: 300 } } });
 
@@ -28,10 +33,14 @@ function replicated({ netcode = "replicated", mode = "on", line = null } = {}) {
     const games = new Map();
     const refused = new Map();
     let now = 0;
+    // (`line`: a peer's frames put on a line of the test's own, not handed straight over)
+    const sendBinary = (peer, bytes) => (line?.(peer, Uint8Array.from(bytes)) ? null : games.get(peer)?.link.frame(Uint8Array.from(bytes)));
+    let across = null;
     const hosting = new Hosting(host, {
         send: (peer, text) => games.get(peer)?.link.hear(text),
-        // (`line`: a peer's frames put on a line of the test's own, not handed straight over)
-        sendBinary: (peer, bytes) => (line?.(peer, Uint8Array.from(bytes)) ? null : games.get(peer)?.link.frame(Uint8Array.from(bytes))),
+        sendBinary,
+        // (Its frames made from a copy of the world, as on a thread of their own: APART)
+        ...(APART ? { views: (given) => (across = apart(given, { send: sendBinary })).tap } : {}),
     });
 
     host.join({ id: "host", hero: { name: "Host", shape: {}, look: {}, weapon: "sword", boots: false } });
@@ -42,6 +51,8 @@ function replicated({ netcode = "replicated", mode = "on", line = null } = {}) {
     return {
         host,
         hosting,
+        // (The feed itself: the hosting's, or the one that makes frames from its copy)
+        feed: across ? across.copy.feed : hosting.views,
         games,
         refused,
         // Someone come in: `Link` the kind of link they ask with
@@ -849,7 +860,7 @@ describe("a replicated world's link (core/viewing.js)", () => {
         pass(200);
 
         const { views } = world.hosting;
-        const lag = () => views.viewers.get(annId).lag;
+        const lag = () => world.feed.viewers.get(annId).lag;
         const worst = () => Math.max(...late);
 
         assert.equal(worst(), 0, "a line that carries all it's given: every frame as it's made");
@@ -1075,7 +1086,7 @@ describe("a replicated world's link (core/viewing.js)", () => {
         const [theirs, mine] = [host.players.get(me).progress, () => ann.link.host.players.get(me).progress.gold];
         const quiet = (steps) => {
             for (let k = 0; k < steps; k++) {
-                hosting.views.pending = [];
+                hosting.views.idle();
                 world.play(1);
             }
         };
@@ -1083,7 +1094,7 @@ describe("a replicated world's link (core/viewing.js)", () => {
         // (Nothing happening, nothing asked: gold come by isn't looked for)
         quiet(2);
         theirs.gold += 7;
-        hosting.views.pending = [];
+        hosting.views.idle();
         hosting.flush();
         assert.notEqual(mine(), theirs.gold);
 

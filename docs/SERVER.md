@@ -1367,6 +1367,34 @@ container's noise, at a hundred spread. More would need the index to hold each c
 side beside its place, so a search passes over its own without asking, kept right as grudges
 and sides change: not built; the view feed on a thread of its own (`4-12`) is next.
 
+**The view feed on a thread of its own** (the plan's `4-12`; change 154: its first part, with
+no thread yet). Making frames is the feed reading the world and writing none of it, so it can
+be done from a copy. Two things stand between the feed and the world now:
+
+- **The tap** (`client/js/core/feedtap.js`) stands where the feed does in a hosting and makes
+  no frames. Each step it says everything the feed would ask of the world: everyone in the
+  battle, in its order, as eight numbers each (place, facing, health, pace, what they're
+  doing, whom they're set on) and who each is when that's new or changed; the step's events;
+  the players, whose link each is and what the session last told each of themself; and each
+  player's summary as it's looked at, which reads the host and so stays with it
+  (`SummaryTeller`).
+- **The copy** (`client/js/core/feedcopy.js`) keeps what the tap says and runs the feed over
+  it: the same `ViewFeed`, asking the copy what it would ask a hosting. It says back whom
+  each player's been told of (the session lets a game ask only after those), how far each
+  link's held back, and what it needs answered: what those coming into a known set are drawn
+  as (`dressOf`, which reads the host), and who's hostile to a hero with more than 256 about
+  them (the battle's own answer).
+
+What's answered across comes a step later: someone new to a player is told of one frame
+(50 ms) after the feed beside the world would tell them, and a crowd is ranked by who was
+hostile a look (a quarter of a second) before. A frame's records are of the world as the
+step left it, either way.
+
+Measured in one thread, a 25-player load with a 200-a-side battle: the feed beside the world
+is 1.27 ms of a step; the tap is about 0.3, and a step's word 0.07 ms to copy. Beside the
+world, as every world runs today, nothing changes: the feed's frames are the same to the
+byte. The thread, and the setting that turns it on, come next.
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run

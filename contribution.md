@@ -799,6 +799,13 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
        they're drawn as (`dressOf`, `client/js/core/viewfeed.js`), or such a game can't draw
        them. `test/viewing.test.js` plays two such games in Node, and
        `e2e/worlds.spec.js` (*a replicated world*) in two browsers.
+     - The feed may make its frames from a copy of the world, not the world itself
+       (`client/js/core/feedtap.js`, `client/js/core/feedcopy.js`: the plan's 4-12). Whatever
+       the feed newly reads of the world must be in what the tap says each step, or asked
+       across as the summary and `dressOf` are. `test/viewing-apart.test.js` plays every test
+       of `test/viewing.test.js` again with frames made from the copy, and
+       `test/feedcopy.test.js` holds the copy to the world: run both after a change to the
+       feed, the session's part in it, or either file.
      - Such a game makes a building's or dungeon's floors itself, from the world's seed and
        what the summary says of each dungeon (`Host.keepNear`, `client/js/core/host.js`).
        Anything new that a floor's making depends on and the seed doesn't give goes in the

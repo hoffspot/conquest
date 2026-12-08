@@ -4126,6 +4126,12 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     still who a player was told asked by each part's name; a frame's records chosen as
     numbers sorted, nothing made for each; and a step's frames handed to the supervisor in
     one word. None of it changes a byte of a frame.
+  - **Made away from the world** (docs/SERVER.md, *The view feed on a thread of its own*; the
+    plan's `4-12`): what the feed asks that only the world can say goes through two seams,
+    `summaries` (`core/summary.js` `SummaryTeller`) and `dress`. A tap (`core/feedtap.js`)
+    given as a hosting's `views` says each step what the feed reads, and a copy
+    (`core/feedcopy.js`) runs the same feed over that. No world uses them yet;
+    `test/viewing-apart.test.js` plays every test of a replicated world's link through them.
   - **The welcome** (`Session`, `ViewFeed.welcome`): a game whose hello says `mode: "view"` is
     welcomed with its id, the world's seed and people, the step, whether the world's stopped,
     its own record and the summary, and no snapshot: 33 KB for a world of eight players, where
