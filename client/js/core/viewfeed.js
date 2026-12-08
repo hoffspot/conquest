@@ -13,7 +13,7 @@ import { sift } from "./eventscope.js";
 import { EventPacker } from "./hotevents.js";
 import { interestOf } from "./interest.js";
 import { count } from "./probe.js";
-import { ownParts, patchesText, SUMMARY, summaryOf, Told, worldParts } from "./summary.js";
+import { patchesText, SUMMARY, SummaryTeller } from "./summary.js";
 import { encodeFrame, NONE, originFor, SECTION_MOST, VIEW, ViewState, whoOf } from "./view.js";
 import { decode } from "./wire.js";
 
@@ -211,6 +211,22 @@ export class ViewFeed {
         this.shadowing = new Set();
         /** How many things were left out of a frame for being more than a section holds (SUMMARY_MOST): none, in a world that's well. */
         this.oversize = 0;
+
+        /**
+         * What only the world itself can say, asked for here so that frames can be made away
+         * from it (a feed on a thread of its own has a copy of what it reads, core/feedcopy.js,
+         * and these answered from the world's thread, core/feedtap.js):
+         *   - `summaries`: who's told what of the summary, and when (core/summary.js SummaryTeller);
+         *   - `dress(actor)`: what someone's drawn as (dressOf) as JSON text, null for no more
+         *     than their character says, or undefined where that isn't known yet: they're told
+         *     of in a later frame, once it is.
+         */
+        this.summaries = new SummaryTeller(() => this.hosting.host);
+        this.dress = (actor) => {
+            const as = dressOf(this.hosting.host, actor);
+
+            return as ? JSON.stringify(as) : null;
+        };
     }
 
     /**
@@ -285,9 +301,6 @@ export class ViewFeed {
         }
 
         let fresh = false;
-        let shared = null;
-        // (What every player's own parts are made from alike, made once a step: core/summary.js)
-        const alike = {};
 
         this.pending = [];
 
@@ -335,24 +348,18 @@ export class ViewFeed {
             // for all of them: core/summary.js)
             viewer.peer = peers.get(id);
 
-            // (Half as often, and half again, for a link that isn't keeping up: LAG)
-            if (step % (SUMMARY.every << viewer.lag.level) === 0 && this.shadowing.has(id)) {
-                shared ??= worldParts(host);
-                this.#summarise(viewer, { ...shared, ...ownParts(host, id, alike) }, step);
-                viewer.ownDue = false;
-            } else if (session?.viewing?.has(viewer.peer)) {
-                // (A game played from views alone shows its player's own record as it changes,
-                // not a second on: looked at at once when a command of theirs has been done,
-                // and within SUMMARY.own steps of anything's happening in the world, each
-                // player in their own step of those: looking is a record made into text, which
-                // with a hundred players and something happening every step was a fifth of
-                // all the world's thread did)
-                viewer.ownDue ||= events.length > 0;
+            // (Half as often, and half again, for a link that isn't keeping up: LAG. A game
+            // played from views alone shows its player's own record as it changes, not a second
+            // on: looked at at once when a command of theirs has been done, and within
+            // SUMMARY.own steps of anything's happening in the world, each player in their own
+            // step of those: looking is a record made into text, which with a hundred players
+            // and something happening every step was a fifth of all the world's thread did.
+            // Whoever reads the host says: core/summary.js SummaryTeller)
+            const viewing = Boolean(session?.viewing?.has(viewer.peer));
+            const looked = this.summaries.look(id, { step, phase: viewer.phase, level: viewer.lag.level, shadowing: this.shadowing.has(id), viewing, acted: viewing && session.done.get(viewer.peer) !== viewer.done, happened: events.length > 0 });
 
-                if (session.done.get(viewer.peer) !== viewer.done || (viewer.ownDue && (step + viewer.phase) % SUMMARY.own === 0)) {
-                    this.#summarise(viewer, ownParts(host, id, alike), null);
-                    viewer.ownDue = false;
-                }
+            if (looked) {
+                this.#summarise(viewer, looked.patches, looked.at);
             }
 
             // (Its events put into bytes where they can be, core/hotevents.js: this frame's
@@ -473,8 +480,8 @@ export class ViewFeed {
 
     // What's changed of a player's summary since they were last told, put with what's still
     // waiting to be (the later word of an entry in place of the earlier)
-    #summarise(viewer, parts, step) {
-        for (const patch of viewer.told.diff(parts)) {
+    #summarise(viewer, patches, step) {
+        for (const patch of patches) {
             viewer.patches.set(`${patch[0]}\n${patch[1]}`, patch);
         }
 
@@ -491,7 +498,7 @@ export class ViewFeed {
      */
     welcome(id) {
         const { host } = this.hosting;
-        const parts = summaryOf(host, id);
+        const parts = this.summaries.parts(id);
 
         if (!parts || !host.battle.actor(id)) {
             return null;
@@ -499,6 +506,20 @@ export class ViewFeed {
 
         const step = this.hosting.step?.() ?? Math.floor(host.battle.time / 50);
 
+        this.again(id, step);
+        this.summaries.welcomed(id, parts);
+
+        const { own, ...world } = parts;
+        const plain = (entries) => Object.fromEntries([...entries].map(([key, value]) => [key, decode(value)]));
+
+        return { step, own: plain(own), world: Object.fromEntries(Object.entries(world).map(([part, entries]) => [part, plain(entries)])) };
+    }
+
+    /**
+     * A player told everything again from nothing, the whole of the summary with it as of
+     * `step` (a welcome): their game knows of no one, and is sent its frames from here.
+     */
+    again(id, step) {
         // (What waits on their socket waits still: LAG)
         const waiting = this.viewers.get(id)?.lag.waiting ?? 0;
 
@@ -511,17 +532,11 @@ export class ViewFeed {
         viewer.lag.waiting = waiting;
 
         this.shadowing.add(id);
-        viewer.told.diff(parts);
         viewer.summaryAt = viewer.atTold = step;
-
-        const { own, ...world } = parts;
-        const plain = (entries) => Object.fromEntries([...entries].map(([key, value]) => [key, decode(value)]));
-
-        return { step, own: plain(own), world: Object.fromEntries(Object.entries(world).map(([part, entries]) => [part, plain(entries)])) };
     }
 
     #viewer(id) {
-        const viewer = { id, phase: this.#joined++ % KNOWN.every, list: [], byActor: new Map(), byIndex: new Array(KNOWN.most).fill(null), free: Array.from({ length: KNOWN.most }, (_, k) => KNOWN.most - 1 - k), leaves: [], owed: [], ids: new Set(), done: null, self: null, entering: 0, told: new Told(), patches: new Map(), summaryAt: null, atTold: null, frames: 0, bytes: 0, records: 0, events: 0, dropped: 0, enters: 0, packer: new EventPacker(), lag: { level: 0, waiting: 0, seen: -1, unsaid: [], sent: -Infinity, changed: -Infinity, calm: 0, over: null, least: Infinity, before: Infinity, next: Infinity, since: 0 } };
+        const viewer = { id, phase: this.#joined++ % KNOWN.every, list: [], byActor: new Map(), byIndex: new Array(KNOWN.most).fill(null), free: Array.from({ length: KNOWN.most }, (_, k) => KNOWN.most - 1 - k), leaves: [], owed: [], ids: new Set(), done: null, self: null, entering: 0, patches: new Map(), summaryAt: null, atTold: null, frames: 0, bytes: 0, records: 0, events: 0, dropped: 0, enters: 0, packer: new EventPacker(), lag: { level: 0, waiting: 0, seen: -1, unsaid: [], sent: -Infinity, changed: -Infinity, calm: 0, over: null, least: Infinity, before: Infinity, next: Infinity, since: 0 } };
 
         this.viewers.set(id, viewer);
 
@@ -749,8 +764,15 @@ export class ViewFeed {
                     const who = whoOf(entry.actor);
                     // (And what they're drawn as, where the host has more of that than the
                     // battle does: for a game with no copy of the world to ask, dressOf)
-                    const as = dressOf(this.hosting.host, entry.actor);
-                    const text = JSON.stringify(as ? [entry.index, who, as] : [entry.index, who]);
+                    const as = this.dress(entry.actor);
+
+                    // (Not known yet, where the world's asked from another thread: those after
+                    // wait with them, told of in their order)
+                    if (as === undefined) {
+                        break;
+                    }
+
+                    const text = as ? `[${entry.index},${JSON.stringify(who)},${as}]` : `[${entry.index},${JSON.stringify(who)}]`;
                     const length = bytesOf(text) + 1;
 
                     if (size + length > ENTERS.frame >> viewer.lag.level && texts.length) {
@@ -774,11 +796,15 @@ export class ViewFeed {
                 }
             }
 
-            sections.enters = `[${texts.join(",")}]`;
-            budget += size + 3;
+            // (None of them, only where the first's dress isn't known yet)
+            if (texts.length) {
+                sections.enters = `[${texts.join(",")}]`;
+                budget += size + 3;
+                viewer.enters += texts.length;
+                count("views.enters", texts.length);
+            }
+
             known = viewer.entering ? viewer.list.filter((entry) => entry.entered) : viewer.list;
-            viewer.enters += texts.length;
-            count("views.enters", texts.length);
         }
 
         // (What's waiting to be told of the summary: a frame's worth, beside its budget; and
@@ -937,6 +963,7 @@ export class ViewFeed {
         }
 
         this.viewers.delete(id);
+        this.summaries.forget(id);
     }
 
     /** Everything let go of: every player's known set, and everyone quantised. */

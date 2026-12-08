@@ -288,6 +288,91 @@ export class Told {
     }
 }
 
+/**
+ * Who's told what of the summary, and when: each player's Told, and whether a look's due them
+ * this step. It reads the host, so it's kept on the world's own thread wherever frames are made
+ * (core/viewfeed.js here; core/feedtap.js for a feed on a thread of its own). `host` gives the
+ * host when asked.
+ */
+export class SummaryTeller {
+    #host;
+    #told = new Map();
+    #step = null;
+    #shared = null;
+    #alike = {};
+
+    constructor(host) {
+        this.#host = host;
+    }
+
+    #one(id) {
+        let one = this.#told.get(id);
+
+        if (!one) {
+            this.#told.set(id, (one = { told: new Told(), due: false }));
+        }
+
+        return one;
+    }
+
+    /** A player gone, or begun again from nothing: what they've been told let go of. */
+    forget(id) {
+        this.#told.delete(id);
+    }
+
+    /**
+     * What's changed of a player's summary since they were last told, if it's looked at this
+     * step: { patches, at (the step it's whole as of; null for their own record alone) }, or
+     * null. A game sent its frames (`shadowing`) has the whole looked at once a second, half as
+     * often and half again for a link that isn't keeping up (`level`); one played from views
+     * alone (`viewing`) its player's own record at once when a command of theirs has been done
+     * (`acted`), and within SUMMARY.own steps of anything's happening in the world (`happened`),
+     * each player in their own step of those (`phase`).
+     */
+    look(id, { step, phase, level, shadowing, viewing, acted, happened }) {
+        // (What every player's are made from alike, made once a step)
+        if (step !== this.#step) {
+            [this.#step, this.#shared, this.#alike] = [step, null, {}];
+        }
+
+        const host = this.#host();
+
+        if (step % (SUMMARY.every << level) === 0 && shadowing) {
+            const one = this.#one(id);
+
+            this.#shared ??= worldParts(host);
+            one.due = false;
+
+            return { patches: one.told.diff({ ...this.#shared, ...ownParts(host, id, this.#alike) }), at: step };
+        }
+
+        if (viewing) {
+            const one = this.#one(id);
+
+            one.due ||= happened;
+
+            if (acted || (one.due && (step + phase) % SUMMARY.own === 0)) {
+                one.due = false;
+
+                return { patches: one.told.diff(ownParts(host, id, this.#alike)), at: null };
+            }
+        }
+
+        return null;
+    }
+
+    /** The whole of a player's summary as it stands (summaryOf), or null if they're no player. */
+    parts(id) {
+        return summaryOf(this.#host(), id);
+    }
+
+    /** A player told the whole of it (a welcome): what they're told from here is what changes of it. */
+    welcomed(id, parts) {
+        this.forget(id);
+        this.#one(id).told.diff(parts);
+    }
+}
+
 /** Patches as the JSON text a frame's section carries: [[part, key, value], ...], each value as it is. */
 export const patchesText = (patches) => `[${patches.map(([part, key, value]) => `[${JSON.stringify(part)},${JSON.stringify(key)},${value ?? "null"}]`).join(",")}]`;
 

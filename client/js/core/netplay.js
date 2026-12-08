@@ -2392,8 +2392,11 @@ export class Hosting {
      * @param {function} [options.sendBinary] - Sends bytes to one who's joined (peer, a
      *   Uint8Array), where whoever runs it can (the world server's play socket): a view's frame,
      *   to a game that's asked for its shadow. None, no bytes are sent.
+     * @param {function} [options.views] - Makes what stands as its view feed (`views`), given
+     *   the hosting: a world whose frames are made on a thread of their own gives the feed's
+     *   tap (core/feedtap.js). None, the feed itself (core/viewfeed.js).
      */
-    constructor(host, { send, sendAll = null, clock = null, sendBinary = null }) {
+    constructor(host, { send, sendAll = null, clock = null, sendBinary = null, views = null }) {
         this.host = host;
         this.send = send;
         this.sendAll = sendAll;
@@ -2411,7 +2414,7 @@ export class Hosting {
          * world turns it on (`views.mode`). Dark, it makes each player's frames beside all this,
          * counts them and lets them go: nothing of it is sent, and nothing here changes for it.
          */
-        this.views = new ViewFeed(this);
+        this.views = views ? views(this) : new ViewFeed(this);
     }
 
     /** The host's step, as its sendings carry it. */
