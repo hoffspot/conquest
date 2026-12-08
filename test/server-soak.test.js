@@ -206,6 +206,17 @@ describe("the server soak's players", () => {
         assert.deepEqual(viewsOf({ passes: { "flush.views": { seconds: 0.02, calls: 100 } }, work: { "views.frames": 200, "views.bytes": 6000, "views.records": 700, "views.known": 4000 } }, 2), { ms: 0.2, frames: 200, bytes: 6000, records: 700, known: 20, bytesASecond: 600 });
     });
 
+    it("holds two whole copies' frames to their copies beside lockstep with the frames made on a thread of their own (the server's feedThread setting; the scaling plan's 4-12): none differs", { timeout: 180000 }, async () => {
+        const report = await soakServer({ seed: 2, minutes: 0.3, players: 2, oneTown: true, shadow: true, feedThread: "own", log: () => {} });
+
+        assert.deepEqual(report.failures, []);
+        assert.equal(report.options.feedThread, "own");
+        assert.equal(report.shadows.players, 2);
+        assert.ok(report.shadows.compared > 100, JSON.stringify(report.shadows));
+        assert.equal(report.shadows.differences, 0);
+        assert.ok(report.views.apart > 0, "the feed's own thread's time said");
+    });
+
     it("plays nine thin players in one world for a quarter of a minute: all in, none sent out, none sent the world again", async () => {
         const said = [];
         const report = await soakServer({ seed: 2, minutes: 0.25, players: 0, thin: 9, hold: true, oneTown: true, log: (line) => said.push(line) });

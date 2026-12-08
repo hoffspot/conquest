@@ -88,6 +88,9 @@ export class FeedTap {
         /** The step last said. */
         this.flushed = -1;
 
+        /** The last step the other side's said back of: how far behind this it is, is how far behind it's fallen. */
+        this.answered = -1;
+
         /** What the other side's counted since it began, as it last said: { frames, bytes, records, steps }. */
         this.totals = { frames: 0, bytes: 0, records: 0, steps: 0 };
 
@@ -122,6 +125,15 @@ export class FeedTap {
         this.viewers.delete(id);
         this.summaries.forget(id);
         this.#epochs.set(id, (this.#epochs.get(id) ?? 0) + 1);
+    }
+
+    /**
+     * Whether a frame made for a player is still theirs to take: `epoch` as the other side had
+     * it when the frame was made (FeedCopy's `send`). One made before they were begun again from
+     * nothing (a welcome, their view asked for again) and come after isn't.
+     */
+    current(id, epoch) {
+        return this.viewers.has(id) && (this.#epochs.get(id) ?? 0) === epoch;
     }
 
     /** As the feed's: a player's game asks to be sent its frames (`on`), or to be sent no more. */
@@ -200,6 +212,7 @@ export class FeedTap {
 
         this.#pending = [];
         this.#ops = [];
+        this.answered = this.flushed;
         this.#asked.clear();
         this.#crowded.clear();
         this.#selves.clear();
@@ -411,7 +424,11 @@ export class FeedTap {
      * is), asks (slots to say the dress of), crowded (heroes to say who's hostile to), totals,
      * held, oversize }.
      */
-    take({ levels = [], told = [], asks = [], crowded = [], totals = null, held = null, oversize = null }) {
+    take({ step = null, levels = [], told = [], asks = [], crowded = [], totals = null, held = null, oversize = null }) {
+        if (step !== null) {
+            this.answered = step;
+        }
+
         for (const [id, level] of levels) {
             const viewer = this.viewers.get(id);
 

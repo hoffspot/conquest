@@ -1393,7 +1393,43 @@ step left it, either way.
 Measured in one thread, a 25-player load with a 200-a-side battle: the feed beside the world
 is 1.27 ms of a step; the tap is about 0.3, and a step's word 0.07 ms to copy. Beside the
 world, as every world runs today, nothing changes: the feed's frames are the same to the
-byte. The thread, and the setting that turns it on, come next.
+byte.
+
+**The thread, and its setting** (change 155). The server's **feedThread** setting is `world`
+as it ships: the feed on the world's own thread, as ever. Set to `own`, a world started after
+has a thread for its feed (`server/feed-worker.js`), begun by the world's thread, which gives
+its hosting the tap. Each step the world's thread says the step to it; it makes every
+player's frames and says back, in one word, the frames, what the tap needs, what it counted
+and how long it took. The world's thread sends the frames on to the supervisor as it does
+its own (`binaries`), but for one made before its player was begun again from nothing (a
+welcome, their view asked for again) and come after, or for a player gone: those it drops.
+What the feed's thread counted is counted on the world's thread as the feed's own would be
+(`views.*`), with how long it took (`views.apart`, microseconds).
+
+Measured on the container, `npm run soak:view -- --players 100 --minutes 5 --fights`, the
+thread off and on (4 cores, the hundred players' process beside the server):
+
+| | the world's own thread | a thread of its own |
+| --- | --- | --- |
+| The views, of a step on the world's thread | 7.5 ms | 2.2 ms (and 4.9 ms on the feed's) |
+| The world's thread, its busiest minute once everyone's in | 53% busy | 34% |
+| The quiet minutes | 23 to 25% | 19% |
+| Time let go for falling behind | 4.2 s | none |
+| Pace | 99.6% | 100.0% |
+| Frames, at the worst player's: 95 in a hundred within | 61 ms of the last | 60 ms |
+| Faults in a mirror; views told again | 0; 0 | 0; 0 |
+
+What's left on the world's thread is the tap (everyone copied out, the events), each
+player's summary looked at, and sending the frames on. The feed's thread takes less than the
+feed did beside the world: it has a core to itself, and none of the world's memory to share
+it with.
+
+It costs a core a world, where there's one to spare, and nothing's gained under 25 players
+or so. If the feed's thread falls more than 100 steps behind the world the journal says so,
+and when it's caught up; past 1,200 (a minute), or if it stops for a fault, the world's
+thread stops as for a fault of its own and the server opens the world again. `npm run
+soak:view -- --feed-thread own` and `npm run soak:server -- --shadow --feed-thread own` play
+it (a replicated world, and lockstep's copies holding their frames to themselves).
 
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where

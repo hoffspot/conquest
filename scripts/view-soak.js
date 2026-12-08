@@ -22,6 +22,9 @@
 //                  (the nightly's: .github/workflows/scale.yml)
 //     --one-town   everyone human, in the humans' town (as it is without: each by their own
 //                  people's town, the peoples in turn)
+//     --feed-thread own
+//                  the server's `feedThread` setting: the frames made on a thread of their own
+//                  (server/feed-worker.js; the scaling plan's 4-12)
 //
 // With more in a world than a world takes (8), the server is opened with that limit raised, as
 // the world server's soak raises it: an option of WorldServer.open, which no setting or request
@@ -255,7 +258,7 @@ export function viewersOf(reports, { bytes = VIEW_SOAK.bytes, frames = VIEW_SOAK
  * limits, players: [...ViewBot report], samples, histograms, passes, views (what the view feed
  * cost the world: scripts/server-soak.js viewsOf), viewers (viewersOf), judged, failures }).
  */
-export async function soakView({ seed = 2, minutes = 10, players: count = 8, fights = false, oneTown = false, reportBytes = false, log = console.log } = {}) {
+export async function soakView({ seed = 2, minutes = 10, players: count = 8, fights = false, oneTown = false, reportBytes = false, feedThread = null, log = console.log } = {}) {
     const folder = await mkdtemp(path.join(os.tmpdir(), "pellagos-view-soak-"));
     const limits = limitsFor(count);
     const server = await WorldServer.open(folder, { awake: () => ({ stop() {} }), router: false, funnel: false, ...(Object.keys(limits).length ? { limits } : {}) });
@@ -266,7 +269,7 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
     try {
         await server.listen(0, "127.0.0.1");
         // (Before the world's opened, so its thread begins with its views on)
-        await server.settings.change({ replication: "on" });
+        await server.settings.change({ replication: "on", ...(feedThread ? { feedThread } : {}) });
 
         const made = await server.createWorld({ name: "The view soak", seed, race: "human", heroes: "brought", settings: { debugCommands: true, netcode: "replicated", experimental: true } });
         const raceOf = (k) => (oneTown ? "human" : SERVER_SOAK.peoples[k % SERVER_SOAK.peoples.length]);
@@ -298,7 +301,7 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
             failures.push(`${passes.work["views.oversize"]} thing(s) were left out of a frame for being more than its section holds`);
         }
 
-        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread" }, limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
+        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread", ...(feedThread ? { feedThread } : {}) }, limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
     } finally {
         playing?.stop();
         await server.close().catch(() => {});
@@ -314,6 +317,7 @@ const { values } = parseArgs({
         fights: { type: "boolean" },
         "report-bytes": { type: "boolean" },
         "one-town": { type: "boolean" },
+        "feed-thread": { type: "string" },
         seed: { type: "string" },
         json: { type: "boolean" },
         out: { type: "string" },
@@ -331,6 +335,7 @@ if (values["join-view"]) {
         fights: values.fights === true,
         oneTown: values["one-town"] === true,
         reportBytes: values["report-bytes"] === true,
+        feedThread: values["feed-thread"] ?? null,
     });
 
     // (Its report where it's asked for (--out: the server's own tests, server/servertests.js,
@@ -356,7 +361,7 @@ if (values["join-view"]) {
     console.log(`Frames came, at the worst player's: 95 in a hundred within ${seen.arrivals.p95.toFixed(0)} ms of the last, 99 within ${seen.arrivals.p99.toFixed(0)} ms, the longest ${seen.arrivals.worst.toFixed(0)} ms`);
 
     if (views) {
-        console.log(`The view feed: ${views.ms.toFixed(3)} ms a step on the mean for everyone's, ${views.frames} frames made`);
+        console.log(`The view feed: ${views.ms.toFixed(3)} ms a step on the mean for everyone's, ${views.frames} frames made${views.apart === undefined ? "" : `; made on a thread of their own, ${views.apart.toFixed(3)} ms a step there`}`);
     }
 
     if (report.loop) {
