@@ -280,7 +280,7 @@ export const MANIFEST = Object.freeze([
             ["js/core/trails.js", 14732, "eec83447d4"],
             ["js/core/variety.js", 1431, "b76cb33e16"],
             ["js/core/view.js", 26349, "bb9d3bf6b5"],
-            ["js/core/viewfeed.js", 41003, "a0e755042a"],
+            ["js/core/viewfeed.js", 41682, "9aec7369fd"],
             ["js/core/viewing.js", 35114, "a11948b6b1"],
             ["js/core/war/armies.js", 6415, "365228f2c5"],
             ["js/core/war/forts.js", 11737, "e322539893"],

@@ -195,6 +195,28 @@ describe("the view feed's copy of a world (core/feedtap.js, core/feedcopy.js)", 
         assert.deepEqual([...tap.viewers.get("me").ids].sort(), ["me", "o2"]);
     });
 
+    it("tells a player nothing till their own hero can be told, what they're drawn as come from the world: the summary looked at in their first step is told with who they are, not before", () => {
+        const me = someone("me", 500, 500);
+        const hosting = worldOf([me, someone("o1", 510, 500)], [me]);
+        const { tap, copy } = apart(hosting, { send: () => {} });
+        const frames = [];
+
+        // (Their game sent its frames, and the world's summary looked at in the very step they begin)
+        hosting.session = { players: new Map([["a", "me"]]), viewing: new Set(), done: new Map(), toldSelf: new Map() };
+        tap.summaries = { look: (id, { step }) => (step === 0 ? { patches: [["rules", "", '{"pvp":"optin"}']], at: 0 } : null), forget: () => {}, parts: () => null, welcomed: () => {} };
+        tap.mode = "dark";
+        tap.shadow("me", true);
+        copy.feed.onFrame = (id, bytes, step) => frames.push([step, decodeFrame(bytes)]);
+
+        tap.flush(0);
+        assert.deepEqual(frames, [], "nothing in the step their hero's dress is asked across");
+        tap.flush(1);
+        assert.equal(frames.length, 1);
+        assert.equal(frames[0][0], 1);
+        assert.deepEqual(JSON.parse(frames[0][1].sections.enters).map(([index, who]) => [index, who.id]), [[0, "me"], [1, "o1"]], "their own hero first");
+        assert.deepEqual(JSON.parse(frames[0][1].sections.world), { p: [["rules", "", { pvp: "optin" }]], at: 0 }, "and the summary with it, none of it let go");
+    });
+
     it("lets go of everything on both sides when it's turned off or stopped, and begins a player again from nothing when their game asks", () => {
         const me = someone("me", 500, 500);
         const hosting = worldOf([me, someone("o1", 510, 500)], [me]);
