@@ -110,7 +110,7 @@ export const RELEVANCE = Object.freeze({ every: 500, near: 22, far: 90, away: 40
  * they sight from high ground; a town's soldiers out; its folk; the wild about them and the
  * director's dealing; armies sighted; requests and missions watched; messengers sent.
  */
-export const LOOKS = Object.freeze(["lookAround", "spotting", "muster", "townsfolk", "wilds", "sighting", "requests", "missions", "messengers"]);
+export const LOOK_PASSES = Object.freeze(["lookAround", "spotting", "muster", "townsfolk", "wilds", "sighting", "requests", "missions", "messengers"]);
 
 // The side of a cell of the players' places (metres), where the passes that measure the world
 // against them look for those near (near.js): about as far as most of them ask
@@ -11780,7 +11780,7 @@ export class Host {
         this.#event("strike", { camp: id, ids });
     }
 
-    // The looks about the players (LOOKS), a round of them every RELEVANCE.every ms of the
+    // The looks about the players (LOOK_PASSES), a round of them every RELEVANCE.every ms of the
     // battle's time: the first as the round begins, each of the rest a step after the one
     // before, in their order. (They were all in the round's first step: with a hundred players
     // that step was the world's longest, ten times a second's worth of the director's work and
@@ -11792,21 +11792,21 @@ export class Host {
     #looks(before) {
         const now = this.battle.time;
         const began = this.lookAt - RELEVANCE.every;
-        const last = LOOKS.length - 1;
+        const last = LOOK_PASSES.length - 1;
         const done = Math.min(last, Math.floor((before - began) / STEP_MS));
         const due = now >= this.lookAt ? last : Math.min(last, Math.floor((now - began) / STEP_MS));
 
         for (let k = Math.max(1, done + 1); k <= due; k++) {
-            this.#look(LOOKS[k]);
+            this.#look(LOOK_PASSES[k]);
         }
 
         if (now >= this.lookAt) {
             this.lookAt = now + RELEVANCE.every;
-            this.#look(LOOKS[0]);
+            this.#look(LOOK_PASSES[0]);
         }
     }
 
-    // One of the looks about the players, by its name (LOOKS), timed as its own pass
+    // One of the looks about the players, by its name (LOOK_PASSES), timed as its own pass
     #look(name) {
         lap(name);
 
@@ -11853,6 +11853,11 @@ export class Host {
         if (!plan || !this.world.maps?.town?.chunk) {
             return;
         }
+
+        // (A rare encounter out with none of its foes in the battle, as in a world made again
+        // with what a device kept of its legends: let go before any of the wild's put out, one
+        // of whom might be given a lost foe's id and be taken for it, #rareFollow)
+        this.#rareLost();
 
         const places = this.#whereabouts();
         // (Is a creature further than so far from every player? Measured against the players in
@@ -13627,6 +13632,16 @@ export class Host {
             if (comer && this.#rarePut(card, this.battle.actor(comer.id), null, homes, place)) {
                 return;
             }
+        }
+    }
+
+    // The rare encounter out let go as failed if none of its foes is in the battle and alive
+    // (#wilds, before it puts anyone out; #rareFollow would say the same of it)
+    #rareLost() {
+        const active = this.legends.active;
+
+        if (active && !active.ids.some((id) => this.battle.actor(id) && !this.battle.actor(id).dead)) {
+            this.#rareEnd("failed");
         }
     }
 

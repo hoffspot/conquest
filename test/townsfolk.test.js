@@ -8,7 +8,7 @@ import { before, describe, it } from "node:test";
 import { BODY, STEP_MS } from "../client/js/core/battle.js";
 import { treeFor, TREES } from "../client/js/core/dialogue.js";
 import { nearestFree, squaresOf } from "../client/js/core/grid.js";
-import { HOST_PLAYER, Host } from "../client/js/core/host.js";
+import { HOST_PLAYER, Host, LOOK_PASSES } from "../client/js/core/host.js";
 import { loadRecast } from "../client/js/core/navigation/recast.js";
 import { buildWorld, CHUNK } from "../client/js/core/overworld.js";
 import { ROLES } from "../client/js/core/roles.js";
@@ -20,6 +20,9 @@ import { LOOKS } from "../client/js/characters/peoples.js";
 import { EQUIPMENT } from "../client/js/characters/equipment.js";
 
 const HERO = Object.freeze({ name: "Ada", shape: {}, look: {}, weapon: "sword", boots: false });
+
+// A round of the host's looks about the players, each in a step of its own (core/host.js LOOK_PASSES)
+const LOOK = STEP_MS * LOOK_PASSES.length;
 
 function run(host, ms) {
     const events = [];
@@ -120,7 +123,7 @@ describe("the townsfolk (townsfolk.js, host.js)", () => {
 
     it("brings a town's townsfolk out as the player plays there, walking their errands, and home once they're far off", () => {
         const host = hosted();
-        const out = run(host, STEP_MS).filter(({ type }) => type === "townsfolk");
+        const out = run(host, LOOK).filter(({ type }) => type === "townsfolk");
         const folk = townsfolkOut(host);
 
         assert.deepEqual(out.map(({ place, change }) => [place, change]), [[host.world.start.id, "out"]]);

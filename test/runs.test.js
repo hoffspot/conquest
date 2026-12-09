@@ -388,7 +388,8 @@ describe("a dungeon's run for each party (host.js RULES instances \"party\")", (
         // (The time gone by: a clock stepped, not ten minutes played)
         kept.emptySince = host.battle.time - RUNS.linger;
 
-        const events = run(100);
+        // (A round of the host's looks, the wild's among them: core/host.js RELEVANCE)
+        const events = run(500);
 
         assert.ok(events.some((event) => event.type === "dungeon" && event.change === "retired" && event.site === mine.site));
         assert.equal(host.runs.size, 0);

@@ -11,7 +11,7 @@ import { after, before, describe, it } from "node:test";
 import { STEP_MS } from "../client/js/core/battle.js";
 import { buildDungeon } from "../client/js/core/dungeons/build.js";
 import { nearestFree, squaresOf } from "../client/js/core/grid.js";
-import { Host, SOON } from "../client/js/core/host.js";
+import { Host, LOOK_PASSES, SOON } from "../client/js/core/host.js";
 import { dungeonFrom, dungeonLevel } from "../client/js/core/insides.js";
 import { Navigation, navigatorOf } from "../client/js/core/navigation.js";
 import { buildWorld } from "../client/js/core/overworld.js";
@@ -147,14 +147,22 @@ describe("a dungeon's making (core/insides.js prepare, server/ahead.js Ahead.del
         Ahead.delving = true;
     });
 
-    it("made in its step as it was, the step after its first level's woken bakes the floor's navigation under its foes", () => {
+    it("made in its step as it was, its first level's woken a few steps on, in the wild's own look of that round, by when its floor's navigation is baked between the steps", () => {
         const { played, madeAt, insideAt, awake } = unmade;
 
         assert.ok(madeAt >= COME && madeAt < COME + 12, `made as the player came to its door (step ${madeAt})`);
         assert.ok(insideAt > madeAt, `(and gone into: step ${insideAt})`);
         assert.ok(awake[0] > 0 && awake[1] > 0, `(its first level's foes out, and the next's once the player's on the first: ${awake})`);
         assert.equal(unmade.prepared.maps.length, 0, "(none of its floors made ahead)");
-        assert.ok(played[madeAt + 1].floors > 0, `the step after it's made bakes its first level's tiles (${played[madeAt + 1].floors})`);
+
+        // (Made as the buildings near are looked over, woken as the wild is: looks of one round,
+        // each in a step of its own, core/host.js LOOK_PASSES. While both were in the one step,
+        // the step after baked the floor's tiles under its foes; with steps between them, the
+        // baker's had them first, and no step bakes any)
+        const woken = played.findIndex(({ events }, k) => k >= madeAt && events.filter(({ type }) => type === "roused").length > 1);
+
+        assert.equal(woken - madeAt, LOOK_PASSES.indexOf("wilds") - LOOK_PASSES.indexOf("lookAround"));
+        assert.ok(played.slice(madeAt).every(({ floors }) => floors === 0), "no step bakes its floors' tiles");
     });
 
     it("made ahead, its floors are there before the player's at its door, their navigation baked, and no step bakes any", () => {

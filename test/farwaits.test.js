@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { Battle, STEP_MS, WAY_WAIT_MS } from "../client/js/core/battle.js";
-import { HOST_PLAYER, Host } from "../client/js/core/host.js";
+import { HOST_PLAYER, Host, LOOK_PASSES } from "../client/js/core/host.js";
 import { navigatorOf } from "../client/js/core/navigation.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 
@@ -82,7 +82,9 @@ describe("a player's way over ground not made yet waits for it (core/battle.js B
         navigation.widenLater = true;
 
         host.command(HOST_PLAYER, { type: "move", to });
-        steps(host, 200);
+        // (A round of the host's looks about the player, each in a step of its own: what the
+        // town's own coming out bakes for itself is baked by then, core/host.js LOOK_PASSES)
+        steps(host, STEP_MS * LOOK_PASSES.length);
 
         // (Between steps: the baker's work)
         for (const [tx, ty] of wanted.splice(0)) {
