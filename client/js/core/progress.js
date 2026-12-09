@@ -1833,8 +1833,13 @@ export class Progress {
         return null;
     }
 
-    /** What's kept (without the stash only for a copy that won't be: Progress #trial). */
-    toJSON({ strongroom = true } = {}) {
+    /**
+     * What's kept (without the stash only for a copy that won't be: Progress #trial). `copy`:
+     * how what's worn is copied (whoever writes it out at once and keeps none of it gives one
+     * that copies nothing: a copy of it for each look at each player's record was a fifth of
+     * making a hundred players' records, core/summary.js).
+     */
+    toJSON({ strongroom = true, copy = structuredClone } = {}) {
         return {
             skills: { ...this.skills },
             schools: { ...this.schools },
@@ -1842,7 +1847,7 @@ export class Progress {
             spellXp: { ...this.spellXp },
             gold: this.gold,
             pack: this.pack.map((stack) => (stack ? { ...stack } : null)),
-            gear: structuredClone(this.gear),
+            gear: copy(this.gear),
             invasion: { ...this.invasion },
             bestiary: this.bestiary.toJSON(),
             legends: { met: [...this.legends.met], uniques: [...this.legends.uniques] },
