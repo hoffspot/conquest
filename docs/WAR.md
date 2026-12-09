@@ -193,7 +193,10 @@ The engine is built for this from the start. These are its rules:
    - later, the war's forces in skirmishes.
 
    Twice a second (`RELEVANCE.every`) it looks round: buildings, towns' soldiers and townsfolk,
-   works, camps, armies, the wild, what's to be seen from high ground. Each of those is measured
+   works, camps, armies, the wild, what's to be seen from high ground: nine looks
+   (`LOOK_PASSES`), each in a step of its own, a step after the one before, so no one step
+   carries them all (`Host` `#looks`; docs/SERVER.md, *The host's looks, each in a step of its
+   own*). Each of those is measured
    against the players in the cells round it (core/near.js: the players' places kept by cell,
    256 m a side, made afresh each look), not against every player: the grid only leaves out
    players too far off to pass the test that's made, so each answer is the one measuring

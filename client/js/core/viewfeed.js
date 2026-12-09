@@ -362,6 +362,17 @@ export class ViewFeed {
                 this.#summarise(viewer, looked.patches, looked.at);
             }
 
+            // (A player told of no one yet is told nothing till their own hero can be, who's the
+            // first of their known set: a frame's first word to a game is who it is, and one
+            // that begins at that word (core/shadow.js) lets go of whatever came before it.
+            // Only where what someone's drawn as is asked of another thread, core/feedcopy.js,
+            // and not come yet: what they must hear of the step is kept for their next)
+            if (viewer.enters === 0 && viewer.list.length && this.dress(viewer.list[0].actor) === undefined) {
+                this.#owe(viewer, hero, events, world);
+
+                continue;
+            }
+
             // (Its events put into bytes where they can be, core/hotevents.js: this frame's
             // begun, and whom it may name by their index those it's been told of)
             viewer.packer.begin(step * STEP, (who) => {

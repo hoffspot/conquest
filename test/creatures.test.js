@@ -14,7 +14,7 @@ import { GEAR } from "../client/js/core/gear.js";
 import { CHARMS } from "../client/js/core/goods.js";
 import { AGGRO, Battle, BOMBS, KINDS, SIGHT, STEP_MS } from "../client/js/core/battle.js";
 import { calledAt, CAMP_FOLK, candidatesAt, clearOfSettlements, CREATURES, eliteName, eliteRound, ELITES, LAIRS, livesOn, notable, NOTABLE, outByDay, packOf, TIER_LAND, tierAt, tierPower, TIERS, WILD } from "../client/js/core/creatures.js";
-import { HOST_PLAYER, Host, snagChoice, snaggable, SNAG_GRADES, SNAG_KINDS, WILDS } from "../client/js/core/host.js";
+import { HOST_PLAYER, Host, LOOK_PASSES, snagChoice, snaggable, SNAG_GRADES, SNAG_KINDS, WILDS } from "../client/js/core/host.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { SETTLEMENT_KINDS } from "../client/js/core/setpieces/town.js";
 import { opposition, scalingOf } from "../client/js/core/strength.js";
@@ -1216,7 +1216,8 @@ describe("the wild come to life near the players (host.js, battle.js)", () => {
             // (As if put out against four, three of them gone since: tough, and half hurt)
             Object.assign(foe, { hp: 5000, maxHp: 10000 });
             host.packs.get(fighting).strength = 4;
-            run(host, STEP_MS);
+            // (A round of the host's looks, the wild's among them: core/host.js LOOK_PASSES)
+            run(host, STEP_MS * LOOK_PASSES.length);
 
             return { host, foe, pack: host.packs.get(fighting) };
         };

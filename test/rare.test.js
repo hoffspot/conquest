@@ -606,6 +606,7 @@ describe("rare encounters in play (host.js)", () => {
 
     it("tells those who come near it, starts their clocks again; done once its foe falls, each of the party who took part given their own unique, bound to them, the card kept as done by their characters", () => {
         const { host, ada, bram } = hosted();
+        const start = [...ada.square];
 
         host.legends.count(HOST_PLAYER, "wilds", 30 * MINUTE);
         host.command(HOST_PLAYER, { type: "rare" });
@@ -658,9 +659,11 @@ describe("rare encounters in play (host.js)", () => {
         assert.ok(!brams.pack.some((stack) => stack?.unique));
         assert.deepEqual(brams.legends.uniques, ["sampleSignet"], "(kept as had: never given again)");
 
-        // (Never given twice: dealt again by debug mode, its unique's had already)
+        // (Never given twice: dealt again by debug mode, its unique's had already; from where
+        // she first stood, where there was room for one ahead of her)
+        put(ada, start);
         host.legends.last = -Infinity;
-        host.command(HOST_PLAYER, { type: "rare" });
+        assert.deepEqual(host.command(HOST_PLAYER, { type: "rare" }), { ok: true, n: host.legends.active?.n, card: "sample" });
 
         const again = host.battle.actor(host.legends.active.ids[0]);
 

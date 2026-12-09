@@ -149,7 +149,7 @@ describe("the muster after a turn of the war (core/host.js soon's `turn`, server
         Overworld.recently = true;
     });
 
-    it("the look after the turn stands up an army turned back and two columns of reinforcements at once, on four chunks of ground it makes for itself", () => {
+    it("the look after the turn stands up an army turned back and two columns of reinforcements at once, on two chunks of ground it makes for itself", () => {
         const { played, turnAt } = unmade;
         const turn = played[turnAt];
         // (The look round, twice a second: the first after the turn)
@@ -159,14 +159,17 @@ describe("the muster after a turn of the war (core/host.js soon's `turn`, server
         assert.ok(turn.events.some(({ type, turn: number }) => type === "turn" && number === TURNS + 1));
         assert.ok(look > turnAt && look <= turnAt + 500 / STEP_MS, `${look - turnAt} steps after the turn`);
         assert.deepEqual(armies.map(({ kind }) => kind).sort(), ["reinforcement", "reinforcement", "reserve"]);
-        assert.equal(played[look].chunks, 4);
+        // (Two, where it was four while every look was in the one step: what the looks after
+        // the muster's wanted of that ground is made between the steps now, by whoever makes
+        // ground ahead, core/host.js LOOK_PASSES)
+        assert.equal(played[look].chunks, 2);
         assert.equal(turn.chunks, 0);
         // (None of it was asked for, and nothing was made ahead in the steps between)
         assert.ok(played.every(({ boxes }) => boxes === 0));
         assert.equal(unmade.maker.turn.chunks, 0);
         // (The first ground any step from ten seconds before the turn made for itself; two
         // chunks more six steps on, with those three out, are the only other)
-        assert.deepEqual(played.map(({ chunks }, k) => [k, chunks]).filter(([k, chunks]) => k >= turnAt - SOON.turn / STEP_MS && chunks > 0), [[look, 4], [look + 6, 2]]);
+        assert.deepEqual(played.map(({ chunks }, k) => [k, chunks]).filter(([k, chunks]) => k >= turnAt - SOON.turn / STEP_MS && chunks > 0), [[look, 2], [look + 6, 2]]);
     });
 
     it("says nothing of the turn till SOON.turn before it, then what the war as it will be would want that nothing wants yet: asking changes nothing, and it's worked out once", () => {

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { BODY, STEP_MS } from "../client/js/core/battle.js";
 import { nearestFree, squaresOf } from "../client/js/core/grid.js";
-import { HOST_PLAYER, Host } from "../client/js/core/host.js";
+import { HOST_PLAYER, Host, LOOK_PASSES } from "../client/js/core/host.js";
 import { ENTRANCES } from "../client/js/core/insides.js";
 import { navigatorOf } from "../client/js/core/navigation.js";
 import { loadRecast } from "../client/js/core/navigation/recast.js";
@@ -168,7 +168,11 @@ describe("no one in the walls", () => {
             const soldiers = () => host.battle.actors.filter(({ kind, dead, map }) => kind === "soldier" && !dead && map === "town");
             let nearest = Infinity;
 
-            host.advance(STEP_MS);
+            // (A round of the host's looks, each in a step of its own: core/host.js LOOK_PASSES)
+            for (let k = 0; k < LOOK_PASSES.length; k++) {
+                host.advance(STEP_MS);
+            }
+
             assert.ok(soldiers().length >= 4, `seed ${seed}: the town's soldiers out`);
 
             // (Its guards, at their posts, ROOM off any wall)

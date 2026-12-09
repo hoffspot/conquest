@@ -7,7 +7,7 @@ import { describe, it } from "node:test";
 import { EQUIPMENT } from "../client/js/characters/equipment.js";
 import { ARMS, soldierLook } from "../client/js/characters/soldiers.js";
 import { Battle, FOE_MS, KINDS, SIGHT, STEP_MS } from "../client/js/core/battle.js";
-import { HOST_PLAYER, Host, LEASH, MUSTER, ORC_ROUTED_MS, RELEVANCE, RELIEF_MS } from "../client/js/core/host.js";
+import { HOST_PLAYER, Host, LEASH, LOOK_PASSES, MUSTER, ORC_ROUTED_MS, RELEVANCE, RELIEF_MS } from "../client/js/core/host.js";
 import { squareKey, squaresOf } from "../client/js/core/grid.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { POSTED } from "../client/js/core/war/muster.js";
@@ -17,6 +17,9 @@ import { decode, encode } from "../client/js/core/wire.js";
 import { generateWorld } from "../client/js/core/world.js";
 
 const HERO = Object.freeze({ name: "Ada", shape: {}, look: {}, weapon: "sword", boots: false });
+
+// A round of the host's looks about the players, each in a step of its own (core/host.js LOOK_PASSES)
+const LOOK = STEP_MS * LOOK_PASSES.length;
 
 function run(host, ms) {
     const events = [];
@@ -65,12 +68,12 @@ describe("the war come to life (host.js, muster.js)", () => {
     it("brings the player's town's guards and patrols out as they play, of its people, at their posts", () => {
         const host = hosted();
         const home = host.war.town(host.world.start.id);
-        const events = run(host, STEP_MS);
+        const events = run(host, LOOK);
         const muster = events.find(({ type, town }) => type === "muster" && town === home.id);
         const soldiers = soldiersOf(host, home.id);
 
         assert.equal(home.kind, "town");
-        assert.ok(muster, "(mustered at once)");
+        assert.ok(muster, "(mustered in the first round of looks)");
         assert.equal(soldiers.length, POSTED.town + HOLDINGS.town.patrols * 2);
         assert.deepEqual(muster.ids, soldiers.map(({ id }) => id));
         assert.ok(muster.banners.length >= 1);
@@ -97,7 +100,7 @@ describe("the war come to life (host.js, muster.js)", () => {
         const player = host.battle.actor(HOST_PLAYER);
         const start = [...player.square];
 
-        run(host, STEP_MS);
+        run(host, LOOK);
 
         // Taken by the orcs (and the humans at war with them): orcish soldiers now, the player's enemies
         home.owner = "orc";
@@ -130,7 +133,7 @@ describe("the war come to life (host.js, muster.js)", () => {
 
         // Held by the elves, at peace with the humans
         home.owner = "elf";
-        run(host, STEP_MS);
+        run(host, LOOK);
 
         const elves = soldiersOf(host, home.id);
         const guard = elves.find(({ id }) => id.endsWith("/guard-0"));
@@ -171,7 +174,7 @@ describe("the war come to life (host.js, muster.js)", () => {
 
             host.join({ id: HOST_PLAYER, hero: { ...HERO, race } });
             host.populate();
-            run(host, STEP_MS);
+            run(host, LOOK);
 
             const home = host.world.start.id;
             const orc = host.battle.actor("orc");
@@ -206,7 +209,7 @@ describe("the war come to life (host.js, muster.js)", () => {
         const orc = host.battle.actor("orc");
         const player = host.battle.actor(HOST_PLAYER);
 
-        run(host, STEP_MS);
+        run(host, LOOK);
         put(orc, [player.square[0] + 1, player.square[1]]);
         orc.hp = 1;
         host.command(HOST_PLAYER, { type: "engage", target: "orc" });
@@ -221,7 +224,7 @@ describe("the war come to life (host.js, muster.js)", () => {
         const host = hosted();
         const home = host.war.town(host.world.start.id);
 
-        run(host, STEP_MS);
+        run(host, LOOK);
 
         const soldiers = soldiersOf(host, home.id);
         const guard = soldiers.find(({ id }) => id.endsWith("/guard-0"));

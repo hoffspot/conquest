@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { before, describe, it } from "node:test";
 import { Battle, STEP_MS } from "../client/js/core/battle.js";
 import { nearestFree, squaresOf } from "../client/js/core/grid.js";
-import { Host } from "../client/js/core/host.js";
+import { Host, LOOK_PASSES } from "../client/js/core/host.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { install, Probes, uninstall } from "../client/js/core/probe.js";
 import { encode } from "../client/js/core/wire.js";
@@ -283,7 +283,7 @@ describe("players leaving their towns together (core/host.js #lookAround, #towns
         return { host, towns, played, before, after, snapshot: encode(host.snapshot()) };
     }
 
-    it("lets every building's folk, the townsfolk and the soldiers of the towns they left go in the one look, as it did, and the world's the same after every step", () => {
+    it("lets every building's folk, the townsfolk and the soldiers of the towns they left go in the one round of looks, each in its look's own step, and the world's the same after every step as it was", () => {
         const [now, was] = [leaving(), asItWas(true, leaving)];
 
         assert.deepEqual(now.before, was.before);
@@ -299,30 +299,36 @@ describe("players leaving their towns together (core/host.js #lookAround, #towns
         assert.deepEqual([now.after.mustered, now.after.townsfolk], [1, 1]);
         assert.ok(now.after.open > 0 && now.after.open < now.before.open);
 
-        // (The one look that let them go: the first step after they went with anything closed.
-        // All of it in that step: every building of the two towns, both towns' townsfolk home,
-        // both towns' soldiers dismissed)
+        // (The round of looks that let them go, each look in a step of its own (core/host.js
+        // LOOK_PASSES): from the first step after they went with anything closed. All of it
+        // in that round: every building of the two towns closed in its first step, both
+        // towns' soldiers dismissed and both towns' townsfolk home in the steps of theirs)
         const gone = now.played.slice(now.before.step, now.after.step);
         const look = gone.findIndex(({ events }) => events.some(({ type }) => type === "close"));
+        const round = gone.slice(look, look + LOOK_PASSES.length);
         const typesOf = ({ events }) => ["close", "dismiss", "townsfolk"].map((type) => events.filter((event) => event.type === type && (type !== "townsfolk" || event.change === "home")).length);
-        const [closed, dismissed, home] = typesOf(gone[look]);
-        const let_ = gone[look].events.filter(({ type, change }) => type === "close" || type === "dismiss" || (type === "townsfolk" && change === "home")).reduce((sum, event) => sum + (event.folk ?? event.ids).length, 0);
+        const sum = (steps) => steps.map(typesOf).reduce((all, each) => all.map((n, k) => n + each[k]), [0, 0, 0]);
+        const [closed, dismissed, home] = sum(round);
+        const let_ = round.flatMap(({ events }) => events).filter(({ type, change }) => type === "close" || type === "dismiss" || (type === "townsfolk" && change === "home")).reduce((all, event) => all + (event.folk ?? event.ids).length, 0);
+        const at = (type) => round.findIndex((step) => typesOf(step)[["close", "dismiss", "townsfolk"].indexOf(type)] > 0);
 
         assert.ok(look >= 0 && look < 10, "within the half second a look round comes by");
         assert.equal(closed, now.before.open - now.after.open);
         assert.deepEqual([dismissed, home], [2, 2]);
-        assert.ok(gone.every((step, k) => k === look || typesOf(step).every((n) => n === 0)), "and in no other step");
+        assert.deepEqual([at("close"), at("dismiss"), at("townsfolk")], ["lookAround", "muster", "townsfolk"].map((name) => LOOK_PASSES.indexOf(name)), "each in its own look's step");
+        assert.ok(gone.every((step, k) => (k >= look && k < look + LOOK_PASSES.length) || typesOf(step).every((n) => n === 0)), "and in no step of another round");
         assert.ok(let_ > 50, `${let_} let go`);
-        assert.ok(now.before.actors - gone[look].actors >= let_, "all out of the battle in that step");
+        assert.ok(now.before.actors - round.at(-1).actors >= let_, "all out of the battle by the round's end");
 
-        // (How many times the battle was gone through to forget them in that step: once for
+        // (How many times the battle was gone through to forget them in that round: once for
         // every one of them as it was; now once for all the buildings' folk, once for all the
         // townsfolk, and once for each town's soldiers)
-        const [nowLook, wasLook] = [gone[look].counts, was.played[now.before.step + look].counts];
+        const over = (played, name) => played.slice(now.before.step + look, now.before.step + look + LOOK_PASSES.length).reduce((all, { counts }) => all + (counts[name] ?? 0), 0);
+        const [removed, forgets] = [over(now.played, "battle.removed"), over(now.played, "battle.forgets")];
 
-        assert.equal(wasLook["battle.removed"], nowLook["battle.removed"]);
-        assert.ok(nowLook["battle.removed"] >= let_);
-        assert.equal(wasLook["battle.forgets"], wasLook["battle.removed"]);
-        assert.ok(nowLook["battle.forgets"] <= 4 + (nowLook["battle.removed"] - let_), `${nowLook["battle.forgets"]} goings through for ${nowLook["battle.removed"]} let go`);
+        assert.equal(over(was.played, "battle.removed"), removed);
+        assert.ok(removed >= let_);
+        assert.equal(over(was.played, "battle.forgets"), over(was.played, "battle.removed"));
+        assert.ok(forgets <= 4 + (removed - let_), `${forgets} goings through for ${removed} let go`);
     });
 });
