@@ -1470,6 +1470,38 @@ By the profile of the world's thread over six minutes at a hundred: what's sent 
 24.4 s before and 20.2 after, a sixth less (the self's writing 5.8 s to 3.1, a record's
 making 7.8 to 6.7), 0.6 ms of a step.
 
+**The host's looks, each in a step of its own** (10 December 2026; change 157; `NET_VERSION`
+267). Twice a second the host looks about the players: the buildings near them, what's sighted
+from high ground, a town's soldiers, its folk, the wild and the director's dealing, armies
+sighted, requests, missions, messengers (`core/host.js` `LOOK_PASSES`). All nine were in one
+step of the ten, the world's longest when nothing else was happening, and nine steps had
+none. Each is now in a step of its own, a step after the one before, in their order
+(`Host` `#looks`). Nothing new is kept: where a round's got to is worked out from `lookAt`,
+so a world taken up from a save, or by a game that joins, goes on from the pass it had come
+to. The world plays differently by it (what one look made, the next found a step later, not
+at once), so a game of an older version can't join.
+
+Measured like for like, `npm run soak:view -- --players 100 --minutes 6 --fights
+--feed-thread own` twice each way, turn about: with fights here and there a minute's
+99th-percentile step is 16 to 17.5 ms before and 11 to 15 after, the look's own step being
+what stood out there; in the minutes a field battle's under way it's 68 and 70 ms before and
+64 and 69 after, no different beyond the container's own, the steps there being long through
+and through (the late ones 57 ms on the mean either way, the wild's look 2 to 4 of it). So
+it flattens a quiet world's steps and does little for a battle's. What came of a step's
+events (`fallen`) is 5 to 10 ms of a battle's late steps and is the next thing to look at.
+
+Two things it turned up, both put right with it:
+
+- A rare encounter kept by a device with its world made again has no foe in the battle; if
+  one of the wild put out in that look was given the lost foe's id it was taken for it, and
+  the encounter passed where it should have failed. Such a one's let go before any of the
+  wild's put out (`Host` `#rareLost`).
+- Where the feed makes its frames from a copy (`feedThread` `own`), a player whose frames
+  begin again could be told part of the summary a step before being told who they are (what
+  their hero's drawn as is asked across, a step late), and a lockstep copy's shadow, which
+  begins at that word, let it go for good. A player told of no one yet is told nothing till
+  their own hero can be (`core/viewfeed.js`).
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run
