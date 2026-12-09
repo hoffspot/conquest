@@ -2514,7 +2514,7 @@ export class Host {
             }
         }
 
-        return { hero: { ...hero }, talks: { memory: copy(talks.memory), knowledge: [...talks.knowledge] }, explored: explored.toJSON(), progress: progress.toJSON(), standing: standing.toJSON(), followers, roll: copy(roll), ...copy(own ?? {}) };
+        return { hero: { ...hero }, talks: { memory: copy(talks.memory), knowledge: [...talks.knowledge] }, explored: explored.toJSON(), progress: progress.toJSON({ copy }), standing: standing.toJSON(), followers, roll: copy(roll), ...copy(own ?? {}) };
     }
 
     /**

@@ -136,7 +136,10 @@ export function encodePlain(value) {
  */
 export function encode(value) {
     if (value === null || typeof value !== "object") {
-        return slowly(value);
+        // (A word, a number JSON carries, true or false, or nothing: written as they are. Only
+        // a number it can't carry needs its mark. A summary's entries are mostly these, and
+        // the slow way for each was a fifth of writing a player's)
+        return typeof value === "number" && value - value !== 0 ? slowly(value) : JSON.stringify(value);
     }
 
     const as = carried(value);

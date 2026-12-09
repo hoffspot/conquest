@@ -1853,11 +1853,17 @@ export class Session {
             // with what a copy would have had for itself, and is sent no message of it)
             const viewing = this.viewing.has(peer);
             const seq = this.done.get(peer) ?? 0;
-            const hero = encode(selfOf(actor, { whole: viewing }));
             const last = this.toldSelf.get(peer);
-            const due = !last || seq !== last.seq || this.host.battle.time - last.time >= SELF.again || (step % SELF.every === 0 && hero !== last.hero);
+            // (How they are, written only where it's asked for: on a flush that isn't theirs to
+            // be looked at, with nothing done and nothing due, it isn't, which is every other
+            // flush for everyone, and writing it was a quarter of what's sent after a step)
+            let written = null;
+            const said = () => (written ??= encode(selfOf(actor, { whole: viewing })));
+            const due = !last || seq !== last.seq || this.host.battle.time - last.time >= SELF.again || (step % SELF.every === 0 && said() !== last.hero);
 
             if (due) {
+                const hero = said();
+
                 this.toldSelf.set(peer, { seq, hero, time: this.host.battle.time });
 
                 if (!viewing) {
