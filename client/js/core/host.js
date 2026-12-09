@@ -15,7 +15,7 @@
 // Pure JavaScript, no DOM: it runs in the browser of the player who's hosting, or in Node.
 
 import { AFFLICTIONS, curedWith } from "./afflictions.js";
-import { Battle, FOE_MS, FOLLOW, KINDS, TALK_REACH, TAUNT } from "./battle.js";
+import { Battle, FOE_MS, FOLLOW, KINDS, STEP_MS, TALK_REACH, TAUNT } from "./battle.js";
 import { count, lap, probing } from "./probe.js";
 import { encode, encodePlain } from "./wire.js";
 import { CACHE_BANDS, cacheBand, cacheClear, cacheCount, CACHES, cacheTier, elitePrize, openAround, rollCache, roundOf, startsOf } from "./caches.js";
@@ -103,6 +103,14 @@ export const HOST_PLAYER = "player";
  * till the building's let go, `far` from everyone, so no fight's undone by stepping back.
  */
 export const RELEVANCE = Object.freeze({ every: 500, near: 22, far: 90, away: 40 });
+
+/**
+ * The looks about the players a host makes every RELEVANCE.every ms, in their order, each in a
+ * step of its own (Host #looks): the buildings near them got ready and those far let go; what
+ * they sight from high ground; a town's soldiers out; its folk; the wild about them and the
+ * director's dealing; armies sighted; requests and missions watched; messengers sent.
+ */
+export const LOOKS = Object.freeze(["lookAround", "spotting", "muster", "townsfolk", "wilds", "sighting", "requests", "missions", "messengers"]);
 
 // The side of a cell of the players' places (metres), where the passes that measure the world
 // against them look for those near (near.js): about as far as most of them ask
@@ -3051,6 +3059,7 @@ export class Host {
 
         lap("battle");
 
+        const before = this.battle.time;
         const events = this.battle.advance(ms);
 
         lap("learn");
@@ -3545,28 +3554,8 @@ export class Host {
             this.#ringStep(player, actor);
         }
 
-        if (this.battle.time >= this.lookAt) {
-            this.lookAt = this.battle.time + RELEVANCE.every;
-            lap("lookAround");
-            this.#lookAround();
-            lap("spotting");
-            this.#spotting();
-            lap("muster");
-            this.#muster();
-            lap("townsfolk");
-            this.#townsfolk();
-            lap("wilds");
-            this.#wilds();
-            lap("sighting");
-            this.#sighting();
-            lap("requests");
-            this.#watchRequests();
-            lap("missions");
-            this.#watchMissions();
-            lap("messengers");
-            this.#sendMessengers();
-            this.#messengersAbout();
-        }
+        // (The looks about the players, each in a step of its own: #looks)
+        this.#looks(before);
 
         lap("end");
 
@@ -11789,6 +11778,67 @@ export class Host {
 
         this.fallen = this.fallen.filter(({ id: each }) => !ids.includes(each));
         this.#event("strike", { camp: id, ids });
+    }
+
+    // The looks about the players (LOOKS), a round of them every RELEVANCE.every ms of the
+    // battle's time: the first as the round begins, each of the rest a step after the one
+    // before, in their order. (They were all in the round's first step: with a hundred players
+    // that step was the world's longest, ten times a second's worth of the director's work and
+    // the soldiers', the sightings' and the messengers' beside it, and nine steps in ten had
+    // none.) `before`: the battle's time before this step. A round's under way from `lookAt`
+    // less RELEVANCE.every, which is all that's kept of it: one taken up from a save goes on
+    // from the pass it had come to. Played over more than a step at once, each pass that's
+    // come due is done once, in order
+    #looks(before) {
+        const now = this.battle.time;
+        const began = this.lookAt - RELEVANCE.every;
+        const last = LOOKS.length - 1;
+        const done = Math.min(last, Math.floor((before - began) / STEP_MS));
+        const due = now >= this.lookAt ? last : Math.min(last, Math.floor((now - began) / STEP_MS));
+
+        for (let k = Math.max(1, done + 1); k <= due; k++) {
+            this.#look(LOOKS[k]);
+        }
+
+        if (now >= this.lookAt) {
+            this.lookAt = now + RELEVANCE.every;
+            this.#look(LOOKS[0]);
+        }
+    }
+
+    // One of the looks about the players, by its name (LOOKS), timed as its own pass
+    #look(name) {
+        lap(name);
+
+        switch (name) {
+            case "lookAround":
+                this.#lookAround();
+                break;
+            case "spotting":
+                this.#spotting();
+                break;
+            case "muster":
+                this.#muster();
+                break;
+            case "townsfolk":
+                this.#townsfolk();
+                break;
+            case "wilds":
+                this.#wilds();
+                break;
+            case "sighting":
+                this.#sighting();
+                break;
+            case "requests":
+                this.#watchRequests();
+                break;
+            case "missions":
+                this.#watchMissions();
+                break;
+            default:
+                this.#sendMessengers();
+                this.#messengersAbout();
+        }
     }
 
     // --- The wild (docs/WILDS.md) ---
