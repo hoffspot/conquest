@@ -67,6 +67,14 @@ describe("text written with no replacer (core/wire.js encode)", () => {
                 assert.deepEqual(decode(encode(value)), decode(before));
             }
         }
+
+        // (And what isn't an array or an object, written the quick way but for a number JSON
+        // can't carry: each the text it always was)
+        for (const leaf of [0, -0, 1.5, -7, 1e21, Number.MAX_SAFE_INTEGER, Infinity, -Infinity, NaN, "", "a $ b", 'said "so"\n\u2028', "Infinity", null, true, false, undefined]) {
+            assert.equal(encode(leaf), old(leaf), String(leaf));
+        }
+
+        assert.equal(decode(encode(-Infinity)), -Infinity);
     });
 
     it("writes what's frozen, and what's shared in two places, without changing it", () => {

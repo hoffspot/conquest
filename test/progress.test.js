@@ -18,6 +18,15 @@ function fullPack(leaving = []) {
 }
 
 describe("growing stronger (progress.js)", () => {
+    it("writes what's worn as a copy of it, or as it is for whoever writes it out at once and says so", () => {
+        const progress = new Progress();
+        const [copied, shared] = [progress.toJSON(), progress.toJSON({ copy: (value) => value })];
+
+        assert.notEqual(copied.gear, progress.gear);
+        assert.equal(shared.gear, progress.gear);
+        assert.deepEqual(shared, copied);
+    });
+
     it("starts untried, with 20 gold, an empty pack of two pages, and the weapon the hero chose, in leather bracers, breeches and boots", () => {
         const progress = new Progress({}, { weapon: "bow" });
         const common = (id) => ({ id, quality: "common" });

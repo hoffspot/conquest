@@ -1431,6 +1431,45 @@ thread stops as for a fault of its own and the server opens the world again. `np
 soak:view -- --feed-thread own` and `npm run soak:server -- --shadow --feed-thread own` play
 it (a replicated world, and lockstep's copies holding their frames to themselves).
 
+**Thirty minutes at a hundred, and what's left on the world's thread** (9 December 2026;
+change 156). `npm run soak:view -- --players 100 --minutes 30 --fights --feed-thread own`: the
+world played all of its clock's time, with no fault in any mirror, 43 to 61% busy in the
+eight minutes a field battle was under way (some 1,230 to 1,480 in the battle) and 17 to 36%
+otherwise. It still fails the soak's gate there: a minute's 99th-percentile step was 58 to
+77 ms in those eight. Its late steps, each with its parts (the server's own record of them,
+Health's), are 58 ms on the mean and no one thing: the nearest enemy looked for 11 ms,
+patrols' thinking 9, the views' side of the world's thread 6, patrols' walking 5, what came
+of the step's events 4, the wilds' director 3 (12 in the tenth step it runs in), and ten
+smaller. The same battle with nothing else on the machine (`npm run load -- --players 100
+--layout towns --activity battle,fights`) has a 99th percentile of 25 ms and one step over 50:
+the container's four cores are shared with the hundred players' own process, so the owner's
+Mac is the judge of the gate.
+
+Two changes to the battle that leave the world's checksums the same were tried and not
+kept, neither being measurable beside the container's run-to-run difference of a fifth:
+`hostile` not asking the host after a duel, a party or a truce for two no player owns; and
+the search asking its test of a ring's enemies the nearest first (2% fewer sights). Each
+character's side kept in the index is put at 3 ms of those 58, for bookkeeping that has to
+stay exact: not built.
+
+What the world's thread still does for the views was 19% of its work, and three things in
+it are now cheaper, none changing a byte sent or kept:
+
+- A player's own hero as their game's told it (`Session.selves`) was written every flush
+  and held against the last only every other (`SELF.every`): it's written when it's asked
+  for.
+- A player's own record (`core/summary.js` `ownParts`) copied what they wear each time it
+  was looked at, to write it and let it go (`Progress.toJSON`'s `structuredClone`): whoever
+  writes at once and keeps nothing now copies nothing (`toJSON`'s `copy`, as
+  `Host.keptPlayer`'s).
+- `core/wire.js` `encode` wrote a word, a number, true, false or nothing the slow way, a
+  function handed each: the quick way now, but for a number JSON can't carry. A summary's
+  entries are mostly these.
+
+By the profile of the world's thread over six minutes at a hundred: what's sent after a step
+24.4 s before and 20.2 after, a sixth less (the self's writing 5.8 s to 3.1, a record's
+making 7.8 to 6.7), 0.6 ms of a step.
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run
