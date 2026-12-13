@@ -10,7 +10,7 @@ import { Host } from "../client/js/core/host.js";
 import { Mirror } from "../client/js/core/mirror.js";
 import { Hosting, NET_VERSION } from "../client/js/core/netplay.js";
 import { buildWorld } from "../client/js/core/overworld.js";
-import { OWN_PARTS, ownParts, patchesText, PROPS, readPatches, Summary, SUMMARY, summaryOf, textsOf, Told, WORLD_PARTS, worldParts } from "../client/js/core/summary.js";
+import { OWN_PARTS, ownParts, ownRecord, patchesText, PROGRESS_KEY, PROPS, readPatches, Summary, SUMMARY, summaryOf, textsOf, Told, WORLD_PARTS, worldParts } from "../client/js/core/summary.js";
 import { decodeFrame } from "../client/js/core/view.js";
 import { VIEW_MODE } from "../client/js/core/viewfeed.js";
 import { decode, encode } from "../client/js/core/wire.js";
@@ -72,10 +72,26 @@ describe("the world's summary (core/summary.js)", () => {
 
         // (A player's own: their record as the world keeps it, field by field; no one else's)
         const kept = snapshot.players.find(({ id }) => id === ann);
-        const own = Object.fromEntries([...ownParts(host, ann).own].map(([key, text]) => [key, decode(text)]));
+        const entries = [...ownParts(host, ann).own].map(([key, text]) => [key, decode(text)]);
+        const own = ownRecord(entries);
 
         assert.deepEqual(own, Object.fromEntries(Object.entries(decode(encode(kept))).filter(([, value]) => value !== null && value !== undefined)));
         assert.equal(own.hero.name, "Ann");
+
+        // (Their progress a field an entry, never one of it all: their gold changes, and it's
+        // their gold that's told again, not their pack, what they wear and their stash with it)
+        const keys = entries.map(([key]) => key);
+
+        assert.ok(!keys.includes("progress"), "(the old name's gone, not given another meaning)");
+        assert.deepEqual(keys.filter((key) => key.startsWith(PROGRESS_KEY)).sort(), Object.keys(kept.progress).map((field) => `${PROGRESS_KEY}${field}`).sort());
+
+        const toldOwn = new Told();
+
+        toldOwn.diff({ own: ownParts(host, ann).own });
+        host.players.get(ann).progress.gold += 7;
+        assert.deepEqual(toldOwn.diff({ own: ownParts(host, ann).own }).map(([part, key, text]) => [part, key, decode(text)]), [["own", "progress.gold", kept.progress.gold + 7]]);
+        host.players.get(ann).progress.gold -= 7;
+        assert.deepEqual(ownRecord([["id", "x"], ["hero", {}]]), { id: "x", hero: {} }, "with none of it told, none made up");
         assert.ok(!JSON.stringify([...world.roster.values()]).includes("talks"), "the roster says who's here, not what each has done");
 
         // (Told once, nothing's changed; a town taken is that town's entry)

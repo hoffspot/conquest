@@ -46,7 +46,11 @@
 //                     text: own [[field, value or null]], world { p: [[part, key, value or
 //                     null]], at: the step everything was told as of (where it's all been) }.
 //                     hot: those of the step's events told as bytes and not as JSON, a fight's
-//                     eight commonest kinds (core/hotevents.js), read after the enters
+//                     eight commonest kinds (core/hotevents.js), read after the enters.
+//                     delta: what's changed of the hero's own state since the player was last
+//                     told of it, as JSON text ({ field: its value now, or null for one no
+//                     longer said }: core/selfstate.js selfWith), in place of `self` once
+//                     they've been told all of it
 //
 // A place is where it is, never how far it's moved: a record means the same whatever was sent
 // before it, so one that's dropped, or never sent to a player who came late, is made up for by
@@ -61,7 +65,7 @@ import { TAU } from "./exact.js";
  * What a frame holds: its first byte. It moves only when a frame's bytes do, never with
  * NET_VERSION (contribution.md, section 3, the version numbers).
  */
-export const VIEW_VERSION = 10;
+export const VIEW_VERSION = 11;
 
 /**
  * A frame's origin is a corner of a square of `origin` metres, `lead` metres south-west of the
@@ -95,9 +99,9 @@ export const PLACED = 300;
 export const GOING = Object.freeze({ moving: 1, running: 2, fighting: 4, dead: 8 });
 
 /** A frame's sections, by tag: what else a player's told beside those they know of. */
-export const SECTION = Object.freeze({ events: 1, done: 2, self: 3, enters: 4, own: 5, world: 6, asof: 7, hot: 8 });
+export const SECTION = Object.freeze({ events: 1, done: 2, self: 3, enters: 4, own: 5, world: 6, asof: 7, hot: 8, delta: 9 });
 
-const TEXTS = Object.freeze({ [SECTION.events]: "events", [SECTION.self]: "self", [SECTION.enters]: "enters", [SECTION.own]: "own", [SECTION.world]: "world", [SECTION.asof]: "asof" });
+const TEXTS = Object.freeze({ [SECTION.events]: "events", [SECTION.self]: "self", [SECTION.enters]: "enters", [SECTION.own]: "own", [SECTION.world]: "world", [SECTION.asof]: "asof", [SECTION.delta]: "delta" });
 
 const TAGS = new Set(Object.values(SECTION));
 const utf8 = new TextEncoder();
@@ -404,6 +408,12 @@ export function encodeFrame(state, { step, origin, leaves = [], known = [], inde
     // (The events told as bytes: core/hotevents.js)
     if (sections?.hot !== undefined) {
         extra.push([SECTION.hot, sections.hot]);
+    }
+
+    // (What's changed of the hero's own state since a game was last told of it, where it has
+    // the whole already: core/selfstate.js selfWith)
+    if (sections?.delta !== undefined) {
+        extra.push([SECTION.delta, utf8.encode(sections.delta)]);
     }
 
     // (One longer than its length can say is left out, and said: SECTION_MOST)

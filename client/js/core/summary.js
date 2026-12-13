@@ -190,6 +190,39 @@ export function loreOf(legends, me) {
     };
 }
 
+/** How an entry of a player's own record that's one field of their progress is keyed: `progress.gold`. */
+export const PROGRESS_KEY = "progress.";
+
+// A player's record as its entries: each field one, but their progress, whose every field is an
+// entry of its own (PROGRESS_KEY). It was one, `progress`, a name not to be used again: all of
+// it, their pack, what they wear and their stash with it, was told again whenever any of it
+// changed, and one counter of it (their time in towns, for the invasions) changes every few
+// seconds for everyone
+function ownFields(kept) {
+    return Object.entries(kept).flatMap(([key, value]) => (key === "progress" && value !== null && typeof value === "object" ? Object.entries(value).map(([field, each]) => [`${PROGRESS_KEY}${field}`, each]) : [[key, value]]));
+}
+
+/**
+ * A player's record (Host.keptPlayer's) from its entries as a game's been told them (ownFields'):
+ * their progress put together again from its fields. `fields` is Map(key -> value) or pairs.
+ */
+export function ownRecord(fields) {
+    const kept = {};
+    const progress = {};
+    let any = false;
+
+    for (const [key, value] of fields) {
+        if (key.startsWith(PROGRESS_KEY)) {
+            progress[key.slice(PROGRESS_KEY.length)] = value;
+            any = true;
+        } else if (key !== "progress") {
+            kept[key] = value;
+        }
+    }
+
+    return any ? { ...kept, progress } : kept;
+}
+
 /**
  * The parts that are one player's: their own record as the world keeps it (by its fields), the
  * invitations that are theirs, and the props near their hero (within SUMMARY.near, on its map;
@@ -245,7 +278,7 @@ export function ownParts(host, me, shared = {}) {
     }
 
     return {
-        own: byKey(Object.entries(host.keptPlayer(player, (value) => value))),
+        own: byKey(ownFields(host.keptPlayer(player, (value) => value))),
         invites: byKey([...host.invites.entries()].filter(([to, invite]) => to === me || invite?.from === me || invite?.to === me)),
         props,
         fellows,
