@@ -1579,6 +1579,21 @@ the world keeps of one but its soldiers' ids, with its battle as a game reads on
 (`core/summary.js` `invadedOf`, `foughtOf`), under `invaded`. `invasions` is not used again.
 The same load: 5.5 KB a second each, the invasions' part 0.09.
 
+**The feed's own cost, looked at again, and nothing built** (13 December 2026; change 161).
+A profile of the feed at 100 players in a fight (`npm run soak:view`'s, four minutes) has no
+one large part left: making frames a third of it, a player's own record a fifth, who each
+knows of an eighth, the rest in a dozen small parts. Two changes that leave every frame's
+bytes as they were (190,101 frames of a load, one hash) were built and measured, and neither
+is kept. A player's record's fields written only when they've changed: one field in
+twenty-five is ever another value, but telling that takes a copy of each and a comparison,
+which is most of what writing them took. And a frame's maker passing over whoever's as they
+were when the player was last told of them: in a fight nearly everyone a player knows of
+has moved since. The soak, turn about, twice: 7.05 and 7.27 ms a step before, 6.52 and 7.95
+after, which is the machine's own difference; the same load under a profile, 8.28 s of the
+feed before and 8.23 after. What's left to take is the world's thread's share of it, which
+the feed's own thread takes whole (`feedThread`, above), or marks of what's changed kept by
+the host wherever it changes a player, which is the host's every command.
+
 
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
