@@ -425,12 +425,26 @@ export function stepEngagement(engagement, ctx) {
 
     engagement.lookAt = now;
 
-    // Who's in each body now, standing (its own formation, its probe's and its flankers')
+    // Who's in each body now, standing (its own formation, its probe's and its flankers'). Only
+    // this engagement's own formations are sorted out: with a score of them fought at once, each
+    // sorting every soldier of them all was most of what this cost
     const byFormation = new Map();
 
-    for (const actor of battle.actors) {
-        if (!actor.dead && actor.formation) {
-            (byFormation.get(actor.formation.id) ?? byFormation.set(actor.formation.id, []).get(actor.formation.id)).push(actor);
+    for (const side of engagement.sides) {
+        for (const body of side.bodies) {
+            for (const id of formationsOfBody(body.formation)) {
+                byFormation.set(id, []);
+            }
+        }
+    }
+
+    const { actors } = battle;
+
+    for (let k = 0; k < actors.length; k++) {
+        const actor = actors[k];
+
+        if (actor.formation && !actor.dead) {
+            byFormation.get(actor.formation.id)?.push(actor);
         }
     }
 
