@@ -1012,9 +1012,19 @@ describe("a replicated world's link (core/viewing.js)", () => {
         // (Each by its id, one entry a battle: one that changes is told again, and the rest
         // aren't. All of them together were one entry once, which a hundred players' battles
         // made longer than a frame's section holds)
-        host.leaders.set("stand-u", { engagement: { id: "e-u", phase: "fight", sides: [] } });
-        assert.deepEqual([...worldParts(host).engagements].map(([key, text]) => [key, decode(text)]), [["e-t", { id: "e-t", phase: "march", sides: [] }], ["e-u", { id: "e-u", phase: "fight", sides: [] }]]);
-        assert.equal(worldParts(host).battles, undefined, "(the old name's gone, not given another meaning)");
+        // (And of each only what a game reads of it: its sides' keys, peoples and commanders,
+        // and their bodies' formations. How its bodies stand moves twice a second, and told
+        // with it each battle was told again as often)
+        host.leaders.set("stand-u", { engagement: { id: "e-u", phase: "melee", at: 5000, lookAt: 9000, jobs: {}, sides: [{ key: "a", name: "The Guard", people: "human", band: null, tactic: "line", tactics: true, commander: "c1", fell: null, bodies: [{ part: "centre", formation: "f1", state: "holding", morale: 0.71, alive: 22, fallen: 3, size: 25 }] }, { key: "b", commander: null, bodies: [] }] } });
+        assert.deepEqual([...worldParts(host).fights].map(([key, text]) => [key, decode(text)]), [["e-t", { id: "e-t", sides: [] }], ["e-u", { id: "e-u", sides: [{ key: "a", people: "human", commander: "c1", bodies: [{ formation: "f1" }] }, { key: "b", people: null, commander: null, bodies: [] }] }]]);
+
+        const stood = worldParts(host).fights.get("e-u");
+
+        Object.assign(host.leaders.get("stand-u").engagement.sides[0].bodies[0], { morale: 0.52, alive: 19, fallen: 6, state: "faltering" });
+        host.leaders.get("stand-u").engagement.lookAt = 9500;
+        assert.equal(worldParts(host).fights.get("e-u"), stood, "the same text while only its bodies' standing moves: not told again");
+        assert.equal(worldParts(host).battles, undefined, "(the old names are gone, not given another meaning)");
+        assert.equal(worldParts(host).engagements, undefined);
         host.leaders.delete("stand-t");
         host.leaders.delete("stand-u");
         world.play(25);
