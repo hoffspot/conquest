@@ -84,6 +84,11 @@ export const MOVED = 16;
  */
 export const SUMMARY_WAIT = 10;
 
+// A field of a hero's own state as a table's key is written, with its colon: the same few
+// fields, every step for everyone (core/selfstate.js selfOf's)
+const SAID_AS = new Map();
+const saidAs = (key) => SAID_AS.get(key) ?? (SAID_AS.set(key, `${JSON.stringify(key)}:`), SAID_AS.get(key));
+
 // Whether two values of a hero's own state (core/selfstate.js selfOf: numbers, words, lists and
 // plain tables of them) are the same
 function alike(a, b) {
@@ -538,13 +543,13 @@ export class ViewFeed {
 
         for (const key in now) {
             if (!was || !alike(was[key], now[key])) {
-                changes += `${changes ? "," : ""}${JSON.stringify(key)}:${encode(now[key])}`;
+                changes += `${changes ? "," : ""}${saidAs(key)}${encode(now[key])}`;
             }
         }
 
         for (const key in was) {
             if (!(key in now)) {
-                changes += `${changes ? "," : ""}${JSON.stringify(key)}:null`;
+                changes += `${changes ? "," : ""}${saidAs(key)}null`;
             }
         }
 

@@ -4178,7 +4178,11 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     copy's: those the frames tell of, standing where they last told. It begins from the
     frames' word of the hero and the last of their commands done, in place of the link's own
     `self`. A frame says the world's time those are as of in a section of its own (`asof`),
-    since it tells them a flush after the game was told. And the world's clock is reckoned
+    since it tells them a flush after the game was told. (Since `VIEW_VERSION` 11 a frame
+    says all of the hero's own state once, `self`, and from then on only what's changed of
+    it, `delta`: each field's value now, null for one no longer said, `core/selfstate.js`
+    `selfWith`. A hero walking was told 277 bytes a step of which their place was all that
+    had changed.) And the world's clock is reckoned
     from every frame's time as well as from those words. Played in Node from the mirror at
     150 and 300 ms, running, stopping and going, sent by a tap and casting round a foe, the
     hero's drawn within the limits the copy's held to (0.7 m in a frame, 1.0 m from the host
