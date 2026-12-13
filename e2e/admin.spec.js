@@ -745,6 +745,8 @@ test("Performance: the soak asked for on the page (its players, minutes and the 
     await expect(run.locator("#performancesteps .bar").last()).toContainText("over 100 ms");
     await expect(run.locator("#performancelate tbody tr")).toHaveCount(3);
     await expect(run.locator("#performancelate tbody tr").first()).toContainText("104.2 ms");
+    await expect(run.locator("#performancelate tbody tr").first().locator("td").first()).toHaveText("3:41");
+    await expect(run).toContainText("235.9 MB at the end; 235.9 MB at the most");
     await expect(run.locator("#performancelate tbody tr").first()).toContainText("battle.search 41 ms, flush.views 22.5 ms");
 
     // (The bars drawn to scale: the dearest pass's the whole track, the others their share of it)

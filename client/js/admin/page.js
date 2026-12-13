@@ -2946,6 +2946,8 @@ function performanceRun(run, { copy }) {
     const series = (title, unit, values, limit) => chart({ title, unit, values, limit }, { step: 60000, end });
     const judged = stats.judged ?? {};
     const lateBy = Object.entries(stats.lateBy).sort((a, b) => b[1] - a[1]);
+    // (A time in the world, as minutes and seconds)
+    const clock = (at) => `${Math.floor(at / 60000)}:${String(Math.floor(at / 1000) % 60).padStart(2, "0")}`;
 
     return panel(
         "The run",
@@ -2959,7 +2961,7 @@ function performanceRun(run, { copy }) {
             ["Steps that came late", stats.late.length ? `${stats.late.length}${stats.late.length >= 32 ? " or more (the latest kept)" : ""}; the longest in them: ${lateBy.map(([pass, many]) => `${pass} (${many})`).join(", ")}` : "None"],
             ...(stats.views ? [["The views, a step", `${ms(stats.views.ms, 2)} on the world's thread${Number.isFinite(stats.views.apart) ? `, ${ms(stats.views.apart, 2)} on their own` : ""}`]] : []),
             ...(stats.viewers ? [["Sent to each player", `${bytes(Math.round(stats.viewers.bytesASecond ?? 0))} a second on the mean, the dearest ${bytes(Math.round(stats.viewers.most ?? 0))}; a frame within ${ms(stats.viewers.arrivals?.p99 ?? null, 0)} of the last 99 times in a hundred; ${count(stats.viewers.faults ?? 0, "fault")}`]] : []),
-            ["The world's memory at the end", Number.isFinite(judged.latest) ? bytes(judged.latest) : "—"],
+            ["The world's memory", minutes.some((one) => one.heap !== null) ? `${bytes(minutes.findLast((one) => one.heap !== null).heap)} at the end; ${bytes(Math.max(...minutes.map((one) => one.heap ?? 0)))} at the most` : "—"],
             ...(stats.loop ? [["The server's own loop, late", `${ms(stats.loop.mean, 2)} on the mean; ${ms(stats.loop.p99)} in its worst minute (99th percentile)`]] : []),
         ]),
         h("div", { class: "chart-group", id: "performanceminutes" }, h("h3", {}, "Each minute"), h("div", { class: "charts" }, [
@@ -2970,7 +2972,7 @@ function performanceRun(run, { copy }) {
             series("The world's memory", "bytes", minutes.map((one) => one.heap)),
             series("The server's memory", "bytes", minutes.map((one) => one.rss)),
         ])),
-        h("div", { class: "chart-group" }, h("h3", {}, "Where a step's time went"), h("p", { class: "muted small" }, "Each pass of a step over the whole run, the dearest first: its seconds in all, and what one call of it cost."), bars(stats.passes.map((one) => ({ name: one.name, value: one.seconds, words: `${one.seconds.toFixed(1)} s`, note: `${(one.share * 100).toFixed(1)}%; ${one.each === null ? "—" : `${one.each.toFixed(3)} ms`} a call` })), { id: "performancepasses" })),
+        h("div", { class: "chart-group" }, h("h3", {}, "Where a step's time went"), h("p", { class: "muted small" }, "Each pass of a step over the whole run, the dearest first: its seconds in all, and what one call of it cost."), bars(stats.passes.map((one) => ({ name: one.name, value: one.seconds, words: `${one.seconds.toFixed(one.seconds < 1 ? 2 : 1)} s`, note: `${(one.share * 100).toFixed(1)}%; ${one.each === null ? "—" : `${one.each.toFixed(3)} ms`} a call` })), { id: "performancepasses" })),
         stats.step
             ? h("div", { class: "chart-group" }, h("h3", {}, "How long steps took"), h("p", { class: "muted small" }, "How many steps ended within each length. The budget is 50 ms."), bars(stats.step.buckets.map(({ to, count: many }, k, all) => ({ name: to === null ? `over ${all[k - 1]?.to ?? 0} ms` : `to ${to} ms`, value: many, words: String(many), note: stats.step.count ? `${((many / stats.step.count) * 100).toFixed(many && many / stats.step.count < 0.001 ? 3 : 1)}%` : "" })).filter(({ value }, k, all) => value > 0 || all.slice(k).some((later) => later.value > 0)), { id: "performancesteps" }))
             : null,
@@ -2979,7 +2981,7 @@ function performanceRun(run, { copy }) {
                   "div",
                   { class: "chart-group" },
                   h("h3", {}, "The steps that came late"),
-                  h("div", { class: "table", id: "performancelate" }, h("table", {}, h("thead", {}, h("tr", {}, ["At, in the world's time", "Took", "Its slowest passes"].map((head) => h("th", {}, head)))), h("tbody", {}, stats.late.map((one) => h("tr", {}, h("td", {}, one.at === null ? "—" : duration(one.at)), h("td", {}, ms(one.ms)), h("td", { class: "small" }, one.passes.map(([name, took]) => `${name} ${took} ms`).join(", "))))))),
+                  h("div", { class: "table", id: "performancelate" }, h("table", {}, h("thead", {}, h("tr", {}, ["At, in the world's time", "Took", "Its slowest passes"].map((head) => h("th", {}, head)))), h("tbody", {}, stats.late.map((one) => h("tr", {}, h("td", {}, one.at === null ? "—" : clock(one.at)), h("td", {}, ms(one.ms)), h("td", { class: "small" }, one.passes.map(([name, took]) => `${name} ${took} ms`).join(", "))))))),
               )
             : null,
         h("details", {}, h("summary", {}, "What it said"), h("pre", { class: "said" }, run.said || "(Nothing.)")),

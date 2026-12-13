@@ -787,6 +787,10 @@ button[aria-pressed="true"] {
     gap: 4px;
 }
 
+.perf-form .row {
+    grid-column: 1 / -1;
+}
+
 .perf-form label.check {
     display: flex;
     gap: 8px;

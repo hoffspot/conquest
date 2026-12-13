@@ -1504,6 +1504,28 @@ Two things it turned up, both put right with it:
   begins at that word, let it go for good. A player told of no one yet is told nothing till
   their own hero can be (`core/viewfeed.js`).
 
+**What came of a step's events, in a battle** (13 December 2026; change 158; no version
+changed: the world's checksums are the same step for step). A profile of the world's thread
+over `npm run soak:view -- --players 100 --minutes 6 --fights` put the pass (`fallen`) at
+some 3.7 s of the six minutes, nearly all of it in two things, and both are cheaper:
+
+- **The fallen taken away.** Each soldier whose time had come was taken out of the battle by
+  itself, and everyone left gone through to forget it: 2,300 goings through of 1,300, 1.5 s.
+  Those due in a step, a field battle's leaving and an invasion's now go together
+  (`Host` `#gone` with `Battle` `remove(id, later)` and `forget`): 1,150 goings through. And
+  where eight or fewer go together each is asked after by its id, as one alone is, where
+  what each of the others keeps was gone through whole (`core/battle.js` `FORGET_FEW`). 1.05 s.
+- **The engagements' step.** Twice a second each field battle sorted every soldier in the
+  world into their bodies to find its own; with a score of battles at once that was most of
+  its cost. Each now sorts out only its own formations' (`core/engagement.js`
+  `stepEngagement`): 2.16 s for the fields to 1.53.
+
+The pass is 2.6 s over the same soak where it was 3.7 (three in ten less), and in the steps
+that came late it's 2.6 ms on the mean (9.6 at the most) where it was 5.5 to 10. The late
+steps themselves are no fewer for it on this container: they're the battle's own search and
+thinking, as before. What's left in the pass is the forgetting itself (a going through of
+everyone for each step in which anyone goes) and the engagements' own work.
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run
