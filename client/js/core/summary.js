@@ -26,7 +26,7 @@ import { decode, encode } from "./wire.js";
 export const SUMMARY = Object.freeze({ every: 20, own: 4, frame: 6000, near: 512, news: 60 });
 
 /** The parts that are every player's alike (worldParts), and those that are one player's (ownParts). */
-export const WORLD_PARTS = Object.freeze(["rules", "clock", "realms", "towns", "works", "forces", "forts", "relations", "parties", "roster", "invasions", "burnt", "rifts", "done", "dungeons", "camps", "depots", "places", "news", "engagements", "squads"]);
+export const WORLD_PARTS = Object.freeze(["rules", "clock", "realms", "towns", "works", "forces", "forts", "relations", "parties", "roster", "invasions", "burnt", "rifts", "done", "dungeons", "camps", "depots", "places", "news", "fights", "squads"]);
 export const OWN_PARTS = Object.freeze(["own", "invites", "props", "fellows", "trades", "lore", "duels"]);
 
 /** The director's props a player's told of when near: each a table of the host's, by its name there. */
@@ -99,14 +99,32 @@ export function worldParts(host) {
         depots: byId(war?.depots),
         places: one(war?.places ?? null),
         news: newsOf(war),
-        // (Each by its id, so one that's changed is told again and the rest aren't. They were
-        // one part's one entry, `battles`, a name not to be used again: every battle on told
-        // again whenever any changed, and with a hundred players fighting that one entry came
-        // to more than a frame's section holds, core/view.js SECTION_MOST)
-        engagements: byId([...(host.fields ?? []), ...(host.clashes?.values() ?? []), ...(host.leaders?.values() ?? [])].map(({ engagement }) => engagement).filter(Boolean)),
+        // (Each by its id, so one that's changed is told again and the rest aren't; and of each
+        // only what a game reads of it, foughtOf. They were one part's one entry, `battles`, then
+        // each whole under `engagements`, neither a name to be used again: every battle on told
+        // again whenever any changed, which with a hundred players fighting came to more than a
+        // frame's section holds, core/view.js SECTION_MOST; and each whole, told again every
+        // time its bodies' morale or numbers moved, twice a second, was a third of what a
+        // player was sent)
+        fights: byId([...(host.fields ?? []), ...(host.clashes?.values() ?? []), ...(host.leaders?.values() ?? [])].map(({ engagement }) => engagement).filter(Boolean).map(foughtOf)),
         // (The squads, parties allied: core/host.js SQUAD, the scaling plan's 2-29)
         // (each with the parties that have asked to come into it: `asks`, [{ party, until }])
         squads: byId([...(host.squads?.values() ?? [])].map((squad) => ({ ...squad, asks: [...(host.squadAsks ?? [])].filter(([, asked]) => asked.squad === squad.id).map(([party, { until }]) => ({ party, until })) }))),
+    };
+}
+
+/**
+ * What a game's told of a battle under way that isn't an invasion's (core/engagement.js: a
+ * field's, the armies met, a seat's last stand): its id; and each side's key, its people, its
+ * commander (an id, or null) and its bodies' formations. That's what a game reads of one (the
+ * minimap's arrows and commanders, whose horn's blown: app/game.js battleView, #battleTurn),
+ * and it changes only as bodies come and commanders fall. How its bodies stand, their morale
+ * and their numbers are the world's alone, and move twice a second.
+ */
+export function foughtOf(engagement) {
+    return {
+        id: engagement.id,
+        sides: (engagement.sides ?? []).map(({ key, people, commander, bodies }) => ({ key: key ?? null, people: people ?? null, commander: commander ?? null, bodies: (bodies ?? []).map(({ formation }) => ({ formation })) })),
     };
 }
 
@@ -172,6 +190,39 @@ export function loreOf(legends, me) {
     };
 }
 
+/** How an entry of a player's own record that's one field of their progress is keyed: `progress.gold`. */
+export const PROGRESS_KEY = "progress.";
+
+// A player's record as its entries: each field one, but their progress, whose every field is an
+// entry of its own (PROGRESS_KEY). It was one, `progress`, a name not to be used again: all of
+// it, their pack, what they wear and their stash with it, was told again whenever any of it
+// changed, and one counter of it (their time in towns, for the invasions) changes every few
+// seconds for everyone
+function ownFields(kept) {
+    return Object.entries(kept).flatMap(([key, value]) => (key === "progress" && value !== null && typeof value === "object" ? Object.entries(value).map(([field, each]) => [`${PROGRESS_KEY}${field}`, each]) : [[key, value]]));
+}
+
+/**
+ * A player's record (Host.keptPlayer's) from its entries as a game's been told them (ownFields'):
+ * their progress put together again from its fields. `fields` is Map(key -> value) or pairs.
+ */
+export function ownRecord(fields) {
+    const kept = {};
+    const progress = {};
+    let any = false;
+
+    for (const [key, value] of fields) {
+        if (key.startsWith(PROGRESS_KEY)) {
+            progress[key.slice(PROGRESS_KEY.length)] = value;
+            any = true;
+        } else if (key !== "progress") {
+            kept[key] = value;
+        }
+    }
+
+    return any ? { ...kept, progress } : kept;
+}
+
 /**
  * The parts that are one player's: their own record as the world keeps it (by its fields), the
  * invitations that are theirs, and the props near their hero (within SUMMARY.near, on its map;
@@ -227,7 +278,7 @@ export function ownParts(host, me, shared = {}) {
     }
 
     return {
-        own: byKey(Object.entries(host.keptPlayer(player, (value) => value))),
+        own: byKey(ownFields(host.keptPlayer(player, (value) => value))),
         invites: byKey([...host.invites.entries()].filter(([to, invite]) => to === me || invite?.from === me || invite?.to === me)),
         props,
         fellows,

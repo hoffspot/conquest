@@ -41,7 +41,8 @@ import { delveKey, Host } from "./host.js";
 import { Mirror } from "./mirror.js";
 import { Joining, NET_VERSION, PACE } from "./netplay.js";
 import { Legends } from "./rare.js";
-import { PROPS } from "./summary.js";
+import { selfWith } from "./selfstate.js";
+import { ownRecord, PROPS } from "./summary.js";
 import { decodeFrame } from "./view.js";
 import { VIEW_MODE } from "./viewfeed.js";
 import { decode, encode } from "./wire.js";
@@ -251,7 +252,7 @@ export class Viewing extends Joining {
         host.burnt = list("burnt");
         host.hellRifts = structuredClone(one("rifts") ?? host.hellRifts);
         host.done = structuredClone(one("done") ?? []);
-        host.fields = list("engagements").map((engagement) => ({ engagement }));
+        host.fields = list("fights").map((engagement) => ({ engagement }));
 
         if (one("rules")) {
             host.rules = Object.freeze(structuredClone(one("rules")));
@@ -371,7 +372,7 @@ export class Viewing extends Joining {
             return;
         }
 
-        const kept = structuredClone(Object.fromEntries(fields));
+        const kept = structuredClone(ownRecord(fields));
 
         if (kept.id === undefined || !kept.hero || !kept.progress) {
             return;
@@ -589,7 +590,7 @@ export class Viewing extends Joining {
     // is, as a lockstep link's is from its `self` (app/forecast.js; the scaling plan's 3-22)
     #word(frame) {
         const at = this.clock();
-        const { done, self, asof } = frame.sections;
+        const { done, self, delta, asof } = frame.sections;
 
         this.onTimed?.(frame.step * STEP_MS, at);
 
@@ -600,6 +601,15 @@ export class Viewing extends Joining {
         if (self !== undefined) {
             try {
                 this.#hero = decode(self);
+            } catch {
+                return;
+            }
+        }
+
+        // (Or what's changed of it, of the whole it was told before: core/selfstate.js selfWith)
+        if (delta !== undefined && this.#hero) {
+            try {
+                this.#hero = selfWith(this.#hero, decode(delta));
             } catch {
                 return;
             }

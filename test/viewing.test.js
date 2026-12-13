@@ -11,7 +11,9 @@ import { Hosting, Joining, NET_VERSION, NETCODES } from "../client/js/core/netpl
 import { buildWorld } from "../client/js/core/overworld.js";
 import { asRemote, REMOTE_MEMBERS } from "../client/js/core/remote.js";
 import { Legends } from "../client/js/core/rare.js";
+import { selfWith } from "../client/js/core/selfstate.js";
 import { loreOf, SUMMARY, worldParts } from "../client/js/core/summary.js";
+import { decodeFrame } from "../client/js/core/view.js";
 import { dressOf, LAG, SUMMARY_MOST } from "../client/js/core/viewfeed.js";
 import { Viewing, VIEW_ASKS } from "../client/js/core/viewing.js";
 import { decode } from "../client/js/core/wire.js";
@@ -805,6 +807,73 @@ describe("a replicated world's link (core/viewing.js)", () => {
         assert.deepEqual(ann.link.mirror.faults, []);
     });
 
+    it("tells a game of its hero's own state whole once, and from then on only what's changed of it (a frame's `delta`: core/selfstate.js selfWith): its word of its hero as the world's, in under half the bytes as they walk", async () => {
+        const told = { self: [], delta: [] };
+        const world = replicated({
+            line: (peer, bytes) => {
+                const { sections } = decodeFrame(bytes);
+
+                if (peer === "a" && sections.self !== undefined) {
+                    told.self.push(sections.self);
+                }
+
+                if (peer === "a" && sections.delta !== undefined) {
+                    told.delta.push(sections.delta);
+                    assert.ok(sections.asof !== undefined, "with the time it's as of, as the whole is");
+                }
+
+                return false;
+            },
+        });
+        const ann = world.come("a", character("Ann"));
+
+        world.play(40);
+        await ann.link.started;
+
+        const { host } = world;
+        const annId = ann.link.me;
+        const from = { ...host.battle.actor(annId) };
+        const asTold = () => decode(world.hosting.session.toldSelf.get("a").hero);
+
+        assert.ok(told.self.length >= 1, "all of it first");
+        [told.self.length, told.delta.length] = [0, 0];
+
+        // (Walking: where they are and how far along their stride, a step at a time)
+        ann.link.command({ type: "move", to: [from.square[0] + 6, from.square[1] + 3] }, () => {});
+        world.play(50);
+        assert.ok(told.delta.length >= 20, `${told.delta.length} frames said what had changed`);
+        assert.equal(told.self.length, 0, "and none said it all again");
+
+        const changed = told.delta.map((text) => Object.keys(decode(text)));
+
+        assert.ok(changed.filter((keys) => keys.every((key) => ["x", "y", "progress", "facing"].includes(key))).length >= told.delta.length / 2, "mostly where they are and nothing else");
+        assert.ok(changed.some((keys) => keys.includes("path")), "and their way, as it's found and as its corners are passed");
+
+        const mean = (texts) => texts.reduce((sum, text) => sum + text.length, 0) / texts.length;
+
+        assert.ok(mean(told.delta) < JSON.stringify(asTold()).length / 2, `${Math.round(mean(told.delta))} bytes each of ${JSON.stringify(asTold()).length}`);
+
+        // (Come to rest: what's no longer said of them, their way and their order, is told as
+        // gone, and the game's word of its hero is the world's)
+        world.play(120);
+        assert.ok(told.delta.some((text) => Object.values(decode(text)).includes(null)), "what's no longer said, told as gone");
+        assert.deepEqual(ann.link.self.hero, asTold());
+        assert.deepEqual(ann.link.mirror.self, asTold());
+        assert.equal(ann.link.self.hero.order, undefined);
+        assert.deepEqual(ann.link.mirror.faults, []);
+
+        // (Its view asked for again: all of it again, not what's changed of what it let go)
+        [told.self.length, told.delta.length] = [0, 0];
+        ann.link.resync();
+        ann.link.command({ type: "move", to: [from.square[0], from.square[1]] }, () => {});
+        world.play(30);
+        assert.ok(told.self.length >= 1, "told whole again");
+        assert.ok(told.delta.length >= 5, "and then what changes of it");
+        assert.deepEqual(ann.link.mirror.faults, []);
+        world.play(150);
+        assert.deepEqual(ann.link.self.hero, asTold());
+    });
+
     it("holds back for a link that can't keep up: held to 8 KB/s, what a game's shown is never more than half a second old, and it's told all it must be", async () => {
         // (Ann's line: what's sent her waits its turn, so many bytes a step let through, as a
         // slow link's buffers hold it; Bea's as ever)
@@ -1012,9 +1081,19 @@ describe("a replicated world's link (core/viewing.js)", () => {
         // (Each by its id, one entry a battle: one that changes is told again, and the rest
         // aren't. All of them together were one entry once, which a hundred players' battles
         // made longer than a frame's section holds)
-        host.leaders.set("stand-u", { engagement: { id: "e-u", phase: "fight", sides: [] } });
-        assert.deepEqual([...worldParts(host).engagements].map(([key, text]) => [key, decode(text)]), [["e-t", { id: "e-t", phase: "march", sides: [] }], ["e-u", { id: "e-u", phase: "fight", sides: [] }]]);
-        assert.equal(worldParts(host).battles, undefined, "(the old name's gone, not given another meaning)");
+        // (And of each only what a game reads of it: its sides' keys, peoples and commanders,
+        // and their bodies' formations. How its bodies stand moves twice a second, and told
+        // with it each battle was told again as often)
+        host.leaders.set("stand-u", { engagement: { id: "e-u", phase: "melee", at: 5000, lookAt: 9000, jobs: {}, sides: [{ key: "a", name: "The Guard", people: "human", band: null, tactic: "line", tactics: true, commander: "c1", fell: null, bodies: [{ part: "centre", formation: "f1", state: "holding", morale: 0.71, alive: 22, fallen: 3, size: 25 }] }, { key: "b", commander: null, bodies: [] }] } });
+        assert.deepEqual([...worldParts(host).fights].map(([key, text]) => [key, decode(text)]), [["e-t", { id: "e-t", sides: [] }], ["e-u", { id: "e-u", sides: [{ key: "a", people: "human", commander: "c1", bodies: [{ formation: "f1" }] }, { key: "b", people: null, commander: null, bodies: [] }] }]]);
+
+        const stood = worldParts(host).fights.get("e-u");
+
+        Object.assign(host.leaders.get("stand-u").engagement.sides[0].bodies[0], { morale: 0.52, alive: 19, fallen: 6, state: "faltering" });
+        host.leaders.get("stand-u").engagement.lookAt = 9500;
+        assert.equal(worldParts(host).fights.get("e-u"), stood, "the same text while only its bodies' standing moves: not told again");
+        assert.equal(worldParts(host).battles, undefined, "(the old names are gone, not given another meaning)");
+        assert.equal(worldParts(host).engagements, undefined);
         host.leaders.delete("stand-t");
         host.leaders.delete("stand-u");
         world.play(25);
@@ -1125,5 +1204,16 @@ describe("a replicated world's link (core/viewing.js)", () => {
         }
 
         assert.ok(steps <= 2, `${steps} steps`);
+    });
+});
+
+describe("a hero's own state with what's changed of it (core/selfstate.js selfWith)", () => {
+    it("takes each field's new value, lets go of one told as gone, leaves the rest, and changes nothing of what it was given", () => {
+        const was = { x: 10, y: 20, path: [[11, 20]], order: { type: "move" }, stamina: 9 };
+        const now = selfWith(was, { x: 10.5, path: [[12, 20]], order: null, facing: 1.2 });
+
+        assert.deepEqual(now, { x: 10.5, y: 20, path: [[12, 20]], stamina: 9, facing: 1.2 });
+        assert.deepEqual(was, { x: 10, y: 20, path: [[11, 20]], order: { type: "move" }, stamina: 9 });
+        assert.deepEqual(selfWith(was, {}), was);
     });
 });

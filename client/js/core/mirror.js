@@ -20,6 +20,7 @@
 
 import { TAU } from "./exact.js";
 import { EventUnpacker } from "./hotevents.js";
+import { selfWith } from "./selfstate.js";
 import { readPatches, Summary } from "./summary.js";
 import { decodeFrame, GOING, NONE, VIEW, WHO } from "./view.js";
 import { decode } from "./wire.js";
@@ -269,6 +270,19 @@ export class Mirror {
                 this.self = decode(frame.sections.self);
             } catch {
                 this.faults.push(`step ${frame.step}: its own state wasn't to be read`);
+            }
+        }
+
+        // (Or only what's changed of it since: there to be changed, having been told whole)
+        if (frame.sections.delta !== undefined) {
+            try {
+                if (!this.self) {
+                    throw new Error("nothing to change");
+                }
+
+                this.self = selfWith(this.self, decode(frame.sections.delta));
+            } catch {
+                this.faults.push(`step ${frame.step}: what's changed of its own state wasn't to be read, or there was none to change`);
             }
         }
 

@@ -13,9 +13,9 @@ import { sift } from "./eventscope.js";
 import { EventPacker } from "./hotevents.js";
 import { interestOf } from "./interest.js";
 import { count } from "./probe.js";
-import { patchesText, SUMMARY, SummaryTeller } from "./summary.js";
+import { patchesText, SUMMARY, SummaryTeller, WORLD_PARTS } from "./summary.js";
 import { encodeFrame, NONE, originFor, SECTION_MOST, VIEW, ViewState, whoOf } from "./view.js";
-import { decode } from "./wire.js";
+import { decode, encode } from "./wire.js";
 
 /**
  * The most bytes one thing of the summary may come to and be told in a frame: a section's most
@@ -77,6 +77,58 @@ export const VIEW_MODES = Object.freeze(["off", "dark", "on"]);
  */
 /** The room kept in a frame for the whole record of each one gone onto another map (bytes). */
 export const MOVED = 16;
+
+/**
+ * How long at the most (steps) no more of the world's summary is sent a game that's yet to say
+ * it's seen the last frame that carried some: half a second.
+ */
+export const SUMMARY_WAIT = 10;
+
+// A field of a hero's own state as a table's key is written, with its colon: the same few
+// fields, every step for everyone (core/selfstate.js selfOf's)
+const SAID_AS = new Map();
+const saidAs = (key) => SAID_AS.get(key) ?? (SAID_AS.set(key, `${JSON.stringify(key)}:`), SAID_AS.get(key));
+
+// Whether two values of a hero's own state (core/selfstate.js selfOf: numbers, words, lists and
+// plain tables of them) are the same
+function alike(a, b) {
+    if (a === b) {
+        return true;
+    }
+
+    if (a === null || b === null || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) {
+        return false;
+    }
+
+    if (Array.isArray(a)) {
+        if (a.length !== b.length) {
+            return false;
+        }
+
+        for (let k = 0; k < a.length; k++) {
+            if (!alike(a[k], b[k])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    let fields = 0;
+
+    for (const key in a) {
+        if (!(key in b) || !alike(a[key], b[key])) {
+            return false;
+        }
+
+        fields++;
+    }
+
+    return fields === Object.keys(b).length;
+}
+
+// (The parts of the summary that are everyone's: core/summary.js)
+const SHARED_PARTS = new Set(WORLD_PARTS);
 
 export const LAG = Object.freeze({ levels: 2, raise: 4, sustain: 12, hold: 6, lower: 1, settle: 20, calm: 100, allowed: 2, probe: 40, forget: 1200, most: 64 });
 
@@ -477,6 +529,35 @@ export class ViewFeed {
         return false;
     }
 
+    // What's changed of a player's own hero's state since they were last told of it, as a
+    // frame's `delta` says it (core/selfstate.js selfWith): each field that's another value
+    // now, and null for one no longer said. `own` is what the session last told them
+    // (Session.toldSelf: its `state` as it was made, where that came along; else read of its
+    // text). Each field's held to what it was as it is, and only what's changed is written:
+    // written to be compared, every field of everyone's every step, it was a tenth more of
+    // the feed's time
+    #selfChanges(viewer, own) {
+        const now = own.state ?? decode(own.hero);
+        const was = viewer.selfKeys;
+        let changes = "";
+
+        for (const key in now) {
+            if (!was || !alike(was[key], now[key])) {
+                changes += `${changes ? "," : ""}${saidAs(key)}${encode(now[key])}`;
+            }
+        }
+
+        for (const key in was) {
+            if (!(key in now)) {
+                changes += `${changes ? "," : ""}${saidAs(key)}null`;
+            }
+        }
+
+        viewer.selfKeys = now;
+
+        return `{${changes}}`;
+    }
+
     // A step no frame's made of for a player (LAG): what they must hear of it kept for their
     // next, what they may let go
     #owe(viewer, hero, events, world) {
@@ -552,7 +633,7 @@ export class ViewFeed {
     }
 
     #viewer(id) {
-        const viewer = { id, phase: this.#joined++ % KNOWN.every, list: [], byActor: new Map(), byIndex: new Array(KNOWN.most).fill(null), free: Array.from({ length: KNOWN.most }, (_, k) => KNOWN.most - 1 - k), leaves: [], owed: [], ids: new Set(), done: null, self: null, entering: 0, patches: new Map(), summaryAt: null, atTold: null, frames: 0, bytes: 0, records: 0, events: 0, dropped: 0, enters: 0, packer: new EventPacker(), lag: { level: 0, waiting: 0, seen: -1, unsaid: [], sent: -Infinity, changed: -Infinity, calm: 0, over: null, least: Infinity, before: Infinity, next: Infinity, since: 0 } };
+        const viewer = { id, phase: this.#joined++ % KNOWN.every, list: [], byActor: new Map(), byIndex: new Array(KNOWN.most).fill(null), free: Array.from({ length: KNOWN.most }, (_, k) => KNOWN.most - 1 - k), leaves: [], owed: [], ids: new Set(), done: null, self: null, selfKeys: null, summarySent: null, entering: 0, patches: new Map(), summaryAt: null, atTold: null, frames: 0, bytes: 0, records: 0, events: 0, dropped: 0, enters: 0, packer: new EventPacker(), lag: { level: 0, waiting: 0, seen: -1, unsaid: [], sent: -Infinity, changed: -Infinity, calm: 0, over: null, least: Infinity, before: Infinity, next: Infinity, since: 0 } };
 
         this.viewers.set(id, viewer);
 
@@ -717,12 +798,23 @@ export class ViewFeed {
             }
 
             if (own.hero !== viewer.self) {
-                sections.self = viewer.self = own.hero;
+                // (All of it the first time; from then on only what's changed of it, where
+                // that's the shorter: a hero walking is told where they are and how far along
+                // their stride, a fifth of the whole, twenty times a second)
+                const changes = this.#selfChanges(viewer, own);
+
+                if (viewer.self !== null && changes.length < own.hero.length) {
+                    sections.delta = changes;
+                } else {
+                    sections.self = own.hero;
+                }
+
+                viewer.self = own.hero;
                 any = true;
             }
 
             // (Either told: and the world's time they're as of, which a look ahead begins from)
-            if (sections.done !== undefined || sections.self !== undefined) {
+            if (sections.done !== undefined || sections.self !== undefined || sections.delta !== undefined) {
                 sections.asof = own.time;
             }
         }
@@ -828,8 +920,22 @@ export class ViewFeed {
         if (viewer.patches.size || viewer.summaryAt !== viewer.atTold) {
             const [mine, others] = [[], []];
             let size = 0;
+            // (No more of the world's summary while a frame that carried some of it is still
+            // on its way to a game that says what it's seen: a war's turn is 13 KB of it, and
+            // sent a frame's worth every frame it was five frames of 3 KB before a slow link
+            // was known to be behind, four seconds of a line that carries 3 KB a second. What
+            // a game's seen clocks it instead: on a quick link, a frame of it every few steps;
+            // and no longer than SUMMARY_WAIT, for a game that says what it's seen only as
+            // frames come and is sent none meanwhile. What's the player's own isn't kept back
+            // (their record, their invitations and trades, the props about them): it's small,
+            // and what they did is in it)
+            const waits = viewer.lag.seen >= 0 && viewer.summarySent !== null && viewer.lag.seen < viewer.summarySent && step - viewer.summarySent < SUMMARY_WAIT;
 
             for (const [key, patch] of viewer.patches) {
+                if (waits && SHARED_PARTS.has(patch[0])) {
+                    continue;
+                }
+
                 const length = bytesOf(patch[2] ?? "null") + patch[0].length + patch[1].length + 8;
 
                 // (One thing longer than a frame's section holds can't be told in one: let go
@@ -853,6 +959,10 @@ export class ViewFeed {
             }
 
             const all = viewer.patches.size === 0;
+
+            if (others.some(([part]) => SHARED_PARTS.has(part))) {
+                viewer.summarySent = step;
+            }
 
             if (mine.length) {
                 sections.own = `[${mine.map(([, key, value]) => `[${JSON.stringify(key)},${value ?? "null"}]`).join(",")}]`;

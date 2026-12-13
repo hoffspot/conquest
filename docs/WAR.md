@@ -4178,7 +4178,11 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     copy's: those the frames tell of, standing where they last told. It begins from the
     frames' word of the hero and the last of their commands done, in place of the link's own
     `self`. A frame says the world's time those are as of in a section of its own (`asof`),
-    since it tells them a flush after the game was told. And the world's clock is reckoned
+    since it tells them a flush after the game was told. (Since `VIEW_VERSION` 11 a frame
+    says all of the hero's own state once, `self`, and from then on only what's changed of
+    it, `delta`: each field's value now, null for one no longer said, `core/selfstate.js`
+    `selfWith`. A hero walking was told 277 bytes a step of which their place was all that
+    had changed.) And the world's clock is reckoned
     from every frame's time as well as from those words. Played in Node from the mirror at
     150 and 300 ms, running, stopping and going, sent by a tap and casting round a foe, the
     hero's drawn within the limits the copy's held to (0.7 m in a frame, 1.0 m from the host
@@ -4272,8 +4276,14 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     (`SUMMARY.news`: 60 events, from the start of a turn, each told once by its turn and
     place in it) and the battles on that aren't an invasion's: five new parts, so
     `VIEW_VERSION` is 3. (Those battles are each an entry of their own, by its id, in the
-    part `engagements`, since `NET_VERSION` 266: one that changes is told again and the rest
-    aren't. They were all one entry of a part `battles`, a name not to be used again, told
+    part `fights`, since `NET_VERSION` 268, and each as a game reads it (`core/summary.js`
+    `foughtOf`): its id, and each side's key, people, commander and its bodies' formations,
+    which is what the minimap's arrows and commanders and a battle's horns are drawn and
+    blown from. From 266 they were each whole under `engagements`, a name not to be used
+    again: how its bodies stand, their morale and their numbers move twice a second, so
+    every battle on was told again to every player as often, 18 KB a second of the 30 each
+    of a hundred fighting players was sent. One that changes is told again and the rest
+    aren't. Before that they were all one entry of a part `battles`, a name not to be used again, told
     again whole whenever any changed; with a hundred players fighting that entry passed
     64 KB, more than a frame's section can say the length of in its two bytes, and no one
     could read the frame it was in or meet whoever that frame brought in. Nothing of the

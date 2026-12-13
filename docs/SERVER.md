@@ -1529,6 +1529,47 @@ steps themselves are no fewer for it on this container: they're the battle's own
 thinking, as before. What's left in the pass is the forgetting itself (a going through of
 everyone for each step in which anyone goes) and the engagements' own work.
 
+**What a player's sent in a big fight** (13 December 2026; change 159; `NET_VERSION` 268).
+`npm run soak:view -- --players 100 --minutes 6 --fights` failed on its bytes: each player's
+frames came to 29.9 KB a second on the mean (the dearest 32.0) against the plan's 20. By
+section, a third to two thirds of it was one part of the world's summary: every battle under
+way, told whole to every player whenever anything of it changed, and its bodies' morale and
+numbers change twice a second. A game reads four things of a battle (its id; each side's
+key, people and commander; its bodies' formations: the minimap's arrows and commanders,
+whose horn is blown), and they change only as bodies come and commanders fall. So that's
+what's told, under a new part, `fights` (`core/summary.js` `foughtOf`; `engagements` is not
+used again). The same soak: 11.9 KB a second each (the dearest 12.9), within the budget; in
+`npm run load -- --players 100 --layout towns --activity battle,fights` 8.4 where it was
+12.3, the battles' part 0.01 KB a second where it was 4.0. A lockstep copy's shadow holds
+the same part to its copy, read the same way. A game of an older version can't join.
+
+Two more of the same kind, a thing told whole because a little of it had changed, went with
+it (`VIEW_VERSION` 11):
+
+- **A hero's own state** was 277 bytes with nearly every step they moved, 2.5 KB a second in
+  that load, and what had changed was where they are and, half the time, how far along their
+  stride. Once a game has the whole it's told only what's changed, in a new section of the
+  frame, `delta` (`core/selfstate.js` `selfWith`: each field's value now, null for one no
+  longer said): 51 bytes, 0.47 KB a second. A view asked for again is told the whole again.
+- **A player's own record** told all their progress, 1,350 bytes with their pack, what they
+  wear and their stash, whenever any of it changed, and their time in towns, counted for the
+  invasions, changes every second. Each field of it is an entry of its own now
+  (`progress.gold`; `core/summary.js` `ownFields`, `ownRecord`; `progress` is not used
+  again): 0.11 KB a second where it was 1.3.
+
+With all three the load is 5.2 KB a second each player where it was 12.3, and the soak 8.8
+(the dearest 9.8) where it was 29.9. Finding what's changed of everyone's state costs the
+feed 0.14 ms of a step at a hundred players.
+
+**The summary clocked by what a game's seen.** The slow link's test (`test/viewing.test.js`,
+held to 3 KB a second) then met the war's first turn at another of the feed's rates and
+found a player four seconds behind: a turn is 13 KB of the world's summary, sent a frame's
+worth with every frame, five frames of 3 KB before the link was known to be behind. No more
+of the world's parts is sent a game now while a frame that carried some is yet to be seen by
+it, for half a second at the most (`core/viewfeed.js` `SUMMARY_WAIT`); what's the player's
+own is never kept back. On a quick link that's a frame of it every few steps.
+
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run

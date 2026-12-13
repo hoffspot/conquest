@@ -167,7 +167,7 @@ import { w } from "./words.js";
  * Bumped whenever what's said changes: a game of another version can't join. (Not for what's
  * added and opted into: contribution.md, section 3.)
  */
-export const NET_VERSION = 267;
+export const NET_VERSION = 268;
 
 /**
  * The ways a world can be played with those who join it (its netcode): `lockstep`, each game
@@ -1858,13 +1858,15 @@ export class Session {
             // be looked at, with nothing done and nothing due, it isn't, which is every other
             // flush for everyone, and writing it was a quarter of what's sent after a step)
             let written = null;
-            const said = () => (written ??= encode(selfOf(actor, { whole: viewing })));
+            // (And as it was made, for a frame that tells only what's changed of it: core/viewfeed.js)
+            let state = null;
+            const said = () => (written ??= encode((state = selfOf(actor, { whole: viewing }))));
             const due = !last || seq !== last.seq || this.host.battle.time - last.time >= SELF.again || (step % SELF.every === 0 && said() !== last.hero);
 
             if (due) {
                 const hero = said();
 
-                this.toldSelf.set(peer, { seq, hero, time: this.host.battle.time });
+                this.toldSelf.set(peer, { seq, hero, time: this.host.battle.time, state });
 
                 if (!viewing) {
                     this.hosting.post(peer, "self", `{"kind":"self","step":${step},"time":${encode(this.host.battle.time)},"seq":${seq},"hero":${hero}}`);

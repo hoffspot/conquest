@@ -63,6 +63,26 @@ export function selfOf(actor, { whole = false } = {}) {
     return self;
 }
 
+/**
+ * A hero's own state (selfOf's) with what's changed of it since (`changes`: { key: its value
+ * now, or null for one no longer said }), as a frame tells it once a game has the whole
+ * (core/viewfeed.js: the section `delta`). Nothing that's said is ever null: what would be is
+ * left unsaid.
+ */
+export function selfWith(self, changes) {
+    const now = { ...self };
+
+    for (const [key, value] of Object.entries(changes)) {
+        if (value === null) {
+            delete now[key];
+        } else {
+            now[key] = value;
+        }
+    }
+
+    return now;
+}
+
 /** Where a hero's own state (as selfOf gave it) has them: { x, y, map } (the map said or not). */
 export function placeOf(self) {
     return { x: self.x, y: self.y, map: self.map ?? KEPT.map };
