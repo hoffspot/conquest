@@ -14,7 +14,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import zlib from "node:zlib";
 import { isGuid } from "../client/js/core/guid.js";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SHOUT } from "../client/js/core/netplay.js";
 import { decodeFrame } from "../client/js/core/view.js";
 import { SHADOW_KIND } from "../client/js/core/viewfeed.js";
 import { newPlayerSecret, playerIdOf, proofOf, publicKeyOf } from "../client/js/core/player.js";
@@ -55,6 +55,21 @@ after(async () => {
 });
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Something said again and again till it's heard (in an `until`), no oftener than the world lets
+// a player shout (SHOUT: `burst` lines in `burstMs`). Said every time the wait looked, 25 ms
+// apart, three were out before the first came back on a busy machine, and the next line the
+// test said, the one it was about, was refused as too many too fast and waited on for a minute
+function paced(say, every = SHOUT.burstMs / SHOUT.burst + 200) {
+    let last = -Infinity;
+
+    return () => {
+        if (Date.now() - last >= every) {
+            last = Date.now();
+            say();
+        }
+    };
+}
 
 async function until(test, what, ms = 30000) {
     const end = Date.now() + ms;
@@ -895,21 +910,21 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         await until(async () => (await server.manage.players(id)).filter((one) => one.here).length === 2, "both in the world", ENTERING);
 
         // A shout with a blocked word: refused. One with a link: said without it. The area channel's on
-        await until(() => {
-            ada.say({ kind: "chat", text: `you gr0bnar ${Math.random()}`, shout: true });
+        await until(((say) => () => {
+            say();
 
             return kinds(ada, "unsaid").some((message) => message.reason === "filtered");
-        }, "her shout refused", ENTERING);
-        await until(() => {
-            ada.say({ kind: "chat", text: `Gold at cheap-gold.shop/deal ${Math.random()}`, shout: true });
+        })(paced(() => ada.say({ kind: "chat", text: `you gr0bnar ${Math.random()}`, shout: true }))), "her shout refused", ENTERING);
+        await until(((say) => () => {
+            say();
 
             return kinds(bryn, "chat").some((message) => message.text.startsWith("Gold at [link] "));
-        }, "her link taken out", ENTERING);
-        await until(() => {
-            ada.say({ kind: "chat", text: `To the area ${Math.random()}`, area: true });
+        })(paced(() => ada.say({ kind: "chat", text: `Gold at cheap-gold.shop/deal ${Math.random()}`, shout: true }))), "her link taken out", ENTERING);
+        await until(((say) => () => {
+            say();
 
             return kinds(bryn, "chat").some((message) => message.text.startsWith("To the area"));
-        }, "the area channel on", ENTERING);
+        })(paced(() => ada.say({ kind: "chat", text: `To the area ${Math.random()}`, area: true }))), "the area channel on", ENTERING);
         assert.equal(kinds(ada, "unsaid").some((message) => message.reason === "areaOff"), false);
         assert.equal(kinds(bryn, "chat").some((message) => /gr0bnar/.test(message.text)), false);
 
@@ -945,11 +960,15 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
             return one();
         };
         // (Said till it's heard, or till it's refused: the world hears of a block or a mute a moment after the server does)
-        const shouts = async (who, text, done, what) => until(() => {
-            who.game.say({ kind: "chat", text: `${text} ${Math.random()}`, shout: true });
+        const shouts = async (who, text, done, what) => {
+            const say = paced(() => who.game.say({ kind: "chat", text: `${text} ${Math.random()}`, shout: true }));
 
-            return done();
-        }, what, ENTERING);
+            return until(() => {
+                say();
+
+                return done();
+            }, what, ENTERING);
+        };
 
         await until(() => places().length === 2, "both in the world", ENTERING);
         await shouts(ash, "Hello", () => chats(wren.game).some((text) => text.startsWith("Hello")), "Ash heard by Wren");
@@ -1087,11 +1106,11 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         // Muted: her shout's refused; Bryn's is heard as ever
         const before = kinds(bryn, "chat").length;
 
-        await until(() => {
-            ada.say({ kind: "chat", text: `Muted? ${Math.random()}`, shout: true });
+        await until(((say) => () => {
+            say();
 
             return kinds(ada, "unsaid").some((message) => message.reason === "muted");
-        }, "her shout refused", ENTERING);
+        })(paced(() => ada.say({ kind: "chat", text: `Muted? ${Math.random()}`, shout: true }))), "her shout refused", ENTERING);
         bryn.say({ kind: "chat", text: "Still here", shout: true });
         await until(() => kinds(ada, "chat").some((message) => message.text === "Still here"), "his heard", ENTERING);
         assert.equal(kinds(bryn, "chat").filter((message) => message.text.startsWith("Muted?")).length <= 1, true, "(at most the one said before the world heard she was muted)");
@@ -1116,11 +1135,11 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
 
         assert.deepEqual([reviewed.status, reviewed.json.lifted, reviewed.json.report.reviewed.lift], [200, true, true]);
         assert.deepEqual(server.manage.overview().reports, { waiting: 2, muted: 0 });
-        await until(() => {
-            ada.say({ kind: "chat", text: `Unmuted ${Math.random()}`, shout: true });
+        await until(((say) => () => {
+            say();
 
             return kinds(bryn, "chat").some((message) => message.text.startsWith("Unmuted"));
-        }, "her shout heard again", ENTERING);
+        })(paced(() => ada.say({ kind: "chat", text: `Unmuted ${Math.random()}`, shout: true }))), "her shout heard again", ENTERING);
 
         ada.close();
         bryn.close();
