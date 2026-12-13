@@ -3467,9 +3467,16 @@ export class Host {
             this.#cacheFell(cache);
         }
 
+        // (Those whose time's come taken away together: everyone left forgets them in one going
+        // through, where each taken was a going through of its own, and after a field battle
+        // that's hundreds in a step or two: core/battle.js forget)
+        const taken = [];
+
         while (this.fallen.length && this.fallen[0].at <= this.battle.time) {
-            this.#gone(this.fallen.shift().id);
+            this.#gone(this.fallen.shift().id, taken);
         }
+
+        this.battle.forget(taken);
 
         if (this.fields.length) {
             this.#fieldsDone();
@@ -8061,9 +8068,13 @@ export class Host {
             if (going.length) {
                 this.fallen = this.fallen.filter(({ id }) => !going.includes(id));
 
+                const taken = [];
+
                 for (const id of going) {
-                    this.#gone(id);
+                    this.#gone(id, taken);
                 }
+
+                this.battle.forget(taken);
             }
 
             field.ids = left.filter((id) => !going.includes(id));
@@ -8854,9 +8865,13 @@ export class Host {
             if (going.length) {
                 this.fallen = this.fallen.filter(({ id }) => !going.includes(id));
 
+                const taken = [];
+
                 for (const id of going) {
-                    this.#gone(id);
+                    this.#gone(id, taken);
                 }
+
+                this.battle.forget(taken);
 
                 invasion.invaders = invasion.invaders.filter((id) => !going.includes(id));
                 invasion.defenders = invasion.defenders.filter((id) => !going.includes(id));
@@ -18990,11 +19005,13 @@ export class Host {
         this.#event("dismiss", { town: townId, ids });
     }
 
-    // A fallen soldier taken away
-    #gone(id) {
+    // A fallen soldier taken away. Given `later` (an array), everyone else is left remembering
+    // them till whoever asked has them forgotten together, before anything else is done to the
+    // battle (core/battle.js remove, forget)
+    #gone(id, later = null) {
         const soldier = this.soldiers.get(id);
 
-        this.battle.remove(id);
+        this.battle.remove(id, later);
         this.soldiers.delete(id);
         this.#unwild(id);
 
