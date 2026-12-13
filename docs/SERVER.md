@@ -1529,6 +1529,23 @@ steps themselves are no fewer for it on this container: they're the battle's own
 thinking, as before. What's left in the pass is the forgetting itself (a going through of
 everyone for each step in which anyone goes) and the engagements' own work.
 
+**What a player's sent in a big fight** (13 December 2026; change 159; `NET_VERSION` 268).
+`npm run soak:view -- --players 100 --minutes 6 --fights` failed on its bytes: each player's
+frames came to 29.9 KB a second on the mean (the dearest 32.0) against the plan's 20. By
+section, a third to two thirds of it was one part of the world's summary: every battle under
+way, told whole to every player whenever anything of it changed, and its bodies' morale and
+numbers change twice a second. A game reads four things of a battle (its id; each side's
+key, people and commander; its bodies' formations: the minimap's arrows and commanders,
+whose horn is blown), and they change only as bodies come and commanders fall. So that's
+what's told, under a new part, `fights` (`core/summary.js` `foughtOf`; `engagements` is not
+used again). The same soak: 11.9 KB a second each (the dearest 12.9), within the budget; in
+`npm run load -- --players 100 --layout towns --activity battle,fights` 8.4 where it was
+12.3, the battles' part 0.01 KB a second where it was 4.0. What's largest now is a hero's
+own state (2.5 KB a second in that load, told whole with every step they move) and their own
+record's progress (1.3), neither touched here. A lockstep copy's shadow holds the same part
+to its copy, read the same way. A game of an older version can't join.
+
+
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
 (contribution.md, section 2, has every option). It takes several activities in one run

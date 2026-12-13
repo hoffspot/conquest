@@ -680,7 +680,7 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
      `legends`; 3-28's `hot`, a fight's events as bytes: `client/js/core/hotevents.js`, whose
      table of kinds and fields is part of the frame's bytes too; 2-21's `run`, on a party's run
      of a dungeon in the summary's `dungeons`: whose dungeon it's a run of, and its lane;
-     2-30's `gathering`, on a muster in the summary's `squads`: what it gathered at). 3-26's `viewed`, the answer to `again` for a game sent views, is a message
+     2-30's `gathering`, on a muster in the summary's `squads`: what it gathered at). Since a lockstep copy's shadow holds the summary to its copy too (`client/js/core/shadow.js`), a part of it renamed or told another way is what both netcodes share, and bumps `NET_VERSION` alone, the frame's bytes being laid out as they were: 266's `engagements` (each battle an entry of its own, where `battles` was one), 268's `fights` (each as a game reads it: `client/js/core/summary.js` `foughtOf`). Neither old name is used again. 3-26's `viewed`, the answer to `again` for a game sent views, is a message
      only such a game is sent: additive and opted into, so no `NET_VERSION` bump. The same
      goes for 3-27's `seen`, which only such a game says; a world that hears none holds
      nothing back for it. And for 2-36's `quick`, a phrase's id beside a chat line's words
