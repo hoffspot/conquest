@@ -24,6 +24,7 @@ import { clockOf, EXPORT_FORMAT, IMPORT_LIMIT } from "../server/manage.js";
 import { PLAY_PROTOCOL } from "../server/play.js";
 import { CRASHES, CRASHES_FILE } from "../server/storage/crashes.js";
 import { DEVICE_TESTS_FILE } from "../server/storage/devicetests.js";
+import { PERFORMANCE_FILE } from "../server/storage/performance.js";
 import { SERVER_TESTS_FILE } from "../server/storage/servertests.js";
 import { MEASURES, MEASURES_FILE } from "../server/storage/measures.js";
 import { deviceTest, resultOf } from "../client/js/app/devicetests.js";
@@ -1063,5 +1064,102 @@ describe("the management page's Server tests (server/servertests.js; docs/SERVER
 
         assert.deepEqual((await call("DELETE", "/server/servertests")).json, { cleared: 2 });
         assert.deepEqual((await call("GET", "/server/servertests")).json.results, []);
+    });
+});
+
+describe("the management page's Performance (server/performance.js; docs/SERVER.md, Performance testing)", () => {
+    it("says what can be asked for, begins the soak as asked (asked first with players in, never beside a server test), follows it, keeps the run with its statistics to read whole, and clears them; the admin's alone", async () => {
+        const server = await serve();
+        const { call } = await mac(server);
+        let release = null;
+        let asked = null;
+
+        // (The run played here, not in a process of its own: held till let go, then a report as the soak writes it)
+        server.manage.performance.playing = async (script, args, { onChild, onLine }) => {
+            onChild({ kill() {} });
+            asked = [path.basename(script), ...args.slice(0, -2).map(String)];
+            onLine("World made, replicated");
+            await new Promise((resolve) => (release = resolve));
+            await writeFile(args.at(-1), JSON.stringify({ seed: 2, samples: [{ minute: 1, world: { count: 1200, mean: 5, p99: 20, worst: 31, present: 30, actors: 90, busy: 0.2, heap: 1e8, dropped: 0 }, server: { rss: 5e8 }, loop: { p99: 1 } }], histograms: { step: { bounds: [0.01, 0.05], counts: [1100, 99, 1], count: 1200, sum: 6 } }, passes: { passes: { fallen: { seconds: 2, calls: 1200 } }, work: {} }, late: [{ at: 4000, ms: 61, pass: "fallen", passes: { fallen: 40 } }], views: { ms: 1.2, bytesASecond: 9000 }, judged: { worstP99: 20, pace: 1, slowMinutes: 0, latest: 1e8, failures: [] }, failures: [] }));
+
+            return { said: "World made, replicated\nPassed\n", code: 0, killed: false };
+        };
+
+        assert.equal((await raw(server.port, { route: "/api/v1/server/performance" })).status, 403);
+
+        const first = (await call("GET", "/server/performance")).json;
+
+        assert.deepEqual([first.going, first.playersIn, first.testing, first.runs, first.kept], [false, 0, false, [], 12]);
+        assert.deepEqual(first.limits.players, { least: 2, most: 100, usual: 25 });
+
+        // (Not a run; and, with players in, not without being confirmed)
+        const bad = await call("POST", "/server/performance", { options: { players: 5000 } });
+
+        assert.deepEqual([bad.status, bad.json.error], [409, "performance"]);
+        server.registry.entries.set("somewhere", { thread: { state: { present: 2 } } });
+        assert.equal((await call("POST", "/server/performance", { options: { players: 30, minutes: 1 } })).json.error, "players-in");
+
+        const begun = (await call("POST", "/server/performance", { options: { players: 30, minutes: 1, fights: true, feedThread: "own" }, confirmed: true })).json;
+
+        assert.equal(begun.going, true);
+        assert.equal(begun.now.title, "30 players from views alone for 1 minute, starting fights, their views made on a thread of their own");
+        await until(() => release, "the run to begin");
+        assert.deepEqual(asked, ["view-soak.js", "--players", "30", "--minutes", "1", "--fights", "--feed-thread", "own", "--report-bytes"]);
+        assert.deepEqual((await call("GET", "/server/performance")).json.now.lines, ["World made, replicated"]);
+
+        // (One test of either kind at a time)
+        assert.equal((await call("POST", "/server/performance", { options: {}, confirmed: true })).json.error, "performance");
+        assert.match((await call("POST", "/server/servertests", { test: "load-quick", confirmed: true })).json.message, /A performance test is going/);
+        release();
+        await server.manage.performance.done;
+        server.registry.entries.delete("somewhere");
+
+        const after = (await call("GET", "/server/performance")).json;
+
+        assert.equal(after.going, false);
+        assert.equal(after.runs.length, 1);
+
+        const [listed] = after.runs;
+
+        assert.deepEqual([listed.verdict, listed.players.before, listed.options.players], ["pass", 2, 30]);
+        assert.deepEqual(listed.measured, { steps: 1200, mean: 5, p99: 50, worstP99: 20, pace: 1, late: 1, views: 1.2, failures: 0 });
+        assert.ok(!("statistics" in listed) && !("said" in listed));
+        assert.match(listed.by, /admin/);
+
+        const whole = (await call("GET", `/server/performance/${listed.id}`)).json;
+
+        assert.deepEqual(whole.statistics.passes, [{ name: "fallen", seconds: 2, calls: 1200, each: 1.667, share: 1 }]);
+        assert.deepEqual(whole.statistics.lateBy, { fallen: 1 });
+        assert.match(whole.text, /^Pellagos performance test/);
+        assert.match(whole.text, /Passed/);
+        assert.equal((await call("GET", "/server/performance/nothing-here")).json.error, "no-run");
+        assert.ok(JSON.parse(await readFile(path.join(server.root, PERFORMANCE_FILE), "utf8")).runs.length === 1, "kept in the server's folder");
+
+        // (And not while a server test's going)
+        let let2 = null;
+
+        server.manage.serverTests.playing = async (script, args, onChild) => {
+            onChild({ kill() {} });
+            await new Promise((resolve) => (let2 = resolve));
+
+            return { out: "", said: "", code: 0, killed: false };
+        };
+        await call("POST", "/server/servertests", { test: "load-quick" });
+        assert.equal((await call("GET", "/server/performance")).json.testing, true);
+        assert.match((await call("POST", "/server/performance", { options: {} })).json.message, /A server test is going/);
+        await until(() => let2, "the server test to begin");
+        let2();
+        await server.manage.serverTests.done;
+
+        // (Stopped: kept as stopped, with no statistics)
+        release = null;
+        await call("POST", "/server/performance", { options: { players: 2, minutes: 1 } });
+        await until(() => release, "the second run to begin");
+        assert.equal((await call("DELETE", "/server/performance/going")).json.now.stopping, true);
+        release();
+        await server.manage.performance.done;
+        assert.deepEqual((await call("GET", "/server/performance")).json.runs.map(({ verdict }) => verdict), ["stopped", "pass"]);
+        assert.deepEqual((await call("DELETE", "/server/performance")).json, { cleared: 2 });
+        assert.deepEqual((await call("GET", "/server/performance")).json.runs, []);
     });
 });

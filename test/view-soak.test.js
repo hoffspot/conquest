@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { statisticsOf } from "../server/performance.js";
 import { soakView, VIEW_SOAK, viewersOf } from "../scripts/view-soak.js";
 
 // A player's report (core/bot.js ViewBot report), a minute of frames at a few KB a second
@@ -73,6 +74,16 @@ describe("a short view soak (scripts/view-soak.js soakView)", () => {
         assert.ok(report.viewers.bytesASecond > 0 && report.viewers.bytesASecond < VIEW_SOAK.bytes);
         assert.ok(report.views.frames >= 300, "the world's feed made their frames");
         assert.equal(report.views.apart, undefined, "on the world's own thread, as it ships");
+
+        // (And its report read as the admin page's Performance reads it: server/performance.js)
+        const stats = statisticsOf(report);
+
+        assert.ok(Array.isArray(report.late), "the steps that came late, kept");
+        assert.ok(stats.step.count >= 100 && stats.step.p99 > 0 && stats.step.buckets.reduce((sum, { count }) => sum + count, 0) === stats.step.count);
+        assert.ok(stats.passes.length > 5 && stats.passes[0].seconds >= stats.passes[1].seconds && stats.passes.some(({ name }) => name === "fallen"));
+        assert.ok(Math.abs(stats.passes.reduce((sum, { share }) => sum + share, 0) - 1) < 0.2);
+        assert.equal(stats.viewers.players, 3);
+        assert.deepEqual(stats.failures, []);
     });
 
     it("has them play the same with the frames made on a thread of their own (the server's feedThread setting; the scaling plan's 4-12): all stay in, a frame a step, no faults, and the feed's own thread's time said", { timeout: 120000 }, async () => {

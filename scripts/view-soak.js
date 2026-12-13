@@ -255,7 +255,7 @@ export function viewersOf(reports, { bytes = VIEW_SOAK.bytes, frames = VIEW_SOAK
  * Soak a world server's replicated world for `minutes` with `players` in Node who play from
  * their views alone (core/bot.js ViewBot; `fights`, starting fights too), all in the humans'
  * town (`oneTown`) or by their own peoples': resolves to the report ({ seed, minutes, options,
- * limits, players: [...ViewBot report], samples, histograms, passes, views (what the view feed
+ * limits, players: [...ViewBot report], samples, histograms, passes, late (the steps over the budget kept: server-metrics.js lateOf), views (what the view feed
  * cost the world: scripts/server-soak.js viewsOf), viewers (viewersOf), judged, failures }).
  */
 export async function soakView({ seed = 2, minutes = 10, players: count = 8, fights = false, oneTown = false, reportBytes = false, feedThread = null, log = console.log } = {}) {
@@ -301,7 +301,7 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
             failures.push(`${passes.work["views.oversize"]} thing(s) were left out of a frame for being more than its section holds`);
         }
 
-        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread", ...(feedThread ? { feedThread } : {}) }, limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
+        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread", ...(feedThread ? { feedThread } : {}) }, limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, late: server.metrics.lateOf(made.world), views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
     } finally {
         playing?.stop();
         await server.close().catch(() => {});

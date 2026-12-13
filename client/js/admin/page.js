@@ -2895,6 +2895,256 @@ function serverResultsText(results) {
     return ["Pellagos server tests", "started\ttest\tverdict\ttook\tplayers in (before, most, after)\tnumbers", ...results.map((one) => [one.started, one.label, one.verdict, `${one.took} s`, `${one.players?.before ?? 0}, ${one.players?.most ?? 0}, ${one.players?.after ?? 0}`, (one.numbers ?? []).map(([what, much]) => `${what}: ${much}`).join("; ")].join("\t"))].join("\n");
 }
 
+// ---- Performance: the replicated-world soak (server/performance.js) run from here as asked for,
+// followed while it goes, and each run's statistics read after: each minute's steps, where a
+// step's time went, the steps that came late, what the views cost
+
+const PERFORMANCE_VERDICT_WORDS = Object.freeze({ pass: "Nothing failed", fail: "Failed", stopped: "Stopped", error: "Couldn't be played" });
+const PERFORMANCE_VERDICT_CLASS = Object.freeze({ pass: "good", fail: "warning bad", stopped: "muted", error: "warning bad" });
+
+/** While a performance test's going, its tab's asked for again this often (ms), to follow it. */
+const PERFORMANCE_EVERY = 4000;
+
+/** What the page is showing of the performance tests: its timer, the run open (its id), and what's been chosen in the form (kept while the tab's drawn again). */
+const PERF = { timer: null, open: null, chosen: null, following: false };
+
+// A row of bars, one for each of `rows` ({ name, value, words, note }): its share of the most of them
+function bars(rows, { id }) {
+    const most = Math.max(1e-9, ...rows.map(({ value }) => value));
+
+    return h(
+        "div",
+        { class: "bars", id },
+        rows.map(({ name, value, words, note }) => {
+            const fill = h("span", { class: "bar-fill" });
+
+            // (Set as a property: the page's policy lets no style be written into its markup)
+            fill.style.width = `${Math.max(0.5, (value / most) * 100).toFixed(1)}%`;
+
+            return h("div", { class: "bar", dataset: { bar: name } }, h("span", { class: "bar-name" }, name), h("span", { class: "bar-track" }, fill), h("span", { class: "bar-much" }, words), note ? h("span", { class: "bar-note muted" }, note) : null);
+        }),
+    );
+}
+
+// A run's statistics, drawn (server/performance.js statisticsOf)
+function performanceRun(run, { copy }) {
+    const stats = run.statistics;
+    const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+    const head = [
+        h("p", { class: PERFORMANCE_VERDICT_CLASS[run.verdict] ?? "", id: "performanceverdict" }, `${PERFORMANCE_VERDICT_WORDS[run.verdict] ?? run.verdict}${run.error ? `: ${run.error}` : ""}. ${run.title}; ${when(run.started)}, took ${duration(run.took * 1000)}${run.by ? `, asked by ${run.by}` : ""}.`),
+        h("p", { class: "muted small" }, `${run.machine}. Game ${run.version}. ${run.players.most ? `${count(run.players.most, "player was", "players were")} in this server's worlds at the most meanwhile: its numbers are worse for sharing the processors.` : "Nobody was in this server's worlds meanwhile."}`),
+        h("div", { class: "row" }, button("Copy it as text", () => copy(run.text, "Copied the run: paste it to whoever reads it."))),
+    ];
+
+    if (!stats) {
+        return panel("The run", head, h("p", { class: "muted" }, "It left no statistics: the soak writes them at its end."), run.said ? h("pre", { class: "said" }, run.said) : null);
+    }
+
+    const ms = (value, digits = 1) => (value === null || value === undefined ? "—" : `${value.toFixed(digits)} ms`);
+    const minutes = stats.minutes;
+    const end = Date.parse(run.started) + run.took * 1000;
+    const series = (title, unit, values, limit) => chart({ title, unit, values, limit }, { step: 60000, end });
+    const judged = stats.judged ?? {};
+    const lateBy = Object.entries(stats.lateBy).sort((a, b) => b[1] - a[1]);
+
+    return panel(
+        "The run",
+        head,
+        stats.failures.length ? h("div", { class: "warning", id: "performancefailures" }, h("p", {}, `It failed on ${count(stats.failures.length, "thing")}:`), h("ul", {}, stats.failures.map((why) => h("li", {}, why)))) : null,
+        facts([
+            ["Steps", stats.step ? `${stats.step.count}; mean ${ms(stats.step.mean, 2)}` : "—"],
+            ["A step, by how many were within it", stats.step ? `half ${ms(stats.step.p50)}, 90 in a hundred ${ms(stats.step.p90)}, 99 in a hundred ${ms(stats.step.p99)}` : "—"],
+            ["The worst minute's 99th percentile", `${ms(judged.worstP99 ?? null)} (${count(judged.slowMinutes ?? 0, "minute")} over the budget)`],
+            ["Pace kept", Number.isFinite(judged.pace) ? `${(judged.pace * 100).toFixed(1)}%${judged.dropped ? `; ${duration(judged.dropped)} let go of` : ""}` : "—"],
+            ["Steps that came late", stats.late.length ? `${stats.late.length}${stats.late.length >= 32 ? " or more (the latest kept)" : ""}; the longest in them: ${lateBy.map(([pass, many]) => `${pass} (${many})`).join(", ")}` : "None"],
+            ...(stats.views ? [["The views, a step", `${ms(stats.views.ms, 2)} on the world's thread${Number.isFinite(stats.views.apart) ? `, ${ms(stats.views.apart, 2)} on their own` : ""}`]] : []),
+            ...(stats.viewers ? [["Sent to each player", `${bytes(Math.round(stats.viewers.bytesASecond ?? 0))} a second on the mean, the dearest ${bytes(Math.round(stats.viewers.most ?? 0))}; a frame within ${ms(stats.viewers.arrivals?.p99 ?? null, 0)} of the last 99 times in a hundred; ${count(stats.viewers.faults ?? 0, "fault")}`]] : []),
+            ["The world's memory at the end", Number.isFinite(judged.latest) ? bytes(judged.latest) : "—"],
+            ...(stats.loop ? [["The server's own loop, late", `${ms(stats.loop.mean, 2)} on the mean; ${ms(stats.loop.p99)} in its worst minute (99th percentile)`]] : []),
+        ]),
+        h("div", { class: "chart-group", id: "performanceminutes" }, h("h3", {}, "Each minute"), h("div", { class: "charts" }, [
+            series("A step, 99th percentile", "ms", minutes.map((one) => one.p99), 50),
+            series("A step, mean", "ms", minutes.map((one) => one.mean)),
+            series("The world's thread, busy", "share", minutes.map((one) => one.busy)),
+            series("In the battle", "count", minutes.map((one) => one.actors)),
+            series("The world's memory", "bytes", minutes.map((one) => one.heap)),
+            series("The server's memory", "bytes", minutes.map((one) => one.rss)),
+        ])),
+        h("div", { class: "chart-group" }, h("h3", {}, "Where a step's time went"), h("p", { class: "muted small" }, "Each pass of a step over the whole run, the dearest first: its seconds in all, and what one call of it cost."), bars(stats.passes.map((one) => ({ name: one.name, value: one.seconds, words: `${one.seconds.toFixed(1)} s`, note: `${(one.share * 100).toFixed(1)}%; ${one.each === null ? "—" : `${one.each.toFixed(3)} ms`} a call` })), { id: "performancepasses" })),
+        stats.step
+            ? h("div", { class: "chart-group" }, h("h3", {}, "How long steps took"), h("p", { class: "muted small" }, "How many steps ended within each length. The budget is 50 ms."), bars(stats.step.buckets.map(({ to, count: many }, k, all) => ({ name: to === null ? `over ${all[k - 1]?.to ?? 0} ms` : `to ${to} ms`, value: many, words: String(many), note: stats.step.count ? `${((many / stats.step.count) * 100).toFixed(many && many / stats.step.count < 0.001 ? 3 : 1)}%` : "" })).filter(({ value }, k, all) => value > 0 || all.slice(k).some((later) => later.value > 0)), { id: "performancesteps" }))
+            : null,
+        stats.late.length
+            ? h(
+                  "div",
+                  { class: "chart-group" },
+                  h("h3", {}, "The steps that came late"),
+                  h("div", { class: "table", id: "performancelate" }, h("table", {}, h("thead", {}, h("tr", {}, ["At, in the world's time", "Took", "Its slowest passes"].map((head) => h("th", {}, head)))), h("tbody", {}, stats.late.map((one) => h("tr", {}, h("td", {}, one.at === null ? "—" : duration(one.at)), h("td", {}, ms(one.ms)), h("td", { class: "small" }, one.passes.map(([name, took]) => `${name} ${took} ms`).join(", "))))))),
+              )
+            : null,
+        h("details", {}, h("summary", {}, "What it said"), h("pre", { class: "said" }, run.said || "(Nothing.)")),
+    );
+}
+
+async function renderPerformance() {
+    clearTimeout(PERF.timer);
+
+    const { limits, going, now, playersIn, testing, runs, kept } = await call("GET", "/server/performance");
+    const status = h("p", { class: "warning", role: "status" });
+    const out = h("div", {});
+    const copy = async (text, done) => {
+        const area = h("textarea", { class: "copy-out", readOnly: true, rows: 16 });
+
+        area.value = text;
+        out.replaceChildren(area);
+
+        try {
+            await navigator.clipboard.writeText(text);
+            status.textContent = done;
+        } catch {
+            area.select();
+            status.textContent = "Copying wasn't allowed here: it's selected below to copy yourself.";
+        }
+    };
+    const chosen = (PERF.chosen ??= { players: limits.players.usual, minutes: limits.minutes.usual, fights: true, oneTown: false, feedThread: limits.feedThreads[0] });
+    const number = (name, { least, most }) => h("input", { type: "number", name, min: least, max: most, step: 1, value: chosen[name], required: true, onInput: (event) => (chosen[name] = event.target.valueAsNumber) });
+    const tick = (name) => h("input", { type: "checkbox", name, checked: chosen[name], onChange: (event) => (chosen[name] = event.target.checked) });
+    const begin = async () => {
+        const options = { ...chosen };
+
+        if (playersIn) {
+            const sure = await confirmIt({
+                title: `${playersIn === 1 ? "A player is" : `${playersIn} players are`} in`,
+                note: "The soak runs on this computer, in a process of its own. It takes processors and memory the worlds going here are stepped with: they'll be slower meanwhile, and its own numbers worse for sharing. Its result will say players were in. It's truest, and kindest, with nobody in.",
+                go: "Run it anyway",
+            });
+
+            if (!sure) {
+                return;
+            }
+        }
+
+        if (await doing(() => call("POST", "/server/performance", { options, confirmed: Boolean(playersIn) }), { status })) {
+            await renderPerformance();
+        }
+    };
+    const open = PERF.open && runs.some((run) => run.id === PERF.open) ? await call("GET", `/server/performance/${PERF.open}`).catch(() => null) : null;
+    const elapsed = going ? Date.now() - Date.parse(now.started) : 0;
+
+    $("#performance").replaceChildren(
+        panel(
+            "Performance testing",
+            h("p", { class: "muted small" }, `The replicated-world soak, run on this computer as you ask for it: a second, throwaway server in a folder of its own, with pretend players each sent views of one world (the netcode for worlds of more than 8). Nothing of this server's worlds is touched. When it ends, its statistics are kept here: the newest ${kept} runs, across restarts.`),
+            going
+                ? [
+                      h("p", { class: "warning", id: "performancegoing" }, `Going: ${now.title}; ${duration(elapsed)} so far of about ${duration((now.minutes + 1) * 60000)}${now.by ? `, asked by ${now.by}` : ""}.${now.stopping ? " Stopping…" : ""}`),
+                      h("progress", { max: (now.minutes + 1) * 60000, value: Math.min(elapsed, (now.minutes + 1) * 60000) }),
+                      now.lines.length ? h("pre", { class: "said", id: "performancelines" }, now.lines.join("\n")) : null,
+                      h("div", { class: "row" }, button("Stop", async () => (await doing(() => call("DELETE", "/server/performance/going"), { status })) && renderPerformance())),
+                  ]
+                : [
+                      h(
+                          "form",
+                          {
+                              id: "performanceform",
+                              class: "perf-form",
+                              onSubmit: (event) => {
+                                  event.preventDefault();
+                                  begin();
+                              },
+                          },
+                          h("label", {}, "Players", number("players", limits.players), h("span", { class: "muted small" }, `${limits.players.least} to ${limits.players.most}`)),
+                          h("label", {}, "Minutes", number("minutes", limits.minutes), h("span", { class: "muted small" }, `${limits.minutes.least} to ${limits.minutes.most}; the first two aren't judged`)),
+                          h("label", { class: "check" }, tick("fights"), "The players start fights (field battles among them)"),
+                          h("label", { class: "check" }, tick("oneTown"), "Everyone in one town (the crowd at its thickest)"),
+                          h(
+                              "label",
+                              {},
+                              "The views are made",
+                              h("select", { name: "feedThread", onChange: (event) => (chosen.feedThread = event.target.value) }, limits.feedThreads.map((where) => h("option", { value: where, selected: chosen.feedThread === where }, where === "own" ? "on a thread of their own" : "on the world's thread (as shipped)"))),
+                          ),
+                          h("div", { class: "row" }, h("button", { type: "submit", class: "primary", disabled: testing }, "Run the soak")),
+                      ),
+                      h("p", { class: testing ? "warning" : "muted small" }, testing ? "A server test is going: one test at a time." : playersIn ? `${playersIn === 1 ? "A player is" : `${playersIn} players are`} in now: you'll be asked before it starts.` : "Nobody's in: a good time to run it."),
+                  ],
+            status,
+        ),
+        panel(
+            "Runs",
+            runs.length
+                ? [
+                      h(
+                          "div",
+                          { class: "row" },
+                          button("Again", () => renderPerformance()),
+                          h(
+                              "button",
+                              {
+                                  type: "button",
+                                  class: "danger",
+                                  onClick: async () => {
+                                      if (await confirmIt({ title: "Clear the performance runs", note: "They're gone from the server for good: copy them first if they're wanted.", go: "Clear them" })) {
+                                          if (await doing(() => call("DELETE", "/server/performance"), { status, done: "Cleared." })) {
+                                              PERF.open = null;
+                                              await renderPerformance();
+                                          }
+                                      }
+                                  },
+                              },
+                              "Clear",
+                          ),
+                      ),
+                      h(
+                          "div",
+                          { class: "table", id: "performanceruns" },
+                          h(
+                              "table",
+                              {},
+                              h("thead", {}, h("tr", {}, ["Run", "", "When", "A step", "Late", "Views", ""].map((head) => h("th", {}, head)))),
+                              h(
+                                  "tbody",
+                                  {},
+                                  runs.map((run) =>
+                                      h(
+                                          "tr",
+                                          { dataset: { run: run.id }, "aria-selected": String(run.id === PERF.open) },
+                                          h("td", {}, run.title),
+                                          h("td", { class: PERFORMANCE_VERDICT_CLASS[run.verdict] ?? "" }, PERFORMANCE_VERDICT_WORDS[run.verdict] ?? run.verdict),
+                                          h("td", {}, when(run.started), h("div", { class: "muted small" }, `took ${duration(run.took * 1000)}${run.players?.most ? `; ${run.players.most} in meanwhile` : ""}`)),
+                                          h("td", { class: "small" }, run.measured ? [h("div", {}, `mean ${measured("ms", run.measured.mean)}`), h("div", {}, `99 in a hundred within ${measured("ms", run.measured.p99)}`), h("div", {}, `worst minute ${measured("ms", run.measured.worstP99)}`)] : "—"),
+                                          h("td", {}, run.measured ? String(run.measured.late) : "—"),
+                                          h("td", { class: "small" }, run.measured?.views === null || !run.measured ? "—" : `${run.measured.views.toFixed(2)} ms a step`),
+                                          h("td", {}, button(run.id === PERF.open ? "Shown below" : "Show", () => {
+                                              PERF.open = run.id;
+
+                                              return doing(renderPerformance);
+                                          })),
+                                      ),
+                                  ),
+                              ),
+                          ),
+                      ),
+                      out,
+                  ]
+                : [h("p", { class: "muted" }, "None yet: no run has ended here."), out],
+        ),
+        ...(open ? [performanceRun(open, { copy })] : []),
+    );
+
+    // (One going: followed, while this tab's the one shown; and the run that's just ended, shown)
+    if (going) {
+        PERF.following = true;
+        PERF.timer = setTimeout(() => state.tab === "performance" && renderPerformance().catch(() => {}), PERFORMANCE_EVERY);
+    } else if (PERF.following) {
+        PERF.following = false;
+
+        if (runs[0] && PERF.open !== runs[0].id) {
+            PERF.open = runs[0].id;
+            await renderPerformance();
+        }
+    }
+}
+
 // ---- Device tests: what players' devices made of the tests run from the game's debug overlay
 // (app/devicetests.js; the server's storage/devicetests.js), by test and by device
 
@@ -3347,7 +3597,7 @@ function charts() {
 
 // ---- The sections
 
-const RENDER = { overview: renderOverview, worlds: renderWorlds, new: async () => {}, settings: renderSettings, moderation: renderModeration, activity: renderActivity, health: renderHealth, tests: renderTests, servertests: renderServerTests };
+const RENDER = { overview: renderOverview, worlds: renderWorlds, new: async () => {}, settings: renderSettings, moderation: renderModeration, activity: renderActivity, health: renderHealth, tests: renderTests, servertests: renderServerTests, performance: renderPerformance };
 
 // (Shown again every so often, while they're on screen: not the forms)
 const LIVE = new Set(["overview", "worlds", "health"]);

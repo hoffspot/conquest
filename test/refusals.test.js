@@ -26,6 +26,7 @@ const MANAGEMENT = Object.freeze({
     "not-now": "the offsite backup run by hand",
     "restore-drill": "a restore drill run by hand",
     "no-result": "a server test's result asked for again",
+    "no-run": "a performance test's run asked for again",
 });
 
 /** What a player's game can be answered with by server/manage.js and server/access/moderation.js: taking a hero home, bringing a world, moderating one. */
