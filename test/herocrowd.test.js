@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { gatheredHeroes } from "../client/js/app/gathering.js";
 import { HERO_PEOPLES } from "../client/js/app/hero-basics.js";
+import { seated } from "../client/js/app/precedence.js";
 import { FOLK_BUILD, folkFigureLook } from "../client/js/characters/folkcrowd.js";
 import { heroBuild, heroFigureLook, heroFigureOf, heroKind, heroPeople, heroSex, heroStandIn, heroTint } from "../client/js/characters/herocrowd.js";
 
@@ -96,17 +97,37 @@ describe("the other players in the bodies' budget (app/game.js #heroRoom, #seats
         assert.match(game, /const room = \{ soldier: 0, beast: 0, folk: 0, player: 0 \};/);
     });
 
-    it("keep whoever's someone to the player in full whatever the limit, and take the limit with the room's own margin", () => {
+    it("keep whoever's someone to the player in full whatever the limit, and take the limit with a margin that grows with the crowd", () => {
         const seats = between("    #seats(me, viewer) {", "    #unqueue(id) {");
 
         assert.match(seats, /actor\.kind === "folk" \|\| actor\.kind === "player" \? first\(entry\)/);
-        assert.match(seats, /seated\(ranked\.filter\(\(entry\) => entry\.actor\.kind === "player" && !first\(entry\)\), most, \{ held, margin: MARSHAL\.margin \}\)\.now/);
+        assert.match(seats, /const crowd = ranked\.filter\(\(entry\) => entry\.actor\.kind === "player" && !first\(entry\)\);/);
+        assert.match(seats, /seated\(crowd, most, \{ held, margin: Math\.max\(MARSHAL\.margin, most \* MARSHAL\.heroes, Math\.ceil\(crowd\.length \* MARSHAL\.among\)\) \}\)\.now/);
+        assert.match(game, /const MARSHAL = Object\.freeze\(\{ every: 0\.5, from: 24, margin: 3, share: 0\.5, heroes: 2, among: 0\.25 \}\);/);
+
+        // (What that margin does, of a hundred about with four in full: one in full keeps its
+        // place while it's among the nearest quarter, where three places' margin let it go for
+        // whoever had come four nearer; and past the quarter it's let go, its place another's
+        // once it has been)
+        const hundred = Array.from({ length: 100 }, (_, k) => ({ k }));
+        const held = (places) => ({ held: ({ k }) => places.includes(k), margin: Math.max(3, 4 * 2, Math.ceil(100 * 0.25)) });
+        const places = (set) => [...set].map(({ k }) => k).sort((a, b) => a - b);
+
+        assert.deepEqual(places(seated(hundred, 4, held([5, 12, 20, 24])).now), [5, 12, 20, 24]);
+        assert.deepEqual(places(seated(hundred, 4, { ...held([5, 12, 20, 24]), margin: 3 }).now), [5]);
+
+        const past = seated(hundred, 4, held([5, 12, 20, 40]));
+
+        assert.deepEqual([places(past.now), places(past.next)], [[5, 12, 20], [0]]);
         assert.match(seats, /actor\.kind === "player" && !first\(entry\) && \(\(few && !few\.has\(entry\)\)/);
     });
 
     it("let a demoted body go, not hide it; dress one in a crowd again with room, or with all to be in full; and never build one in full that comes with no room", () => {
         const room = between("    #heroRoom(dt) {", "    // The crowd one of the townsfolk out in the world is drawn in");
         const toCrowd = between("    #heroToCrowd(actor, kind = this.#heroKind(actor)) {", "    #heroRoom(dt) {");
+
+        // (A body begun for one who's lost their place is given up, not finished and then let go)
+        assert.match(room, /if \(crowded\(id\)\) \{[^}]*if \(this\.enlistees\.has\(id\) \|\| this\.aside\.has\(id\)\) \{\s+this\.#unenlist\(\[id\]\);\s+\} else \{\s+this\.#unqueue\(id\);/);
         const mirror = between("    #mirror() {", "    #adopted(actor) {");
 
         assert.match(toCrowd, /this\.#toCrowd\(actor, this\.#heroDrawnAs\(kind\), 1\);\s+this\.#heroDyed\(id, kind\);/);

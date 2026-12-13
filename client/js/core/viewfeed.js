@@ -366,9 +366,14 @@ export class ViewFeed {
             // first of their known set: a frame's first word to a game is who it is, and one
             // that begins at that word (core/shadow.js) lets go of whatever came before it.
             // Only where what someone's drawn as is asked of another thread, core/feedcopy.js,
-            // and not come yet: what they must hear of the step is kept for their next)
+            // and not come yet: what they must hear of the step is kept for their next. Not for
+            // a lockstep copy's shadow, though: it's held to its copy step for step from the
+            // word it begins at, and what happened before that it has no frame to be held to;
+            // told a step late, it was told of what its copy had had already)
             if (viewer.enters === 0 && viewer.list.length && this.dress(viewer.list[0].actor) === undefined) {
-                this.#owe(viewer, hero, events, world);
+                if (!this.shadowing.has(id)) {
+                    this.#owe(viewer, hero, events, world);
+                }
 
                 continue;
             }

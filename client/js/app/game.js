@@ -671,8 +671,12 @@ const SENDING = Object.freeze({ every: 2, round: 3 });
 // player, drawn in full (as many as QUALITY soldiers' `full`) and the rest in the crowd, as their
 // kind's figure is made. Looked at every `every` seconds; one drawn in full let go to the crowd
 // only once it's `margin` places past the last drawn in full. Each kind's figure made with `share`
-// of the frame's time for building those drawn (VISITS.budget), first
-const MARSHAL = Object.freeze({ every: 0.5, from: 24, margin: 3, share: 0.5 });
+// of the frame's time for building those drawn (VISITS.budget), first. Of the other players, one
+// in full keeps its place from one more places before it than that: `heroes` times as many as
+// are in full, and `among` of all of them about (#seats). In a crowd of a hundred walking about
+// each other, three places were crossed in a moment, and no body was built before its hero had
+// lost its place
+const MARSHAL = Object.freeze({ every: 0.5, from: 24, margin: 3, share: 0.5, heroes: 2, among: 0.25 });
 
 // The frame's jobs done a couple of times a second, each at its own share of the time (seconds
 // into each half second: app/clocks.js nextSlot), so no two are due in the same frame at 60 frames
@@ -5645,7 +5649,8 @@ export class Game {
         // (Which of the other players those are, of those who are no one to the player: the
         // first in the order, one in full keeping its place from one only just before it, as
         // in the room itself, so that two as near aren't swapped back and forth)
-        const few = most === Infinity ? null : seated(ranked.filter((entry) => entry.actor.kind === "player" && !first(entry)), most, { held, margin: MARSHAL.margin }).now;
+        const crowd = ranked.filter((entry) => entry.actor.kind === "player" && !first(entry));
+        const few = most === Infinity ? null : seated(crowd, most, { held, margin: Math.max(MARSHAL.margin, most * MARSHAL.heroes, Math.ceil(crowd.length * MARSHAL.among)) }).now;
 
         for (const entry of ranked) {
             const { actor } = entry;
@@ -6943,7 +6948,16 @@ export class Game {
             }
 
             if (crowded(id)) {
-                this.#unqueue(id);
+                // (Out of the line to be built in full; and a body begun for one who's lost
+                // their place given up, not finished: it held the place till it was built, only
+                // to be let go, and with many about and a slow device each one built was
+                // outranked before it was done, so that fewer were ever in full than had room)
+                if (this.enlistees.has(id) || this.aside.has(id)) {
+                    this.#unenlist([id]);
+                } else {
+                    this.#unqueue(id);
+                }
+
                 this.#heroShown(id, kind);
 
                 continue;

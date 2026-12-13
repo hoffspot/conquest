@@ -1502,7 +1502,10 @@ Two things it turned up, both put right with it:
   begin again could be told part of the summary a step before being told who they are (what
   their hero's drawn as is asked across, a step late), and a lockstep copy's shadow, which
   begins at that word, let it go for good. A player told of no one yet is told nothing till
-  their own hero can be (`core/viewfeed.js`).
+  their own hero can be (`core/viewfeed.js`). What happened in a step so held is kept for a
+  player's next frame, but not for a shadow's (13 December 2026): told of it a step late, a
+  shadow was told of what its copy had had already, and the shadow soak called that a
+  difference when the answer came a step late on a busy machine.
 
 **What came of a step's events, in a battle** (13 December 2026; change 158; no version
 changed: the world's checksums are the same step for step). A profile of the world's thread
