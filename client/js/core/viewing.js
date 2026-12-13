@@ -248,7 +248,7 @@ export class Viewing extends Joining {
         const one = (part) => parts.get(part)?.get("");
         const list = (part) => structuredClone([...(parts.get(part)?.values() ?? [])]);
 
-        host.invasions = list("invasions");
+        host.invasions = list("invaded");
         host.burnt = list("burnt");
         host.hellRifts = structuredClone(one("rifts") ?? host.hellRifts);
         host.done = structuredClone(one("done") ?? []);

@@ -1569,6 +1569,16 @@ of the world's parts is sent a game now while a frame that carried some is yet t
 it, for half a second at the most (`core/viewfeed.js` `SUMMARY_WAIT`); what's the player's
 own is never kept back. On a quick link that's a frame of it every few steps.
 
+**An invasion, the same** (13 December 2026; change 160; `NET_VERSION` 269). With one on,
+`npm run load -- --players 100 --layout towns --activity invasion,fights` sent each player
+11.7 KB a second, 6.3 of it the summary's `invasions`: each invasion as the world keeps it,
+its battle whole and its soldiers' ids, each side's, told again to every player twice a
+second while its lines fought and whenever a soldier fell. A game reads where an invasion
+is, whose it is and how it stands, and its battle's lines for the minimap; so it's told all
+the world keeps of one but its soldiers' ids, with its battle as a game reads one
+(`core/summary.js` `invadedOf`, `foughtOf`), under `invaded`. `invasions` is not used again.
+The same load: 5.5 KB a second each, the invasions' part 0.09.
+
 
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where

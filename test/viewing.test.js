@@ -12,7 +12,7 @@ import { buildWorld } from "../client/js/core/overworld.js";
 import { asRemote, REMOTE_MEMBERS } from "../client/js/core/remote.js";
 import { Legends } from "../client/js/core/rare.js";
 import { selfWith } from "../client/js/core/selfstate.js";
-import { loreOf, SUMMARY, worldParts } from "../client/js/core/summary.js";
+import { invadedOf, loreOf, SUMMARY, worldParts } from "../client/js/core/summary.js";
 import { decodeFrame } from "../client/js/core/view.js";
 import { dressOf, LAG, SUMMARY_MOST } from "../client/js/core/viewfeed.js";
 import { Viewing, VIEW_ASKS } from "../client/js/core/viewing.js";
@@ -1042,7 +1042,27 @@ describe("a replicated world's link (core/viewing.js)", () => {
         assert.equal(mine.hellRifts.last, 7);
         assert.deepEqual(mine.rules, host.rules);
         assert.deepEqual(mine.done, host.done);
-        assert.deepEqual(mine.invasions, host.invasions);
+        assert.deepEqual(mine.invasions, host.invasions.map(invadedOf));
+
+        // (An invasion as a game's told of it: all the world keeps of it but its soldiers' ids,
+        // and its battle as a game reads one. Its lines fighting and its soldiers falling are
+        // the world's alone, so it isn't told again as they do)
+        const raid = { id: "inv-t", place: "town-1", name: "Reddale", band: "goblins", middle: [10, 20], edge: 30, way: "north", broke: null, size: 3, invaders: ["r1", "r2", "r3"], defenders: ["d1", "d2"], engagement: { id: "inv-t", phase: "melee", lookAt: 500, sides: [{ key: "invaders", name: "Goblins", people: null, band: "goblins", commander: "r1", bodies: [{ part: "centre", formation: "inv-t-invaders", morale: 0.8, alive: 3 }] }] } };
+
+        assert.deepEqual(invadedOf(raid), { id: "inv-t", place: "town-1", name: "Reddale", band: "goblins", middle: [10, 20], edge: 30, way: "north", broke: null, size: 3, engagement: { id: "inv-t", sides: [{ key: "invaders", people: null, commander: "r1", bodies: [{ formation: "inv-t-invaders" }] }] } });
+        assert.deepEqual(invadedOf({ id: "inv-u", engagement: null, invaders: [] }), { id: "inv-u", engagement: null }, "one whose lines aren't formed yet");
+        host.invasions.push(raid);
+
+        const toldOf = worldParts(host).invaded.get("inv-t");
+
+        raid.invaders.pop();
+        raid.engagement.sides[0].bodies[0].morale = 0.4;
+        raid.engagement.lookAt = 1000;
+        assert.equal(worldParts(host).invaded.get("inv-t"), toldOf, "the same text as its soldiers fall and its lines fight: not told again");
+        raid.broke = 1500;
+        assert.notEqual(worldParts(host).invaded.get("inv-t"), toldOf, "and told again when it breaks");
+        assert.equal(worldParts(host).invasions, undefined, "(the old name's gone, not given another meaning)");
+        host.invasions.pop();
 
         // (One thing of the summary longer than a frame's section holds: let go of and counted,
         // never sent to spoil its frame. Her mirror's told nothing it can't take, and what

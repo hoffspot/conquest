@@ -26,7 +26,7 @@ import { decode, encode } from "./wire.js";
 export const SUMMARY = Object.freeze({ every: 20, own: 4, frame: 6000, near: 512, news: 60 });
 
 /** The parts that are every player's alike (worldParts), and those that are one player's (ownParts). */
-export const WORLD_PARTS = Object.freeze(["rules", "clock", "realms", "towns", "works", "forces", "forts", "relations", "parties", "roster", "invasions", "burnt", "rifts", "done", "dungeons", "camps", "depots", "places", "news", "fights", "squads"]);
+export const WORLD_PARTS = Object.freeze(["rules", "clock", "realms", "towns", "works", "forces", "forts", "relations", "parties", "roster", "invaded", "burnt", "rifts", "done", "dungeons", "camps", "depots", "places", "news", "fights", "squads"]);
 export const OWN_PARTS = Object.freeze(["own", "invites", "props", "fellows", "trades", "lore", "duels"]);
 
 /** The director's props a player's told of when near: each a table of the host's, by its name there. */
@@ -87,7 +87,11 @@ export function worldParts(host) {
         parties: byId([...host.parties.values()]),
         // (Who's in the world, as anyone may know them: not what each has and has done)
         roster: byId([...host.players.values()].map((player) => ({ id: player.id, name: player.hero?.name ?? null, race: player.hero?.race ?? null, realm: player.realm ?? null, role: player.role ?? null, away: Boolean(player.away) }))),
-        invasions: byId(host.invasions),
+        // (Each invasion as a game's told of one: invadedOf. Told as the world keeps it, under
+        // `invasions`, a name not to be used again, each was told again to every player twice
+        // a second while its lines fought, and whenever one of its soldiers fell: 6 KB a
+        // second of the 12 each of a hundred players was sent with one on)
+        invaded: byId((host.invasions ?? []).map(invadedOf)),
         burnt: byId(host.burnt),
         rifts: one(host.hellRifts),
         done: one(host.done),
@@ -126,6 +130,25 @@ export function foughtOf(engagement) {
         id: engagement.id,
         sides: (engagement.sides ?? []).map(({ key, people, commander, bodies }) => ({ key: key ?? null, people: people ?? null, commander: commander ?? null, bodies: (bodies ?? []).map(({ formation }) => ({ formation })) })),
     };
+}
+
+/** What of an invasion as the world keeps it (core/host.js #invade) a game's not told: its soldiers' ids, each side's, which only the world goes by, and which change as each falls. */
+export const INVASION_UNTOLD = Object.freeze(["invaders", "defenders"]);
+
+/**
+ * An invasion as a game's told of it: as the world keeps it, but for its soldiers' ids
+ * (INVASION_UNTOLD: `size` still says how many came), and its battle as a game reads one
+ * (foughtOf). A game shows where it is, whose it is and how it stands (app/game.js), and its
+ * battle's lines on the minimap; who its soldiers are it has from those it can see.
+ */
+export function invadedOf(invasion) {
+    if (invasion === null || typeof invasion !== "object") {
+        return invasion;
+    }
+
+    const told = Object.fromEntries(Object.entries(invasion).filter(([key]) => !INVASION_UNTOLD.includes(key)));
+
+    return told.engagement ? { ...told, engagement: foughtOf(told.engagement) } : told;
 }
 
 // The war's latest events (SUMMARY.news of them, from the start of a turn), each by its turn
