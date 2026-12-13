@@ -395,6 +395,10 @@ export const SPRINT = 6.5 / 1.4;
 export const STAMINA_DRAIN = 1.5;
 export const STAMINA_RECOVERY = 1;
 
+// How many taken out together are still asked after one by one of what each of the others
+// keeps by id (#forgottenAll): past it, what's kept is gone through once for them all
+const FORGET_FEW = 8;
+
 // How quickly a runner speeds up and slows down (metres a second, each second): about a second
 // from a walk to a sprint, and a few strides to slow from one
 export const ACCELERATION = 6;
@@ -2448,7 +2452,20 @@ export class Battle {
         const gone = new Set(ids);
         // (What's kept by id is kept by its key, a string)
         const keys = new Set(ids.map(String));
+        const has = Object.hasOwn;
+        // (A few gone: each asked after, as #forgotten asks; many: what's kept gone through once)
+        const few = ids.length <= FORGET_FEW;
         const unkept = (kept) => {
+            if (few) {
+                for (let n = 0; n < ids.length; n++) {
+                    if (has(kept, ids[n])) {
+                        delete kept[ids[n]];
+                    }
+                }
+
+                return;
+            }
+
             for (const key in kept) {
                 if (keys.has(key)) {
                     delete kept[key];

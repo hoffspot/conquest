@@ -106,6 +106,12 @@
 //                                           players in, only `confirmed` (else 409 players-in, with how many)
 //   DELETE /server/servertests/going        the one going stopped, and those still to come
 //   GET    /server/servertests/:id          a result whole, with its text; DELETE /server/servertests clears them
+//   GET    /server/performance              performance testing (performance.js): what can be asked for, the run
+//                                           going (and the last lines it said), and the runs kept, in short
+//   POST   /server/performance {options, confirmed?}   the soak begun as asked for; with players in, `confirmed`
+//   DELETE /server/performance/going        the run going stopped
+//   GET    /server/performance/:id          a run whole: its statistics, what it said, and it all as text;
+//                                           DELETE /server/performance clears them
 //   GET, POST {label}, DELETE /server/creators[/:id]                  creator keys
 //   PUT    /server/certificate {key, cert}  a certificate of the owner's own (PEM) put in; DELETE takes it out
 //   GET    /server/certificate/acme         what a free certificate needs: routes, DNS hosts, the CA's terms
@@ -139,6 +145,8 @@ import { RACE } from "../client/js/core/worldplan/plan.js";
 import { AGECHECK, AgeRefusal } from "./access/agecheck.js";
 import { ModerationRefused, WORLD_FOR } from "./access/moderation.js";
 import { DEVICE_RESULTS, maySendTests } from "./storage/devicetests.js";
+import { performanceText } from "./performance.js";
+import { PERFORMANCE_RUNS } from "./storage/performance.js";
 import { SERVER_RESULTS } from "./storage/servertests.js";
 import { plainAddress } from "./access/addresses.js";
 import { Rate } from "./access/limits.js";
@@ -1279,6 +1287,37 @@ export function apiHandler(server, { mac = false } = {}) {
             admin(request);
 
             return { cleared: await server.serverTestResults.clear() };
+        }],
+        ["GET", /^\/server\/performance$/, { server: true }, async (request) => {
+            admin(request);
+
+            return { ...manage.performance.status(), playersIn: manage.playersIn(), testing: Boolean(manage.serverTests.state), runs: await server.performanceRuns.list(), kept: PERFORMANCE_RUNS.kept };
+        }],
+        ["POST", /^\/server\/performance$/, { server: true }, async (request, body) => {
+            const principal = admin(request);
+
+            return doing(async () => manage.startPerformance({ options: body?.options ?? {}, confirmed: body?.confirmed === true, by: byOf(principal) }));
+        }],
+        ["DELETE", /^\/server\/performance\/going$/, { server: true }, async (request) => {
+            admin(request);
+
+            return manage.performance.stop();
+        }],
+        ["GET", /^\/server\/performance\/([0-9a-z-]{1,60})$/, { server: true }, async (request, body, [, id]) => {
+            admin(request);
+
+            const run = await server.performanceRuns.get(id);
+
+            if (!run) {
+                throw new Refusal(404, "no-run", "That run isn't kept any more.");
+            }
+
+            return { ...run, text: performanceText(run) };
+        }],
+        ["DELETE", /^\/server\/performance$/, { server: true }, async (request) => {
+            admin(request);
+
+            return { cleared: await server.performanceRuns.clear() };
         }],
         ["GET", /^\/server\/history\/(day|week)$/, { server: true }, async (request, body, [, span]) => {
             admin(request);

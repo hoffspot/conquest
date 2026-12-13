@@ -164,12 +164,24 @@ describe("characters taken out of a battle together (core/battle.js remove, remo
             return there;
         });
 
+        // (And a few at a time: under how many are each asked after one by one of what the
+        // others keep, where more have what's kept gone through once: battle.js FORGET_FEW)
+        const few = fight((battle, ids) => {
+            let there = 0;
+
+            for (let k = 0; k < ids.length; k += 5) {
+                there += battle.removeAll(ids.slice(k, k + 5));
+            }
+
+            return there;
+        });
+
         // (There was something to forget: those staying were after those going, had fought them,
         // seen them, been struck by them and bore them enmity, and something was in the air)
         assert.equal(was.ids.length, 24);
         assert.ok(was.held.target > 0 && was.held.order > 0 && was.held.foes > 0 && was.held.seeing > 0 && was.held.spared > 0 && was.held.struckBy > 0 && was.held.enmity > 0 && was.held.projectiles > 0, JSON.stringify(was.held));
 
-        for (const [name, now] of Object.entries({ one, all, later })) {
+        for (const [name, now] of Object.entries({ one, all, later, few })) {
             assert.equal(now.steps, was.steps, name);
             assert.deepEqual(now.held, was.held, name);
             assert.equal(now.there, 24, name);
@@ -188,6 +200,7 @@ describe("characters taken out of a battle together (core/battle.js remove, remo
         assert.deepEqual([one.counts["battle.removed"], one.counts["battle.forgets"]], [24, 24]);
         assert.deepEqual([all.counts["battle.removed"], all.counts["battle.forgets"]], [24, 1]);
         assert.deepEqual([later.counts["battle.removed"], later.counts["battle.forgets"]], [24, 1]);
+        assert.deepEqual([few.counts["battle.removed"], few.counts["battle.forgets"]], [24, 5]);
     });
 
     it("finds everyone by id as they come and go, two of one id among them, as making the list of everyone again does", () => {

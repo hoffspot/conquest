@@ -771,3 +771,99 @@ button[aria-pressed="true"] {
 #health .row {
     margin-bottom: 8px;
 }
+
+/* ---- Performance: the soak's form, what it says as it goes, and its statistics' bars (js/admin/page.js renderPerformance) */
+
+.perf-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px 18px;
+    align-items: end;
+    margin: 10px 0;
+}
+
+.perf-form label {
+    display: grid;
+    gap: 4px;
+}
+
+.perf-form .row {
+    grid-column: 1 / -1;
+}
+
+.perf-form label.check {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+#performance progress {
+    width: 100%;
+    accent-color: var(--gold-bright);
+}
+
+pre.said {
+    max-height: 280px;
+    overflow: auto;
+    margin: 8px 0;
+    padding: 10px;
+    border: 1px solid var(--field-border);
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.bars {
+    display: grid;
+    gap: 4px;
+}
+
+.bar {
+    display: grid;
+    grid-template-columns: minmax(90px, 190px) minmax(40px, 1fr) 70px minmax(0, 190px);
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bar-name {
+    overflow-wrap: anywhere;
+}
+
+.bar-track {
+    height: 10px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--field-border) 45%, transparent);
+}
+
+.bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--gold-bright);
+}
+
+.bar-much {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.bar-note {
+    font-size: 12px;
+}
+
+#performanceruns tr[aria-selected="true"] td {
+    background: color-mix(in srgb, var(--gold-bright) 10%, transparent);
+}
+
+@media (max-width: 640px) {
+    .bar {
+        grid-template-columns: minmax(80px, 1fr) minmax(40px, 1fr) 64px;
+    }
+
+    .bar-note {
+        grid-column: 1 / -1;
+    }
+}

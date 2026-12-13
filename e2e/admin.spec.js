@@ -652,6 +652,156 @@ test("Server tests: the server's own suites listed by group; a quick look played
     expect(errors).toEqual([]);
 });
 
+// A report as the view soak writes it (scripts/view-soak.js), six minutes with a battle in the third and fourth
+const soakReport = ({ failures = [] } = {}) => ({
+    seed: 2,
+    minutes: 6,
+    options: { players: 60, fights: true, layout: "spread" },
+    samples: [12, 14, 58, 66, 21, 13].map((p99, k) => ({ minute: k + 1, world: { heap: (180 + k * 9) * 2 ** 20, count: 1200, mean: p99 / 3, p99, worst: p99 * 1.6, present: 60, actors: k === 2 || k === 3 ? 640 : 210, busy: k ? p99 / 110 : null, dropped: k === 3 ? 400 : 0 }, server: { rss: (700 + k * 12) * 2 ** 20 }, loop: { mean: 0.2, p99: 2 + k, max: 9 } })),
+    histograms: { step: { bounds: [0.005, 0.01, 0.025, 0.05, 0.1], counts: [3000, 2500, 1400, 260, 38, 2], count: 7200, sum: 61.2 } },
+    passes: { passes: { "battle.search": { seconds: 14.2, calls: 7200 }, "battle.think.patrol": { seconds: 11.5, calls: 7200 }, "flush.views": { seconds: 9.1, calls: 7200 }, fallen: { seconds: 3.3, calls: 7200 }, wilds: { seconds: 2.2, calls: 1440 } }, work: { "views.frames": 432000 } },
+    late: [
+        { at: 221400, ms: 104.2, pass: "battle.search", passes: { "battle.search": 41, "flush.views": 22.5, "battle.think.patrol": 19, fallen: 9.3, wilds: 2 } },
+        { at: 190050, ms: 62, pass: "flush.views", passes: { "flush.views": 30, "battle.search": 18 } },
+        { at: 171000, ms: 57.7, pass: "battle.search", passes: { "battle.search": 33 } },
+    ],
+    views: { ms: 1.264, frames: 432000, bytes: 3e8, bytesASecond: 14100, apart: 3.02 },
+    viewers: { players: 60, frames: 432000, bytesASecond: 14100, most: 23500, rate: 1, faults: 0, arrivals: { p95: 61, p99: 118, worst: 420 }, failures: [] },
+    loop: { mean: 0.2, p99: 7, max: 9 },
+    judged: { flat: true, settled: 0, latest: 225 * 2 ** 20, growth: 0, worstP99: 66, slowMinutes: 2, pace: 0.9989, dropped: 400, failures },
+    failures,
+});
+
+test("Performance: the soak asked for on the page (its players, minutes and the rest), followed as it goes with what it's said; ended, its statistics shown (each minute charted, where a step's time went, the steps' lengths, the late steps) and copied out as text; asked first with players in; cleared", async ({ page }) => {
+    const errors = [];
+    let release = null;
+    let asked = null;
+    let report = soakReport({ failures: ["Steps were over their budget in 2 minutes: 58.0 ms and 66.0 ms at the 99th percentile"] });
+
+    // (The soak played here, as it writes its report: the soak itself is test/view-soak.test.js's)
+    server.manage.performance.playing = async (script, args, { onChild, onLine }) => {
+        onChild({ kill() {} });
+        asked = args.slice(0, -2).map(String);
+        onLine("World abc (seed 2), replicated, on 127.0.0.1:50000");
+        onLine("60 players in, each sent views and holding no copy, starting fights");
+        await new Promise((resolve) => (release = resolve));
+        await writeFile(args.at(-1), JSON.stringify(report));
+
+        return { said: "World abc (seed 2), replicated\n60 players in\nFailed:\n  Steps were over their budget\n", code: report.failures.length ? 1 : 0, killed: false };
+    };
+
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`http://localhost:${server.adminPort}/`);
+    await page.locator('[data-tab="performance"]').click();
+
+    const tab = page.locator("#performance");
+    const form = tab.locator("#performanceform");
+
+    await expect(tab.locator(".panel h2")).toHaveText(["Performance testing", "Runs"]);
+    await expect(tab).toContainText("Nobody's in: a good time to run it.");
+    await expect(tab).toContainText("None yet: no run has ended here.");
+    await expect(form.locator('[name="players"]')).toHaveValue("25");
+    await expect(form.locator('[name="minutes"]')).toHaveValue("10");
+    await expect(form.locator('[name="players"]')).toHaveAttribute("max", "100");
+
+    // Asked for, and begun: said to be going, with what it's said so far and a way to stop it
+    await form.locator('[name="players"]').fill("60");
+    await form.locator('[name="minutes"]').fill("6");
+    await form.locator('[name="oneTown"]').check();
+    await form.locator('[name="feedThread"]').selectOption("own");
+    await form.getByRole("button", { name: "Run the soak" }).click();
+    await expect(tab.locator("#performancegoing")).toContainText("Going: 60 players from views alone for 6 minutes, starting fights, all in one town, their views made on a thread of their own");
+    await expect(tab.locator("#performancelines")).toContainText("60 players in, each sent views");
+    await expect(tab.locator("progress")).toBeVisible();
+    await expect(tab.getByRole("button", { name: "Stop" })).toBeVisible();
+    expect(asked).toEqual(["--players", "60", "--minutes", "6", "--fights", "--one-town", "--feed-thread", "own", "--report-bytes"]);
+
+    // Ended: its run listed and shown of itself, with its statistics
+    await expect.poll(() => Boolean(release)).toBe(true);
+    release();
+
+    const row = tab.locator("#performanceruns tbody tr").first();
+
+    await expect(row).toContainText("Failed", { timeout: 20000 });
+    await expect(row).toContainText("worst minute 66 ms");
+    await expect(tab.locator(".panel h2")).toHaveText(["Performance testing", "Runs", "The run"]);
+
+    const run = tab.locator(".panel", { has: page.locator("h2", { hasText: /^The run$/ }) });
+
+    await expect(run.locator("#performanceverdict")).toContainText("Failed. 60 players from views alone for 6 minutes");
+    await expect(run.locator("#performancefailures")).toContainText("Steps were over their budget in 2 minutes");
+    await expect(run).toContainText("7200; mean 8.50 ms");
+    await expect(run).toContainText("half 10.0 ms, 90 in a hundred 25.0 ms, 99 in a hundred 50.0 ms");
+    await expect(run).toContainText("66.0 ms (2 minutes over the budget)");
+    await expect(run).toContainText("99.9%");
+    await expect(run).toContainText("3; the longest in them: battle.search (2), flush.views (1)");
+    await expect(run).toContainText("1.26 ms on the world's thread, 3.02 ms on their own");
+    await expect(run.locator("#performanceminutes figure.chart")).toHaveCount(6);
+    await expect(run.locator("#performanceminutes figure.chart").first()).toHaveAttribute("aria-label", /A step, 99th percentile: now 13 ms, at most 66 ms/);
+    await expect(run.locator("#performancepasses .bar")).toHaveCount(5);
+    await expect(run.locator('#performancepasses .bar[data-bar="battle.search"]')).toContainText("14.2 s");
+    await expect(run.locator('#performancepasses .bar[data-bar="battle.search"]')).toContainText("35.2%; 1.972 ms a call");
+    await expect(run.locator("#performancesteps .bar")).toHaveCount(6);
+    await expect(run.locator("#performancesteps .bar").last()).toContainText("over 100 ms");
+    await expect(run.locator("#performancelate tbody tr")).toHaveCount(3);
+    await expect(run.locator("#performancelate tbody tr").first()).toContainText("104.2 ms");
+    await expect(run.locator("#performancelate tbody tr").first().locator("td").first()).toHaveText("3:41");
+    await expect(run).toContainText("235.9 MB at the end; 235.9 MB at the most");
+    await expect(run.locator("#performancelate tbody tr").first()).toContainText("battle.search 41 ms, flush.views 22.5 ms");
+
+    // (The bars drawn to scale: the dearest pass's the whole track, the others their share of it)
+    const widths = await run.locator("#performancepasses .bar-fill").evaluateAll((fills) => fills.map((fill) => fill.getBoundingClientRect().width / fill.parentElement.getBoundingClientRect().width));
+
+    expect(widths[0]).toBeGreaterThan(0.99);
+    expect(widths[2]).toBeGreaterThan(0.6);
+    expect(widths[2]).toBeLessThan(0.68);
+
+    // Copied out, as text
+    await run.getByRole("button", { name: "Copy it as text" }).click();
+
+    const text = await tab.locator("textarea.copy-out").inputValue();
+
+    expect(text).toContain("Pellagos performance test");
+    expect(text).toContain("Verdict: fail");
+    expect(text).toContain("minute\tsteps\tmean ms\tp99 ms");
+    expect(text).toContain("battle.search\t14.2\t7200\t1.972\t35.2%");
+
+    // With players in: asked first; gone on with, a second run, nothing failing, shown in its turn
+    server.registry.entries.set("somewhere", { thread: { state: { present: 2 } } });
+    report = soakReport();
+    release = null;
+
+    try {
+        await tab.getByRole("button", { name: "Again" }).click();
+        await expect(tab).toContainText("2 players are in now: you'll be asked before it starts.");
+        await expect(form.locator('[name="players"]')).toHaveValue("60");
+        await form.getByRole("button", { name: "Run the soak" }).click();
+        await expect(page.locator("#confirmtitle")).toHaveText("2 players are in");
+        await page.locator("#confirmback").click();
+        expect(server.manage.performance.status().going).toBe(false);
+        await form.getByRole("button", { name: "Run the soak" }).click();
+        await page.locator("#confirmgo").click();
+        await expect(tab.locator("#performancegoing")).toBeVisible();
+        await expect.poll(() => Boolean(release)).toBe(true);
+        release();
+        await expect(tab.locator("#performanceruns tbody tr")).toHaveCount(2, { timeout: 20000 });
+        await expect(tab.locator("#performanceverdict")).toContainText("Nothing failed.");
+        await expect(tab.locator("#performanceverdict + p")).toContainText("2 players were in this server's worlds at the most meanwhile");
+        await expect(tab.locator("#performancefailures")).toHaveCount(0);
+    } finally {
+        server.registry.entries.delete("somewhere");
+    }
+
+    // The earlier one shown again; and cleared
+    await tab.locator("#performanceruns tbody tr").nth(1).getByRole("button", { name: "Show" }).click();
+    await expect(tab.locator("#performanceverdict")).toContainText("Failed.");
+    await tab.getByRole("button", { name: "Clear" }).click();
+    await page.locator("#confirmgo").click();
+    await expect(tab).toContainText("None yet: no run has ended here.");
+    await expect(tab.locator(".panel h2")).toHaveText(["Performance testing", "Runs"]);
+    expect(errors).toEqual([]);
+});
+
 test("its Restart: a server that can't start itself again says so; one that can gives those in notice, counting down, to be taken back; and says whether it restarts by itself", async ({ page }) => {
     const errors = [];
 

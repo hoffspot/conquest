@@ -235,7 +235,9 @@ a report not as its schema says, a replicated world's mirror told what couldn't 
 below: no workflow and no script of `package.json` runs it, which `test/load.test.js` checks; the
 server's admin page can play it, and the baseline table, on the computer it runs on: its
 *Server tests* tab, `server/servertests.js`, each run in a process of its own and its result kept
-with its text to copy out: `test/servertests.test.js`). A scheduled workflow runs
+with its text to copy out: `test/servertests.test.js`; and its *Performance* tab plays the
+replicated-world soak with the players and minutes asked for there and keeps each run's
+statistics, `server/performance.js`: `test/performance.test.js`). A scheduled workflow runs
 from `main` only, and GitHub turns one off after 60 days in which the repository has had no
 commit: *Actions → Scale → Enable workflow* turns it on again.
 

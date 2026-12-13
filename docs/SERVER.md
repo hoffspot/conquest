@@ -157,8 +157,9 @@ answered from the internet. Its tabs:
 - **Activity** (what's happened, the server's and each world's) and **Health** (each world's
   steps and memory, and the server's, now and charted over the last day or week).
 - **Device tests** (what players' devices made of the tests run from the game: *Device tests*,
-  below) and **Server tests** (the server's own suites, run on its computer: *Server tests*,
-  below).
+  below), **Server tests** (the server's own suites, run on its computer: *Server tests*,
+  below) and **Performance** (the soak run as you ask for it, and its statistics after:
+  *Performance testing*, below).
 
 ## Worlds and who comes in
 
@@ -875,6 +876,7 @@ chat/<world>/            what's said in its public worlds, a file a day (kept 30
 history.json.gz          how it's been running, for Health's charts (the last day and week)
 device-tests.json        the device tests' results players' games have sent (the newest 500: Device tests, below)
 server-tests.json        the results of the server's own tests, run from the management page (the newest 40: Server tests, below)
+performance-runs.json    the performance tests' runs, each with its statistics (the newest 12: Performance testing, below)
 restore-drill.json       how the last restore drill went, and when the backups were last proved to restore (The restore drill, below)
 offsite.json             the off-site set's bucket (its address and its key's id, never its secret) and how the last went (Off-site backups, above)
 pellagos.db              the server's database, only with storage set to keep one beside the
@@ -1501,6 +1503,28 @@ Two things it turned up, both put right with it:
   their hero's drawn as is asked across, a step late), and a lockstep copy's shadow, which
   begins at that word, let it go for good. A player told of no one yet is told nothing till
   their own hero can be (`core/viewfeed.js`).
+
+**What came of a step's events, in a battle** (13 December 2026; change 158; no version
+changed: the world's checksums are the same step for step). A profile of the world's thread
+over `npm run soak:view -- --players 100 --minutes 6 --fights` put the pass (`fallen`) at
+some 3.7 s of the six minutes, nearly all of it in two things, and both are cheaper:
+
+- **The fallen taken away.** Each soldier whose time had come was taken out of the battle by
+  itself, and everyone left gone through to forget it: 2,300 goings through of 1,300, 1.5 s.
+  Those due in a step, a field battle's leaving and an invasion's now go together
+  (`Host` `#gone` with `Battle` `remove(id, later)` and `forget`): 1,150 goings through. And
+  where eight or fewer go together each is asked after by its id, as one alone is, where
+  what each of the others keeps was gone through whole (`core/battle.js` `FORGET_FEW`). 1.05 s.
+- **The engagements' step.** Twice a second each field battle sorted every soldier in the
+  world into their bodies to find its own; with a score of battles at once that was most of
+  its cost. Each now sorts out only its own formations' (`core/engagement.js`
+  `stepEngagement`): 2.16 s for the fields to 1.53.
+
+The pass is 2.6 s over the same soak where it was 3.7 (three in ten less), and in the steps
+that came late it's 2.6 ms on the mean (9.6 at the most) where it was 5.5 to 10. The late
+steps themselves are no fewer for it on this container: they're the battle's own search and
+thinking, as before. What's left in the pass is the forgetting itself (a going through of
+everyone for each step in which anyone goes) and the engagements' own work.
 
 `npm run load` plays a world on Node as a world server's thread steps it, with as many players
 as asked for joined over a link that only counts, and says what a step costs and where
@@ -2306,6 +2330,56 @@ going, who's in, the results without their text), `POST {test}`, `{tests}` or `{
 (with players in, only with `confirmed: true`; else 409 `players-in`), `DELETE
 /api/v1/server/servertests/going` (stop), `GET /api/v1/server/servertests/:id` (a result
 whole) and `DELETE /api/v1/server/servertests` (clear).
+
+### Performance testing
+
+**Performance**, on the management page, runs the replicated-world soak (`scripts/view-soak.js`,
+`npm run soak:view`) as you ask for it there and shows what it measured when it ends
+(`server/performance.js`). It's for finding what a computer can carry and where a step's time
+goes: a server test's soak answers pass or fail with a few numbers; this keeps the whole of it.
+
+- **What's asked for**: the players (2 to 100), the minutes (1 to 120; the first two aren't
+  judged), whether the players start fights (field battles among them, on as the page opens),
+  whether they're all in one town, and where the views are made (the world's thread, as
+  shipped, or a thread of their own: the `feedThread` setting's two values, for that run only;
+  the server's own setting isn't changed).
+- **How it runs**: as a server test does, in a process of its own on the server's computer: a
+  second, throwaway server in a folder of its own with pretend players, each sent views of one
+  world. Nothing of this server's worlds is touched, but it takes the processors they're
+  stepped with, so with players in the page asks first, and the run says who was in. One test
+  runs at a time, a performance test or a server test. While it goes the page says how long
+  it's been going of how long it's to take, with the last lines the soak said (a line a
+  minute: the steps' 99th percentile, how many are in the battle, how busy its thread is), and
+  **Stop** ends it (a stopped run leaves no statistics: the soak writes them at its end).
+- **What's shown after**, for the run chosen in **Runs** (the one just ended, of itself):
+  whether anything failed and what; the steps counted, their mean and the lengths half, 90 in a
+  hundred and 99 in a hundred were within; the worst minute's 99th percentile and how many
+  minutes were over the budget; the pace kept; what the views cost a step and what each player
+  was sent; memory; and then
+  - **Each minute**, charted: a step's 99th percentile (the dashed line is the 50 ms budget)
+    and mean, how busy the world's thread was, how many were in the battle, the world's memory
+    and the server's;
+  - **Where a step's time went**: each pass of a step over the whole run, the dearest first,
+    with its seconds, its share and what one call cost (the 24 dearest);
+  - **How long steps took**: how many ended within each length;
+  - **The steps that came late** (over 50 ms; the latest 32): when, how long, and the passes
+    that were slowest in each. The soak's report carries them (`late`: `server-metrics.js`
+    `lateOf`).
+  **Copy it as text** copies the run with those tables, tab-separated, to paste to whoever
+  reads it or into a spreadsheet.
+- **Runs** are kept in `performance-runs.json` in the server's folder, the newest 12, across
+  restarts; **Clear** lets them all go.
+
+Its numbers are this computer's, with whatever else it was doing: compare runs made the same
+way on the same machine, and run it with nobody in. The routes are the admin's alone: `GET
+/api/v1/server/performance` (what can be asked for, the run going and its last lines, who's
+in, whether a server test is going, the runs in short), `POST {options: {players, minutes,
+fights, oneTown, feedThread}}` (with players in, only with `confirmed: true`; else 409
+`players-in`; 409 `performance` for what isn't a run or while a test is going), `DELETE
+/api/v1/server/performance/going` (stop), `GET /api/v1/server/performance/:id` (a run whole:
+its statistics, what it said, and it all as text; 404 `no-run`) and `DELETE
+/api/v1/server/performance` (clear). `test/performance.test.js`, `test/admin.test.js` and
+`e2e/admin.spec.js` hold it.
 
 ### The restore drill
 

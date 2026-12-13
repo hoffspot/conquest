@@ -18,6 +18,7 @@
 // certificate of the server's own.
 
 import { DEVICE_TESTS_FILE, DeviceTests } from "./storage/devicetests.js";
+import { PERFORMANCE_FILE, PerformanceRuns } from "./storage/performance.js";
 import { SERVER_TESTS_FILE, ServerTestResults } from "./storage/servertests.js";
 import { randomBytes } from "node:crypto";
 import http from "node:http";
@@ -163,6 +164,8 @@ export class WorldServer {
         server.deviceTests = new DeviceTests(path.join(root, DEVICE_TESTS_FILE));
         // (The results of the server's own tests, run from the admin page: servertests.js, storage/servertests.js)
         server.serverTestResults = new ServerTestResults(path.join(root, SERVER_TESTS_FILE));
+        // (And its performance tests' runs: performance.js, storage/performance.js)
+        server.performanceRuns = new PerformanceRuns(path.join(root, PERFORMANCE_FILE));
         // (The networks a ban closes to newcomers, and how many newcomers an address brings: access/networks.js)
         server.networks = await Networks.open(root, options.clock ? { clock: options.clock } : {});
         // (How much each player does in an hour of a public world: access/anomalies.js)
@@ -1072,6 +1075,7 @@ export class WorldServer {
         this.restoreDrills.close();
         this.offsite.close();
         this.manage.serverTests.close();
+        this.manage.performance.close();
         clearInterval(this.looking);
         clearInterval(this.waking);
         clearInterval(this.keeping);

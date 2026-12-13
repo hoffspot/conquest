@@ -44,6 +44,7 @@ import { runOf } from "./storage/measures.js";
 import { ensureFolder, exists, FILE_MODE, readGzip, readJSON, saveHash, SERVER_JOURNAL, stampOf, writeGzip } from "./storage/files.js";
 import { Ledgering } from "./ledgering.js";
 import { LAYOUT_VERSION } from "./storage/folder.js";
+import { PerformanceRunner } from "./performance.js";
 import { SERVER_PACK, ServerTestRunner } from "./servertests.js";
 import { schemaReason } from "./storage/settings.js";
 import { NewerDataError, SERVER_VERSION } from "./storage/versions.js";
@@ -168,6 +169,9 @@ export class Management {
 
         /** The server's own tests (servertests.js), played from the admin page's Server tests: each in a process of its own, its result kept (storage/servertests.js). */
         this.serverTests = new ServerTestRunner({ look: () => this.#look(), store: { add: (result) => this.server.serverTestResults?.add(result) } });
+
+        /** The performance tests (performance.js), played from the admin page's Performance: the soak as asked for there, in a process of its own, each run kept whole (storage/performance.js). */
+        this.performance = new PerformanceRunner({ look: () => this.#look(), store: { add: (run) => this.server.performanceRuns?.add(run) } });
     }
 
     #world(id) {
@@ -471,10 +475,38 @@ export class Management {
             throw new Refused(409, "players-in", `${playing === 1 ? "A player is" : `${playing} players are`} in: a test takes the processors their worlds are stepped with. Confirm to run it anyway.`);
         }
 
+        // (One test of either kind at a time: each wants the processors to itself)
+        if (this.performance.state) {
+            throw new Refused(409, "servertests", "A performance test is going: one at a time.");
+        }
+
         try {
             return this.serverTests.start(pack ? SERVER_PACK : tests, { by, pack: Boolean(pack) });
         } catch (error) {
             throw new Refused(409, "servertests", error.message);
+        }
+    }
+
+    /**
+     * A performance test begun (`options`: performance.js performanceOptions): refused if one's
+     * going or a server test is, if what's asked isn't a run, or if players are in and it wasn't
+     * `confirmed` (as the server's tests are). Returns the runner's status.
+     */
+    startPerformance({ options = {}, confirmed = false, by = null } = {}) {
+        const playing = this.playersIn();
+
+        if (playing && !confirmed) {
+            throw new Refused(409, "players-in", `${playing === 1 ? "A player is" : `${playing} players are`} in: a test takes the processors their worlds are stepped with. Confirm to run it anyway.`);
+        }
+
+        if (this.serverTests.state) {
+            throw new Refused(409, "performance", "A server test is going: one at a time.");
+        }
+
+        try {
+            return this.performance.start(options, { by });
+        } catch (error) {
+            throw new Refused(409, "performance", error.message);
         }
     }
 
