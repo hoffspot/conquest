@@ -208,8 +208,14 @@ describe("the view feed's copy of a world (core/feedtap.js, core/feedcopy.js)", 
         tap.shadow("me", true);
         copy.feed.onFrame = (id, bytes, step) => frames.push([step, decodeFrame(bytes)]);
 
+        // (And something happens in that step that they'd have to hear of)
+        tap.heard([{ type: "join", time: 0, id: "o1", name: "Other", realm: "human" }]);
         tap.flush(0);
         assert.deepEqual(frames, [], "nothing in the step their hero's dress is asked across");
+        // (A lockstep copy's shadow is owed nothing of it: it's held to its copy from the word
+        // it begins at, and told of that step's a step late it was told of what its copy had
+        // had already, which the shadow soak met as a difference)
+        assert.deepEqual(copy.feed.viewers.get("me").owed, []);
         tap.flush(1);
         assert.equal(frames.length, 1);
         assert.equal(frames[0][0], 1);
