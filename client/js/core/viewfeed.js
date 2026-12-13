@@ -84,6 +84,44 @@ export const MOVED = 16;
  */
 export const SUMMARY_WAIT = 10;
 
+// Whether two values of a hero's own state (core/selfstate.js selfOf: numbers, words, lists and
+// plain tables of them) are the same
+function alike(a, b) {
+    if (a === b) {
+        return true;
+    }
+
+    if (a === null || b === null || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) {
+        return false;
+    }
+
+    if (Array.isArray(a)) {
+        if (a.length !== b.length) {
+            return false;
+        }
+
+        for (let k = 0; k < a.length; k++) {
+            if (!alike(a[k], b[k])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    let fields = 0;
+
+    for (const key in a) {
+        if (!(key in b) || !alike(a[key], b[key])) {
+            return false;
+        }
+
+        fields++;
+    }
+
+    return fields === Object.keys(b).length;
+}
+
 // (The parts of the summary that are everyone's: core/summary.js)
 const SHARED_PARTS = new Set(WORLD_PARTS);
 
@@ -489,30 +527,28 @@ export class ViewFeed {
     // What's changed of a player's own hero's state since they were last told of it, as a
     // frame's `delta` says it (core/selfstate.js selfWith): each field that's another value
     // now, and null for one no longer said. `own` is what the session last told them
-    // (Session.toldSelf: its `state` as it was made, where that came along; else read of its text)
+    // (Session.toldSelf: its `state` as it was made, where that came along; else read of its
+    // text). Each field's held to what it was as it is, and only what's changed is written:
+    // written to be compared, every field of everyone's every step, it was a tenth more of
+    // the feed's time
     #selfChanges(viewer, own) {
         const now = own.state ?? decode(own.hero);
         const was = viewer.selfKeys;
-        const next = new Map();
         let changes = "";
 
         for (const key in now) {
-            const text = encode(now[key]);
-
-            next.set(key, text);
-
-            if (was?.get(key) !== text) {
-                changes += `${changes ? "," : ""}${JSON.stringify(key)}:${text}`;
+            if (!was || !alike(was[key], now[key])) {
+                changes += `${changes ? "," : ""}${JSON.stringify(key)}:${encode(now[key])}`;
             }
         }
 
-        for (const key of was?.keys() ?? []) {
-            if (!next.has(key)) {
+        for (const key in was) {
+            if (!(key in now)) {
                 changes += `${changes ? "," : ""}${JSON.stringify(key)}:null`;
             }
         }
 
-        viewer.selfKeys = next;
+        viewer.selfKeys = now;
 
         return `{${changes}}`;
     }
