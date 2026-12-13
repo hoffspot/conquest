@@ -5388,9 +5388,14 @@ crowds.
   with. They have a place whatever the number, beside it, and count in the room. The player's own
   hero is never looked at.
 - **The rest, in the order:** the nearest the camera first. One in full keeps its place from one
-  only just before it (`MARSHAL.margin`), so two as near aren't swapped back and forth. And
-  anyone more than 45 metres from the camera is in their crowd whatever room there is, as the
-  folk are.
+  only just before it, so two as near aren't swapped back and forth: by 3 places
+  (`MARSHAL.margin`), by twice as many as are in full (`MARSHAL.heroes`), or by a quarter of all
+  the other players about (`MARSHAL.among`), whichever's most. In a hundred walking about each
+  other three places are crossed in a moment, and with a narrow margin no body was built before
+  its hero had lost its place. A body begun for one who's lost their place is given up at once,
+  not finished and then let go: it held the place meanwhile, and on a slow device fewer were in
+  full than had room. And anyone more than 45 metres from the camera is in their crowd whatever
+  room there is, as the folk are.
 - **A figure for each people, sex and class** (`hero:orc:f:heavy:great`, `heroKind`): the figure
   their people's townsfolk are drawn from (`heroFigureLook`: plain and light), in armour as heavy
   as the hero's and bearing their kind of arms, one that fights so and casts (*A hero's class in
