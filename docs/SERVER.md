@@ -2370,7 +2370,7 @@ nothing of this server's worlds is touched.
 | Soak | Server soak with 300 links open | 4 min | 2 players, and 300 more links to the play socket held open at once: none refused (6C-5: what a Mac must take with its limit on open files) |
 | Soak | Server soak, 30 minutes; 2 hours | 31 min; 2 h | 8 players. The 2 hours is the one that judges memory (flat after the first hour) |
 | Soak | Replicated-world soak | 11 min | 8 players playing from views alone: what the views cost, the bytes each is sent |
-| Soak | Shadow soak | 11 min | 8 players in lockstep, each also sent its views and holding every frame to its own copy: nothing may differ; and what the views cost, dark (3-17). Not in the pack: gate (a) reads it (*The first replicated world*, below) |
+| Soak | Shadow soak | 11 min | 8 players in lockstep, each also sent its views and holding every frame to its own copy: nothing may differ; and what the views cost, dark (3-17). Four of them run to the nearest dungeon, go in, come out and go in again, so a dungeon's floor and its door are held too. Not in the pack: gate (a) reads it (*The first replicated world*, below) |
 | Restart | Drain and restart drill | 2 min | 25 players given 20 seconds' notice, drained, the server started again: back within 30 s at the 95th percentile, as who they were, no character lost (6C-3's gate) |
 | Restart | Trading while the server's killed | 3 min | A second world server of its own, keeping its worlds in its database too, with 4 players passing gold back and forth; its process killed dead 6 times with no warning and started again. Each time, and at the end, the heroes it kept have all their gold between them and no more (6D-4) |
 
