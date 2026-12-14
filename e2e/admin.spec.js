@@ -560,7 +560,7 @@ test("Server tests: the server's own suites listed by group; a quick look played
     const top = tab.locator(".panel", { hasText: "The server's own suites" });
 
     // Its suites, by group, each with about how long it takes; the pack in series; no results yet
-    await expect(tab.locator(".panel h2")).toHaveText(["Server tests", "Load", "Step", "Soak", "Restart", "Restore drill", "Results"]);
+    await expect(tab.locator(".panel h2")).toHaveText(["Server tests", "Load", "Step", "Soak", "Restart", "The first replicated world: gate (a)", "Restore drill", "Results"]);
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("Stage 1's gate");
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("about 15 min");
     await expect(tab.locator('tr[data-test="soak-120"]')).toContainText("about 2 hours");
@@ -569,6 +569,24 @@ test("Server tests: the server's own suites listed by group; a quick look played
     await expect(top.getByRole("button", { name: /^Run all in series \(7 tests, about \d+ min\)$/ })).toBeVisible();
     await expect(top).toContainText("Nobody's in: a good time to run them.");
     await expect(tab).toContainText("None yet: no test has been run here.");
+
+    // The plan's gate (a), as this server can tell it: what the build holds met, the rest not yet;
+    // one of its keeper's own said done here, and taken back; a test it reads run from its line
+    const gate = tab.locator(".panel", { hasText: "The first replicated world: gate (a)" });
+
+    await expect(gate.locator("#gatea")).toHaveText("6 of 17 conditions are met.");
+    await expect(gate.locator("dl.facts")).toContainText("ReplicationOff: every world's played in lockstep");
+    await expect(gate.locator('tr[data-gate="forecast"]')).toContainText("Met");
+    await expect(gate.locator('tr[data-gate="forecast"]')).toContainText("Held by test/forecast.test.js");
+    await expect(gate.locator('tr[data-gate="shadow"]')).toContainText("Not run here yet: Server tests, Shadow soak.");
+    await expect(gate.locator('tr[data-gate="shadow"]').getByRole("button", { name: "Run its test" })).toBeEnabled();
+    await expect(gate.locator('tr[data-gate="kill-switch"]')).toContainText("set Replication to off under Settings");
+    await gate.locator('tr[data-gate="kill-switch"]').getByRole("button", { name: "Say it's done" }).click();
+    await expect(tab.locator("#gatea")).toHaveText("7 of 17 conditions are met.");
+    await expect(tab.locator('tr[data-gate="kill-switch"]')).toContainText(/Said done by .+, \d{4}-\d\d-\d\d\./);
+    await tab.locator('tr[data-gate="kill-switch"]').getByRole("button", { name: "Take it back" }).click();
+    await expect(tab.locator("#gatea")).toHaveText("6 of 17 conditions are met.");
+    await expect(tab.locator('tr[data-test="soak-shadow"]')).toContainText("Shadow soak, 10 minutes");
 
     // Begun: said to be going, with a way to stop it, and no other to be begun meanwhile; ended, its result
     await tab.locator('tr[data-test="load-quick"]').getByRole("button", { name: "Run" }).click();

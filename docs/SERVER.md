@@ -877,6 +877,7 @@ history.json.gz          how it's been running, for Health's charts (the last da
 device-tests.json        the device tests' results players' games have sent (the newest 500: Device tests, below)
 server-tests.json        the results of the server's own tests, run from the management page (the newest 40: Server tests, below)
 performance-runs.json    the performance tests' runs, each with its statistics (the newest 12: Performance testing, below)
+gates.json               what you've said is done of the plan's gate (a), with who and when (The first replicated world, below)
 restore-drill.json       how the last restore drill went, and when the backups were last proved to restore (The restore drill, below)
 offsite.json             the off-site set's bucket (its address and its key's id, never its secret) and how the last went (Off-site backups, above)
 pellagos.db              the server's database, only with storage set to keep one beside the
@@ -2369,6 +2370,7 @@ nothing of this server's worlds is touched.
 | Soak | Server soak with 300 links open | 4 min | 2 players, and 300 more links to the play socket held open at once: none refused (6C-5: what a Mac must take with its limit on open files) |
 | Soak | Server soak, 30 minutes; 2 hours | 31 min; 2 h | 8 players. The 2 hours is the one that judges memory (flat after the first hour) |
 | Soak | Replicated-world soak | 11 min | 8 players playing from views alone: what the views cost, the bytes each is sent |
+| Soak | Shadow soak | 11 min | 8 players in lockstep, each also sent its views and holding every frame to its own copy: nothing may differ; and what the views cost, dark (3-17). Not in the pack: gate (a) reads it (*The first replicated world*, below) |
 | Restart | Drain and restart drill | 2 min | 25 players given 20 seconds' notice, drained, the server started again: back within 30 s at the 95th percentile, as who they were, no character lost (6C-3's gate) |
 | Restart | Trading while the server's killed | 3 min | A second world server of its own, keeping its worlds in its database too, with 4 players passing gold back and forth; its process killed dead 6 times with no warning and started again. Each time, and at the end, the heroes it kept have all their gold between them and no more (6D-4) |
 
@@ -2449,6 +2451,41 @@ fights, oneTown, feedThread}}` (with players in, only with `confirmed: true`; el
 its statistics, what it said, and it all as text; 404 `no-run`) and `DELETE
 /api/v1/server/performance` (clear). `test/performance.test.js`, `test/admin.test.js` and
 `e2e/admin.spec.js` hold it.
+
+### The first replicated world: gate (a)
+
+The plan asks for a list of things to be true before a replicated world opens to players: one
+world of 8, entered by key (generated/multiplayer_scaling_plan.md, *The four gates*, gate (a)).
+The Server tests tab has them as a list, each **Met** or **Not yet** with why, and how many are
+met (`server/access/gate.js` `gateA`, as `publicReady` is for public worlds). It opens nothing:
+a replicated world is opened by hand, with the server's Replication setting and a world's
+netcode. Each condition is one of three kinds:
+
+- **Read by the server**, from the latest result of one of its own tests (one stopped or that
+  couldn't be played isn't a run), with **Run its test** beside it:
+  - *Stage 1's gate passed on the Mac*: the Server test of that name said "met", on a Mac. Met
+    on another computer, it says so, and isn't: the gate's run is the Mac's.
+  - *A shadow soak with nothing differing*: the **Shadow soak** passed, with no differences in
+    frames that were held to a copy (none held proves nothing).
+  - *Dark views within their cost*: the same soak's views at no more than 0.5 ms of a step on
+    the mean and 20 KB a second each player.
+  - *No player's game has reported its shadow differing in the last 7 days*: a game opened with
+    `?shadow` that finds a difference sends it as a crash report is sent; those kept by any
+    world here count against it.
+- **Held by the build**: the welcome's size and time, the forecast's limits over the mirror,
+  the six replicated browser tests, the refusal's words, the far door's limit. A running server
+  can't find these out; each names the test that holds it, which every release has passed.
+- **Yours to say**: seven nights of shadow with nothing differing and 100 bot-hours (the nightly
+  Scale workflow on GitHub, and soaks on the Mac); the kill switch rehearsed here; a release's
+  rollback rehearsed on the Mac and on Linux; and the phone checkpoints P2 to P5. Each says how
+  it's done. **Say it's done** marks one, with who said so and when; **Take it back** unmarks
+  it. Both are journalled. They're kept in `gates.json` in the server's folder.
+
+The routes are the admin's alone: `GET /api/v1/server/gates` (`a`: `ready`, `met`, `of`, each
+condition with its `kind`, `met` and `why`, and how the server's set: `replication`,
+`newWorlds`, how many worlds are `replicated`) and `POST /api/v1/server/gates/a {id, done}`
+(400 `bad-request` for a condition there isn't, or one the server reads for itself).
+`test/gate.test.js`, `test/admin.test.js` and `e2e/admin.spec.js` hold it.
 
 ### The restore drill
 
