@@ -560,7 +560,7 @@ test("Server tests: the server's own suites listed by group; a quick look played
     const top = tab.locator(".panel", { hasText: "The server's own suites" });
 
     // Its suites, by group, each with about how long it takes; the pack in series; no results yet
-    await expect(tab.locator(".panel h2")).toHaveText(["Server tests", "Load", "Step", "Soak", "Restart", "The first replicated world: gate (a)", "Restore drill", "Results"]);
+    await expect(tab.locator(".panel h2")).toHaveText(["Server tests", "Load", "Step", "Soak", "Restart", "The first replicated world: gate (a)", "More than 8 in a public world: gate (b)", "Restore drill", "Results"]);
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("Stage 1's gate");
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("about 15 min");
     await expect(tab.locator('tr[data-test="soak-120"]')).toContainText("about 2 hours");
@@ -587,6 +587,21 @@ test("Server tests: the server's own suites listed by group; a quick look played
     await tab.locator('tr[data-gate="kill-switch"]').getByRole("button", { name: "Take it back" }).click();
     await expect(tab.locator("#gatea")).toHaveText("6 of 17 conditions are met.");
     await expect(tab.locator('tr[data-test="soak-shadow"]')).toContainText("Shadow soak, 10 minutes");
+
+    // And gate (b), the cap past 8: read from how the server's set and kept, and saying so raises nothing
+    const second = tab.locator(".panel", { hasText: "More than 8 in a public world: gate (b)" });
+
+    await expect(second.locator("#gateb")).toHaveText(/^\d+ of 27 conditions are met\.$/);
+    await expect(second.locator("dl.facts")).toContainText("The most a world here may take now8");
+    await expect(second.locator('tr[data-gate="offsite"]')).toContainText("No bucket's set for them");
+    await expect(second.locator('tr[data-gate="soak-steps"]')).toContainText("Not played here yet: Performance, 20 players or more, starting fights.");
+    await expect(second.locator('tr[data-gate="hardening"]')).toContainText("Held by test/hardening.test.js");
+    await expect(second.locator('tr[data-gate="drain"]').getByRole("button", { name: "Run its test" })).toBeEnabled();
+    await second.locator('tr[data-gate="legal"]').getByRole("button", { name: "Say it's done" }).click();
+    await expect(tab.locator('tr[data-gate="legal"]')).toContainText(/Said done by .+, \d{4}-\d\d-\d\d\./);
+    await tab.locator('tr[data-gate="legal"]').getByRole("button", { name: "Take it back" }).click();
+    await expect(tab.locator('tr[data-gate="legal"]')).toContainText("Yours to do");
+    await expect(second.locator("dl.facts")).toContainText("The most a world here may take now8");
 
     // Begun: said to be going, with a way to stop it, and no other to be begun meanwhile; ended, its result
     await tab.locator('tr[data-test="load-quick"]').getByRole("button", { name: "Run" }).click();

@@ -877,7 +877,7 @@ history.json.gz          how it's been running, for Health's charts (the last da
 device-tests.json        the device tests' results players' games have sent (the newest 500: Device tests, below)
 server-tests.json        the results of the server's own tests, run from the management page (the newest 40: Server tests, below)
 performance-runs.json    the performance tests' runs, each with its statistics (the newest 12: Performance testing, below)
-gates.json               what you've said is done of the plan's gate (a), with who and when (The first replicated world, below)
+gates.json               what you've said is done of the plan's gates (a) and (b), with who and when (The first replicated world, below)
 restore-drill.json       how the last restore drill went, and when the backups were last proved to restore (The restore drill, below)
 offsite.json             the off-site set's bucket (its address and its key's id, never its secret) and how the last went (Off-site backups, above)
 pellagos.db              the server's database, only with storage set to keep one beside the
@@ -2483,11 +2483,38 @@ netcode. Each condition is one of three kinds:
   it's done. **Say it's done** marks one, with who said so and when; **Take it back** unmarks
   it. Both are journalled. They're kept in `gates.json` in the server's folder.
 
-The routes are the admin's alone: `GET /api/v1/server/gates` (`a`: `ready`, `met`, `of`, each
-condition with its `kind`, `met` and `why`, and how the server's set: `replication`,
-`newWorlds`, how many worlds are `replicated`) and `POST /api/v1/server/gates/a {id, done}`
-(400 `bad-request` for a condition there isn't, or one the server reads for itself).
-`test/gate.test.js`, `test/admin.test.js` and `e2e/admin.spec.js` hold it.
+**Gate (b), more than 8 in a public world,** is listed under it the same way (`gateB`): what
+the plan asks before a public, replicated world takes 16. Meeting it raises nothing: the cap's
+rule is `server/access/cap.js`, whose `publicReady()` answers no until a release of the server
+raises the tiers (the plan's 3-37), once you've signed the gate. The panel says the most a world
+here may take now.
+
+- **Read by the server**: that gate (a) is met; Nanny Mode on, its country source and list
+  fresh (`nannyReady`); the Contact setting; that the internet comes in through its tunnel and
+  not on a port of its own; that the retention job ran in the last day; the latest **Drain and
+  restart drill** and **Trading while the server's killed** (Server tests); that an off-site
+  set was sent in the last six hours and none has failed since; that the backups were proved to
+  restore in the last 8 days; and the gate's soak, read from **Performance**: the latest run of
+  20 players or more (1.25 times 16), starting fights, that wasn't stopped. That it passed with
+  every minute's 99th-percentile step under 50 ms; that its players were sent 20 KB a second on
+  the mean at the most and 30 for the dearest; and that it was two hours on the Mac. (The
+  plan's 30 KB is a client's worst second, which no run measures: the dearest player's mean is
+  the nearest a run has, and the line says so.)
+- **Held by the build**: what public worlds need (6B-1 to 6B-14), the shared rules, the ledger,
+  the duplication suite, the hardening, fuzz and view-leak tests, the far door's limit and the
+  welcome queue.
+- **Yours to say**: that the soak came through the front players will use; a join storm of 20
+  into a replicated world (no such run exists yet: the line says so); Stage 2's gate on the Mac;
+  10 player-hours on the canary and a view sent again no oftener than once in one (the server
+  counts neither); each alert seen on your phone; moderation and Nanny Mode rehearsed with a
+  second device; the legal checklist; phone checkpoint P6.
+
+The routes are the admin's alone: `GET /api/v1/server/gates` (`a` and `b`: `ready`, `met`, `of`,
+each condition with its `kind`, `met` and `why`; with `a`, how the server's set: `replication`,
+`newWorlds`, how many worlds are `replicated`; with `b`, `cap`) and `POST
+/api/v1/server/gates/a` or `/b` `{id, done}` (400 `bad-request` for a condition there isn't, or
+one the server reads for itself). `test/gate.test.js`, `test/admin.test.js` and
+`e2e/admin.spec.js` hold it.
 
 ### The restore drill
 

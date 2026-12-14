@@ -1,4 +1,5 @@
-// Gate (a) of the plan (generated/multiplayer_scaling_plan.md, *The four gates*): what must be
+// Gates (a) and (b) of the plan (generated/multiplayer_scaling_plan.md, *The four gates*). First
+// gate (a): what must be
 // true before the first replicated world opens to players, one keyed canary of 8. Each condition
 // here is one of three kinds, by where its answer comes from:
 //
@@ -51,8 +52,6 @@ export const GATE_A_CONDITIONS = Object.freeze(
     ].map(Object.freeze),
 );
 
-/** The condition called `id`, or null. */
-export const gateCondition = (id) => GATE_A_CONDITIONS.find((one) => one.id === id) ?? null;
 
 // A number a test's result says of `what` (its `numbers`' pair, as servertests.js numbersOf words
 // it: "0.61 ms", "7012 bytes a second", "0"), or NaN
@@ -127,8 +126,24 @@ const READ = Object.freeze({
  *     with `met` and `why`; `ready` only when every one is met.
  */
 export function gateA({ results = [], shadowReports = null, said = {} } = {}) {
-    const latest = (test) => results.find((one) => one?.test === test && one.verdict !== "stopped" && one.verdict !== "error") ?? null;
-    const conditions = GATE_A_CONDITIONS.map((condition) => {
+    const latest = (test) => latestOf(results, test);
+
+    return judged(GATE_A_CONDITIONS, said, (condition) => {
+        if (condition.id === "shadow-reports") {
+            return shadowReports === null ? { met: false, why: "Not looked at." } : { met: shadowReports === 0, why: shadowReports ? `${shadowReports} reported: the worlds' Crash reports have them.` : "None reported." };
+        }
+
+        return READ[condition.id](latest(condition.test));
+    });
+}
+
+// The latest result of a server test that was a run of it (one stopped, or that couldn't be played, isn't), or null
+const latestOf = (results, test) => results.find((one) => one?.test === test && one.verdict !== "stopped" && one.verdict !== "error") ?? null;
+
+// A gate's conditions, each with `met` and `why`: one held by the build is; one that's its
+// keeper's to say is if they have (`said`: { id: { by, when } }); one read is as `read` finds it
+function judged(all, said, read) {
+    const conditions = all.map((condition) => {
         if (condition.kind === "build") {
             return { ...condition, met: true, why: `Held by ${condition.held}, which every release has passed.` };
         }
@@ -140,13 +155,163 @@ export function gateA({ results = [], shadowReports = null, said = {} } = {}) {
             return { ...condition, met: sure, why: sure ? `Said done by ${done.by || "the server's keeper"}, ${done.when.slice(0, 10)}.` : "Yours to do, and to say here when it's done.", ...(sure ? { said: { by: done.by ?? null, when: done.when } } : {}) };
         }
 
-        if (condition.id === "shadow-reports") {
-            return { ...condition, ...(shadowReports === null ? { met: false, why: "Not looked at." } : { met: shadowReports === 0, why: shadowReports ? `${shadowReports} reported: the worlds' Crash reports have them.` : "None reported." }) };
-        }
-
-        return { ...condition, ...READ[condition.id](latest(condition.test)) };
+        return { ...condition, ...read(condition) };
     });
     const met = conditions.filter((one) => one.met).length;
 
     return { ready: met === conditions.length, met, of: conditions.length, conditions };
+}
+
+// ---- Gate (b): the cap rises above 8 on a public replicated world ----
+//
+// The same three kinds. Meeting them raises nothing: the cap's rule is access/cap.js, whose
+// publicReady() answers no until the tiers are raised (the plan's 3-37), which is its own change
+// and the owner's to sign. This says how near that is.
+
+/**
+ * Gate (b)'s numbers: the first tier past 8 (`cap`) and the soak's players at 1.25 times it;
+ * the soak's lines (every minute's 99th-percentile step under `stepMs`, bytes a second each
+ * player on the mean, and the dearest player's); how long the Mac's soak is (minutes); the
+ * canary's player-hours and how often a view may be sent again in one; how fresh the off-site
+ * set and the restore drill must be (ms: server/offsite.js OFFSITE.stale, restoredrills.js
+ * RESTORE_DRILLS.stale).
+ */
+export const GATE_B = Object.freeze({ cap: 16, soakPlayers: 20, stepMs: 50, meanBytes: 20000, mostBytes: 30000, soakMinutes: 120, playerHours: 10, resends: 1, offsiteFresh: 6 * 3600000, restoreFresh: 8 * 86400000 });
+
+/** The server test gate (b) reads for the drained restart, and for trades kept whole. */
+export const GATE_B_TESTS = Object.freeze({ drain: "drain-drill", trades: "trade-soak" });
+
+/** Gate (b)'s conditions, as GATE_A_CONDITIONS: ids never used again for another. */
+export const GATE_B_CONDITIONS = Object.freeze(
+    [
+        { id: "gate-a", kind: "read", what: "Gate (a) is met: a replicated world has been opened to players, and held" },
+        { id: "nanny", kind: "read", what: "Nanny Mode on, with a country source no older than 62 days and its country list reviewed in the last 90" },
+        { id: "contact", kind: "read", what: "A way to reach whoever runs the server is set (its privacy page says it)" },
+        { id: "front", kind: "read", what: "Reached from the internet through a front, not on a port of its own" },
+        { id: "retention", kind: "read", what: "The retention job ran in the last day" },
+        { id: "drain", kind: "read", test: GATE_B_TESTS.drain, what: "A drained restart: 25 players given notice, the server started again, everyone back (the plan's 6C-3)" },
+        { id: "offsite", kind: "read", what: "Off-site backups are being sent (6C-6)" },
+        { id: "restore", kind: "read", what: "The backups have been proved to restore in the last 8 days (6C-7)" },
+        { id: "trades", kind: "read", test: GATE_B_TESTS.trades, what: "Trading while the server's killed: nothing had twice, nothing lost (6D-4's soak)" },
+        { id: "soak-steps", kind: "read", what: `A replicated-world soak of ${GATE_B.soakPlayers} players (1.25 times a cap of ${GATE_B.cap}), starting fights: it passed, every minute's 99th-percentile step under ${GATE_B.stepMs} ms` },
+        { id: "soak-bytes", kind: "read", what: `The same soak: ${GATE_B.meanBytes / 1000} KB a second each player on the mean at the most, and ${GATE_B.mostBytes / 1000} for the dearest` },
+        { id: "soak-mac", kind: "read", what: `The same soak played for ${GATE_B.soakMinutes / 60} hours on the Mac` },
+        { id: "public-built", kind: "build", held: "test/moderation.test.js", what: "Identity, moderation, reports, the filter and the legal minimum for public worlds are built (6B-1 to 6B-14)" },
+        { id: "shared", kind: "build", held: "test/shared.test.js", what: "A public world must use the shared rules, which hold at 8 (the plan's Stage 2)" },
+        { id: "ledger", kind: "build", held: "test/ledger.test.js", what: "The ledger keeps a trade whole (6D-3)" },
+        { id: "duplication", kind: "build", held: "test/duplication.test.js", what: "The duplication suite passes (6D-4)" },
+        { id: "hardening", kind: "build", held: "test/hardening.test.js", what: "The hardening, fuzz and view-leak tests pass (3-29)" },
+        { id: "queue", kind: "build", held: "test/coming.test.js", what: "The far door's limit and the welcome queue are in (1-25, 1-26)" },
+        { id: "soak-front", kind: "said", what: "That soak was played through the front players will come by", how: "Performance, with the server reached as they'll reach it; a run doesn't record which way its players came." },
+        { id: "storm", kind: "said", what: `A join storm of ${GATE_B.soakPlayers} into a replicated world, spread, put no step over ${GATE_B.stepMs} ms`, how: "No such run exists yet for a replicated world (the load's join storm is lockstep's): to be built before this can be done." },
+        { id: "stage2", kind: "said", what: "Stage 2's gate passed on the Mac, and you've played a shared world of 8 and accept its rules (P1)", how: "npm run soak:server -- --scenario stage2, two hours (contribution.md)." },
+        { id: "canary-hours", kind: "said", what: `${GATE_B.playerHours} player-hours on the canary at the least`, how: "People's time in the replicated world opened at gate (a). The server keeps no count of it." },
+        { id: "canary-resends", kind: "said", what: `On the canary, a view sent again no oftener than ${GATE_B.resends} time a player-hour`, how: "The server keeps no count of it: from what its players say, and a soak's 'views told again'." },
+        { id: "alerts", kind: "said", what: "Each alert has reached your phone once (6A-6)", how: "Overview, Alerts: a test alert reaches the phone; each of the 13 rules seen there once as it fires or is made to." },
+        { id: "rehearsal", kind: "said", what: "Moderation and Nanny Mode rehearsed with a second device", how: "A report made, a mute, a ban and a rename; and a player under Nanny Mode held to the quick phrases (docs/MODERATION.md)." },
+        { id: "legal", kind: "said", what: "The legal checklist is done: the assessments, the privacy notice and rules, the contact address; a lawyer's review if you take one (A1, A10)", how: "docs/MODERATION.md, and the plan's approvals." },
+        { id: "p6", kind: "said", what: `Phone checkpoint P6: joined beside ${GATE_B.cap} spread players, the frame threshold kept, 30 KB a second at the most`, how: "A measured run on the phone in a world of that many (docs/GAME.md, Measuring a device)." },
+    ].map(Object.freeze),
+);
+
+/** A gate's condition called `id` (`gate`: "a" or "b"), or null. */
+export const conditionOf = (gate, id) => ({ a: GATE_A_CONDITIONS, b: GATE_B_CONDITIONS })[gate]?.find((one) => one.id === id) ?? null;
+
+// The latest performance run that's the gate's soak: of GATE_B.soakPlayers or more, starting
+// fights, and a run (not stopped, nor one that couldn't be played); or null
+const soakOf = (runs) => runs.find((run) => run?.options?.players >= GATE_B.soakPlayers && run.options.fights === true && run.verdict !== "stopped" && run.verdict !== "error") ?? null;
+
+/**
+ * Gate (b), as this server can tell it.
+ *
+ * @param {object} told
+ * @param {boolean} [told.gateA] - Whether gate (a) is met (gateA().ready).
+ * @param {object} [told.nanny] - access/nanny.js nannyReady: { ready, missing }.
+ * @param {string} [told.contact] - The server's `contact` setting.
+ * @param {object} [told.internet] - How it's reached: { on, direct, tunneled } (manage.js internet).
+ * @param {object} [told.retention] - retention.js state(): { fresh }.
+ * @param {object} [told.offsite] - offsite.js state(): { set, last: { at }, failed }.
+ * @param {object} [told.restore] - restoredrills.js state(): { verified, last: { ok } }.
+ * @param {object[]} [told.results] - The server's tests' results, the newest first.
+ * @param {object[]} [told.runs] - The performance tests' runs, the newest first (storage/performance.js).
+ * @param {object} [told.said] - What the keeper's said is done: { id: { by, when } }.
+ * @param {number} [told.now] - The time (ms).
+ */
+export function gateB({ gateA: first = false, nanny = null, contact = "", internet = null, retention = null, offsite = null, restore = null, results = [], runs = [], said = {}, now = Date.now() } = {}) {
+    const soak = soakOf(runs);
+    const none = { met: false, why: `Not played here yet: Performance, ${GATE_B.soakPlayers} players or more, starting fights.` };
+    const passed = (result, where) => (!result ? { met: false, why: `Not run here yet: Server tests, ${where}.` } : { met: result.verdict === "pass", why: `Its latest run (${hadOf(result)}) ${result.verdict === "pass" ? "passed" : `ended ${result.verdict ?? "unknown"}`}.` });
+    const READS = {
+        "gate-a": () => ({ met: first === true, why: first === true ? "Every condition of it is met." : "Not yet: The first replicated world, above." }),
+        nanny: () => (!nanny ? { met: false, why: "Not looked at." } : { met: nanny.ready === true, why: nanny.ready === true ? "On, its country source fresh and its list reviewed." : (nanny.missing ?? []).join(" ") || "Not ready." }),
+        contact: () => ({ met: Boolean(String(contact ?? "").trim()), why: String(contact ?? "").trim() ? "Set." : "Its Contact setting is empty." }),
+        front() {
+            if (!internet?.on) {
+                return { met: false, why: "The internet isn't let in at all yet (Settings)." };
+            }
+
+            return internet.tunneled && !internet.direct ? { met: true, why: "Through its tunnel alone." } : { met: false, why: internet.direct ? "It answers on a port of its own, opened to the internet." : "No tunnel's up in front of it." };
+        },
+        retention: () => ({ met: retention?.fresh === true, why: retention?.fresh === true ? "It has." : "It hasn't (it runs soon after the server starts, and every six hours)." }),
+        drain: () => passed(latestOf(results, GATE_B_TESTS.drain), "Drain and restart drill"),
+        trades: () => passed(latestOf(results, GATE_B_TESTS.trades), "Trading while the server's killed"),
+        offsite() {
+            if (!offsite?.set) {
+                return { met: false, why: "No bucket's set for them (Overview, Off-site backups)." };
+            }
+
+            if (offsite.failed || !offsite.last?.at) {
+                return { met: false, why: offsite.failed ? `The last try failed: ${String(offsite.failed.why ?? "").slice(0, 200)}` : "None has been sent yet." };
+            }
+
+            const fresh = now - Date.parse(offsite.last.at) <= GATE_B.offsiteFresh;
+
+            return { met: fresh, why: `The last was sent ${offsite.last.at.slice(0, 16).replace("T", " ")}${fresh ? "." : ": more than six hours ago."}` };
+        },
+        restore() {
+            if (!restore?.verified) {
+                return { met: false, why: "The backups have never been proved to restore (Server tests, Restore drill)." };
+            }
+
+            const fresh = restore.last?.ok === true && now - Date.parse(restore.verified) <= GATE_B.restoreFresh;
+
+            return { met: fresh, why: restore.last?.ok === true ? `Last proved ${restore.verified.slice(0, 10)}${fresh ? "." : ": more than 8 days ago."}` : "The last drill failed." };
+        },
+        "soak-steps"() {
+            if (!soak) {
+                return none;
+            }
+
+            const minutes = Array.isArray(soak.statistics?.minutes) ? soak.statistics.minutes.filter((minute) => Number.isFinite(minute?.p99)) : [];
+            const worst = Math.max(0, ...minutes.map((minute) => minute.p99));
+
+            return { met: soak.verdict === "pass" && minutes.length > 0 && worst < GATE_B.stepMs, why: `${soak.options.players} players, ${soak.options.minutes} minutes (${hadOf(soak)}): ${soak.verdict === "pass" ? "passed" : `ended ${soak.verdict}`}, its worst minute's 99th percentile ${minutes.length ? `${worst} ms` : "unknown"}.` };
+        },
+        "soak-bytes"() {
+            if (!soak) {
+                return none;
+            }
+
+            const [mean, most] = [soak.statistics?.viewers?.bytesASecond, soak.statistics?.viewers?.most];
+
+            if (!Number.isFinite(mean) || !Number.isFinite(most)) {
+                return { met: false, why: `Its latest (${hadOf(soak)}) didn't say what its players were sent.` };
+            }
+
+            // (The plan's line is a client's worst second, which no run measures: the dearest
+            // player's mean over the run is the nearest it has, and is said to be that)
+            return { met: mean <= GATE_B.meanBytes && most <= GATE_B.mostBytes, why: `${(mean / 1000).toFixed(1)} KB a second each on the mean, ${(most / 1000).toFixed(1)} for the dearest player over the run (${hadOf(soak)}). The plan's line is a client's worst second, which no run measures yet.` };
+        },
+        "soak-mac"() {
+            if (!soak) {
+                return none;
+            }
+
+            const long = soak.options.minutes >= GATE_B.soakMinutes;
+
+            return { met: long && onMac(soak), why: `${soak.options.minutes} minutes${onMac(soak) ? " on a Mac" : ", and not on a Mac"} (${hadOf(soak)}).` };
+        },
+    };
+
+    return judged(GATE_B_CONDITIONS, said, (condition) => READS[condition.id]());
 }

@@ -44,7 +44,7 @@ import { runOf } from "./storage/measures.js";
 import { ensureFolder, exists, FILE_MODE, readGzip, readJSON, saveHash, SERVER_JOURNAL, stampOf, writeGzip } from "./storage/files.js";
 import { Ledgering } from "./ledgering.js";
 import { LAYOUT_VERSION } from "./storage/folder.js";
-import { GATE_A, gateA, gateCondition } from "./access/gate.js";
+import { conditionOf, GATE_A, gateA, gateB } from "./access/gate.js";
 import { PerformanceRunner } from "./performance.js";
 import { SERVER_PACK, ServerTestRunner } from "./servertests.js";
 import { schemaReason } from "./storage/settings.js";
@@ -1158,30 +1158,53 @@ export class Management {
             }
         }
 
+        const { server } = this;
+        const results = await server.serverTestResults.all();
+        const first = gateA({ results, shadowReports: shadows, said: await server.gatesSaid.of("a") });
+        const { on, direct, tunneled } = this.internet();
+
         return {
             a: {
-                ...gateA({ results: await this.server.serverTestResults.all(), shadowReports: shadows, said: await this.server.gatesSaid.of("a") }),
-                replication: this.server.settings.get("replication"),
-                newWorlds: this.server.settings.get("newWorlds"),
-                replicated: [...this.server.worlds.keys()].filter((id) => netcodeOf(this.server.metaOf(id)) !== "lockstep").length,
+                ...first,
+                replication: server.settings.get("replication"),
+                newWorlds: server.settings.get("newWorlds"),
+                replicated: [...server.worlds.keys()].filter((id) => netcodeOf(server.metaOf(id)) !== "lockstep").length,
+            },
+            // (Gate (b), the cap past 8 on a public replicated world: read from how the server's
+            // set and kept, its tests and its performance runs. `cap` is what a world may take
+            // now, which meeting this doesn't change: access/cap.js, the plan's 3-37)
+            b: {
+                ...gateB({
+                    gateA: first.ready,
+                    nanny: server.nannyReady(),
+                    contact: server.settings.get("contact"),
+                    internet: { on, direct, tunneled },
+                    retention: server.retention?.state() ?? null,
+                    offsite: await server.offsite.state(),
+                    restore: await server.restoreDrills.state(),
+                    results,
+                    runs: await server.performanceRuns.all(),
+                    said: await server.gatesSaid.of("b"),
+                }),
+                cap: server.settings.get("mostPlayersCeiling"),
             },
         };
     }
 
     /**
-     * One of gate (a)'s conditions that only the server's keeper can know said done, or taken
-     * back (`done`), by `by`: journalled. Refused for a condition there isn't, or one the server
-     * reads for itself.
+     * One of a gate's conditions (`gate`: "a" or "b") that only the server's keeper can know
+     * said done, or taken back (`done`), by `by`: journalled. Refused for a condition there
+     * isn't, or one the server reads for itself.
      */
-    async sayGate(id, done, { by = "the server's admin" } = {}) {
-        const condition = gateCondition(id);
+    async sayGate(gate, id, done, { by = "the server's admin" } = {}) {
+        const condition = conditionOf(gate, id);
 
         if (condition?.kind !== "said") {
             throw new Refused(400, "bad-request", condition ? "That one's read by the server itself: it isn't for saying." : "There's no such condition of the gate.");
         }
 
-        await this.server.gatesSaid.say("a", id, done === true, { by });
-        await this.journal(`Gate (a), ${JSON.stringify(condition.what)}: ${done === true ? "said done" : "no longer said done"} by ${by}.`);
+        await this.server.gatesSaid.say(gate, id, done === true, { by });
+        await this.journal(`Gate (${gate}), ${JSON.stringify(condition.what)}: ${done === true ? "said done" : "no longer said done"} by ${by}.`);
 
         return this.gates();
     }

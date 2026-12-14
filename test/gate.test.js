@@ -8,7 +8,10 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { GATE_A, GATE_A_CONDITIONS, GATE_A_TESTS, GATE_KINDS, gateA, gateCondition, onMac } from "../server/access/gate.js";
+import { conditionOf, GATE_A, GATE_A_CONDITIONS, GATE_A_TESTS, GATE_B, GATE_B_CONDITIONS, GATE_B_TESTS, GATE_KINDS, gateA, gateB, onMac } from "../server/access/gate.js";
+import { publicReady } from "../server/access/cap.js";
+import { OFFSITE } from "../server/offsite.js";
+import { RESTORE_DRILLS } from "../server/restoredrills.js";
 import { numbersOf, SERVER_PACK, serverTest } from "../server/servertests.js";
 import { GATES_FILE, GatesSaid } from "../server/storage/gates.js";
 
@@ -43,8 +46,10 @@ describe("gate (a)'s conditions (server/access/gate.js GATE_A_CONDITIONS)", () =
             }
         }
 
-        assert.equal(gateCondition("p4").kind, "said");
-        assert.equal(gateCondition("nothing"), null);
+        assert.equal(conditionOf("a", "p4").kind, "said");
+        assert.equal(conditionOf("a", "nothing"), null);
+        assert.equal(conditionOf("b", "p4"), null, "(a gate's conditions are its own)");
+        assert.equal(conditionOf("c", "p4"), null);
     });
 
     it("reads a shadow soak the server can play: 8 players, each a shadow, its differences and what the dark views cost among its numbers; asked for by name", () => {
@@ -156,5 +161,124 @@ describe("what a server's keeper has said is done (server/storage/gates.js)", ()
         } finally {
             await rm(folder, { recursive: true, force: true });
         }
+    });
+});
+
+// A performance run as the server keeps one (server/performance.js), the gate's soak unless said otherwise
+const run = ({ players = 20, minutes = 120, fights = true, verdict = "pass", machine = MAC, p99 = [12, 30, 41], mean = 9000, most = 14000 } = {}) => ({ id: "r", options: { players, minutes, fights, oneTown: false, feedThread: "world" }, verdict, machine, started: "2026-12-20T01:00:00.000Z", version: "2.0.2400", statistics: { minutes: p99.map((each, minute) => ({ minute, p99: each })), viewers: { bytesASecond: mean, most } } });
+const NOW = Date.parse("2026-12-20T12:00:00Z");
+// Everything gate (b) reads, as a server that's ready has it
+const ready = (more = {}) => ({
+    gateA: true,
+    nanny: { ready: true, missing: [] },
+    contact: "keeper@example.invalid",
+    internet: { on: true, direct: false, tunneled: true },
+    retention: { fresh: true },
+    offsite: { set: true, last: { at: "2026-12-20T10:00:00.000Z" }, failed: null },
+    restore: { verified: "2026-12-18T03:00:00.000Z", last: { ok: true } },
+    results: [result(GATE_B_TESTS.drain, []), result(GATE_B_TESTS.trades, [])],
+    runs: [run()],
+    said: Object.fromEntries(GATE_B_CONDITIONS.filter(({ kind }) => kind === "said").map(({ id }) => [id, { by: "the server's admin", when: "2026-12-20T10:00:00.000Z" }])),
+    now: NOW,
+    ...more,
+});
+
+describe("gate (b)'s conditions (server/access/gate.js GATE_B_CONDITIONS)", () => {
+    it("are the plan's for the cap past 8 on a public world, each of a kind, with ids that aren't gate (a)'s", () => {
+        assert.deepEqual(GATE_B_CONDITIONS.map(({ id }) => id), ["gate-a", "nanny", "contact", "front", "retention", "drain", "offsite", "restore", "trades", "soak-steps", "soak-bytes", "soak-mac", "public-built", "shared", "ledger", "duplication", "hardening", "queue", "soak-front", "storm", "stage2", "canary-hours", "canary-resends", "alerts", "rehearsal", "legal", "p6"]);
+        assert.deepEqual(GATE_B_CONDITIONS.filter(({ id }) => conditionOf("a", id)), []);
+        // (The first tier past 8, its soak at 1.25 times it; and how fresh is as the server's own alerts hold)
+        assert.deepEqual([GATE_B.cap, GATE_B.soakPlayers, GATE_B.stepMs, GATE_B.meanBytes, GATE_B.mostBytes], [16, 20, 50, 20000, 30000]);
+        assert.deepEqual([GATE_B.offsiteFresh, GATE_B.restoreFresh], [OFFSITE.stale, RESTORE_DRILLS.stale]);
+
+        for (const condition of GATE_B_CONDITIONS) {
+            assert.ok(GATE_KINDS.includes(condition.kind) && condition.what, condition.id);
+
+            if (condition.kind === "build") {
+                assert.ok(existsSync(path.join(ROOT, condition.held)), `${condition.held} is there`);
+            }
+
+            if (condition.test) {
+                assert.ok(serverTest(condition.test), `${condition.test} is one of the server's tests`);
+            }
+
+            if (condition.kind === "said") {
+                assert.ok(condition.how, `${condition.id} says how it's done`);
+            }
+        }
+    });
+});
+
+describe("gate (b), told (server/access/gate.js gateB)", () => {
+    it("is not met by a server told nothing: only what the build holds; and raises no cap however it's met", () => {
+        const gate = gateB();
+
+        assert.deepEqual(gate.conditions.filter(({ met }) => met).map(({ id }) => id), ["public-built", "shared", "ledger", "duplication", "hardening", "queue"]);
+        assert.deepEqual([gate.ready, gate.met, gate.of], [false, 6, 27]);
+
+        const met = gateB(ready());
+
+        assert.deepEqual([met.ready, met.met, met.of], [true, 27, 27]);
+        // (The cap's rule is another's, and still says no: access/cap.js, the plan's 3-37)
+        assert.equal(publicReady().ready, false);
+    });
+
+    it("reads how the server's set and kept: gate (a), Nanny Mode, its contact, its front, retention, the off-site set and the restore drill", () => {
+        const lacks = (more, id) => one(gateB(ready(more)), id);
+
+        assert.match(lacks({ gateA: false }, "gate-a").why, /Not yet/);
+        assert.deepEqual([lacks({ nanny: { ready: false, missing: ["Nanny Mode is off: turn it on in Settings.", "Its list is due a review."] } }, "nanny").met, lacks({ nanny: { ready: false, missing: ["Nanny Mode is off: turn it on in Settings.", "Its list is due a review."] } }, "nanny").why], [false, "Nanny Mode is off: turn it on in Settings. Its list is due a review."]);
+        assert.equal(lacks({ contact: "  " }, "contact").met, false);
+        // (A port of its own opened to the internet is no front, tunnel or none)
+        assert.match(lacks({ internet: { on: true, direct: true, tunneled: true } }, "front").why, /a port of its own/);
+        assert.match(lacks({ internet: { on: true, direct: false, tunneled: false } }, "front").why, /No tunnel/);
+        assert.match(lacks({ internet: { on: false, direct: false, tunneled: false } }, "front").why, /isn't let in at all/);
+        assert.equal(lacks({ retention: { fresh: false } }, "retention").met, false);
+        assert.match(lacks({ offsite: { set: false } }, "offsite").why, /No bucket/);
+        assert.match(lacks({ offsite: { set: true, last: { at: "2026-12-20T10:00:00.000Z" }, failed: { at: "x", why: "the bucket said no" } } }, "offsite").why, /the bucket said no/);
+        assert.match(lacks({ offsite: { set: true, last: { at: "2026-12-20T05:00:00.000Z" }, failed: null } }, "offsite").why, /more than six hours ago/);
+        assert.match(lacks({ offsite: { set: true, last: null, failed: null } }, "offsite").why, /None has been sent/);
+        assert.match(lacks({ restore: { verified: null, last: null } }, "restore").why, /never been proved/);
+        assert.match(lacks({ restore: { verified: "2026-12-01T03:00:00.000Z", last: { ok: true } } }, "restore").why, /more than 8 days ago/);
+        assert.match(lacks({ restore: { verified: "2026-12-18T03:00:00.000Z", last: { ok: false } } }, "restore").why, /last drill failed/);
+    });
+
+    it("reads the drills from the server's tests, and the soak from its performance runs: the latest of 20 or more with fights, on the Mac for two hours", () => {
+        const lacks = (more, id) => one(gateB(ready(more)), id);
+
+        assert.match(lacks({ results: [] }, "drain").why, /Not run here yet: Server tests, Drain and restart drill/);
+        assert.equal(lacks({ results: [result(GATE_B_TESTS.drain, [], { verdict: "fail" }), result(GATE_B_TESTS.trades, [])] }, "drain").met, false);
+        assert.equal(lacks({ results: [result(GATE_B_TESTS.drain, [])] }, "trades").met, false);
+
+        assert.match(lacks({ runs: [] }, "soak-steps").why, /Not played here yet: Performance, 20 players or more, starting fights/);
+        // (Too few, or no fights, isn't the gate's soak; one stopped isn't a run)
+        assert.equal(lacks({ runs: [run({ players: 16 }), run({ fights: false }), run({ verdict: "stopped" })] }, "soak-steps").met, false);
+        assert.equal(lacks({ runs: [run({ verdict: "stopped" }), run()] }, "soak-steps").met, true);
+        assert.match(lacks({ runs: [run({ p99: [12, 50, 20] })] }, "soak-steps").why, /worst minute's 99th percentile 50 ms/);
+        assert.equal(lacks({ runs: [run({ p99: [12, 50, 20] })] }, "soak-steps").met, false);
+        assert.equal(lacks({ runs: [run({ verdict: "fail" })] }, "soak-steps").met, false);
+        assert.equal(lacks({ runs: [run({ p99: [] })] }, "soak-steps").met, false, "no minute said is none proved");
+
+        assert.match(one(gateB(ready()), "soak-bytes").why, /9\.0 KB a second each on the mean, 14\.0 for the dearest player over the run .* a client's worst second, which no run measures yet/);
+        assert.equal(lacks({ runs: [run({ mean: 20001 })] }, "soak-bytes").met, false);
+        assert.equal(lacks({ runs: [run({ most: 30001 })] }, "soak-bytes").met, false);
+        assert.equal(lacks({ runs: [run({ mean: 20000, most: 30000 })] }, "soak-bytes").met, true);
+
+        assert.equal(lacks({ runs: [run({ minutes: 30 })] }, "soak-mac").met, false);
+        assert.match(lacks({ runs: [run({ machine: LINUX })] }, "soak-mac").why, /120 minutes, and not on a Mac/);
+        // (And what such a soak says of its steps and bytes is still read off another machine)
+        assert.equal(lacks({ runs: [run({ machine: LINUX, minutes: 6 })] }, "soak-steps").met, true);
+    });
+
+    it("takes its keeper's word for the rest, one at a time", () => {
+        const told = ready();
+
+        delete told.said.storm;
+
+        const gate = gateB(told);
+
+        assert.deepEqual([gate.ready, gate.met], [false, 26]);
+        assert.match(one(gate, "storm").how, /No such run exists yet/);
+        assert.match(one(gate, "legal").why, /Said done by the server's admin, 2026-12-20/);
     });
 });

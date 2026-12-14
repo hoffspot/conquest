@@ -2787,7 +2787,8 @@ async function renderServerTests() {
                 ),
             ),
         ),
-        gatePanel(gates.a, { again: renderServerTests, going, run: (id) => begin({ test: id }, labelOf(id), minutes(tests.find((test) => test.id === id)?.minutes ?? 0)) }),
+        gatePanel("a", gates.a, { again: renderServerTests, going, run: (id) => begin({ test: id }, labelOf(id), minutes(tests.find((test) => test.id === id)?.minutes ?? 0)) }),
+        gatePanel("b", gates.b, { again: renderServerTests, going, run: (id) => begin({ test: id }, labelOf(id), minutes(tests.find((test) => test.id === id)?.minutes ?? 0)) }),
         restoreDrillPanel(drill, { status, again: renderServerTests }),
         panel(
             "Results",
@@ -2857,30 +2858,42 @@ async function renderServerTests() {
     }
 }
 
-// The plan's gate (a), the first replicated world, as the server can tell it (server/access/gate.js;
-// generated/multiplayer_scaling_plan.md, the four gates): each condition met or not, and why. One
+// One of the plan's gates as the server can tell it (server/access/gate.js;
+// generated/multiplayer_scaling_plan.md, the four gates): (a), the first replicated world, or (b),
+// the cap past 8 on a public one (`which`). Each condition met or not, and why. One
 // the server reads from a test of its own has that test's Run beside it; one only its keeper can
 // know is said done here, or taken back. It opens nothing: the canary's opened by hand
-function gatePanel(gate, { again, going, run }) {
+function gatePanel(which, gate, { again, going, run }) {
     const status = h("p", { class: "warning", role: "status" });
-    const say = async (id, done) => (await doing(() => call("POST", "/server/gates/a", { id, done }), { status })) && again();
+    const say = async (id, done) => (await doing(() => call("POST", `/server/gates/${which}`, { id, done }), { status })) && again();
     const KINDS = { read: "Read by the server", build: "Held by the build", said: "Yours to say" };
+    const first = which === "a";
 
     return panel(
-        "The first replicated world: gate (a)",
-        h("p", { class: "muted small" }, "What the plan asks before a replicated world opens to players: one world of 8, entered by key. The server reads what it can from its own tests and from what players' games have reported; the tests every release has passed hold some of it; the rest only you can know, and say here. Nothing's opened by this: a replicated world is opened by hand, with Replication (Settings) and a world's netcode."),
-        h("p", { id: "gatea", class: gate.ready ? "good" : "warning" }, gate.ready ? `All ${gate.of} conditions are met.` : `${gate.met} of ${gate.of} conditions are met.`),
-        facts([
-            ["Replication", { off: "Off: every world's played in lockstep", dark: "Dark: views made and counted, never sent", on: "On: worlds set to replicated may be played" }[gate.replication] ?? String(gate.replication)],
-            ["New worlds", gate.newWorlds === "replicated" ? "Replicated" : "Lockstep"],
-            ["Replicated worlds here", String(gate.replicated)],
-        ]),
+        first ? "The first replicated world: gate (a)" : "More than 8 in a public world: gate (b)",
+        h(
+            "p",
+            { class: "muted small" },
+            first
+                ? "What the plan asks before a replicated world opens to players: one world of 8, entered by key. The server reads what it can from its own tests and from what players' games have reported; the tests every release has passed hold some of it; the rest only you can know, and say here. Nothing's opened by this: a replicated world is opened by hand, with Replication (Settings) and a world's netcode."
+                : "What the plan asks before a public, replicated world takes more than 8 players: 16 first. Read from how this server's set and kept, its tests and its performance runs; held by the build's tests; or yours to say. Meeting it raises nothing: the cap is raised a tier at a time by a release of the server, once you've signed this gate.",
+        ),
+        h("p", { id: `gate${which}`, class: gate.ready ? "good" : "warning" }, gate.ready ? `All ${gate.of} conditions are met.` : `${gate.met} of ${gate.of} conditions are met.`),
+        facts(
+            first
+                ? [
+                      ["Replication", { off: "Off: every world's played in lockstep", dark: "Dark: views made and counted, never sent", on: "On: worlds set to replicated may be played" }[gate.replication] ?? String(gate.replication)],
+                      ["New worlds", gate.newWorlds === "replicated" ? "Replicated" : "Lockstep"],
+                      ["Replicated worlds here", String(gate.replicated)],
+                  ]
+                : [["The most a world here may take now", String(gate.cap)]],
+        ),
         h(
             "div",
             { class: "table" },
             h(
                 "table",
-                { id: "gateaconditions" },
+                { id: `gate${which}conditions`, class: "gateconditions" },
                 h("thead", {}, h("tr", {}, ["", "Condition", "", ""].map((head) => h("th", {}, head)))),
                 h(
                     "tbody",

@@ -106,9 +106,10 @@
 //                                           players in, only `confirmed` (else 409 players-in, with how many)
 //   DELETE /server/servertests/going        the one going stopped, and those still to come
 //   GET    /server/servertests/:id          a result whole, with its text; DELETE /server/servertests clears them
-//   GET    /server/gates                    the plan's gate (a), the first replicated world, as this server can
-//                                           tell it (access/gate.js): each condition met or not, and why;
-//                                           POST /server/gates/a {id, done} says one of its keeper's own done
+//   GET    /server/gates                    the plan's gates (a), the first replicated world, and (b), the cap
+//                                           past 8 on a public one, as this server can tell them
+//                                           (access/gate.js): each condition met or not, and why; POST
+//                                           /server/gates/a or /b {id, done} says one of its keeper's own done
 //   GET    /server/performance              performance testing (performance.js): what can be asked for, the run
 //                                           going (and the last lines it said), and the runs kept, in short
 //   POST   /server/performance {options, confirmed?}   the soak begun as asked for; with players in, `confirmed`
@@ -1296,10 +1297,10 @@ export function apiHandler(server, { mac = false } = {}) {
 
             return manage.gates();
         }],
-        ["POST", /^\/server\/gates\/a$/, { server: true }, async (request, body) => {
+        ["POST", /^\/server\/gates\/(a|b)$/, { server: true }, async (request, body, [, gate]) => {
             const principal = admin(request);
 
-            return doing(async () => manage.sayGate(String(body?.id ?? ""), body?.done === true, { by: byOf(principal) }));
+            return doing(async () => manage.sayGate(gate, String(body?.id ?? ""), body?.done === true, { by: byOf(principal) }));
         }],
         ["GET", /^\/server\/performance$/, { server: true }, async (request) => {
             admin(request);

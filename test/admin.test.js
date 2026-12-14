@@ -1099,6 +1099,25 @@ describe("the management page's gate (a) (server/access/gate.js; docs/SERVER.md,
         assert.deepEqual([(await call("POST", "/server/gates/a", { id: "stage1", done: true })).json.error, (await call("POST", "/server/gates/a", { id: "nothing", done: true })).json.error], ["bad-request", "bad-request"]);
         assert.equal((await call("POST", "/server/gates/a", { id: "kill-switch", done: false })).json.a.met, 8);
         assert.match((await call("GET", "/server/journal")).text ?? JSON.stringify((await call("GET", "/server/journal")).json), /Gate \(a\), .*kill switch.*no longer said done/i);
+
+        // (Gate (b), the cap past 8: read from how the server's set and kept; its keeper's own said the same way, and its own)
+        const second = (await call("GET", "/server/gates")).json.b;
+        const of = (gate, id) => gate.conditions.find((one) => one.id === id);
+
+        assert.deepEqual([second.ready, second.of, second.cap], [false, 27, 8]);
+        assert.deepEqual(["gate-a", "contact", "front", "offsite", "restore", "drain", "soak-steps"].map((id) => of(second, id).met), [false, false, false, false, false, false, false]);
+        assert.deepEqual(["public-built", "ledger", "hardening"].map((id) => of(second, id).met), [true, true, true]);
+        assert.match(of(second, "offsite").why, /No bucket/);
+
+        const told = (await call("POST", "/server/gates/b", { id: "legal", done: true })).json;
+
+        assert.equal(of(told.b, "legal").met, true);
+        assert.equal(told.b.met, second.met + 1);
+        assert.equal(told.a.met, 8, "(gate (a)'s are its own)");
+        assert.deepEqual([(await call("POST", "/server/gates/b", { id: "kill-switch", done: true })).json.error, (await call("POST", "/server/gates/a", { id: "legal", done: true })).json.error, (await call("POST", "/server/gates/c", { id: "legal", done: true })).status], ["bad-request", "bad-request", 404]);
+        assert.ok(JSON.parse(await readFile(path.join(server.root, GATES_FILE), "utf8")).b.legal.when);
+        // (And no cap's raised by any of it)
+        assert.equal(server.settings.get("mostPlayersCeiling"), 8);
     });
 });
 
