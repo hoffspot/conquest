@@ -43,6 +43,12 @@ export const BOT = Object.freeze({
     fightSize: 6,
     // How near (m) a foe has to be for it to go for them (a fight it starts meets some 30 m off)
     foeNear: 60,
+    // One that delves (its `delve`): how near a dungeon's way in (m) it asks to go in, how often
+    // (ms) it asks to go in or out till it has, and how long (ms) it stays in and stays out
+    delveNear: 30,
+    delveAsk: 10000,
+    delveIn: 180000,
+    delveOut: 60000,
 });
 
 export class Bot {
@@ -54,10 +60,26 @@ export class Bot {
      *     sent out: core/host.js AFK).
      * @param {number} [options.seed] - Where it sends itself, and which way its fights face.
      * @param {object} [options.timing] - As BOT.
+     * @param {boolean} [options.shadow] - Whether it asks for its frames beside lockstep and
+     *     holds each to its copy (core/shadow.js).
+     * @param {boolean} [options.delve] - Whether it makes for the dungeon nearest where it came
+     *     in, goes in, stays a while (BOT.delveIn), comes out by the way it went in, and after a
+     *     while (BOT.delveOut) goes in again: so a shadow's frames are held to its copy on a
+     *     dungeon's floor and across its door both ways.
      * @param {Function} [options.onEvents] - Told each step's events as its copy plays them.
      */
-    constructor(joining, { idle = false, seed = 1, timing = BOT, shadow = false, onEvents = null } = {}) {
+    constructor(joining, { idle = false, seed = 1, timing = BOT, shadow = false, delve = false, onEvents = null } = {}) {
         this.joining = joining;
+        this.delve = delve;
+
+        /**
+         * A delver's goings in: how many times it came onto a dungeon's floor (`entered`) and
+         * back out of doors (`out`: by its door, or fallen and risen in town), how long it's
+         * been inside (`inside`, ms), and how many of its shadow's frames were held to its copy
+         * while it was (`held`).
+         */
+        this.delves = { entered: 0, out: 0, inside: 0, held: 0 };
+        this.delving = { site: null, inside: false, turn: 0, ask: 0, at: 0, held: 0 };
         // (Told what its copy hears, a step's events at a time: a scenario playing over it,
         // scripts/stage2.js)
         this.onEvents = onEvents;
@@ -139,6 +161,10 @@ export class Bot {
         this.steps += steps;
         this.time += ms;
 
+        if (this.delve) {
+            this.#delved();
+        }
+
         if (!this.idle && !this.kicked && !this.joining.astray) {
             this.#play();
         }
@@ -157,6 +183,23 @@ export class Bot {
         }
 
         this.home ??= [...me.square];
+
+        if (this.delve && this.#delve(me)) {
+            return;
+        }
+
+        // (A delver on its way: it runs to the dungeon's way in and stops for no one, till it's
+        // well within asking to go in. It fights again inside)
+        if (this.delve && !this.delving.inside && me.map === "town" && (this.home[0] - me.x) * (this.home[0] - me.x) + (this.home[1] - me.y) * (this.home[1] - me.y) > timing.delveNear * timing.delveNear * 0.5) {
+            if (this.time >= this.nextMove) {
+                this.nextMove = this.time + timing.every;
+                this.foe = null;
+                this.#ask({ type: "move", to: [Math.round(this.home[0] + this.#roll() * timing.delveNear * 0.5), Math.round(this.home[1] + this.#roll() * timing.delveNear * 0.5)], run: true });
+                this.moves++;
+            }
+
+            return;
+        }
 
         // (The foe it's set on, as its copy of the world has it; or the one it last went for, while
         // that one stands near and isn't running: its copy's order let go of a moment now and then)
@@ -191,6 +234,82 @@ export class Bot {
             this.#ask({ type: "move", to: [Math.round(x + this.#roll() * timing.roam), Math.round(y + this.#roll() * timing.roam)] });
             this.moves++;
         }
+    }
+
+    // A delver's goings in, counted: whether it's on a dungeon's floor now, its time there, and
+    // its shadow's frames held to its copy meanwhile. Coming in or out, where it roams is where
+    // it stands, and when it next turns about is a while off
+    #delved() {
+        const { host, timing, delving } = this;
+        const me = host.battle.actor(this.joining.me);
+        const held = this.joining.shadow?.counts.compared ?? 0;
+        const inside = Boolean(me && me.map !== "town" && host.world.maps[me.map]?.dungeon);
+
+        if (delving.inside) {
+            this.delves.inside += this.time - delving.at;
+            this.delves.held += Math.max(0, held - delving.held);
+        }
+
+        delving.at = this.time;
+        delving.held = held;
+
+        if (me && inside !== delving.inside) {
+            delving.inside = inside;
+            delving.turn = this.time + (inside ? timing.delveIn : timing.delveOut);
+            this.delves[inside ? "entered" : "out"]++;
+            this.home = [...me.square];
+        }
+    }
+
+    // A delver's next ask, if one's due: out of doors, to go in at the dungeon nearest where it
+    // came in, once it's roamed near its way in; inside and its while there done, to go out by
+    // the way it went in. Returns whether it asked, or is on its way to the door it asked for
+    #delve(me) {
+        const { host, timing, delving } = this;
+
+        delving.site ??=
+            host.world.plan.sites
+                .filter(({ kind, theme }) => kind === "dungeon" && theme !== "hell")
+                .map((site) => ({ site, far: (site.at[0] - me.x) * (site.at[0] - me.x) + (site.at[1] - me.y) * (site.at[1] - me.y) }))
+                .sort((a, b) => a.far - b.far || (a.site.id < b.site.id ? -1 : 1))[0]?.site ?? null;
+
+        if (!delving.site || this.time < delving.turn) {
+            return false;
+        }
+
+        if (!delving.inside) {
+            // (On another map that's no dungeon's: nothing to ask of it there)
+            if (me.map !== "town") {
+                return false;
+            }
+
+            // (Its way there: roaming about the dungeon's place brings it near)
+            const [x, y] = delving.site.at;
+
+            this.home = [Math.floor(x), Math.floor(y)];
+
+            if ((x - me.x) * (x - me.x) + (y - me.y) * (y - me.y) > timing.delveNear * timing.delveNear) {
+                return false;
+            }
+        }
+
+        // (Its way in, there once the ground about it's been made)
+        const door = host.world.interiors?.buildings.get(`site:${delving.site.id}`)?.door;
+
+        if (!door) {
+            return false;
+        }
+
+        // (Asked, and on its way to the door: nothing else meanwhile, or a foe it went for
+        // would have it turn back each time; asked again if it hasn't crossed in a while)
+        if (this.time < delving.ask) {
+            return true;
+        }
+
+        delving.ask = this.time + timing.delveAsk;
+        this.#ask({ type: "enter", link: door.id, run: true });
+
+        return true;
     }
 
     // Ask the host to do something, and nothing more till it's been done (in its copy too)
@@ -257,6 +376,7 @@ export class Bot {
             moves: this.moves,
             fights: this.fights,
             engaged: this.engaged,
+            ...(this.delve ? { delves: { ...this.delves } } : {}),
             seen: this.seen,
             kicked: this.kicked,
         };

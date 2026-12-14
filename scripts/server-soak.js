@@ -56,6 +56,11 @@
 //     --shadow     every whole copy asks for its frames beside lockstep and holds each to its
 //                  copy (core/shadow.js; the plan's 3-17), the views dark if nothing else is
 //                  said. It fails if any frame differs from the copy it was held to
+//     --dungeon    every second whole copy makes for the dungeon nearest where it came in, goes
+//                  in, stays three minutes, comes out by the way it went in and after a minute
+//                  goes in again (core/bot.js `delve`): with --shadow, frames held to a copy on
+//                  a dungeon's floor and across its door. It fails if none got onto a floor in
+//                  a run of 30 minutes or more (the run there is 3 or 4 on seed 2)
 //     --untimed    what depends on the machine's speed is said and not judged: a slow minute,
 //                  the world's pace, its memory's growth. For a hosted runner, whose clock is
 //                  no gate (.github/workflows/scale.yml's shadow soak); never the Mac's
@@ -110,7 +115,7 @@ const memory = () => {
 
 // --- A player, in a process of its own (--join) ---
 
-async function play({ port, world, key, name, race, seed, shadow = false, stage2 = null }) {
+async function play({ port, world, key, name, race, seed, shadow = false, delve = false, stage2 = null }) {
     const servers = new KnownServers(memory());
     const client = new ServerClient(servers.remember(addressOf(`127.0.0.1:${port}`)), { servers, secure: false });
     const entered = await client.enter({ world, key });
@@ -125,7 +130,7 @@ async function play({ port, world, key, name, race, seed, shadow = false, stage2
     });
     // (Its part in Stage 2's scenario, played over the bot's own: scripts/stage2.js)
     let part = null;
-    const bot = new Bot(joining, { seed, shadow, onEvents: (events) => part?.hear(events) });
+    const bot = new Bot(joining, { seed, shadow, delve, onEvents: (events) => part?.hear(events) });
 
     part = stage2 ? new Stage2Play(joining, bot, stage2) : null;
 
@@ -496,6 +501,23 @@ export function shadowsOf(reports) {
     return { players: had.length, frames: sum("frames"), compared: sum("compared"), late: sum("late"), differences: sum("differences"), lines, failures };
 }
 
+/** How long a run (minutes) has to be for its delvers to have got onto a dungeon's floor (--dungeon). */
+export const DELVE_SURE = 30;
+
+/**
+ * The delvers' goings in, added up (core/bot.js `delves`, of those sent: --dungeon): { players
+ * (how many were sent), reached (how many got onto a floor), entered, out, minutes (inside,
+ * between them), held (their shadows' frames held to a copy there), failures }. It fails if
+ * none got onto a floor in a run of DELVE_SURE minutes or more.
+ */
+export function delvesOf(reports, { minutes }) {
+    const sent = reports.filter((report) => report.delves);
+    const sum = (key) => sent.reduce((all, { delves }) => all + (delves[key] ?? 0), 0);
+    const reached = sent.filter(({ delves }) => delves.entered > 0).length;
+
+    return { players: sent.length, reached, entered: sum("entered"), out: sum("out"), minutes: sum("inside") / 60000, held: sum("held"), failures: sent.length && !reached && minutes >= DELVE_SURE ? [`none of the ${sent.length} sent to a dungeon got onto its floor in ${minutes} minutes`] : [] };
+}
+
 /**
  * A world of a server's watched for `minutes` (from `started`, ms by Date.now): every
  * SERVER_SOAK.every the server's asked how it's keeping up, and what it says of that world and
@@ -550,7 +572,7 @@ export function loopOf(samples) {
     return loops.length ? { mean: Math.round((loops.reduce((sum, one) => sum + one.mean, 0) / loops.length) * 100) / 100, p99: Math.max(...loops.map((one) => one.p99)), max: Math.max(...loops.map((one) => one.max)) } : null;
 }
 
-export async function soakServer({ seed = 2, minutes = 120, players: count = 8, thin = 0, hold = false, fights = false, oneTown = false, tunnel = false, replication = null, shadow = false, feedThread = null, scenario = null, sockets = 0, untimed = false, log = console.log } = {}) {
+export async function soakServer({ seed = 2, minutes = 120, players: count = 8, thin = 0, hold = false, fights = false, oneTown = false, tunnel = false, replication = null, shadow = false, feedThread = null, scenario = null, sockets = 0, untimed = false, dungeon = false, log = console.log } = {}) {
     // (Stage 2's scenario: a `shared` world, everyone human in the humans' town, in parties)
     const stage2 = scenario === "stage2";
 
@@ -599,7 +621,7 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
             const mates = Array.from({ length: STAGE2.party }, (_, j) => `Soak${first + j + 1}`).slice(0, Math.max(0, count - first));
             const part = stage2 ? { stage2: { name: `Soak${k + 1}`, leader: `Soak${first + 1}`, mates, party: first / STAGE2.party } } : {};
 
-            players.push(await player({ port, world: made.world, key: made.ownerKey, name: `Soak${k + 1}`, race, seed: k + 1, shadow, ...part }));
+            players.push(await player({ port, world: made.world, key: made.ownerKey, name: `Soak${k + 1}`, race, seed: k + 1, shadow, delve: dungeon && k % 2 === 1, ...part }));
             log(`Soak${k + 1} in, as ${/^[aeiou]/.test(race) ? "an" : "a"} ${race}`);
         }
 
@@ -635,6 +657,13 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
 
         failures.push(...stayed(reports));
 
+        // (Those sent into a dungeon, --dungeon: that some got there, in a run long enough to)
+        const delves = dungeon ? delvesOf(reports, { minutes }) : null;
+
+        if (delves) {
+            failures.push(...delves.failures);
+        }
+
         // (Each whole copy's shadow: its frames held to its copy, and nothing to differ)
         const shadows = shadow ? shadowsOf(reports) : null;
 
@@ -662,7 +691,7 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
 
         const passes = server.metrics.passesOf(made.world);
 
-        return { seed, minutes, options: { players: count, thin, hold, fights, layout: oneTown ? "one-town" : "spread", tunnel, ...(stage2 ? { scenario } : {}), ...(replication ? { replication } : {}), ...(shadow ? { shadow } : {}), ...(feedThread ? { feedThread } : {}), ...(sockets ? { sockets } : {}), ...(untimed ? { untimed } : {}) }, limits, players: reports, samples, loop: loopOf(samples), ...(held ? { sockets: held } : {}), histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count + thin), ...(shadows ? { shadows } : {}), ...(staged ? { stage2: staged } : {}), judged, resyncs: sum("resyncs"), desyncs: sum("desyncs"), skips: sum("skips"), failures };
+        return { seed, minutes, options: { players: count, thin, hold, fights, layout: oneTown ? "one-town" : "spread", tunnel, ...(stage2 ? { scenario } : {}), ...(replication ? { replication } : {}), ...(shadow ? { shadow } : {}), ...(feedThread ? { feedThread } : {}), ...(sockets ? { sockets } : {}), ...(untimed ? { untimed } : {}), ...(dungeon ? { dungeon } : {}) }, limits, players: reports, samples, loop: loopOf(samples), ...(held ? { sockets: held } : {}), histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count + thin), ...(shadows ? { shadows } : {}), ...(delves ? { delves } : {}), ...(staged ? { stage2: staged } : {}), judged, resyncs: sum("resyncs"), desyncs: sum("desyncs"), skips: sum("skips"), failures };
     } finally {
         for (const one of players) {
             one.stop();
@@ -689,6 +718,7 @@ const { values } = parseArgs({
         "feed-thread": { type: "string" },
         shadow: { type: "boolean" },
         untimed: { type: "boolean" },
+        dungeon: { type: "boolean" },
         scenario: { type: "string" },
         sockets: { type: "string" },
         seed: { type: "string" },
@@ -726,6 +756,7 @@ if (values.join) {
         feedThread: values["feed-thread"] ?? null,
         shadow: values.shadow === true,
         untimed: values.untimed === true,
+        dungeon: values.dungeon === true,
         scenario: values.scenario ?? null,
         sockets: Number(values.sockets ?? 0),
     });
@@ -763,6 +794,12 @@ if (values.join) {
         const { players, frames, compared, late, differences } = report.shadows;
 
         console.log(`Shadows: ${players} players sent ${frames} frames beside lockstep, ${compared} held to their copies (${late} came too late to be), ${differences} differences`);
+    }
+
+    if (report.delves) {
+        const { players, reached, entered, out, minutes: inside, held } = report.delves;
+
+        console.log(`Dungeons: ${reached} of ${players} sent got onto a floor, ${entered} goings in and ${out} out, ${inside.toFixed(1)} minutes inside between them${report.shadows ? `, ${held} frames held to a copy there` : ""}`);
     }
 
     if (report.stage2) {

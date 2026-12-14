@@ -10,7 +10,8 @@ name: Scale
 #
 # And, in a job of its own beside those (`shadow`), the shadow soak: 8 players in lockstep, each
 # also sent its views and holding every frame to its own copy of the world (scripts/server-soak.js
-# --shadow; the plan's 3-17), for 110 minutes a night. Gate (a) asks for seven nights running of
+# --shadow; the plan's 3-17), four of them going into a dungeon and out again all the while
+# (--dungeon), for 110 minutes a night. Gate (a) asks for seven nights running of
 # it with nothing differing and 100 bot-hours: seven nights of 8 for 110 minutes are 102. Each
 # night's is added to a ledger kept with the run (scripts/shadow-nights.js), and the run's
 # summary says how many nights running nothing has differed and their bot-hours.
@@ -196,7 +197,7 @@ jobs:
       # copies of the world on a runner's four processors keep no clock worth judging, and no
       # time here is a gate; a frame that differs is the same on any machine)
       - name: Soak, 8 players, each a shadow
-        run: npm run soak:server -- --minutes "$MINUTES_SHADOWED" --players ${{ github.event_name == 'pull_request' && '2' || '8' }} --shadow --untimed --seed "$SEED" --out test-results/shadow-nights/report.json
+        run: npm run soak:server -- --minutes "$MINUTES_SHADOWED" --players ${{ github.event_name == 'pull_request' && '2' || '8' }} --shadow --dungeon --untimed --seed "$SEED" --out test-results/shadow-nights/report.json
 
       # (Whatever came of it: a night that couldn't be played is kept as one that didn't pass.
       # A pull request's is counted and said, and kept nowhere)

@@ -16,7 +16,7 @@ import { STEP_MS } from "../client/js/core/battle.js";
 import { LIMITS } from "../server/access/limits.js";
 import { SETTINGS } from "../server/storage/settings.js";
 import { WORLD_SETTINGS } from "../server/storage/worlds.js";
-import { holdSockets, judge, limitsFor, loopOf, SERVER_SOAK, soakServer, socketFailures, SOCKETS, stayed, viewsOf } from "../scripts/server-soak.js";
+import { DELVE_SURE, delvesOf, holdSockets, judge, limitsFor, loopOf, SERVER_SOAK, soakServer, socketFailures, SOCKETS, stayed, viewsOf } from "../scripts/server-soak.js";
 import { PLAY_LIMITS } from "../server/play.js";
 import { WorldServer } from "../server/world-server.js";
 
@@ -204,6 +204,16 @@ describe("the server soak's players", () => {
         assert.equal(viewsOf({ passes: { "flush.views": { seconds: 0.001, calls: 100 } }, work: {} }, 3), null);
         assert.equal(viewsOf({ passes: {}, work: { "views.frames": 5 } }, 3), null);
         assert.deepEqual(viewsOf({ passes: { "flush.views": { seconds: 0.02, calls: 100 } }, work: { "views.frames": 200, "views.bytes": 6000, "views.records": 700, "views.known": 4000 } }, 2), { ms: 0.2, frames: 200, bytes: 6000, records: 700, known: 20, bytesASecond: 600 });
+    });
+
+    it("adds up those sent to a dungeon, and fails a run long enough for them to have got there in which none did (--dungeon)", () => {
+        const sent = (delves) => ({ name: "x", delves });
+        const reports = [{ name: "stayed" }, sent({ entered: 2, out: 1, inside: 240000, held: 4800 }), sent({ entered: 0, out: 0, inside: 0, held: 0 })];
+
+        assert.deepEqual(delvesOf(reports, { minutes: 110 }), { players: 2, reached: 1, entered: 2, out: 1, minutes: 4, held: 4800, failures: [] });
+        assert.deepEqual(delvesOf([sent({ entered: 0, out: 0, inside: 0, held: 0 })], { minutes: 2 }).failures, [], "too short to have got there");
+        assert.deepEqual(delvesOf([sent({ entered: 0, out: 0, inside: 0, held: 0 })], { minutes: DELVE_SURE }).failures, [`none of the 1 sent to a dungeon got onto its floor in ${DELVE_SURE} minutes`]);
+        assert.deepEqual(delvesOf([{ name: "stayed" }], { minutes: 110 }).failures, [], "no one sent");
     });
 
     it("holds two whole copies' frames to their copies beside lockstep with the frames made on a thread of their own (the server's feedThread setting; the scaling plan's 4-12): none differs", { timeout: 180000 }, async () => {
