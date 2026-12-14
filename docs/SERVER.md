@@ -2476,7 +2476,9 @@ netcode. Each condition is one of three kinds:
   the six replicated browser tests, the refusal's words, the far door's limit. A running server
   can't find these out; each names the test that holds it, which every release has passed.
 - **Yours to say**: seven nights of shadow with nothing differing and 100 bot-hours (the nightly
-  Scale workflow on GitHub, and soaks on the Mac); the kill switch rehearsed here; a release's
+  Scale workflow on GitHub plays it, 8 shadows for 110 minutes, and its run's summary says how
+  many nights running nothing has differed and their bot-hours: `scripts/shadow-nights.js`;
+  soaks on the Mac count too); the kill switch rehearsed here; a release's
   rollback rehearsed on the Mac and on Linux; and the phone checkpoints P2 to P5. Each says how
   it's done. **Say it's done** marks one, with who said so and when; **Take it back** unmarks
   it. Both are journalled. They're kept in `gates.json` in the server's folder.

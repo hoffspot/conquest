@@ -225,9 +225,17 @@ town, 25 four to a town, 25 spread, 25 spread at night, 25 spread with fights, a
 (a replicated world, its players sent views and holding no copy) with 8 players and with 25 starting fights, ten minutes each (all below). It runs every
 night (03:17 UTC), by hand from the Actions tab (Scale, Run workflow: the seed, how long each load
 plays, how long the soak), and on a pull request that changes what it runs (`scripts/load.js`,
-`scripts/server-soak.js`, `scripts/view-soak.js`, `client/js/core/probe.js`, `client/js/core/bot.js` or the workflow):
+`scripts/server-soak.js`, `scripts/view-soak.js`, `scripts/shadow-nights.js`, `client/js/core/probe.js`, `client/js/core/bot.js` or the workflow):
 there, the first three loads for 30 seconds each, a two-minute soak of 1 and 12, and two minutes of 8 players sent views. It keeps its
-reports with the run as `scale-reports` and is ended at 90 minutes. It isn't a required check, and
+reports with the run as `scale-reports` and is ended at 90 minutes. A second job beside it,
+`shadow`, plays the shadow soak (`npm run soak:server -- --shadow --untimed`: 8 players in lockstep, each
+holding every frame of its views to its own copy; `--untimed` says what the runner's speed decides, a slow minute, the world's pace, its memory's growth, and doesn't judge it) for 110 minutes a night (2 players for two
+minutes on a pull request; ended at 150 minutes), and fails if anything differs. Gate (a) of the
+scaling plan asks for seven nights running of it and 100 bot-hours, which seven such nights are:
+`scripts/shadow-nights.js` adds each night's to a ledger the job fetches from the run before and
+keeps with its own (the artifact `shadow-nights`; a pull request's is counted and kept nowhere),
+and the run's summary says how many nights running nothing has differed and their bot-hours
+(`test/shadow-nights.test.js`). It isn't a required check, and
 no time in it is a gate: a hosted runner's clock differs by half from one machine to the next. It
 fails only by what's the same on any machine (a run that can't be made, players who didn't stay in,
 a report not as its schema says, a replicated world's mirror told what couldn't be so) or a mean step over 50 ms, which no working world reaches

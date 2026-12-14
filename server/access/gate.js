@@ -40,7 +40,7 @@ export const GATE_A_CONDITIONS = Object.freeze(
         { id: "browser", kind: "build", held: "e2e/replicated.spec.js", what: "The six replicated browser tests pass" },
         { id: "refusal", kind: "build", held: "test/netcode.test.js", what: "The refusal's words for a world played another way shipped a release before" },
         { id: "far-door", kind: "build", held: "test/farway.test.js", what: "The far door's limit is in (the plan's 1-25)" },
-        { id: "nights", kind: "said", what: `${GATE_A.nights} nights running of shadow with nothing differing, ${GATE_A.botHours} bot-hours at the least`, how: "The nightly Scale workflow's reports on GitHub, and shadow soaks on the Mac." },
+        { id: "nights", kind: "said", what: `${GATE_A.nights} nights running of shadow with nothing differing, ${GATE_A.botHours} bot-hours at the least`, how: "The nightly Scale workflow on GitHub plays it (its shadow job), and its run's summary says how many nights running nothing has differed and their bot-hours. Shadow soaks on the Mac count too." },
         { id: "kill-switch", kind: "said", what: "The kill switch rehearsed on this server", how: "With someone in a replicated world, set Replication to off under Settings: they're sent out with its words, and let back in when it's on again." },
         { id: "rollback-mac", kind: "said", what: "A release's rollback rehearsed on the Mac", how: "An update that fails goes back to the version before with every world as it was (docs/SERVER.md, Updating): made to fail once on purpose, and seen to." },
         { id: "rollback-linux", kind: "said", what: "A release's rollback rehearsed on Linux", how: "The same on a Linux server." },
