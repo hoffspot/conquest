@@ -56,6 +56,9 @@
 //     --shadow     every whole copy asks for its frames beside lockstep and holds each to its
 //                  copy (core/shadow.js; the plan's 3-17), the views dark if nothing else is
 //                  said. It fails if any frame differs from the copy it was held to
+//     --untimed    what depends on the machine's speed is said and not judged: a slow minute,
+//                  the world's pace, its memory's growth. For a hosted runner, whose clock is
+//                  no gate (.github/workflows/scale.yml's shadow soak); never the Mac's
 //
 // Writes the report to test-results/server-soak/report.json. Exits 1 if it fails.
 
@@ -547,7 +550,7 @@ export function loopOf(samples) {
     return loops.length ? { mean: Math.round((loops.reduce((sum, one) => sum + one.mean, 0) / loops.length) * 100) / 100, p99: Math.max(...loops.map((one) => one.p99)), max: Math.max(...loops.map((one) => one.max)) } : null;
 }
 
-export async function soakServer({ seed = 2, minutes = 120, players: count = 8, thin = 0, hold = false, fights = false, oneTown = false, tunnel = false, replication = null, shadow = false, feedThread = null, scenario = null, sockets = 0, log = console.log } = {}) {
+export async function soakServer({ seed = 2, minutes = 120, players: count = 8, thin = 0, hold = false, fights = false, oneTown = false, tunnel = false, replication = null, shadow = false, feedThread = null, scenario = null, sockets = 0, untimed = false, log = console.log } = {}) {
     // (Stage 2's scenario: a `shared` world, everyone human in the humans' town, in parties)
     const stage2 = scenario === "stage2";
 
@@ -641,7 +644,10 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
 
         const judged = judge(samples);
 
-        failures.push(...judged.failures);
+        // (What the machine's speed decides, said and not judged where that's asked: --untimed)
+        if (!untimed) {
+            failures.push(...judged.failures);
+        }
 
         // (The scenario: what it was to do, done; and the rules held, on every copy)
         const staged = stage2 ? judgeStage2(reports, { minutes }) : null;
@@ -656,7 +662,7 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
 
         const passes = server.metrics.passesOf(made.world);
 
-        return { seed, minutes, options: { players: count, thin, hold, fights, layout: oneTown ? "one-town" : "spread", tunnel, ...(stage2 ? { scenario } : {}), ...(replication ? { replication } : {}), ...(shadow ? { shadow } : {}), ...(feedThread ? { feedThread } : {}), ...(sockets ? { sockets } : {}) }, limits, players: reports, samples, loop: loopOf(samples), ...(held ? { sockets: held } : {}), histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count + thin), ...(shadows ? { shadows } : {}), ...(staged ? { stage2: staged } : {}), judged, resyncs: sum("resyncs"), desyncs: sum("desyncs"), skips: sum("skips"), failures };
+        return { seed, minutes, options: { players: count, thin, hold, fights, layout: oneTown ? "one-town" : "spread", tunnel, ...(stage2 ? { scenario } : {}), ...(replication ? { replication } : {}), ...(shadow ? { shadow } : {}), ...(feedThread ? { feedThread } : {}), ...(sockets ? { sockets } : {}), ...(untimed ? { untimed } : {}) }, limits, players: reports, samples, loop: loopOf(samples), ...(held ? { sockets: held } : {}), histograms: server.metrics.histogramsOf(made.world), passes, views: viewsOf(passes, count + thin), ...(shadows ? { shadows } : {}), ...(staged ? { stage2: staged } : {}), judged, resyncs: sum("resyncs"), desyncs: sum("desyncs"), skips: sum("skips"), failures };
     } finally {
         for (const one of players) {
             one.stop();
@@ -682,6 +688,7 @@ const { values } = parseArgs({
         replication: { type: "string" },
         "feed-thread": { type: "string" },
         shadow: { type: "boolean" },
+        untimed: { type: "boolean" },
         scenario: { type: "string" },
         sockets: { type: "string" },
         seed: { type: "string" },
@@ -718,6 +725,7 @@ if (values.join) {
         replication: values.replication ?? null,
         feedThread: values["feed-thread"] ?? null,
         shadow: values.shadow === true,
+        untimed: values.untimed === true,
         scenario: values.scenario ?? null,
         sockets: Number(values.sockets ?? 0),
     });
@@ -770,6 +778,10 @@ if (values.join) {
     }
 
     console.log(`Memory ${judged.settled ? `${Math.round(judged.settled / 1048576)} MB an hour in, ${Math.round(judged.latest / 1048576)} MB at the end (${judged.growth >= 0 ? "+" : ""}${Math.round(judged.growth * 100)}%)` : "not yet an hour in"}; steps' worst minute p99 ${judged.worstP99.toFixed(1)} ms; pace ${(judged.pace * 100).toFixed(1)}%`);
+    if (report.options.untimed && judged.failures.length) {
+        console.log(`Said, not judged (--untimed):\n${judged.failures.map((why) => `  ${why}`).join("\n")}`);
+    }
+
     console.log(report.failures.length ? `Failed:\n${report.failures.map((why) => `  ${why}`).join("\n")}` : "Passed");
     process.exit(report.failures.length ? 1 : 0);
 }

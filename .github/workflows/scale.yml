@@ -8,6 +8,13 @@ name: Scale
 # Every night, by hand (Actions, Scale, Run workflow), and briefly on a pull request that changes
 # what it runs.
 #
+# And, in a job of its own beside those (`shadow`), the shadow soak: 8 players in lockstep, each
+# also sent its views and holding every frame to its own copy of the world (scripts/server-soak.js
+# --shadow; the plan's 3-17), for 110 minutes a night. Gate (a) asks for seven nights running of
+# it with nothing differing and 100 bot-hours: seven nights of 8 for 110 minutes are 102. Each
+# night's is added to a ledger kept with the run (scripts/shadow-nights.js), and the run's
+# summary says how many nights running nothing has differed and their bot-hours.
+#
 # It isn't one of CI's jobs and isn't a required check (contribution.md, "The repository's
 # settings"): a hosted runner's clock differs by half from one machine to the next, so no time
 # here is a gate. What fails it is what's the same on any machine: a run that couldn't be made,
@@ -32,6 +39,9 @@ on:
       minutes:
         description: How long the thin players' soak and each replicated world's play (minutes)
         default: "10"
+      shadow:
+        description: How long the shadow soak plays (minutes)
+        default: "110"
   pull_request:
     paths:
       - scripts/load.js
@@ -39,6 +49,7 @@ on:
       - scripts/view-soak.js
       - client/js/core/probe.js
       - client/js/core/bot.js
+      - scripts/shadow-nights.js
       - .github/workflows/scale.yml
 
 concurrency:
@@ -50,6 +61,7 @@ env:
   # (A pull request's are short: that they run at all is what's being checked)
   SECONDS_PLAYED: ${{ github.event.inputs.seconds || (github.event_name == 'pull_request' && '30' || '120') }}
   MINUTES_SOAKED: ${{ github.event.inputs.minutes || (github.event_name == 'pull_request' && '2' || '10') }}
+  MINUTES_SHADOWED: ${{ github.event.inputs.shadow || (github.event_name == 'pull_request' && '2' || '110') }}
 
 jobs:
   scale:
@@ -143,5 +155,68 @@ jobs:
             test-results/load/
             test-results/server-soak/report.json
             test-results/view-soak/
+          retention-days: 30
+          if-no-files-found: ignore
+
+  # The shadow soak, beside the rest: a difference fails it, as does a soak that couldn't be played
+  shadow:
+    runs-on: ubuntu-latest
+    # (110 minutes of play, and the players' coming in and going out)
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      # (To fetch the ledger the night before's run kept)
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # (The nights so far: the ledger of the newest run on main that kept one. None yet, or
+      # none to be had: tonight's the first)
+      - name: The nights before
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p test-results/shadow-nights
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/scale.yml/runs?branch=main&status=completed&per_page=30" --jq '.workflow_runs[] | select(.event != "pull_request") | .id'); do
+            if gh run download "$run" --repo "$GITHUB_REPOSITORY" --name shadow-nights --dir test-results/shadow-nights 2>/dev/null; then
+              echo "The ledger kept by run $run"
+              break
+            fi
+          done
+          test -f test-results/shadow-nights/ledger.json || echo "No ledger kept yet: tonight's is the first"
+
+      # (On a pull request, 2 shadows for 2 minutes: that it plays, and counts. Untimed: eight
+      # copies of the world on a runner's four processors keep no clock worth judging, and no
+      # time here is a gate; a frame that differs is the same on any machine)
+      - name: Soak, 8 players, each a shadow
+        run: npm run soak:server -- --minutes "$MINUTES_SHADOWED" --players ${{ github.event_name == 'pull_request' && '2' || '8' }} --shadow --untimed --seed "$SEED" --out test-results/shadow-nights/report.json
+
+      # (Whatever came of it: a night that couldn't be played is kept as one that didn't pass.
+      # A pull request's is counted and said, and kept nowhere)
+      - name: Count the nights
+        if: always()
+        run: node scripts/shadow-nights.js --ledger test-results/shadow-nights/ledger.json --report test-results/shadow-nights/report.json --run "$GITHUB_RUN_ID" --sha "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY" ${{ github.event_name == 'pull_request' && '--read-only' || '' }}
+
+      - name: Keep the ledger
+        if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadow-nights
+          path: test-results/shadow-nights/ledger.json
+          retention-days: 90
+
+      - name: Keep the night's report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadow-report
+          path: test-results/shadow-nights/report.json
           retention-days: 30
           if-no-files-found: ignore

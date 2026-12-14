@@ -207,10 +207,13 @@ describe("the server soak's players", () => {
     });
 
     it("holds two whole copies' frames to their copies beside lockstep with the frames made on a thread of their own (the server's feedThread setting; the scaling plan's 4-12): none differs", { timeout: 180000 }, async () => {
-        const report = await soakServer({ seed: 2, minutes: 0.3, players: 2, oneTown: true, shadow: true, feedThread: "own", log: () => {} });
+        const report = await soakServer({ seed: 2, minutes: 0.3, players: 2, oneTown: true, shadow: true, feedThread: "own", untimed: true, log: () => {} });
 
         assert.deepEqual(report.failures, []);
         assert.equal(report.options.feedThread, "own");
+        // (Untimed, as the nightly's: what the machine's speed decides is said in `judged`, and fails nothing)
+        assert.equal(report.options.untimed, true);
+        assert.ok(Array.isArray(report.judged.failures) && report.judged.failures.every((why) => !report.failures.includes(why)));
         assert.equal(report.shadows.players, 2);
         assert.ok(report.shadows.compared > 100, JSON.stringify(report.shadows));
         assert.equal(report.shadows.differences, 0);
