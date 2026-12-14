@@ -868,9 +868,9 @@ pre.said {
     }
 }
 
-/* Gate (a)'s conditions (Server tests): whether each is met, and its button, on one line */
-#gateaconditions td:first-child,
-#gateaconditions td:nth-child(3),
-#gateaconditions button {
+/* A gate's conditions (Server tests): whether each is met, and its button, on one line */
+.gateconditions td:first-child,
+.gateconditions td:nth-child(3),
+.gateconditions button {
     white-space: nowrap;
 }

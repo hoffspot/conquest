@@ -246,8 +246,9 @@ server's admin page can play it, and the baseline table, on the computer it runs
 with its text to copy out: `test/servertests.test.js`; and its *Performance* tab plays the
 replicated-world soak with the players and minutes asked for there and keeps each run's
 statistics, `server/performance.js`: `test/performance.test.js`; and the Server tests tab's *The first
-replicated world* lists the plan's gate (a), each condition met or not, read from those tests'
-results (its *Shadow soak* among them) and from what the server's keeper says there is done,
+replicated world* and *More than 8 in a public world* list the plan's gates (a) and (b), each
+condition met or not, read from those tests' results (the *Shadow soak* among them), the
+performance runs and how the server's set and kept, and from what its keeper says there is done,
 `server/access/gate.js`: `test/gate.test.js`). A scheduled workflow runs
 from `main` only, and GitHub turns one off after 60 days in which the repository has had no
 commit: *Actions → Scale → Enable workflow* turns it on again.
