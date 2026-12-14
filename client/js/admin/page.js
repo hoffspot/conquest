@@ -2703,6 +2703,7 @@ async function renderServerTests() {
 
     const { tests, pack, going, now, playersIn, results, kept } = await call("GET", "/server/servertests");
     const drill = await call("GET", "/server/restore-drill");
+    const gates = await call("GET", "/server/gates");
     const status = h("p", { class: "warning", role: "status" });
     const out = h("div", {});
     // (Copied; or, where the page isn't let, shown selected to copy by hand)
@@ -2786,6 +2787,7 @@ async function renderServerTests() {
                 ),
             ),
         ),
+        gatePanel(gates.a, { again: renderServerTests, going, run: (id) => begin({ test: id }, labelOf(id), minutes(tests.find((test) => test.id === id)?.minutes ?? 0)) }),
         restoreDrillPanel(drill, { status, again: renderServerTests }),
         panel(
             "Results",
@@ -2853,6 +2855,55 @@ async function renderServerTests() {
     if (going || drill.going) {
         serverTestsTimer = setTimeout(() => state.tab === "servertests" && renderServerTests().catch(() => {}), SERVER_TESTS_EVERY);
     }
+}
+
+// The plan's gate (a), the first replicated world, as the server can tell it (server/access/gate.js;
+// generated/multiplayer_scaling_plan.md, the four gates): each condition met or not, and why. One
+// the server reads from a test of its own has that test's Run beside it; one only its keeper can
+// know is said done here, or taken back. It opens nothing: the canary's opened by hand
+function gatePanel(gate, { again, going, run }) {
+    const status = h("p", { class: "warning", role: "status" });
+    const say = async (id, done) => (await doing(() => call("POST", "/server/gates/a", { id, done }), { status })) && again();
+    const KINDS = { read: "Read by the server", build: "Held by the build", said: "Yours to say" };
+
+    return panel(
+        "The first replicated world: gate (a)",
+        h("p", { class: "muted small" }, "What the plan asks before a replicated world opens to players: one world of 8, entered by key. The server reads what it can from its own tests and from what players' games have reported; the tests every release has passed hold some of it; the rest only you can know, and say here. Nothing's opened by this: a replicated world is opened by hand, with Replication (Settings) and a world's netcode."),
+        h("p", { id: "gatea", class: gate.ready ? "good" : "warning" }, gate.ready ? `All ${gate.of} conditions are met.` : `${gate.met} of ${gate.of} conditions are met.`),
+        facts([
+            ["Replication", { off: "Off: every world's played in lockstep", dark: "Dark: views made and counted, never sent", on: "On: worlds set to replicated may be played" }[gate.replication] ?? String(gate.replication)],
+            ["New worlds", gate.newWorlds === "replicated" ? "Replicated" : "Lockstep"],
+            ["Replicated worlds here", String(gate.replicated)],
+        ]),
+        h(
+            "div",
+            { class: "table" },
+            h(
+                "table",
+                { id: "gateaconditions" },
+                h("thead", {}, h("tr", {}, ["", "Condition", "", ""].map((head) => h("th", {}, head)))),
+                h(
+                    "tbody",
+                    {},
+                    gate.conditions.map((one) =>
+                        h(
+                            "tr",
+                            { dataset: { gate: one.id, met: String(one.met) } },
+                            h("td", { class: one.met ? "good" : "warning" }, one.met ? "Met" : "Not yet"),
+                            h("td", {}, one.what, h("div", { class: "muted small" }, one.why), !one.met && one.how ? h("div", { class: "muted small" }, one.how) : null),
+                            h("td", { class: "muted small" }, KINDS[one.kind] ?? one.kind),
+                            h(
+                                "td",
+                                {},
+                                one.kind === "said" ? button(one.met ? "Take it back" : "Say it's done", () => say(one.id, !one.met)) : one.test ? h("button", { type: "button", disabled: going, onClick: () => run(one.test) }, "Run its test") : null,
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        status,
+    );
 }
 
 // The restore drill (server/restoredrills.js; the scaling plan's 6C-7): when the backups were last

@@ -24,6 +24,7 @@ import { clockOf, EXPORT_FORMAT, IMPORT_LIMIT } from "../server/manage.js";
 import { PLAY_PROTOCOL } from "../server/play.js";
 import { CRASHES, CRASHES_FILE } from "../server/storage/crashes.js";
 import { DEVICE_TESTS_FILE } from "../server/storage/devicetests.js";
+import { GATES_FILE } from "../server/storage/gates.js";
 import { PERFORMANCE_FILE } from "../server/storage/performance.js";
 import { SERVER_TESTS_FILE } from "../server/storage/servertests.js";
 import { MEASURES, MEASURES_FILE } from "../server/storage/measures.js";
@@ -1064,6 +1065,40 @@ describe("the management page's Server tests (server/servertests.js; docs/SERVER
 
         assert.deepEqual((await call("DELETE", "/server/servertests")).json, { cleared: 2 });
         assert.deepEqual((await call("GET", "/server/servertests")).json.results, []);
+    });
+});
+
+describe("the management page's gate (a) (server/access/gate.js; docs/SERVER.md, The first replicated world)", () => {
+    it("says which of the gate's conditions are met, from the server's own tests' results and what its keeper's said, which is kept in its folder; the admin's alone", async () => {
+        const server = await serve();
+        const { call } = await mac(server);
+
+        assert.equal((await raw(server.port, { route: "/api/v1/server/gates" })).status, 403);
+
+        const first = (await call("GET", "/server/gates")).json.a;
+
+        assert.deepEqual([first.ready, first.met, first.of], [false, 6, 17]);
+        assert.deepEqual([first.replication, first.newWorlds, first.replicated], ["off", "lockstep", 0]);
+        assert.equal(first.conditions.find(({ id }) => id === "shadow-reports").met, true);
+
+        // (A shadow soak's result kept: read at once)
+        await server.serverTestResults.add({ id: "x-soak-shadow", test: "soak-shadow", verdict: "pass", started: "2026-12-14T01:00:00.000Z", version: "2.0.1", machine: "linux x64", numbers: [["Views, a step", "0.40 ms"], ["Views sent to each player", "5000 bytes a second"], ["Frames held to a copy", "1000"], ["Shadow differences", "0"]] });
+
+        const read = (await call("GET", "/server/gates")).json.a;
+
+        assert.deepEqual(["shadow", "dark-cost"].map((id) => read.conditions.find((one) => one.id === id).met), [true, true]);
+        assert.equal(read.met, 8);
+
+        // (One of its keeper's said done, and taken back; one the server reads isn't for saying)
+        const said = await call("POST", "/server/gates/a", { id: "kill-switch", done: true });
+
+        assert.equal(said.status, 200);
+        assert.equal(said.json.a.met, 9);
+        assert.match(said.json.a.conditions.find(({ id }) => id === "kill-switch").why, /^Said done by .*admin/);
+        assert.ok(JSON.parse(await readFile(path.join(server.root, GATES_FILE), "utf8")).a["kill-switch"].when);
+        assert.deepEqual([(await call("POST", "/server/gates/a", { id: "stage1", done: true })).json.error, (await call("POST", "/server/gates/a", { id: "nothing", done: true })).json.error], ["bad-request", "bad-request"]);
+        assert.equal((await call("POST", "/server/gates/a", { id: "kill-switch", done: false })).json.a.met, 8);
+        assert.match((await call("GET", "/server/journal")).text ?? JSON.stringify((await call("GET", "/server/journal")).json), /Gate \(a\), .*kill switch.*no longer said done/i);
     });
 });
 

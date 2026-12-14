@@ -867,3 +867,10 @@ pre.said {
         grid-column: 1 / -1;
     }
 }
+
+/* Gate (a)'s conditions (Server tests): whether each is met, and its button, on one line */
+#gateaconditions td:first-child,
+#gateaconditions td:nth-child(3),
+#gateaconditions button {
+    white-space: nowrap;
+}

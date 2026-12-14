@@ -44,6 +44,7 @@ import { runOf } from "./storage/measures.js";
 import { ensureFolder, exists, FILE_MODE, readGzip, readJSON, saveHash, SERVER_JOURNAL, stampOf, writeGzip } from "./storage/files.js";
 import { Ledgering } from "./ledgering.js";
 import { LAYOUT_VERSION } from "./storage/folder.js";
+import { GATE_A, gateA, gateCondition } from "./access/gate.js";
 import { PerformanceRunner } from "./performance.js";
 import { SERVER_PACK, ServerTestRunner } from "./servertests.js";
 import { schemaReason } from "./storage/settings.js";
@@ -1135,6 +1136,54 @@ export class Management {
             ...this.server.metrics.clients(),
             crashes: { count: reports.length, builds: [...builds.values()].map((one) => ({ ...one, worlds: one.worlds.size })).sort((a, b) => b.count - a.count || String(b.latest).localeCompare(String(a.latest))), latest: reports.slice(0, 20) },
         };
+    }
+
+    /**
+     * The plan's gate (a), the first replicated world, as this server can tell it
+     * (access/gate.js): from its own tests' latest results, the shadows players' games have
+     * reported differing in the last GATE_A.reportDays days, and what its keeper's said is done;
+     * with how the server's set (`replication`, `newWorlds`) and how many worlds are replicated.
+     */
+    async gates() {
+        const since = Date.now() - GATE_A.reportDays * 86400000;
+        let shadows = 0;
+
+        for (const stored of this.server.worlds.values()) {
+            for (const report of await stored.crashes.list()) {
+                const events = Array.isArray(report.events) ? report.events : [];
+
+                if (Date.parse(report.received) >= since && events.some((event) => event?.kind === "shadow") && !events.some((event) => event?.kind === "crash")) {
+                    shadows++;
+                }
+            }
+        }
+
+        return {
+            a: {
+                ...gateA({ results: await this.server.serverTestResults.all(), shadowReports: shadows, said: await this.server.gatesSaid.of("a") }),
+                replication: this.server.settings.get("replication"),
+                newWorlds: this.server.settings.get("newWorlds"),
+                replicated: [...this.server.worlds.keys()].filter((id) => netcodeOf(this.server.metaOf(id)) !== "lockstep").length,
+            },
+        };
+    }
+
+    /**
+     * One of gate (a)'s conditions that only the server's keeper can know said done, or taken
+     * back (`done`), by `by`: journalled. Refused for a condition there isn't, or one the server
+     * reads for itself.
+     */
+    async sayGate(id, done, { by = "the server's admin" } = {}) {
+        const condition = gateCondition(id);
+
+        if (condition?.kind !== "said") {
+            throw new Refused(400, "bad-request", condition ? "That one's read by the server itself: it isn't for saying." : "There's no such condition of the gate.");
+        }
+
+        await this.server.gatesSaid.say("a", id, done === true, { by });
+        await this.journal(`Gate (a), ${JSON.stringify(condition.what)}: ${done === true ? "said done" : "no longer said done"} by ${by}.`);
+
+        return this.gates();
     }
 
     /** The crash reports a world keeps, newest first (storage/crashes.js), for the server's admin. */
