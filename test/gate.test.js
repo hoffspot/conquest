@@ -51,12 +51,13 @@ describe("gate (a)'s conditions (server/access/gate.js GATE_A_CONDITIONS)", () =
         const test = serverTest(GATE_A_TESTS.shadow);
 
         assert.deepEqual([test.group, test.judged, test.runs[0].script], ["Soak", true, "server-soak.js"]);
-        assert.ok(test.runs[0].args.includes("--shadow") && test.runs[0].args.includes(8));
+        assert.ok(test.runs[0].args.includes("--shadow") && test.runs[0].args.includes("--dungeon") && test.runs[0].args.includes(8));
         assert.ok(!SERVER_PACK.includes(GATE_A_TESTS.shadow));
 
         const numbers = numbersOf("soak", { options: { players: 8 }, minutes: 10, judged: { worstP99: 9, pace: 1, latest: 2 ** 28 }, views: { ms: 0.4321, bytesASecond: 5123.4 }, shadows: { compared: 90000, differences: 0 }, failures: [] });
 
         assert.deepEqual(numbers.filter(([what]) => /Views|Frames|Shadow/.test(what)), [["Views, a step", "0.43 ms"], ["Views sent to each player", "5123 bytes a second"], ["Frames held to a copy", "90000"], ["Shadow differences", "0"]]);
+        assert.deepEqual(numbersOf("soak", { options: { players: 8 }, failures: [], delves: { players: 4, reached: 3, entered: 7, out: 5, minutes: 20, held: 21000 } }).filter(([what]) => /dungeon/.test(what)), [["Into a dungeon", "3 of 4 sent, 7 goings in"], ["Frames held to a copy in a dungeon", "21000"]]);
         // (A soak that wasn't of shadows says nothing of them)
         assert.ok(!numbersOf("soak", { options: { players: 4 }, failures: [] }).some(([what]) => /Shadow/.test(what)));
     });

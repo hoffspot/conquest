@@ -40,9 +40,12 @@ import { KNOWN } from "./viewfeed.js";
  * `kept` waiting for the other, and how many frames while the copy's still being made and has
  * played no step (`waiting`: five minutes of them); the longest a frame may be (`most` bytes: its budget, a frame's
  * worth of those who've come, and of events that must be told); how many differences are kept in
- * words (`lines`).
+ * words (`lines`). And `queued`: the feed tells of those who've come a frame's worth at a time,
+ * the nearest first (core/viewfeed.js ENTERS), so a crowd come all at once (an invasion's 120)
+ * is told of over a few seconds; a step whose frame told of someone new isn't a step someone
+ * else has been kept waiting, but no one waits more than `queued` steps however many come.
  */
-export const SHADOW = Object.freeze({ slack: 16, patience: 40, kept: 60, waiting: 6000, most: 2900, lines: 20 });
+export const SHADOW = Object.freeze({ slack: 16, patience: 40, kept: 60, waiting: 6000, most: 2900, lines: 20, queued: 240 });
 
 /** What a shadow counts: frames taken and held to the copy, and how they differed. */
 export const SHADOW_COUNTS = Object.freeze(["frames", "compared", "late", "skipped", "stale", "summaries", "values", "membership", "events", "summary", "faults", "over"]);
@@ -363,7 +366,7 @@ export class Shadow {
             this.#events(step, heard, mirror.events);
         }
 
-        this.#membership(capture, mirror);
+        this.#membership(capture, mirror, frame.sections.enters !== undefined && frame.sections.enters !== "[]");
     }
 
     // The mirror's summary against the copy's, where this frame says the world's told everything
@@ -476,7 +479,7 @@ export class Shadow {
         }
     }
 
-    #membership({ step, values, near, outer, me, target }, mirror) {
+    #membership({ step, values, near, outer, me, target }, mirror, came = false) {
         const known = new Set();
 
         for (const entry of mirror.known) {
@@ -485,15 +488,27 @@ export class Shadow {
             }
         }
 
-        // (Near, and not known of for too long)
+        // (Near, and not known of for too long: `waited` steps in which the frame told of no
+        // one new, the feed's queue of those who've come not being what kept it; or `queued`
+        // steps altogether)
         for (const id of near) {
+            const missing = this.#missing.get(id);
+
             if (known.has(id)) {
                 this.#missing.delete(id);
-            } else if (!this.#missing.has(id)) {
-                this.#missing.set(id, step);
-            } else if (step - this.#missing.get(id) > SHADOW.patience) {
-                this.#missing.set(id, step);
-                this.#say("membership", step, `${id} has been near for ${SHADOW.patience} steps and isn't known of`);
+            } else if (!missing) {
+                this.#missing.set(id, { first: step, last: step, waited: 0 });
+            } else {
+                missing.waited += came ? 0 : step - missing.last;
+                missing.last = step;
+
+                if (missing.waited > SHADOW.patience) {
+                    this.#missing.set(id, { first: step, last: step, waited: 0 });
+                    this.#say("membership", step, `${id} has been near for ${SHADOW.patience} steps and isn't known of`);
+                } else if (step - missing.first > SHADOW.queued) {
+                    this.#missing.set(id, { first: step, last: step, waited: 0 });
+                    this.#say("membership", step, `${id} has been near for ${SHADOW.queued} steps, others told of meanwhile, and isn't known of`);
+                }
             }
         }
 

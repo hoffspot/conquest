@@ -188,6 +188,19 @@ export class Bot {
             return;
         }
 
+        // (A delver on its way: it runs to the dungeon's way in and stops for no one, till it's
+        // well within asking to go in. It fights again inside)
+        if (this.delve && !this.delving.inside && me.map === "town" && (this.home[0] - me.x) * (this.home[0] - me.x) + (this.home[1] - me.y) * (this.home[1] - me.y) > timing.delveNear * timing.delveNear * 0.5) {
+            if (this.time >= this.nextMove) {
+                this.nextMove = this.time + timing.every;
+                this.foe = null;
+                this.#ask({ type: "move", to: [Math.round(this.home[0] + this.#roll() * timing.delveNear * 0.5), Math.round(this.home[1] + this.#roll() * timing.delveNear * 0.5)], run: true });
+                this.moves++;
+            }
+
+            return;
+        }
+
         // (The foe it's set on, as its copy of the world has it; or the one it last went for, while
         // that one stands near and isn't running: its copy's order let go of a moment now and then)
         const foe = host.battle.actor(me.order?.type === "engage" ? me.order.target : this.foe ?? null);
@@ -250,7 +263,7 @@ export class Bot {
 
     // A delver's next ask, if one's due: out of doors, to go in at the dungeon nearest where it
     // came in, once it's roamed near its way in; inside and its while there done, to go out by
-    // the way it went in. Returns whether it asked
+    // the way it went in. Returns whether it asked, or is on its way to the door it asked for
     #delve(me) {
         const { host, timing, delving } = this;
 
@@ -260,9 +273,7 @@ export class Bot {
                 .map((site) => ({ site, far: (site.at[0] - me.x) * (site.at[0] - me.x) + (site.at[1] - me.y) * (site.at[1] - me.y) }))
                 .sort((a, b) => a.far - b.far || (a.site.id < b.site.id ? -1 : 1))[0]?.site ?? null;
 
-        const door = delving.site ? host.world.interiors?.buildings.get(`site:${delving.site.id}`)?.door : null;
-
-        if (!door || this.time < delving.turn) {
+        if (!delving.site || this.time < delving.turn) {
             return false;
         }
 
@@ -272,6 +283,7 @@ export class Bot {
                 return false;
             }
 
+            // (Its way there: roaming about the dungeon's place brings it near)
             const [x, y] = delving.site.at;
 
             this.home = [Math.floor(x), Math.floor(y)];
@@ -281,8 +293,17 @@ export class Bot {
             }
         }
 
-        if (this.time < delving.ask) {
+        // (Its way in, there once the ground about it's been made)
+        const door = host.world.interiors?.buildings.get(`site:${delving.site.id}`)?.door;
+
+        if (!door) {
             return false;
+        }
+
+        // (Asked, and on its way to the door: nothing else meanwhile, or a foe it went for
+        // would have it turn back each time; asked again if it hasn't crossed in a while)
+        if (this.time < delving.ask) {
+            return true;
         }
 
         delving.ask = this.time + timing.delveAsk;

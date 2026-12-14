@@ -225,6 +225,91 @@ describe("a shadow (core/shadow.js)", () => {
         assert.equal(hosting.views.viewers.get(owner.joining.me).list.filter(({ who }) => who).length, shadow.mirror.size);
     });
 
+    it("allows for the feed's queue of those who've come: an invasion's 120 raiders told of over a few seconds, the nearest first, and no difference; one of them never told of is still found", () => {
+        const world = served();
+        const one = world.join("p1", character("Ann", "human"), { seed: 1, shadow: true });
+
+        world.play(5000, [one]);
+        one.joining.command({ type: "invade" });
+
+        // (Till the player's been told of everyone: longer than a shadow waits for one who's
+        // near, and within what it allows a queue)
+        const viewer = () => [...world.hosting.views.viewers.values()][0];
+        let steps = 0;
+
+        for (world.play(STEP_MS * 5, [one]); viewer().entering && steps < SHADOW.queued; steps += 5) {
+            world.play(STEP_MS * 5, [one]);
+        }
+
+        assert.ok(world.host.battle.actors.filter((actor) => String(actor.id).startsWith("invasion-")).length >= 100);
+        assert.ok(steps > SHADOW.patience && steps < SHADOW.queued, `${steps} steps to tell of them`);
+        world.play(10000, [one]);
+        assert.equal(one.joining.shadow.differences, 0, one.joining.shadow.lines.join("; "));
+        assert.ok(one.joining.shadow.counts.compared > 300);
+
+        // (And the same with one raider's coming taken out of the frame that told of it: never
+        // known of, and found, once the others have been told of)
+        const utf8 = new TextEncoder();
+        let taken = null;
+        const short = served({
+            meddle: (frame) => {
+                const text = decodeFrame(frame).sections.enters;
+                const entries = text ? JSON.parse(text) : [];
+                const k = taken ? -1 : entries.findIndex((entry) => /"invasion-\d+\/[\w-]+"/.test(JSON.stringify(entry)));
+
+                if (k < 0) {
+                    return frame;
+                }
+
+                taken = JSON.stringify(entries[k]).match(/"(invasion-\d+\/[\w-]+)"/)[1];
+
+                // (The section's text found in the frame's bytes, its length two bytes before it)
+                const [was, now] = [utf8.encode(text), utf8.encode(JSON.stringify(entries.filter((_, n) => n !== k)))];
+                const at = frame.findIndex((_, n) => was.every((byte, m) => frame[n + m] === byte));
+                const bytes = new Uint8Array(frame.length - was.length + now.length);
+
+                bytes.set(frame.subarray(0, at));
+                bytes.set(now, at);
+                bytes.set(frame.subarray(at + was.length), at + now.length);
+                new DataView(bytes.buffer).setUint16(at - 2, now.length, true);
+
+                return bytes;
+            },
+        });
+        const other = short.join("p1", character("Ann", "human"), { seed: 1, shadow: true });
+
+        short.play(5000, [other]);
+        other.joining.command({ type: "invade" });
+        short.play(STEP_MS * (SHADOW.queued + SHADOW.patience), [other]);
+        assert.ok(taken, "a raider's coming was taken out");
+        assert.ok(other.joining.shadow.differences > 0);
+        assert.ok(other.joining.shadow.lines.some((line) => line.includes(taken)), other.joining.shadow.lines.slice(0, 4).join("; "));
+    });
+
+    it("holds a game's frames to its copy on a dungeon's floor and across its door both ways: a bot that delves runs to the nearest dungeon, goes in, comes out by the way it went in, and nothing differs", { timeout: 600000 }, () => {
+        const world = served();
+        // (A short while inside, and none waited before going in again)
+        const one = world.join("p1", character("Ann", "human"), { seed: 2, shadow: true, delve: true, timing: { ...BOT, delveIn: 40000, delveOut: 5000 } });
+        const me = () => world.host.battle.actor(one.joining.me);
+        const maps = new Set();
+
+        // (Some 740 m off on seed 2: three minutes' run, and a few minutes more allowed)
+        for (let k = 0; k < 150 && one.delves.entered < 2; k++) {
+            world.play(5000, [one]);
+            maps.add(me().map);
+        }
+
+        assert.deepEqual([one.delves.entered, one.delves.out], [2, 1], JSON.stringify(one.delves));
+        assert.ok([...maps].some((map) => world.host.world.maps[map]?.dungeon), [...maps].join(", "));
+        assert.ok(one.delves.inside >= 40000 && one.delves.held > 500, JSON.stringify(one.delves));
+        assert.equal(one.joining.shadow.differences, 0, one.joining.shadow.lines.join("; "));
+        assert.equal(one.joining.shadow.counts.skipped, 0);
+        assert.ok(!one.joining.astray);
+        assert.deepEqual(one.report().delves, one.delves);
+        // (And one that doesn't delve says nothing of it)
+        assert.equal(world.join("p2", character("Bea", "human"), { seed: 3 }).report().delves, undefined);
+    });
+
     it("finds what differs: a frame whose bytes were changed on the way, a frame that never came", () => {
         // (Someone's place moved a little in one frame in ten, on its way)
         let n = 0;

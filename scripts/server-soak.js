@@ -60,7 +60,7 @@
 //                  in, stays three minutes, comes out by the way it went in and after a minute
 //                  goes in again (core/bot.js `delve`): with --shadow, frames held to a copy on
 //                  a dungeon's floor and across its door. It fails if none got onto a floor in
-//                  a run of 30 minutes or more (the walk there is 7 on seed 2)
+//                  a run of 30 minutes or more (the run there is 3 or 4 on seed 2)
 //     --untimed    what depends on the machine's speed is said and not judged: a slow minute,
 //                  the world's pace, its memory's growth. For a hosted runner, whose clock is
 //                  no gate (.github/workflows/scale.yml's shadow soak); never the Mac's

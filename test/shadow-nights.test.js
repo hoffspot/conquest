@@ -107,7 +107,7 @@ describe("the ledger, kept (scripts/shadow-nights.js, as the workflow runs it)",
         const workflow = await readFile(path.join(ROOT, ".github", "workflows", "scale.yml"), "utf8");
         const job = workflow.slice(workflow.indexOf("\n  shadow:\n"));
 
-        assert.match(job, /npm run soak:server -- --minutes "\$MINUTES_SHADOWED" --players \$\{\{ github\.event_name == 'pull_request' && '2' \|\| '8' \}\} --shadow --untimed --seed "\$SEED" --out test-results\/shadow-nights\/report\.json/);
+        assert.match(job, /npm run soak:server -- --minutes "\$MINUTES_SHADOWED" --players \$\{\{ github\.event_name == 'pull_request' && '2' \|\| '8' \}\} --shadow --dungeon --untimed --seed "\$SEED" --out test-results\/shadow-nights\/report\.json/);
         assert.match(job, /node scripts\/shadow-nights\.js --ledger test-results\/shadow-nights\/ledger\.json --report test-results\/shadow-nights\/report\.json/);
         assert.match(job, /name: shadow-nights\n\s+path: test-results\/shadow-nights\/ledger\.json/);
         assert.match(job, /gh run download "\$run" --repo "\$GITHUB_REPOSITORY" --name shadow-nights/);

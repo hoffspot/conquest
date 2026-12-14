@@ -261,7 +261,7 @@ export const MANIFEST = Object.freeze([
             ["js/core/setpieces/town.js", 78753, "4050c645c0"],
             ["js/core/setpieces/works.js", 15945, "c12cc846f3"],
             ["js/core/settlements.js", 12423, "3875509d1d"],
-            ["js/core/shadow.js", 20521, "4fcb8c7242"],
+            ["js/core/shadow.js", 21683, "43a1a667ae"],
             ["js/core/shrines.js", 5851, "74bcd16415"],
             ["js/core/sighting.js", 4061, "6fcd04b565"],
             ["js/core/signposts.js", 4763, "34bc828d85"],
