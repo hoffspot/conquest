@@ -1184,6 +1184,7 @@ export class Management {
                     restore: await server.restoreDrills.state(),
                     results,
                     runs: await server.performanceRuns.all(),
+                    canary: server.canary?.state() ?? null,
                     said: await server.gatesSaid.of("b"),
                 }),
                 cap: server.settings.get("mostPlayersCeiling"),

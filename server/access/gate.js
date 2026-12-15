@@ -171,15 +171,15 @@ function judged(all, said, read) {
 /**
  * Gate (b)'s numbers: the first tier past 8 (`cap`) and the soak's players at 1.25 times it;
  * the soak's lines (every minute's 99th-percentile step under `stepMs`, bytes a second each
- * player on the mean, and the dearest player's); how long the Mac's soak is (minutes); the
+ * player on the mean, and the most bytes in any client's worst second); how long the Mac's soak is (minutes); the
  * canary's player-hours and how often a view may be sent again in one; how fresh the off-site
  * set and the restore drill must be (ms: server/offsite.js OFFSITE.stale, restoredrills.js
  * RESTORE_DRILLS.stale).
  */
 export const GATE_B = Object.freeze({ cap: 16, soakPlayers: 20, stepMs: 50, meanBytes: 20000, mostBytes: 30000, soakMinutes: 120, playerHours: 10, resends: 1, offsiteFresh: 6 * 3600000, restoreFresh: 8 * 86400000 });
 
-/** The server test gate (b) reads for the drained restart, and for trades kept whole. */
-export const GATE_B_TESTS = Object.freeze({ drain: "drain-drill", trades: "trade-soak" });
+/** The server test gate (b) reads for the drained restart, for trades kept whole, and for the join storm. */
+export const GATE_B_TESTS = Object.freeze({ drain: "drain-drill", trades: "trade-soak", storm: "storm-view" });
 
 /** Gate (b)'s conditions, as GATE_A_CONDITIONS: ids never used again for another. */
 export const GATE_B_CONDITIONS = Object.freeze(
@@ -194,8 +194,11 @@ export const GATE_B_CONDITIONS = Object.freeze(
         { id: "restore", kind: "read", what: "The backups have been proved to restore in the last 8 days (6C-7)" },
         { id: "trades", kind: "read", test: GATE_B_TESTS.trades, what: "Trading while the server's killed: nothing had twice, nothing lost (6D-4's soak)" },
         { id: "soak-steps", kind: "read", what: `A replicated-world soak of ${GATE_B.soakPlayers} players (1.25 times a cap of ${GATE_B.cap}), starting fights: it passed, every minute's 99th-percentile step under ${GATE_B.stepMs} ms` },
-        { id: "soak-bytes", kind: "read", what: `The same soak: ${GATE_B.meanBytes / 1000} KB a second each player on the mean at the most, and ${GATE_B.mostBytes / 1000} for the dearest` },
+        { id: "soak-bytes", kind: "read", what: `The same soak: ${GATE_B.meanBytes / 1000} KB a second each player on the mean at the most, and ${GATE_B.mostBytes / 1000} KB in any client's worst second` },
         { id: "soak-mac", kind: "read", what: `The same soak played for ${GATE_B.soakMinutes / 60} hours on the Mac` },
+        { id: "storm", kind: "read", test: GATE_B_TESTS.storm, what: `A join storm of ${GATE_B.soakPlayers} into a replicated world, spread, put no step over ${GATE_B.stepMs} ms` },
+        { id: "canary-hours", kind: "read", what: `${GATE_B.playerHours} player-hours on the canary at the least: people's time in this server's replicated worlds` },
+        { id: "canary-resends", kind: "read", what: `On the canary, a view sent again no oftener than ${GATE_B.resends} time a player-hour` },
         { id: "public-built", kind: "build", held: "test/moderation.test.js", what: "Identity, moderation, reports, the filter and the legal minimum for public worlds are built (6B-1 to 6B-14)" },
         { id: "shared", kind: "build", held: "test/shared.test.js", what: "A public world must use the shared rules, which hold at 8 (the plan's Stage 2)" },
         { id: "ledger", kind: "build", held: "test/ledger.test.js", what: "The ledger keeps a trade whole (6D-3)" },
@@ -203,10 +206,7 @@ export const GATE_B_CONDITIONS = Object.freeze(
         { id: "hardening", kind: "build", held: "test/hardening.test.js", what: "The hardening, fuzz and view-leak tests pass (3-29)" },
         { id: "queue", kind: "build", held: "test/coming.test.js", what: "The far door's limit and the welcome queue are in (1-25, 1-26)" },
         { id: "soak-front", kind: "said", what: "That soak was played through the front players will come by", how: "Performance, with the server reached as they'll reach it; a run doesn't record which way its players came." },
-        { id: "storm", kind: "said", what: `A join storm of ${GATE_B.soakPlayers} into a replicated world, spread, put no step over ${GATE_B.stepMs} ms`, how: "No such run exists yet for a replicated world (the load's join storm is lockstep's): to be built before this can be done." },
         { id: "stage2", kind: "said", what: "Stage 2's gate passed on the Mac, and you've played a shared world of 8 and accept its rules (P1)", how: "npm run soak:server -- --scenario stage2, two hours (contribution.md)." },
-        { id: "canary-hours", kind: "said", what: `${GATE_B.playerHours} player-hours on the canary at the least`, how: "People's time in the replicated world opened at gate (a). The server keeps no count of it." },
-        { id: "canary-resends", kind: "said", what: `On the canary, a view sent again no oftener than ${GATE_B.resends} time a player-hour`, how: "The server keeps no count of it: from what its players say, and a soak's 'views told again'." },
         { id: "alerts", kind: "said", what: "Each alert has reached your phone once (6A-6)", how: "Overview, Alerts: a test alert reaches the phone; each of the 13 rules seen there once as it fires or is made to." },
         { id: "rehearsal", kind: "said", what: "Moderation and Nanny Mode rehearsed with a second device", how: "A report made, a mute, a ban and a rename; and a player under Nanny Mode held to the quick phrases (docs/MODERATION.md)." },
         { id: "legal", kind: "said", what: "The legal checklist is done: the assessments, the privacy notice and rules, the contact address; a lawyer's review if you take one (A1, A10)", how: "docs/MODERATION.md, and the plan's approvals." },
@@ -234,11 +234,15 @@ const soakOf = (runs) => runs.find((run) => run?.options?.players >= GATE_B.soak
  * @param {object} [told.restore] - restoredrills.js state(): { verified, last: { ok } }.
  * @param {object[]} [told.results] - The server's tests' results, the newest first.
  * @param {object[]} [told.runs] - The performance tests' runs, the newest first (storage/performance.js).
+ * @param {object} [told.canary] - The canary's count (storage/canary.js state()): { hours, again }.
  * @param {object} [told.said] - What the keeper's said is done: { id: { by, when } }.
  * @param {number} [told.now] - The time (ms).
  */
-export function gateB({ gateA: first = false, nanny = null, contact = "", internet = null, retention = null, offsite = null, restore = null, results = [], runs = [], said = {}, now = Date.now() } = {}) {
+export function gateB({ gateA: first = false, nanny = null, contact = "", internet = null, retention = null, offsite = null, restore = null, results = [], runs = [], canary = null, said = {}, now = Date.now() } = {}) {
     const soak = soakOf(runs);
+    const hours = Number.isFinite(canary?.hours) ? canary.hours : 0;
+    const again = Number.isFinite(canary?.again) ? canary.again : 0;
+    const counted = `${hours.toFixed(1)} player-hours counted${canary?.since ? ` since ${String(canary.since).slice(0, 10)}` : ""}`;
     const none = { met: false, why: `Not played here yet: Performance, ${GATE_B.soakPlayers} players or more, starting fights.` };
     const passed = (result, where) => (!result ? { met: false, why: `Not run here yet: Server tests, ${where}.` } : { met: result.verdict === "pass", why: `Its latest run (${hadOf(result)}) ${result.verdict === "pass" ? "passed" : `ended ${result.verdict ?? "unknown"}`}.` });
     const READS = {
@@ -255,6 +259,10 @@ export function gateB({ gateA: first = false, nanny = null, contact = "", intern
         retention: () => ({ met: retention?.fresh === true, why: retention?.fresh === true ? "It has." : "It hasn't (it runs soon after the server starts, and every six hours)." }),
         drain: () => passed(latestOf(results, GATE_B_TESTS.drain), "Drain and restart drill"),
         trades: () => passed(latestOf(results, GATE_B_TESTS.trades), "Trading while the server's killed"),
+        storm: () => passed(latestOf(results, GATE_B_TESTS.storm), "Join storm into a replicated world"),
+        "canary-hours": () => ({ met: hours >= GATE_B.playerHours, why: `${counted}.` }),
+        // (Held to its rate only once there are hours enough for one to mean anything)
+        "canary-resends": () => ({ met: hours >= GATE_B.playerHours && again <= GATE_B.resends * hours, why: hours > 0 ? `${again} sent again in ${counted}: ${(again / hours).toFixed(2)} a player-hour${hours >= GATE_B.playerHours ? "" : `; judged at ${GATE_B.playerHours} player-hours`}.` : "No one's played in a replicated world here yet." }),
         offsite() {
             if (!offsite?.set) {
                 return { met: false, why: "No bucket's set for them (Overview, Off-site backups)." };
@@ -292,15 +300,18 @@ export function gateB({ gateA: first = false, nanny = null, contact = "", intern
                 return none;
             }
 
-            const [mean, most] = [soak.statistics?.viewers?.bytesASecond, soak.statistics?.viewers?.most];
+            const [mean, worst] = [soak.statistics?.viewers?.bytesASecond, soak.statistics?.viewers?.worstSecond];
 
-            if (!Number.isFinite(mean) || !Number.isFinite(most)) {
+            if (!Number.isFinite(mean)) {
                 return { met: false, why: `Its latest (${hadOf(soak)}) didn't say what its players were sent.` };
             }
 
-            // (The plan's line is a client's worst second, which no run measures: the dearest
-            // player's mean over the run is the nearest it has, and is said to be that)
-            return { met: mean <= GATE_B.meanBytes && most <= GATE_B.mostBytes, why: `${(mean / 1000).toFixed(1)} KB a second each on the mean, ${(most / 1000).toFixed(1)} for the dearest player over the run (${hadOf(soak)}). The plan's line is a client's worst second, which no run measures yet.` };
+            // (A run from before a client's worst second was measured: played again, it is)
+            if (!Number.isFinite(worst)) {
+                return { met: false, why: `${(mean / 1000).toFixed(1)} KB a second each on the mean (${hadOf(soak)}), from before a client's worst second was measured: play it again.` };
+            }
+
+            return { met: mean <= GATE_B.meanBytes && worst <= GATE_B.mostBytes, why: `${(mean / 1000).toFixed(1)} KB a second each on the mean, ${(worst / 1000).toFixed(1)} KB in anyone's worst second (${hadOf(soak)}).` };
         },
         "soak-mac"() {
             if (!soak) {

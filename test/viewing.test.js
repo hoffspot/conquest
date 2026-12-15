@@ -9,6 +9,7 @@ import { Host, ruled, RUNS } from "../client/js/core/host.js";
 import { RESET } from "../client/js/core/mirror.js";
 import { Hosting, Joining, NET_VERSION, NETCODES } from "../client/js/core/netplay.js";
 import { buildWorld } from "../client/js/core/overworld.js";
+import { install, Probes, uninstall } from "../client/js/core/probe.js";
 import { asRemote, REMOTE_MEMBERS } from "../client/js/core/remote.js";
 import { Legends } from "../client/js/core/rare.js";
 import { selfWith } from "../client/js/core/selfstate.js";
@@ -864,9 +865,19 @@ describe("a replicated world's link (core/viewing.js)", () => {
 
         // (Its view asked for again: all of it again, not what's changed of what it let go)
         [told.self.length, told.delta.length] = [0, 0];
-        ann.link.resync();
-        ann.link.command({ type: "move", to: [from.square[0], from.square[1]] }, () => {});
-        world.play(30);
+
+        // (And counted, where the world's work is: what a server's canary count is held to)
+        const probes = install(new Probes({ clock: () => 0 }));
+
+        try {
+            ann.link.resync();
+            ann.link.command({ type: "move", to: [from.square[0], from.square[1]] }, () => {});
+            world.play(30);
+        } finally {
+            uninstall();
+        }
+
+        assert.equal(probes.toJSON().counts["views.again"], 1, "a view told again, counted");
         assert.ok(told.self.length >= 1, "told whole again");
         assert.ok(told.delta.length >= 5, "and then what changes of it");
         assert.deepEqual(ann.link.mirror.faults, []);

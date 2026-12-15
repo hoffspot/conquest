@@ -22,6 +22,9 @@
 //                  (the nightly's: .github/workflows/scale.yml)
 //     --one-town   everyone human, in the humans' town (as it is without: each by their own
 //                  people's town, the peoples in turn)
+//     --storm      a join storm first: everyone but one out of the world, and all saying hello
+//                  again within a second; no step of the world's may go over its 50 ms, and
+//                  everyone must have their view again (gate (b)'s: server/access/gate.js)
 //     --feed-thread own
 //                  the server's `feedThread` setting: the frames made on a thread of their own
 //                  (server/feed-worker.js; the scaling plan's 4-12)
@@ -56,6 +59,12 @@ export const VIEW_SOAK = Object.freeze({
     // long (ms) and asks again, this many times at the most
     wait: 2000,
     waits: 90,
+    // A join storm (--storm): how long the world's left to settle with everyone in before it
+    // (`settle`, ms: their ground made), how long those of the storm are out (`gone`), the time
+    // they all say hello again within (`over`), how long each has to be sent a frame (`back`),
+    // how long after the world's steps are still counted as the storm's (`after`), and a step's
+    // line (seconds: its own 50 ms)
+    storm: Object.freeze({ settle: 20000, gone: 3000, over: 1000, back: 60000, after: 5000, line: 0.05 }),
 });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -76,6 +85,30 @@ async function playViews({ port, world, key, players, fights }) {
     const worlds = new Map();
     const build = ({ seed, race }) => worlds.get(`${seed}:${race}`) ?? worlds.set(`${seed}:${race}`, buildWorld({ seed, race })).get(`${seed}:${race}`);
 
+    // One of them in: their link opened and their hello said, with a bot of their own to take
+    // what comes back (again, in a storm: the link and the bot before let go of)
+    const join = async (one) => {
+        const turn = ++one.turn;
+        // (The link a game's, and its hello a replicated game's: said by it. What comes back is
+        // the bot's to take, not a game's)
+        const { link } = await one.client.play({
+            world,
+            session: one.session,
+            netcode: "replicated",
+            character: { hero: { name: one.name, race: one.race, weapon: "sword", boots: false, shape: {}, look: {} } },
+            onClosed: (reason) => (one.closed = turn === one.turn ? reason : one.closed),
+            onDrop: () => (one.dropped = turn === one.turn ? true : one.dropped),
+        });
+        const bot = new ViewBot({ send: (text) => link.data(text), seed: one.seed, fights, clock: () => performance.now(), build });
+
+        link.onData = (text) => bot.hear(text);
+        link.onBinary = (data) => bot.frame(new Uint8Array(data));
+        link.onLost = () => (one.lost += turn === one.turn ? 1 : 0);
+        link.onFound = () => {};
+        one.link = link;
+        one.bot = bot;
+    };
+
     for (const { name, race, seed } of players) {
         const servers = new KnownServers(memory());
         const client = new ServerClient(servers.remember(addressOf(`127.0.0.1:${port}`)), { servers, secure: false });
@@ -95,25 +128,57 @@ async function playViews({ port, world, key, players, fights }) {
             }
         }
 
-        const one = { name, race, closed: null, dropped: false, lost: 0, bot: null };
-        // (The link a game's, and its hello a replicated game's: said by it. What comes back is
-        // the bot's to take, not a game's)
-        const { link } = await client.play({
-            world,
-            session: entered.session,
-            netcode: "replicated",
-            character: { hero: { name, race, weapon: "sword", boots: false, shape: {}, look: {} } },
-            onClosed: (reason) => (one.closed = reason),
-            onDrop: () => (one.dropped = true),
-        });
+        const one = { name, race, seed, client, session: entered.session, turn: 0, closed: null, dropped: false, lost: 0, link: null, bot: null };
 
-        one.bot = new ViewBot({ send: (text) => link.data(text), seed, fights, clock: () => performance.now(), build });
-        link.onData = (text) => one.bot.hear(text);
-        link.onBinary = (data) => one.bot.frame(new Uint8Array(data));
-        link.onLost = () => one.lost++;
-        link.onFound = () => {};
+        await join(one);
         bots.push(one);
     }
+
+    // A join storm (--storm): everyone but the first (who keeps the world going) out, and, `gone`
+    // later, all saying hello again within `over`, each in their turn of it. Answers once each
+    // has a frame of their view again, or `back` has gone by: { asked, back, waits (ms, from
+    // each one's hello to their first frame) }
+    const storm = async ({ over, gone, back }) => {
+        const out = bots.slice(1);
+        const waits = [];
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+        for (const one of out) {
+            one.turn++;
+            one.link.close();
+            one.bot = null;
+        }
+
+        await wait(gone);
+
+        const began = performance.now();
+
+        await Promise.all(
+            out.map(async (one, k) => {
+                await wait((k * over) / out.length);
+
+                const asked = performance.now();
+
+                try {
+                    await join(one);
+                } catch (error) {
+                    one.closed = `not let back in: ${error?.error ?? error?.message ?? error}`;
+
+                    return;
+                }
+
+                while (one.bot.frames === 0 && performance.now() - began < back && !one.closed) {
+                    await wait(20);
+                }
+
+                if (one.bot.frames > 0) {
+                    waits.push(performance.now() - asked);
+                }
+            }),
+        );
+
+        return { asked: out.length, back: waits.length, waits };
+    };
 
     let last = performance.now();
 
@@ -121,7 +186,7 @@ async function playViews({ port, world, key, players, fights }) {
         const now = performance.now();
 
         for (const { bot } of bots) {
-            bot.tick(now - last);
+            bot?.tick(now - last);
         }
 
         last = now;
@@ -129,7 +194,9 @@ async function playViews({ port, world, key, players, fights }) {
 
     process.on("message", (message) => {
         if (message === "report") {
-            process.send(bots.map(({ name, race, closed, dropped, lost, bot }) => ({ name, race, ...bot.report(), closed, dropped, lost })));
+            process.send(bots.map(({ name, race, closed, dropped, lost, bot }) => ({ name, race, ...(bot?.report() ?? { viewer: true, gone: true }), closed, dropped, lost })));
+        } else if (message?.storm) {
+            storm(message.storm).then((stormed) => process.send({ stormed }));
         }
     });
     process.on("disconnect", () => process.exit(0));
@@ -175,14 +242,66 @@ async function viewers(options) {
 
             return last ?? options.players.map((one) => ({ ...one, viewer: true, gone: true }));
         },
+        // (A join storm played, playViews: what came of it, or null if the players are gone)
+        async storm(how) {
+            if (child.exitCode !== null || !child.connected) {
+                return null;
+            }
+
+            return new Promise((resolve) => {
+                answer = (message) => resolve(message?.stormed ?? null);
+                child.send({ storm: how });
+                setTimeout(() => resolve(null), how.gone + how.over + how.back + 10000);
+            });
+        },
         stop: () => child.kill(),
+    };
+}
+
+/**
+ * How a join storm went: the world's step histogram before it and after ({ bounds (seconds),
+ * counts }: server-metrics.js histogramsOf), and what the players' process said of it ({ asked,
+ * back, waits }). Returns { players (who came in together), back, steps (the world's while they
+ * did), late (those of them over `line` seconds, a step's own time), waits: { mean, p95,
+ * longest } (ms, from hello to the first frame), failures }. It fails if anyone wasn't back,
+ * any step was late, or no step was counted.
+ */
+export function stormOf(before, after, answered, { line = VIEW_SOAK.storm.line } = {}) {
+    const grown = after.counts.map((count, k) => count - (before.counts[k] ?? 0));
+    const steps = grown.reduce((sum, count) => sum + count, 0);
+    // (A bucket holds what's over the bound before it: those from the line's on are late)
+    const late = grown.reduce((sum, count, k) => sum + (k > 0 && after.bounds[k - 1] >= line ? count : 0), 0);
+    const waits = [...(answered?.waits ?? [])].sort((a, b) => a - b);
+    const asked = answered?.asked ?? 0;
+    const failures = [];
+
+    if (!answered || waits.length < asked) {
+        failures.push(answered ? `The join storm: ${waits.length} of ${asked} had their view again in time` : "The join storm: its players never said how it went");
+    }
+
+    if (late > 0) {
+        failures.push(`The join storm: ${late} of the world's ${steps} steps took more than ${line * 1000} ms as they came in`);
+    }
+
+    if (steps === 0) {
+        failures.push("The join storm: none of the world's steps were counted through it");
+    }
+
+    return {
+        players: asked,
+        back: waits.length,
+        steps,
+        late,
+        waits: { mean: waits.length ? waits.reduce((sum, ms) => sum + ms, 0) / waits.length : 0, p95: waits.length ? waits[Math.min(waits.length - 1, Math.floor(waits.length * 0.95))] : 0, longest: waits.at(-1) ?? 0 },
+        failures,
     };
 }
 
 /**
  * How a soak's players' views went (their reports: core/bot.js ViewBot report), added up:
  * { players, frames, bytes, bytesASecond (each player's frames, on the mean, by the world's own
- * time: 20 steps a second, over the steps their frames spanned), most (the dearest player's),
+ * time: 20 steps a second, over the steps their frames spanned), most (the dearest player's), worstSecond (the most bytes
+ * that came to any one of them in any one second),
  * rate (the share of those steps a frame came for), known (whom a mirror knew of, on the mean),
  * faults, again (views told again), commands (done and refused), arrivals (the worst player's
  * 95th and 99th percentile between frames, and the longest: ms), failures }. It fails if a
@@ -241,6 +360,8 @@ export function viewersOf(reports, { bytes = VIEW_SOAK.bytes, frames = VIEW_SOAK
         bytesASecond: mean,
         over: mean > bytes,
         most: Math.max(0, ...had.map(perSecond)),
+        // (The most that came to any one of them in any one second: gate (b)'s other line)
+        worstSecond: Math.max(0, ...had.map((report) => report.worstSecond ?? 0)),
         rate: steps ? sum("frames") / steps : 0,
         known: had.length ? sum("known") / had.length : 0,
         faults: sum("faults"),
@@ -258,7 +379,7 @@ export function viewersOf(reports, { bytes = VIEW_SOAK.bytes, frames = VIEW_SOAK
  * limits, players: [...ViewBot report], samples, histograms, passes, late (the steps over the budget kept: server-metrics.js lateOf), views (what the view feed
  * cost the world: scripts/server-soak.js viewsOf), viewers (viewersOf), judged, failures }).
  */
-export async function soakView({ seed = 2, minutes = 10, players: count = 8, fights = false, oneTown = false, reportBytes = false, feedThread = null, log = console.log } = {}) {
+export async function soakView({ seed = 2, minutes = 10, players: count = 8, fights = false, oneTown = false, reportBytes = false, feedThread = null, storm = false, timing = VIEW_SOAK.storm, log = console.log } = {}) {
     const folder = await mkdtemp(path.join(os.tmpdir(), "pellagos-view-soak-"));
     const limits = limitsFor(count);
     const server = await WorldServer.open(folder, { awake: () => ({ stop() {} }), router: false, funnel: false, ...(Object.keys(limits).length ? { limits } : {}) });
@@ -280,7 +401,25 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
         playing = await viewers({ port: server.port, world: made.world, key: made.ownerKey, players: Array.from({ length: count }, (_, k) => ({ name: `View${k + 1}`, race: raceOf(k), seed: k + 1 })), fights });
         log(`${count} players in, each sent views and holding no copy${fights ? ", starting fights" : ""}`);
 
-        const samples = await watched(server, made.world, { minutes, started, log });
+        // (A join storm first, --storm: all but one out and in again together, the world's steps
+        // counted from before they go till `after` they're back)
+        let stormed = null;
+
+        if (storm) {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+            await wait(timing.settle);
+
+            const before = server.metrics.histogramsOf(made.world).step;
+            const answered = await playing.storm({ over: timing.over, gone: timing.gone, back: timing.back });
+
+            await wait(timing.after);
+            stormed = stormOf(before, server.metrics.histogramsOf(made.world).step, answered, { line: timing.line });
+            failures.push(...stormed.failures);
+            log(`A join storm: ${stormed.back} of ${stormed.players} back in, all saying hello within ${timing.over} ms; ${stormed.late} of the world's ${stormed.steps} steps over ${timing.line * 1000} ms; a frame ${stormed.waits.mean.toFixed(0)} ms after hello on the mean, ${stormed.waits.longest.toFixed(0)} at the longest`);
+        }
+
+        const samples = await watched(server, made.world, { minutes, started: storm ? Date.now() : started, log });
         const reports = await playing.report();
 
         failures.push(...stayed(reports));
@@ -301,7 +440,7 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
             failures.push(`${passes.work["views.oversize"]} thing(s) were left out of a frame for being more than its section holds`);
         }
 
-        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread", ...(feedThread ? { feedThread } : {}) }, limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, late: server.metrics.lateOf(made.world), views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
+        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread", ...(feedThread ? { feedThread } : {}), ...(storm ? { storm: true } : {}) }, ...(stormed ? { storm: stormed } : {}), counted: server.replicatedGoing(), limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, late: server.metrics.lateOf(made.world), views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
     } finally {
         playing?.stop();
         await server.close().catch(() => {});
@@ -318,6 +457,7 @@ const { values } = parseArgs({
         "report-bytes": { type: "boolean" },
         "one-town": { type: "boolean" },
         "feed-thread": { type: "string" },
+        storm: { type: "boolean" },
         seed: { type: "string" },
         json: { type: "boolean" },
         out: { type: "string" },
@@ -336,6 +476,7 @@ if (values["join-view"]) {
         oneTown: values["one-town"] === true,
         reportBytes: values["report-bytes"] === true,
         feedThread: values["feed-thread"] ?? null,
+        storm: values.storm === true,
     });
 
     // (Its report where it's asked for (--out: the server's own tests, server/servertests.js,
@@ -353,7 +494,7 @@ if (values["join-view"]) {
 
     const { judged, viewers: seen, views } = report;
 
-    console.log(`${seen.players} players sent views: ${(seen.bytesASecond / 1024).toFixed(1)} KB a second each on the mean (the dearest ${(seen.most / 1024).toFixed(1)}), a frame for ${(seen.rate * 100).toFixed(1)}% of the steps, ${seen.known.toFixed(0)} known of each; ${seen.faults} faults, ${seen.again} views told again; ${seen.commands.done} commands done and ${seen.commands.refused} refused`);
+    console.log(`${seen.players} players sent views: ${(seen.bytesASecond / 1024).toFixed(1)} KB a second each on the mean (the dearest ${(seen.most / 1024).toFixed(1)}; ${(seen.worstSecond / 1024).toFixed(1)} in anyone's worst second), a frame for ${(seen.rate * 100).toFixed(1)}% of the steps, ${seen.known.toFixed(0)} known of each; ${seen.faults} faults, ${seen.again} views told again; ${seen.commands.done} commands done and ${seen.commands.refused} refused`);
     if (seen.over) {
         console.log(`Over the plan's budget: each player's frames came to ${(seen.bytesASecond / 1024).toFixed(1)} KB a second on the mean (${(VIEW_SOAK.bytes / 1024).toFixed(0)} KB)`);
     }
