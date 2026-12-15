@@ -117,6 +117,57 @@ const inside = (page, id) =>
 
 // What's drawn and how, in the castle: lit as out of doors, the world hidden, the player standing on
 // its floor, the cells and blocks drawn, draw calls and triangles
+// A floor's own draw calls, counted from what's drawn of it: each of its meshes once for the
+// picture (a material each), and once more if it casts a shadow, for the frames the shadow's
+// drawn again in. Counted, not read off a frame: a frame's draw calls are everything's, the
+// creatures' and what's been dropped too, whose art comes over some seconds, and every other
+// frame has the shadows' in it
+const ownDraws = (page, id) =>
+    page.evaluate((map) => {
+        let [picture, shadows] = [0, 0];
+
+        window.pellagos.game.interiors.get(map).object.traverseVisible((node) => {
+            if (node.isMesh) {
+                const materials = Array.isArray(node.material) ? node.material.length : 1;
+
+                picture += materials;
+                shadows += node.castShadow ? materials : 0;
+            }
+        });
+
+        return { picture, shadows, most: picture + shadows };
+    }, id);
+
+// A whole frame's draw calls where the hero stands, once it's settled: the more of two frames
+// running (one has the shadows' in it), looked at each second till it's been the same for four
+// (everyone's art come), or a minute and a half's gone (a slow machine's art is slow to come)
+const settledDraws = (page) =>
+    page.evaluate(async () => {
+        const { game, session } = window.pellagos;
+        const pair = () => {
+            let most = 0;
+
+            for (let k = 0; k < 2; k++) {
+                game.advance(0.05);
+                most = Math.max(most, session.view.renderer.info.render.calls);
+            }
+
+            return most;
+        };
+        let [last, same] = [pair(), 0];
+
+        for (let k = 0; k < 90 && same < 4; k++) {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+
+            const now = pair();
+
+            same = now === last ? same + 1 : 0;
+            last = now;
+        }
+
+        return { calls: last, settled: same >= 4 };
+    });
+
 const looked = (page) =>
     page.evaluate(() => {
         const { game, session } = window.pellagos;
@@ -275,18 +326,16 @@ for (const licensed of [true, false]) {
                     // (Its doors out, and its stair up, there to tap)
                     doors: game.doors.targets.filter(({ map: on, link }) => on === id && link.building === building.key).map(({ link }) => (link.kind === "door" ? "doors" : "stair")).sort(),
                     castle: game.interiors.get(castle)?.art ?? false,
-                    calls: session.view.renderer.info.render.calls,
                 };
             }, [keep.map, tapped.map]);
 
             expect(floor).toMatchObject({ indoors: true, look: "keep", level: 0, doors: ["doors", "stair"], castle: licensed, name: "The Keep of Bellhaven: the Great Hall" });
-            expect(floor.calls).toBeLessThan(250);
 
             // Drawn in its castle's own stone (world/keepkit.js), its kit fetched while the court was
             // crossed: its pieces set about it, its walls and floor its castle's, its own pillars put
             // away for its castle's columns; without the licensed models, none of it
             const kit = await page.evaluate(async (id) => {
-                const { game, session } = window.pellagos;
+                const { game } = window.pellagos;
                 const { object } = game.interiors.get(id);
                 const pieces = new Set();
                 const rock = {};
@@ -305,7 +354,7 @@ for (const licensed of [true, false]) {
                     }
                 });
 
-                return { pieces: [...pieces].sort(), rock, pillars, calls: session.view.renderer.info.render.calls };
+                return { pieces: [...pieces].sort(), rock, pillars };
             }, keep.map);
 
             expect(kit).toMatchObject(
@@ -313,7 +362,13 @@ for (const licensed of [true, false]) {
                     ? { pieces: ["column", "cornice", "pilaster", "window"], rock: { walls: "rock-keep-wall", floor: "rock-keep-floor" }, pillars: false }
                     : { pieces: [], rock: { walls: "rock-stone-temple", floor: "rock-floor-temple" }, pillars: true },
             );
-            expect(kit.calls).toBeLessThan(250);
+
+            // (At High, the browser tests' quality: the floor's own draw calls, furnished, its
+            // shadows' with them, under 250. Some 139 with its castle's kit, 135 without)
+            const own = await ownDraws(page, keep.map);
+
+            expect(own.picture).toBeGreaterThan(80);
+            expect(own.most).toBeLessThan(250);
 
             // High over the land, in the open air (core/dungeons/air.js): the world seen past its
             // walls from where the floor stands in it (world/view.js outlook, core/scenery.js
@@ -336,14 +391,21 @@ for (const licensed of [true, false]) {
                     hollow: outlook?.hollow.box.join() === SCENERY.bellhaven.keep.shell.join(),
                     sky: sky.object.visible,
                     hole: game.far?.hole.value.z ?? null,
-                    calls: session.view.renderer.info.render.calls,
                 };
             }, keep.map);
 
-            expect(seen).toEqual({ air: true, outlook: true, doors: [true, true, true], hollow: true, sky: true, hole: 0, calls: seen.calls });
-            // (At High, the browser tests' quality: the floor's own, under 250 as above, and the
-            // world seen past it, the far land's levels, the castle's far model and the horizon)
-            expect(seen.calls).toBeLessThan(300);
+            expect(seen).toEqual({ air: true, outlook: true, doors: [true, true, true], hollow: true, sky: true, hole: 0 });
+
+            // (At High, the browser tests' quality: the whole frame there once it's settled, its
+            // heavier frame, under 300. That's the floor's own, under 250 as above; its creatures,
+            // the hero and what's been dropped, each drawn again for the shadows; and the world
+            // seen past it, the far land's levels, the castle's far model and the horizon. Some
+            // 273 with the licensed models, 240 without)
+            const whole = await settledDraws(page);
+
+            expect(whole.settled).toBe(true);
+            expect(whole.calls).toBeGreaterThan(own.most);
+            expect(whole.calls).toBeLessThan(300);
 
             // Back out by its doors, to before them on the castle's court, its art there still
             const out = await page.evaluate(async ([door, castle]) => {
