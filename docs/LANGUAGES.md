@@ -3,8 +3,9 @@
 Pellagos is written in English, and can be read in Spanish and Japanese. This is how that
 works, how to word new text so it can be said in every language, and how to add a language.
 
-**Where it's got to.** Both languages are offered: a choice of language on the title and in Game
-options (`client/js/app/language.js` `LANGUAGES_OFFERED`), kept with the settings on the device;
+**Where it's got to.** Both languages are offered: a flag for each language at the top of the
+title's card, and a choice of language in Game options (`client/js/app/language.js`
+`LANGUAGES_OFFERED`), kept with the settings on the device;
 `?lang=es` or `?lang=ja` reads one for this once. English stays what a new player's given: the
 browser's language isn't followed. Everything a player reads is said in each: the page's own
 words (`client/index.html`), the privacy and rules pages, what the page's code words as it runs
@@ -27,6 +28,15 @@ is where its terms are settled.
   language's words are there for anything worded as a module's read, and English reads nothing
   more than it did. Choosing another language starts the page again in it (from the title; a game
   under way plays on in the language it began in).
+- **The title's flags** (`client/js/app/language.js` `flagLanguages`) are a button for each
+  language in `LANGUAGES`, in its order, in the top corner of the title's card, where they're seen
+  without scrolling on a phone either way up. Each is named by the language's own name, never
+  translated (its `aria-label`, and its `title`: what a mouse over it shows; a touch screen has no
+  such thing, so the name's there for a screen reader), with its `lang`; the one in use is pressed
+  (`aria-pressed`) and ringed. The flags are the game's own drawing, a few plain shapes each
+  (`client/js/app/flags.js`): no flag emoji, which Windows doesn't draw, and nothing fetched.
+  English's is the Union Flag: the game's English is British (colour, armour). A language with no
+  flag there is shown by its code in a box. Game options keeps a plain list to choose from.
 - **Only the language a player reads is downloaded.** A language's files are named in the page
   (`const LANGUAGE_FILES`, written by `npm run build:manifest`) and asked for by name each time
   the page starts in that language. They're no part of what everyone downloads before the game
@@ -176,5 +186,8 @@ with less to read:
    `Object.assign(globalThis.PELLAGOS_WORDS, { "English": "said", ... });`, and its
    `GLOSSARY.md`.
 3. `npm run build:manifest`, and `npm run words` until it lacks nothing.
-4. If its letters aren't in the device's Latin faces, its faces in `client/styles.css`
+4. Its flag in `client/js/app/flags.js` (`FLAGS`): a few shapes in a box 24 by 16, drawn here
+   (`test/words.test.js` asks for one for every language). Nothing else: the title's flags are
+   made from `LANGUAGES`.
+5. If its letters aren't in the device's Latin faces, its faces in `client/styles.css`
    (`html:lang(...)`).
