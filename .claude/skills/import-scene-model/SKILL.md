@@ -306,8 +306,12 @@ The owner asked for the keep as a dungeon of four floors going up, in the castle
 - **No trigonometry in `client/js/core`**: `Math.sin`, `cos`, `atan2` and the like aren't the same
   in every browser (`test/setpieces.test.js`, *the rules*). Carry `[cos, sin]` through and build
   the matrix in the view.
-- **Draw calls**: a floor's own stay under 250. Seen out of, with the far land's levels, the far
-  model and the horizon, it's under 300 at High (`e2e/bellhaven.spec.js`).
+- **Draw calls**: a floor's own stay under 250, counted from its meshes (each once, and once more
+  if it casts a shadow). The whole frame, settled, with its creatures, the far land's levels, the
+  far model and the horizon, is under 300 at High (`e2e/bellhaven.spec.js`). Never read one
+  frame's count for a limit: creatures' art comes over some seconds, and every other frame has
+  the shadows' draws in it, so one frame's count is whichever it happens to be (Bellhaven's
+  Great Hall read 142 to 252 for the same floor).
 - Pictures: `floorshots.cjs` (`LOOK=1` for the balconies' views). Look from each side.
 
 ## A kit of building pieces: the house kit
