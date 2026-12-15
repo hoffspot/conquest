@@ -18,6 +18,7 @@
 // certificate of the server's own.
 
 import { DEVICE_TESTS_FILE, DeviceTests } from "./storage/devicetests.js";
+import { CANARY_FILE, CanaryCount } from "./storage/canary.js";
 import { GATES_FILE, GatesSaid } from "./storage/gates.js";
 import { PERFORMANCE_FILE, PerformanceRuns } from "./storage/performance.js";
 import { SERVER_TESTS_FILE, ServerTestResults } from "./storage/servertests.js";
@@ -73,7 +74,7 @@ import { DataFolder } from "./storage/folder.js";
 import { closeDatabase, DATABASE_FILE, databaseAt } from "./storage/sqlite.js";
 import { PlayerStore, PLAYERS_VERSION } from "./storage/players.js";
 import { mirrorFor } from "./storage/records.js";
-import { CHARACTER_RULES, isOffline, RULE_MODES, ruleOf, WORLD_SETTINGS } from "./storage/worlds.js";
+import { CHARACTER_RULES, isOffline, netcodeOf, RULE_MODES, ruleOf, WORLD_SETTINGS } from "./storage/worlds.js";
 import { SERVER_VERSION } from "./storage/versions.js";
 import { ServerMetrics } from "./server-metrics.js";
 import { Supplies } from "./supply.js";
@@ -169,6 +170,8 @@ export class WorldServer {
         server.performanceRuns = new PerformanceRuns(path.join(root, PERFORMANCE_FILE));
         // (And what its keeper's said is done of the plan's gates: access/gate.js, storage/gates.js)
         server.gatesSaid = new GatesSaid(path.join(root, GATES_FILE));
+        // (And the canary's count, people's time in its replicated worlds and their views sent again: storage/canary.js)
+        server.canary = await new CanaryCount(path.join(root, CANARY_FILE)).load();
         // (The networks a ban closes to newcomers, and how many newcomers an address brings: access/networks.js)
         server.networks = await Networks.open(root, options.clock ? { clock: options.clock } : {});
         // (How much each player does in an hour of a public world: access/anomalies.js)
@@ -244,6 +247,8 @@ export class WorldServer {
             if (samples) {
                 this.history.record(Date.now(), samples);
             }
+
+            this.canary?.sample(this.replicatedGoing());
         };
 
         this.registry = new Registry({
@@ -510,6 +515,16 @@ export class WorldServer {
         return this.front === "funnel" ? (this.funnel?.url ?? null) : this.frontName ? `https://${this.frontName}` : null;
     }
 
+    /**
+     * The replicated worlds going, for the canary's count (storage/canary.js): each { id,
+     * players (in it now), again (views told again in it since the server started) }.
+     */
+    replicatedGoing() {
+        return this.registry.going
+            .filter(({ id }) => this.metrics.known.has(id) && netcodeOf(this.metaOf(id)) !== "lockstep")
+            .map(({ id }) => ({ id, players: this.metrics.world.players.with({ world: id }).value, again: this.metrics.passesOf(id).work["views.again"] ?? 0 }));
+    }
+
     /** A world's world.json (as it was last written), or null. */
     metaOf(id) {
         return this.worlds.get(id)?.meta ?? null;
@@ -739,7 +754,10 @@ export class WorldServer {
         this.waking = setInterval(() => this.registry.refreshAwake(), AWAKE_LOOK);
         this.waking.unref?.();
         this.metrics.start();
-        this.keeping = setInterval(() => this.history.save(), HISTORY_SAVE);
+        this.keeping = setInterval(() => {
+            this.history.save();
+            this.canary?.save().catch(() => {});
+        }, HISTORY_SAVE);
         this.keeping.unref?.();
         this.certifier.start();
         this.certifier.renew().catch(() => {});
@@ -1084,6 +1102,7 @@ export class WorldServer {
         clearInterval(this.keeping);
         this.metrics.stop();
         await this.history.save();
+        await this.canary?.save().catch(() => {});
         this.updater.close();
         this.countries.close();
         this.alerts.close();

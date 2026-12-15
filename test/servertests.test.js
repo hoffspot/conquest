@@ -126,6 +126,17 @@ describe("a run's numbers (server/servertests.js numbersOf)", () => {
             ["Failures", "0"],
         ]);
         assert.ok(numbersOf("view", { minutes: 10, options: { players: 8 }, judged: {}, views: { ms: 0.42, bytesASecond: 3100.2 }, failures: ["one"] }).some(([what, much]) => what === "Views sent to each player" && much === "3100 bytes a second"));
+        // (A join storm's, with the soak it's played in: scripts/view-soak.js --storm)
+        assert.deepEqual(
+            numbersOf("view", { minutes: 1, options: { players: 21, storm: true }, judged: {}, storm: { players: 20, back: 20, steps: 180, late: 0, waits: { mean: 240.4, p95: 900, longest: 1195.2 } }, failures: [] }).filter(([what]) => /storm|came in|hello/i.test(what)),
+            [
+                ["Join storm", "20 of 20 back in"],
+                ["Steps over 50 ms as they came in", "0 of 180"],
+                ["From hello to a first frame", "240.4 ms on the mean, 1195.2 ms at the longest"],
+            ],
+        );
+        assert.deepEqual(serverTest("storm-view").runs[0].args, ["--minutes", 1, "--players", 21, "--storm"]);
+        assert.ok(!SERVER_PACK.includes("storm-view"));
         assert.deepEqual(numbersOf("drill", { back: 25, options: { players: 25 }, times: { p50: 5400, p95: 7100, worst: 7300 }, restart: 120, failures: [] }), [
             ["Players back", "25 of 25"],
             ["Out of the world, median", "5.4 s"],

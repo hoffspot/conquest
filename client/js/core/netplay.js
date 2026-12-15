@@ -1493,6 +1493,8 @@ export class Session {
 
         if (told) {
             this.#viewedAt.set(peer, now);
+            // (Counted: what the canary's held to, server/storage/canary.js)
+            count("views.again");
             this.hosting.post(peer, "viewed", encode({ kind: "viewed", paused: this.paused, ...told }));
         }
     }

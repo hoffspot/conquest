@@ -3,7 +3,7 @@ import { expect, playing, test } from "./fixtures.js";
 
 // The game read in another language (client/js/core/words.js, app/language.js;
 // docs/LANGUAGES.md): the page's own words said in it as the page starts, the language chosen at
-// the title and kept, and the page's words found by the browser just as the tests' own reading of
+// the title (a flag for each, at its top) and kept, and the page's words found by the browser just as the tests' own reading of
 // the page finds them (scripts/words.js), which is what holds every language to every key; a game
 // played in Spanish, the core's names with it; and the rules page in Japanese.
 
@@ -13,22 +13,112 @@ test.beforeEach(async ({ page }) => {
     });
 });
 
+// The title's choice of language: a flag for each, named in itself
+const NAMES = ["English", "Español", "日本語"];
+const CODES = ["en", "es", "ja"];
+const flags = (page) => page.locator("#titlelanguage button");
+
+// The flags as the title shows them: each a button with its language's own name as what it's
+// called and what a mouse over it shows, its flag drawn in it, and only `chosen` pressed
+async function flagsShown(page, chosen) {
+    await expect(page.locator("#titlelanguage")).toBeVisible();
+    await expect(flags(page)).toHaveCount(NAMES.length);
+    expect(await flags(page).evaluateAll((buttons) => buttons.map((button) => [button.lang, button.title, button.getAttribute("aria-label"), button.getAttribute("aria-pressed"), button.querySelectorAll("svg.flag").length]))).toEqual(CODES.map((code, at) => [code, NAMES[at], NAMES[at], String(code === chosen), 1]));
+}
+
 const title = async (page, address) => {
     await page.goto(address);
     await expect(page.locator("#title")).toBeVisible({ timeout: 120000 });
 };
 
-test("in English nothing's read and nothing's changed: no language's words, the page as it's written; and the languages offered on the title, each named in itself, English chosen", async ({ page }) => {
+test("in English nothing's read and nothing's changed: no language's words, the page as it's written; and the languages offered on the title, a flag for each, each named in itself, English's pressed", async ({ page }) => {
     await title(page, "/");
 
     expect(await page.evaluate(() => [document.documentElement.lang, typeof globalThis.PELLAGOS_WORDS, [...document.scripts].filter((each) => each.src.includes("/i18n/")).length])).toEqual(["en", "undefined", 0]);
     await expect(page.locator("#newbutton")).toHaveText("New character");
-    await expect(page.locator("#titlelanguage")).toBeVisible();
-    await expect(page.locator("#titlelanguagechoice")).toHaveValue("en");
-    expect(await page.locator("#titlelanguagechoice option").allTextContents()).toEqual(["English", "Español", "日本語"]);
+    await flagsShown(page, "en");
+    await expect(page.locator("#titlelanguage")).toHaveAttribute("aria-label", "Language");
+
+    // English pressed again: nothing kept, and the page not started again
+    await page.evaluate(() => {
+        window.stayed = true;
+    });
+    await flags(page).first().click();
+    expect(await page.evaluate(() => [window.stayed, JSON.parse(localStorage.getItem("pellagos.settings")).language ?? ""])).toEqual([true, ""]);
 });
 
-test("the page read in Japanese by its address: its words said in Japanese before anything's shown, a sentence's own elements kept and put where Japanese wants them; then Spanish chosen at the title, kept, and the page started again in it", async ({ page }) => {
+for (const [device, viewport] of [["a phone held upright", { width: 390, height: 844 }], ["a phone on its side", { width: 844, height: 390 }], ["a desktop", { width: 1280, height: 800 }]]) {
+    test(`the title's flags on ${device}: at the top of the title's card, seen at once without scrolling, each big enough to tap, none over another or over the title's words; the one in use ringed, and one reached by the keyboard ringed as it's reached`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await title(page, "/");
+        await flagsShown(page, "en");
+
+        // Nothing scrolled, and every flag wholly on the screen, in its top half, inside the card
+        expect(await page.evaluate(() => [window.scrollY, document.querySelector("#title .card").scrollTop])).toEqual([0, 0]);
+
+        const card = await page.locator("#title .card").boundingBox();
+        const boxes = await flags(page).evaluateAll((buttons) => buttons.map((button) => {
+            const { x, y, width, height } = button.getBoundingClientRect();
+
+            return { x, y, width, height };
+        }));
+
+        for (const box of boxes) {
+            await expect(flags(page).nth(boxes.indexOf(box))).toBeInViewport({ ratio: 1 });
+            expect(box.width).toBeGreaterThanOrEqual(40);
+            expect(box.height).toBeGreaterThanOrEqual(40);
+            expect(box.y).toBeGreaterThanOrEqual(card.y);
+            expect(box.y + box.height).toBeLessThanOrEqual(viewport.height / 2);
+            expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
+        }
+
+        // Side by side in LANGUAGES' order, none over the next; above the title's own words and its buttons
+        boxes.slice(1).forEach((box, at) => expect(box.x).toBeGreaterThanOrEqual(boxes[at].x + boxes[at].width));
+
+        const below = await page.locator("#title .tagline").boundingBox();
+
+        expect(Math.max(...boxes.map((box) => box.y + box.height))).toBeLessThanOrEqual(below.y + 1);
+        expect((await page.locator("#newbutton").boundingBox()).y).toBeGreaterThan(below.y);
+
+        // What's topmost at each flag's middle is the flag's own button: nothing lies over it
+        expect(await flags(page).evaluateAll((buttons) => buttons.map((button) => {
+            const { x, y, width, height } = button.getBoundingClientRect();
+
+            return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }))).toEqual([true, true, true]);
+
+        // The one in use ringed (its flag's shadow a ring, the others' a thin edge), and the
+        // keyboard's focus shown: Tab from one flag reaches the next
+        const rings = await flags(page).evaluateAll((buttons) => buttons.map((button) => getComputedStyle(button.querySelector(".flag")).boxShadow));
+
+        expect(rings[0]).toContain("0px 0px 0px 3px");
+        expect(rings[1]).not.toContain("0px 0px 0px 3px");
+        expect(rings[1]).toBe(rings[2]);
+        expect(rings[1]).not.toBe("none");
+
+        await flags(page).first().focus();
+        await page.keyboard.press("Tab");
+        expect(await page.evaluate(() => [document.activeElement.dataset.language, getComputedStyle(document.activeElement).outlineStyle, document.activeElement.matches(":focus-visible")])).toEqual(["es", "solid", true]);
+    });
+}
+
+test("a flag chosen by the keyboard: Enter on Japanese's starts the page again in Japanese, its flag the one pressed", async ({ page }) => {
+    await title(page, "/");
+    await flagsShown(page, "en");
+    await flags(page).nth(2).focus();
+    await Promise.all([page.waitForNavigation(), page.keyboard.press("Enter")]);
+    await expect(page.locator("#title")).toBeVisible({ timeout: 120000 });
+    expect(await page.evaluate(() => [document.documentElement.lang, JSON.parse(localStorage.getItem("pellagos.settings")).language])).toEqual(["ja", "ja"]);
+    await flagsShown(page, "ja");
+
+    // The flags' group is named in the language; the languages' own names never change
+    const words = await page.evaluate(() => globalThis.PELLAGOS_WORDS);
+
+    expect(words.Language).not.toBe("Language");
+    await expect(page.locator("#titlelanguage")).toHaveAttribute("aria-label", words.Language);
+});
+
+test("the page read in Japanese by its address: its words said in Japanese before anything's shown, a sentence's own elements kept and put where Japanese wants them; then Spanish chosen at the title by its flag, kept, and the page started again in it", async ({ page }) => {
     await title(page, "/?lang=ja");
 
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("ja");
@@ -58,13 +148,12 @@ test("the page read in Japanese by its address: its words said in Japanese befor
     await page.keyboard.press("Escape");
 
     // Spanish chosen: kept with the settings, and the page started again without ?lang=
-    await expect(page.locator("#titlelanguage")).toBeVisible();
-    await expect(page.locator("#titlelanguagechoice")).toHaveValue("ja");
-    expect(await page.locator("#titlelanguagechoice option").allTextContents()).toEqual(["English", "Español", "日本語"]);
-    await Promise.all([page.waitForNavigation(), page.locator("#titlelanguagechoice").selectOption("es")]);
+    await flagsShown(page, "ja");
+    await Promise.all([page.waitForNavigation(), flags(page).nth(1).click()]);
     await expect(page.locator("#title")).toBeVisible({ timeout: 120000 });
     expect(new URL(page.url()).search).toBe("");
     expect(await page.evaluate(() => [document.documentElement.lang, JSON.parse(localStorage.getItem("pellagos.settings")).language])).toEqual(["es", "es"]);
+    await flagsShown(page, "es");
 
     const spanish = await page.evaluate(() => globalThis.PELLAGOS_WORDS);
 

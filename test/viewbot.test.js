@@ -94,6 +94,8 @@ describe("a player who plays from their views alone (core/bot.js ViewBot)", () =
             assert.ok(world.said.get(name).some(({ kind }) => kind === "ping"));
             // (A town, three walking in it: well under the plan's 20 KB a second each)
             assert.ok(report.bytes / 30 < 20 * 1024, `${Math.round(report.bytes / 30)} bytes a second`);
+            // (And the most that came in any one second by its clock: more than the mean, never more than all)
+            assert.ok(report.worstSecond >= report.bytes / 31 && report.worstSecond <= report.bytes, `${report.worstSecond} bytes in its worst second`);
         }
     });
 

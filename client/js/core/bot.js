@@ -621,6 +621,10 @@ export class ViewBot {
         this.heard = {};
         this.sent = 0;
 
+        /** The most bytes of frames that came in any one second of its clock (the scaling plan's gate (b): a client's worst second). */
+        this.worstSecond = 0;
+        this.second = { at: -1, bytes: 0 };
+
         /** Whom its mirror knew of, added up frame by frame, and the most at once; the events it was told. */
         this.knownSum = 0;
         this.most = 0;
@@ -733,6 +737,12 @@ export class ViewBot {
         this.#cameAt = now;
         this.frames++;
         this.bytes += bytes.length;
+
+        // (The second it came in, by its own clock: what came in each, and the most in any)
+        const second = Math.floor(now / 1000);
+
+        this.second = second === this.second.at ? { at: second, bytes: this.second.bytes + bytes.length } : { at: second, bytes: bytes.length };
+        this.worstSecond = Math.max(this.worstSecond, this.second.bytes);
         this.first = this.first < 0 ? frame.step : this.first;
         this.step = frame.step;
         this.events += this.mirror.events.length;
@@ -876,6 +886,7 @@ export class ViewBot {
             step: this.step,
             frames: this.frames,
             bytes: this.bytes,
+            worstSecond: this.worstSecond,
             unread: this.unread,
             steps: this.first < 0 ? 0 : this.step - this.first + 1,
             known: this.frames ? this.knownSum / this.frames : 0,

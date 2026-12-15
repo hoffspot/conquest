@@ -778,20 +778,67 @@ select:focus-visible,
     justify-content: center;
 }
 
-/* The game's language, under the title's switch: a word and its choice, side by side */
+/* The game's language, in the top corner of the title's card, seen at once: a flag for each
+   (app/language.js flagLanguages, app/flags.js), drawn small in a button big enough to tap */
 .title-language {
     display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-    margin-top: 12px;
-    color: var(--muted);
-    font-size: 14px;
+    justify-content: flex-end;
+    gap: 2px;
+    margin: -18px -20px 0 0;
 }
 
-.title-language select {
-    min-height: 36px;
-    font: inherit;
+.language-flag {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+/* A flag: a thin edge round it, so a white field shows on a light ground as on a dark one */
+.flag {
+    display: block;
+    width: 27px;
+    height: 18px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(255, 244, 220, 0.45), 0 1px 3px rgba(0, 0, 0, 0.6);
+    opacity: 0.7;
+}
+
+/* A language with no flag: its code, in the flag's box */
+.flag-code {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    font: 600 11px/1 var(--font-ui);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: var(--field);
+}
+
+/* The language in use: its flag bright, a gold ring round it */
+.language-flag[aria-pressed="true"] .flag {
+    opacity: 1;
+    box-shadow: 0 0 0 1px rgba(22, 18, 14, 0.9), 0 0 0 3px var(--gold-bright);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .language-flag:hover {
+        background: var(--field);
+    }
+
+    .language-flag:hover .flag {
+        opacity: 1;
+    }
+}
+
+.language-flag:focus-visible .flag {
+    opacity: 1;
 }
 
 /* Japanese: the device's own Japanese faces, where the game's have no such letters */

@@ -1,9 +1,10 @@
 // The player's language (core/words.js; docs/LANGUAGES.md): the page's own words said in it as
-// the page starts (wordPage), and the choosing of another (Game options, and the title), which
+// the page starts (wordPage), and the choosing of another (Game options, and the title's flags), which
 // starts the page again in it: a language's words are read before any of the game's code, so
 // what's already been worded isn't said twice over.
 
 import { LANGUAGES, languageOf, MARKED, MARKS, tr, worded } from "../core/words.js";
+import { flagOf } from "./flags.js";
 import { pageUnits, readSentence } from "./pagewords.js";
 
 export { LANGUAGES };
@@ -163,4 +164,44 @@ export function fillLanguages(select, chosen, choose) {
     }));
     select.value = languageFor(chosen);
     select.addEventListener("change", () => choose(languageFor(select.value)));
+}
+
+/**
+ * A choice of language filled in as flags (the title's: a group of buttons): a button for each
+ * language, in LANGUAGES' order, its flag drawn in it (app/flags.js) and the language named in
+ * itself as what it's called and what a mouse over it shows; the one in use pressed. `choose(code)`
+ * is told when another's pressed. Returns `mark(code)`, which shows another as the one in use.
+ */
+export function flagLanguages(group, chosen, choose) {
+    const buttons = Object.entries(LANGUAGES).map(([code, name]) => {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "language-flag";
+        button.dataset.language = code;
+        button.lang = code;
+        button.title = name;
+        button.setAttribute("aria-label", name);
+        button.setAttribute("translate", "no");
+        button.append(flagOf(code));
+        button.addEventListener("click", () => {
+            if (button.getAttribute("aria-pressed") !== "true") {
+                choose(code);
+            }
+        });
+
+        return button;
+    });
+    const mark = (code) => {
+        const language = languageFor(code);
+
+        for (const button of buttons) {
+            button.setAttribute("aria-pressed", String(button.dataset.language === language));
+        }
+    };
+
+    group.replaceChildren(...buttons);
+    mark(chosen);
+
+    return mark;
 }

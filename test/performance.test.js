@@ -41,7 +41,7 @@ const reportOf = ({ failures = [] } = {}) => ({
         { when: 4, at: 90000, ms: 55, pass: "fallen", passes: { fallen: 40, "battle.search": 10 }, counts: {}, made: {} },
     ],
     views: { ms: 1.67, frames: 144000, bytes: 1e8, bytesASecond: 13888.9 },
-    viewers: { players: 40, frames: 144000, bytesASecond: 13000, most: 21000, rate: 1, faults: 0, arrivals: { p95: 60, p99: 110, worst: 300 }, failures: [] },
+    viewers: { players: 40, frames: 144000, bytesASecond: 13000, most: 21000, worstSecond: 26400, rate: 1, faults: 0, arrivals: { p95: 60, p99: 110, worst: 300 }, failures: [] },
     loop: { mean: 0.1, p99: 1.5, max: 3 },
     judged: { flat: true, settled: 0, latest: 203e6, growth: 0, worstP99: 60, slowMinutes: 1, pace: 0.998, dropped: 120, failures },
     failures,
@@ -203,6 +203,7 @@ describe("the performance tests' runner (server/performance.js PerformanceRunner
         assert.match(text, /^Pellagos performance test/);
         assert.match(text, /Run: 40 players from views alone for 3 minutes, starting fights/);
         assert.match(text, /Verdict: pass/);
+        assert.match(text, /Players: 40 sent views, 13000 bytes a second each on the mean \(the dearest 21000; 26400 in anyone's worst second\)/);
         assert.match(text, /\n3\t1200\t9\t60\t90\t75%\t40\t300\t/);
         assert.match(text, /\nbattle\.search\t9\t3600\t2\.5\t50\.0%/);
         assert.match(text, /\n120050\t71\.3\tbattle\.search 30\.1, fallen 12/);

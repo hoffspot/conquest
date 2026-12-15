@@ -20,7 +20,7 @@
 // tests' and developers' way in, not a player's. ?join=CODE opens Join a World on another Device
 // with the code in it (&at= the server it's looked for on).
 
-import { addressWithout, fillLanguages, keepLanguage, LANGUAGES_OFFERED, wordPage } from "./app/language.js";
+import { addressWithout, fillLanguages, flagLanguages, keepLanguage, LANGUAGES_OFFERED, wordPage } from "./app/language.js";
 import { listed, t, tr, worded } from "./core/words.js";
 import { ASSETS } from "./app/assets.js";
 import { watchShadow } from "./app/shadowing.js";
@@ -1009,13 +1009,13 @@ $("#adaptiveswitch").checked = settings.adaptive;
 $("#soundswitch").checked = settings.sound;
 $("#debugswitch").addEventListener("change", (event) => applySetting("debug", event.target.checked));
 
-// The game's language (app/language.js), chosen at the title or in Game options: kept, and the
+// The game's language (app/language.js), chosen at the title (its flags) or in Game options: kept, and the
 // page started again in it from the title (a game under way plays on in the one it began in)
 {
     const offered = LANGUAGES_OFFERED || params.has("lang");
     const choose = (language) => {
         applySetting("language", language === "en" ? "" : language);
-        $("#titlelanguagechoice").value = language;
+        markLanguage(language);
         $("#languagechoice").value = language;
 
         if (!state.game?.running) {
@@ -1025,7 +1025,9 @@ $("#debugswitch").addEventListener("change", (event) => applySetting("debug", ev
 
     $("#titlelanguage").hidden = !offered;
     $("#languageoption").hidden = !offered;
-    fillLanguages($("#titlelanguagechoice"), params.get("lang") ?? settings.language, choose);
+
+    const markLanguage = flagLanguages($("#titlelanguage"), params.get("lang") ?? settings.language, choose);
+
     fillLanguages($("#languagechoice"), params.get("lang") ?? settings.language, choose);
 }
 

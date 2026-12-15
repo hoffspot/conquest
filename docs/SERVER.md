@@ -878,6 +878,7 @@ device-tests.json        the device tests' results players' games have sent (the
 server-tests.json        the results of the server's own tests, run from the management page (the newest 40: Server tests, below)
 performance-runs.json    the performance tests' runs, each with its statistics (the newest 12: Performance testing, below)
 gates.json               what you've said is done of the plan's gates (a) and (b), with who and when (The first replicated world, below)
+canary.json              people's time in its replicated worlds, and how often one was sent their view again (gate (b), below)
 restore-drill.json       how the last restore drill went, and when the backups were last proved to restore (The restore drill, below)
 offsite.json             the off-site set's bucket (its address and its key's id, never its secret) and how the last went (Off-site backups, above)
 pellagos.db              the server's database, only with storage set to keep one beside the
@@ -1796,7 +1797,8 @@ being built for worlds of more than 8 (generated/multiplayer_scaling_plan.md). I
   step, checksum or save changes: it's there to learn what the views would cost before any
   player depends on them. Its cost shows in the world's metrics: the pass `flush.views`
   (`world_pass_seconds_total`) and the work `views.frames`, `views.bytes`, `views.records`,
-  `views.known`, `views.events`, `views.dropped`, `views.enters`, `views.sent`, `views.summary` and `views.oversize`
+  `views.known`, `views.events`, `views.dropped`, `views.enters`, `views.sent`, `views.summary`, `views.oversize` and
+  `views.again` (a view told again from nothing, to a game that lost its place and asked)
   (`world_work_total`). `npm run soak:server -- --replication dark` measures it.
   A game that asks is also sent its own player's frames beside lockstep, as bytes on its play
   socket, to hold to its own copy (a shadow: docs/WAR.md, *The shadow*; `views.sent` counts
@@ -2371,6 +2373,7 @@ nothing of this server's worlds is touched.
 | Soak | Server soak, 30 minutes; 2 hours | 31 min; 2 h | 8 players. The 2 hours is the one that judges memory (flat after the first hour) |
 | Soak | Replicated-world soak | 11 min | 8 players playing from views alone: what the views cost, the bytes each is sent |
 | Soak | Shadow soak | 11 min | 8 players in lockstep, each also sent its views and holding every frame to its own copy: nothing may differ; and what the views cost, dark (3-17). Four of them run to the nearest dungeon, go in, come out and go in again, so a dungeon's floor and its door are held too. Not in the pack: gate (a) reads it (*The first replicated world*, below) |
+| Soak | Join storm into a replicated world | 3 min | 21 players playing from views alone; 20 of them out, and all saying hello again within a second: no step of the world's over its 50 ms as they come in, each sent their view again. Gate (b) reads it. Not in the pack |
 | Restart | Drain and restart drill | 2 min | 25 players given 20 seconds' notice, drained, the server started again: back within 30 s at the 95th percentile, as who they were, no character lost (6C-3's gate) |
 | Restart | Trading while the server's killed | 3 min | A second world server of its own, keeping its worlds in its database too, with 4 players passing gold back and forth; its process killed dead 6 times with no warning and started again. Each time, and at the end, the heroes it kept have all their gold between them and no more (6D-4) |
 
@@ -2492,22 +2495,30 @@ here may take now.
 - **Read by the server**: that gate (a) is met; Nanny Mode on, its country source and list
   fresh (`nannyReady`); the Contact setting; that the internet comes in through its tunnel and
   not on a port of its own; that the retention job ran in the last day; the latest **Drain and
-  restart drill** and **Trading while the server's killed** (Server tests); that an off-site
+  restart drill**, **Trading while the server's killed** and **Join storm into a replicated
+  world** (Server tests); that an off-site
   set was sent in the last six hours and none has failed since; that the backups were proved to
   restore in the last 8 days; and the gate's soak, read from **Performance**: the latest run of
   20 players or more (1.25 times 16), starting fights, that wasn't stopped. That it passed with
   every minute's 99th-percentile step under 50 ms; that its players were sent 20 KB a second on
-  the mean at the most and 30 for the dearest; and that it was two hours on the Mac. (The
-  plan's 30 KB is a client's worst second, which no run measures: the dearest player's mean is
-  the nearest a run has, and the line says so.)
+  the mean at the most, and no more than 30 KB came to any one of them in any one second (each
+  player counts what comes in each second by its own clock: a run from before that was measured
+  says so, and is played again); and that it was two hours on the Mac. And the canary's count:
+  10 hours of people's time in this server's replicated worlds, and a view sent again no
+  oftener than once in a player-hour. The server counts both as it runs (a look every ten
+  seconds at who's in each replicated world, and at how many views each has told again), keeps
+  them in `canary.json`, and judges the rate only once there are 10 hours. A soak's players
+  aren't in it: a soak plays on a server of its own.
 - **Held by the build**: what public worlds need (6B-1 to 6B-14), the shared rules, the ledger,
   the duplication suite, the hardening, fuzz and view-leak tests, the far door's limit and the
   welcome queue.
-- **Yours to say**: that the soak came through the front players will use; a join storm of 20
-  into a replicated world (no such run exists yet: the line says so); Stage 2's gate on the Mac;
-  10 player-hours on the canary and a view sent again no oftener than once in one (the server
-  counts neither); each alert seen on your phone; moderation and Nanny Mode rehearsed with a
-  second device; the legal checklist; phone checkpoint P6.
+- **Yours to say**: that the soak came through the front players will use; Stage 2's gate on
+  the Mac; each alert seen on your phone; moderation and Nanny Mode rehearsed with a second
+  device; the legal checklist; phone checkpoint P6.
+
+The join storm's players have all been in the world before they go out and come back, so the
+ground they stand on is made: it measures the world taking 20 hellos in a second (the welcome
+queue, each one's first view), not new ground made for 20 strangers at once.
 
 The routes are the admin's alone: `GET /api/v1/server/gates` (`a` and `b`: `ready`, `met`, `of`,
 each condition with its `kind`, `met` and `why`; with `a`, how the server's set: `replication`,

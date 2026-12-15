@@ -8,6 +8,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { filled, known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, TIDIED, tr, w, worded } from "../client/js/core/words.js";
 import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence } from "../client/js/app/pagewords.js";
 import { addressWithout, languageFor, languageLink, WORDED_PAGES } from "../client/js/app/language.js";
+import { FLAG_SIZE, flagOf, hasFlag } from "../client/js/app/flags.js";
 import { MANIFEST } from "../client/js/app/manifest.js";
 import { SETTINGS_DEFAULTS } from "../client/js/app/save.js";
 import { CODE, codeKeys, gameKeys, heldTo, NOT_WORDED, PAGES, readPage, TAGS, wordsOf, wrongWith } from "../scripts/words.js";
@@ -397,6 +398,36 @@ describe("Every language (client/js/i18n)", () => {
         assert.equal(languageFor(MARKED), "en", "the marked language is never a setting's");
         assert.equal(SETTINGS_DEFAULTS.language, "");
         assert.equal(addressWithout("https://pellagos.example/play/?lang=ja&seed=4#x"), "https://pellagos.example/play/?seed=4#x");
+    });
+
+    test("has its flag for the title's choice (app/flags.js), drawn here from plain shapes within its box; a language with none is its code in a box", () => {
+        // (A document that makes elements and nothing more: what flagOf asks of one)
+        const element = (name, space = null) => ({ name, space, attributes: {}, children: [], className: "", textContent: "", setAttribute(key, value) { this.attributes[key] = value; }, append(child) { this.children.push(child); } });
+        const doc = { createElement: (name) => element(name), createElementNS: (space, name) => element(name, space) };
+
+        for (const code of Object.keys(LANGUAGES)) {
+            assert.ok(hasFlag(code), `${code}: its flag, in app/flags.js`);
+
+            const flag = flagOf(code, doc);
+
+            assert.equal(flag.name, "svg", code);
+            assert.equal(flag.space, "http://www.w3.org/2000/svg", code);
+            assert.equal(flag.attributes.class, "flag", code);
+            assert.equal(flag.attributes.viewBox, `0 0 ${FLAG_SIZE.width} ${FLAG_SIZE.height}`, code);
+            assert.equal(flag.attributes["aria-hidden"], "true", "a picture: its button says what it is");
+            assert.ok(flag.children.length > 0, code);
+
+            // Its field first, filling the box; shapes only, nothing fetched, no words
+            assert.deepEqual([flag.children[0].name, flag.children[0].attributes.width, flag.children[0].attributes.height], ["rect", String(FLAG_SIZE.width), String(FLAG_SIZE.height)], code);
+            assert.ok(flag.children.every((shape) => ["rect", "path", "circle"].includes(shape.name) && !("href" in shape.attributes) && !("style" in shape.attributes)), code);
+        }
+
+        assert.ok(!hasFlag("tlh"));
+        assert.ok(!hasFlag("constructor"));
+
+        const none = flagOf("tlh", doc);
+
+        assert.deepEqual([none.name, none.className, none.textContent, none.attributes["aria-hidden"]], ["span", "flag flag-code", "tlh", "true"]);
     });
 
     test("the game's keys are found in its page and its code, and not in what a player never reads", async () => {

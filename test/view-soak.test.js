@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { statisticsOf } from "../server/performance.js";
-import { soakView, VIEW_SOAK, viewersOf } from "../scripts/view-soak.js";
+import { soakView, stormOf, VIEW_SOAK, viewersOf } from "../scripts/view-soak.js";
 
 // A player's report (core/bot.js ViewBot report), a minute of frames at a few KB a second
 const viewer = (name, more = {}) => ({ name, viewer: true, me: `guest-${name}`, frames: 1200, steps: 1200, bytes: 1200 * 300, unread: 0, known: 20, most: 24, now: 20, self: true, faults: 0, lines: [], again: 0, results: { done: 12, refused: 0 }, arrivals: { frames: 1199, p95: 52, p99: 60, worst: 90 }, kicked: null, refused: null, ...more });
@@ -20,6 +20,9 @@ describe("a view soak's players, added up (scripts/view-soak.js viewersOf)", () 
         assert.deepEqual([seen.bytesASecond, seen.most], [8000, 10000]);
         assert.deepEqual(seen.arrivals, { p95: 55, p99: 70, worst: 120 });
         assert.deepEqual(seen.commands, { done: 24, refused: 0 });
+        // (And the most that came to any one of them in any one second: theirs, not a mean)
+        assert.equal(seen.worstSecond, 0, "from players who didn't say");
+        assert.equal(viewersOf([viewer("a", { worstSecond: 9000 }), viewer("b", { worstSecond: 12000 })]).worstSecond, 12000);
     });
 
     it("fails a mirror told what couldn't be so, a player never welcomed or sent nothing, one whose hero's not in their mirror, bytes that weren't a frame, and too few frames", () => {
@@ -56,7 +59,52 @@ describe("a view soak's players, added up (scripts/view-soak.js viewersOf)", () 
     });
 });
 
+describe("a join storm judged (scripts/view-soak.js stormOf)", () => {
+    // The world's step histogram, by how many steps were in each bucket (server/metrics.js TIME_BUCKETS' last few)
+    const bounds = [0.02, 0.035, 0.05, 0.075, 0.1];
+    const steps = (...counts) => ({ bounds, counts });
+
+    it("passes a storm everyone came back from with no step of the world's over its 50 ms, and says how long they waited", () => {
+        const storm = stormOf(steps(1000, 4, 1, 2, 0, 0), steps(1150, 20, 11, 2, 0, 0), { asked: 4, back: 4, waits: [400, 120, 260, 900] });
+
+        assert.deepEqual(storm.failures, []);
+        // (The two late steps from before the storm aren't its own; one at 50 ms to the hair isn't over it)
+        assert.deepEqual([storm.players, storm.back, storm.steps, storm.late], [4, 4, 176, 0]);
+        assert.deepEqual(storm.waits, { mean: 420, p95: 900, longest: 900 });
+    });
+
+    it("fails one with a step over 50 ms, with someone not back, or that nothing was said or counted of", () => {
+        assert.match(stormOf(steps(10, 0, 0, 0, 0, 0), steps(100, 0, 0, 1, 0, 2), { asked: 2, back: 2, waits: [100, 200] }).failures[0], /3 of the world's 93 steps took more than 50 ms as they came in/);
+        assert.match(stormOf(steps(10, 0, 0, 0, 0, 0), steps(100, 0, 0, 0, 0, 0), { asked: 3, back: 2, waits: [100, 200] }).failures[0], /2 of 3 had their view again in time/);
+        assert.match(stormOf(steps(10, 0, 0, 0, 0, 0), steps(100, 0, 0, 0, 0, 0), null).failures[0], /its players never said how it went/);
+        assert.match(stormOf(steps(10, 0, 0, 0, 0, 0), steps(10, 0, 0, 0, 0, 0), { asked: 1, back: 1, waits: [50] }).failures[0], /none of the world's steps were counted through it/);
+        assert.equal(VIEW_SOAK.storm.line, 0.05);
+        assert.equal(VIEW_SOAK.storm.over, 1000);
+    });
+});
+
 describe("a short view soak (scripts/view-soak.js soakView)", () => {
+    it("plays a join storm: all but one out and saying hello again together, each sent their view again, the world's steps counted through it", { timeout: 120000 }, async () => {
+        const report = await soakView({ minutes: 0.1, players: 3, oneTown: true, storm: true, timing: { settle: 1500, gone: 500, over: 300, back: 30000, after: 3000, line: 0.05 }, log: () => {} });
+
+        assert.equal(report.options.storm, true);
+        assert.deepEqual([report.storm.players, report.storm.back], [2, 2]);
+        assert.ok(report.storm.steps >= 20, `${report.storm.steps} steps counted`);
+        assert.ok(report.storm.waits.longest > 0 && report.storm.waits.longest < 30000);
+        // (How long a step took here is this machine's: everything else must have passed)
+        assert.deepEqual(report.failures.filter((why) => !/steps took more than 50 ms/.test(why)), []);
+
+        for (const one of report.players) {
+            assert.ok(one.frames > 0 && one.self && !one.closed && !one.dropped, `${one.name} in at the end, its hero in its mirror`);
+            assert.ok(one.worstSecond > 0 && one.worstSecond <= one.bytes, `${one.name}'s worst second`);
+        }
+
+        // (And as the server's canary count sees it: a replicated world going, its players in it)
+        assert.equal(report.counted.length, 1);
+        assert.deepEqual([report.counted[0].players, report.counted[0].again], [3, 0]);
+        assert.ok(report.viewers.worstSecond > 0);
+    });
+
     it("has three players play from their views alone in a world server's replicated world: all stay in, each sent a frame a step into a mirror with no faults", { timeout: 120000 }, async () => {
         const report = await soakView({ minutes: 0.25, players: 3, oneTown: true, log: () => {} });
 

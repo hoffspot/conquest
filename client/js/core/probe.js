@@ -187,6 +187,8 @@ export const COUNTERS = Object.freeze([
     "views.summary",
     // (And what was left out of a frame for being more than a section holds, core/view.js SECTION_MOST: none, in a world that's well)
     "views.oversize",
+    // (And a view told again from nothing, to a game played from views that asked: core/netplay.js)
+    "views.again",
     "checksums",
     "snapshots",
     "sends",

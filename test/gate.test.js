@@ -165,7 +165,7 @@ describe("what a server's keeper has said is done (server/storage/gates.js)", ()
 });
 
 // A performance run as the server keeps one (server/performance.js), the gate's soak unless said otherwise
-const run = ({ players = 20, minutes = 120, fights = true, verdict = "pass", machine = MAC, p99 = [12, 30, 41], mean = 9000, most = 14000 } = {}) => ({ id: "r", options: { players, minutes, fights, oneTown: false, feedThread: "world" }, verdict, machine, started: "2026-12-20T01:00:00.000Z", version: "2.0.2400", statistics: { minutes: p99.map((each, minute) => ({ minute, p99: each })), viewers: { bytesASecond: mean, most } } });
+const run = ({ players = 20, minutes = 120, fights = true, verdict = "pass", machine = MAC, p99 = [12, 30, 41], mean = 9000, most = 14000, worst = 21000 } = {}) => ({ id: "r", options: { players, minutes, fights, oneTown: false, feedThread: "world" }, verdict, machine, started: "2026-12-20T01:00:00.000Z", version: "2.0.2400", statistics: { minutes: p99.map((each, minute) => ({ minute, p99: each })), viewers: { bytesASecond: mean, most, ...(worst === null ? {} : { worstSecond: worst }) } } });
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 // Everything gate (b) reads, as a server that's ready has it
 const ready = (more = {}) => ({
@@ -176,8 +176,9 @@ const ready = (more = {}) => ({
     retention: { fresh: true },
     offsite: { set: true, last: { at: "2026-12-20T10:00:00.000Z" }, failed: null },
     restore: { verified: "2026-12-18T03:00:00.000Z", last: { ok: true } },
-    results: [result(GATE_B_TESTS.drain, []), result(GATE_B_TESTS.trades, [])],
+    results: [result(GATE_B_TESTS.drain, []), result(GATE_B_TESTS.trades, []), result(GATE_B_TESTS.storm, [])],
     runs: [run()],
+    canary: { hours: 12.5, again: 9, since: "2026-12-15T02:00:00.000Z" },
     said: Object.fromEntries(GATE_B_CONDITIONS.filter(({ kind }) => kind === "said").map(({ id }) => [id, { by: "the server's admin", when: "2026-12-20T10:00:00.000Z" }])),
     now: NOW,
     ...more,
@@ -185,7 +186,7 @@ const ready = (more = {}) => ({
 
 describe("gate (b)'s conditions (server/access/gate.js GATE_B_CONDITIONS)", () => {
     it("are the plan's for the cap past 8 on a public world, each of a kind, with ids that aren't gate (a)'s", () => {
-        assert.deepEqual(GATE_B_CONDITIONS.map(({ id }) => id), ["gate-a", "nanny", "contact", "front", "retention", "drain", "offsite", "restore", "trades", "soak-steps", "soak-bytes", "soak-mac", "public-built", "shared", "ledger", "duplication", "hardening", "queue", "soak-front", "storm", "stage2", "canary-hours", "canary-resends", "alerts", "rehearsal", "legal", "p6"]);
+        assert.deepEqual(GATE_B_CONDITIONS.map(({ id }) => id), ["gate-a", "nanny", "contact", "front", "retention", "drain", "offsite", "restore", "trades", "soak-steps", "soak-bytes", "soak-mac", "storm", "canary-hours", "canary-resends", "public-built", "shared", "ledger", "duplication", "hardening", "queue", "soak-front", "stage2", "alerts", "rehearsal", "legal", "p6"]);
         assert.deepEqual(GATE_B_CONDITIONS.filter(({ id }) => conditionOf("a", id)), []);
         // (The first tier past 8, its soak at 1.25 times it; and how fresh is as the server's own alerts hold)
         assert.deepEqual([GATE_B.cap, GATE_B.soakPlayers, GATE_B.stepMs, GATE_B.meanBytes, GATE_B.mostBytes], [16, 20, 50, 20000, 30000]);
@@ -259,10 +260,15 @@ describe("gate (b), told (server/access/gate.js gateB)", () => {
         assert.equal(lacks({ runs: [run({ verdict: "fail" })] }, "soak-steps").met, false);
         assert.equal(lacks({ runs: [run({ p99: [] })] }, "soak-steps").met, false, "no minute said is none proved");
 
-        assert.match(one(gateB(ready()), "soak-bytes").why, /9\.0 KB a second each on the mean, 14\.0 for the dearest player over the run .* a client's worst second, which no run measures yet/);
+        assert.match(one(gateB(ready()), "soak-bytes").why, /9\.0 KB a second each on the mean, 21\.0 KB in anyone's worst second/);
         assert.equal(lacks({ runs: [run({ mean: 20001 })] }, "soak-bytes").met, false);
-        assert.equal(lacks({ runs: [run({ most: 30001 })] }, "soak-bytes").met, false);
-        assert.equal(lacks({ runs: [run({ mean: 20000, most: 30000 })] }, "soak-bytes").met, true);
+        assert.equal(lacks({ runs: [run({ worst: 30001 })] }, "soak-bytes").met, false);
+        assert.equal(lacks({ runs: [run({ mean: 20000, worst: 30000 })] }, "soak-bytes").met, true);
+        // (The dearest player's mean isn't the line: a client's worst second is)
+        assert.equal(lacks({ runs: [run({ most: 30001 })] }, "soak-bytes").met, true);
+        // (A run kept from before a worst second was measured proves nothing of it)
+        assert.equal(lacks({ runs: [run({ worst: null })] }, "soak-bytes").met, false);
+        assert.match(lacks({ runs: [run({ worst: null })] }, "soak-bytes").why, /from before a client's worst second was measured: play it again/);
 
         assert.equal(lacks({ runs: [run({ minutes: 30 })] }, "soak-mac").met, false);
         assert.match(lacks({ runs: [run({ machine: LINUX })] }, "soak-mac").why, /120 minutes, and not on a Mac/);
@@ -270,15 +276,41 @@ describe("gate (b), told (server/access/gate.js gateB)", () => {
         assert.equal(lacks({ runs: [run({ machine: LINUX, minutes: 6 })] }, "soak-steps").met, true);
     });
 
+    it("reads the join storm from its server test, and the canary from the server's own count", () => {
+        const lacks = (more, id) => one(gateB(ready(more)), id);
+
+        assert.deepEqual(["storm", "canary-hours", "canary-resends"].map((id) => conditionOf("b", id).kind), ["read", "read", "read"]);
+        assert.equal(conditionOf("b", "storm").test, "storm-view");
+        assert.equal(lacks({}, "storm").met, true);
+        assert.match(lacks({ results: [] }, "storm").why, /Not run here yet: Server tests, Join storm into a replicated world/);
+        assert.equal(lacks({ results: [result(GATE_B_TESTS.storm, [], { verdict: "fail" })] }, "storm").met, false);
+
+        assert.match(lacks({}, "canary-hours").why, /12\.5 player-hours counted since 2026-12-15/);
+        assert.equal(lacks({}, "canary-hours").met, true);
+        assert.equal(lacks({ canary: { hours: 9.99, again: 0 } }, "canary-hours").met, false);
+        assert.equal(lacks({ canary: null }, "canary-hours").met, false);
+
+        assert.match(lacks({}, "canary-resends").why, /9 sent again in 12\.5 player-hours counted since 2026-12-15: 0\.72 a player-hour\./);
+        assert.equal(lacks({}, "canary-resends").met, true);
+        assert.equal(lacks({ canary: { hours: 12, again: 12 } }, "canary-resends").met, true);
+        assert.equal(lacks({ canary: { hours: 12, again: 13 } }, "canary-resends").met, false);
+        // (Too few hours for a rate to mean anything: not met, and it says when it's judged)
+        assert.equal(lacks({ canary: { hours: 2, again: 0 } }, "canary-resends").met, false);
+        assert.match(lacks({ canary: { hours: 2, again: 0 } }, "canary-resends").why, /judged at 10 player-hours/);
+        assert.match(lacks({ canary: null }, "canary-resends").why, /No one's played in a replicated world here yet/);
+        // (What its keeper said of them before they were read counts for nothing now)
+        assert.equal(lacks({ canary: null, said: { "canary-hours": { by: "x", when: "2026-12-20T10:00:00.000Z" } } }, "canary-hours").met, false);
+    });
+
     it("takes its keeper's word for the rest, one at a time", () => {
         const told = ready();
 
-        delete told.said.storm;
+        delete told.said.rehearsal;
 
         const gate = gateB(told);
 
         assert.deepEqual([gate.ready, gate.met], [false, 26]);
-        assert.match(one(gate, "storm").how, /No such run exists yet/);
+        assert.match(one(gate, "rehearsal").why, /Yours to do/);
         assert.match(one(gate, "legal").why, /Said done by the server's admin, 2026-12-20/);
     });
 });
