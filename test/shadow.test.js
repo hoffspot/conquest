@@ -310,6 +310,39 @@ describe("a shadow (core/shadow.js)", () => {
         assert.equal(world.join("p2", character("Bea", "human"), { seed: 3 }).report().delves, undefined);
     });
 
+    it("holds nothing to its copy of what happened before the copy began, though it's told of a frame later: what the world tells of a step may wait for the next", () => {
+        const world = served();
+        const heard = world.hosting.views.heard.bind(world.hosting.views);
+        const waiting = [];
+
+        // (The first step's events told with the second's: as a frame with no room for them puts
+        // them off. The copies begin at that first step)
+        let steps = 0;
+
+        world.hosting.views.heard = (events) => {
+            if (steps++ === 0) {
+                waiting.push(...events);
+
+                return heard([]);
+            }
+
+            heard([...waiting.splice(0), ...events]);
+        };
+
+        const one = world.join("p1", character("Ann", "human"), { seed: 1, shadow: true, timing });
+        const two = world.join("p2", character("Bea", "human"), { seed: 2, shadow: true, timing });
+
+        world.play(20000, [one, two]);
+
+        for (const bot of [one, two]) {
+            assert.equal(bot.joining.shadow.differences, 0, bot.joining.shadow.lines.join("; "));
+            assert.ok(bot.joining.shadow.counts.compared > 300);
+            assert.equal(bot.joining.shadow.began, 1);
+        }
+
+        assert.ok(steps > 300 && waiting.length === 0, "the first step's were told of");
+    });
+
     it("finds what differs: a frame whose bytes were changed on the way, a frame that never came", () => {
         // (Someone's place moved a little in one frame in ten, on its way)
         let n = 0;

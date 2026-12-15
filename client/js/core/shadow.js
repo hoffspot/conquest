@@ -100,6 +100,14 @@ export class Shadow {
          * player's joining, say), so that step's events are held to nothing.
          */
         this.fresh = false;
+
+        /**
+         * The step its copy began at (its first): what happened in the world up to then the copy
+         * never played, and the world may tell of it a frame or more later (a frame with no room
+         * puts events off to the next), so an event of that time or before is held to nothing
+         * whichever frame it comes in. Null till the copy's played a step.
+         */
+        this.began = null;
     }
 
     /** How many differences it's found, in all. */
@@ -244,6 +252,10 @@ export class Shadow {
         }
 
         const capture = Object.assign(this.#capture(host, hero, step, events), { fresh: this.fresh });
+
+        if (this.fresh || this.began === null) {
+            this.began = step;
+        }
 
         this.fresh = false;
 
@@ -467,6 +479,9 @@ export class Shadow {
 
             if (at >= 0) {
                 k = at + 1;
+            } else if (this.began !== null && Number.isFinite(event?.time) && event.time <= this.began * STEP_MS) {
+                // (Of before the copy began, or of its first step, told a frame late: the copy
+                // never played it)
             } else {
                 this.#say("events", step, `told of ${event?.type}, which the copy didn't have for this player then: ${text.slice(0, 160)}`);
             }
