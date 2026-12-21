@@ -2559,7 +2559,7 @@ export class Joining {
     // How many of the host's steps are waiting to be played (in the queue)
     #waiting = 0;
 
-    // Whether its copy's played no step yet since it was made (attach)
+    // Whether its copy's played no step yet since it was made (attach), or took the world again (a state)
     #fresh = false;
 
     constructor({ send, clock = () => 0 }) {
@@ -2818,6 +2818,16 @@ export class Joining {
                 this.#waiting = 0;
                 this.#last = null;
                 this.host?.adopt(message.snapshot);
+
+                // (Its copy made again of the world as it was sent, as its first was: what the
+                // world had still to tell of when it was taken, someone's coming just before, say,
+                // isn't in it, so the shadow holds the copy's next step's events to nothing)
+                this.#fresh = true;
+
+                if (this.shadow) {
+                    this.shadow.fresh = true;
+                }
+
                 this.paused = pausedOf(message.paused);
                 this.astray = false;
                 this.farBehind = false;
