@@ -135,7 +135,7 @@ describe("a run's numbers (server/servertests.js numbersOf)", () => {
                 ["From hello to a first frame", "240.4 ms on the mean, 1195.2 ms at the longest"],
             ],
         );
-        assert.deepEqual(serverTest("storm-view").runs[0].args, ["--minutes", 1, "--players", 21, "--storm"]);
+        assert.deepEqual(serverTest("storm-view").runs.map(({ args }) => args), [["--minutes", 1, "--players", 21, "--storm"], ["--minutes", 1, "--players", 21, "--storm", "--strangers"]]);
         assert.ok(!SERVER_PACK.includes("storm-view"));
         assert.deepEqual(numbersOf("drill", { back: 25, options: { players: 25 }, times: { p50: 5400, p95: 7100, worst: 7300 }, restart: 120, failures: [] }), [
             ["Players back", "25 of 25"],

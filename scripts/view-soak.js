@@ -25,6 +25,9 @@
 //     --storm      a join storm first: everyone but one out of the world, and all saying hello
 //                  again within a second; no step of the world's may go over its 50 ms, and
 //                  everyone must have their view again (gate (b)'s: server/access/gate.js)
+//     --strangers  with --storm: the storm's players have never been in the world (let in at
+//                  the door and no further till then), so the ground they come to stand on
+//                  hasn't been made for them: the storm that failed in lockstep with them spread
 //     --feed-thread own
 //                  the server's `feedThread` setting: the frames made on a thread of their own
 //                  (server/feed-worker.js; the scaling plan's 4-12)
@@ -79,7 +82,7 @@ const memory = () => {
 
 // --- The players, all in one process of their own (--join-view) ---
 
-async function playViews({ port, world, key, players, fights }) {
+async function playViews({ port, world, key, players, fights, strangers = false }) {
     const bots = [];
     // (One world for all their mirrors' battles to stand in: never stepped, so it's shared)
     const worlds = new Map();
@@ -130,7 +133,12 @@ async function playViews({ port, world, key, players, fights }) {
 
         const one = { name, race, seed, client, session: entered.session, turn: 0, closed: null, dropped: false, lost: 0, link: null, bot: null };
 
-        await join(one);
+        // (Strangers, --strangers: all but the first let in at the door and no further, their
+        // heroes never in the world till the storm)
+        if (!strangers || bots.length === 0) {
+            await join(one);
+        }
+
         bots.push(one);
     }
 
@@ -143,13 +151,14 @@ async function playViews({ port, world, key, players, fights }) {
         const waits = [];
         const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-        for (const one of out) {
+        // (Strangers have never been in: nothing to let go of, nor to wait out)
+        for (const one of strangers ? [] : out) {
             one.turn++;
             one.link.close();
             one.bot = null;
         }
 
-        await wait(gone);
+        await wait(strangers ? 0 : gone);
 
         const began = performance.now();
 
@@ -167,7 +176,7 @@ async function playViews({ port, world, key, players, fights }) {
                     return;
                 }
 
-                while (one.bot.frames === 0 && performance.now() - began < back && !one.closed) {
+                while (one.bot.frames === 0 && performance.now() - began < back + over && !one.closed) {
                     await wait(20);
                 }
 
@@ -379,7 +388,7 @@ export function viewersOf(reports, { bytes = VIEW_SOAK.bytes, frames = VIEW_SOAK
  * limits, players: [...ViewBot report], samples, histograms, passes, late (the steps over the budget kept: server-metrics.js lateOf), views (what the view feed
  * cost the world: scripts/server-soak.js viewsOf), viewers (viewersOf), judged, failures }).
  */
-export async function soakView({ seed = 2, minutes = 10, players: count = 8, fights = false, oneTown = false, reportBytes = false, feedThread = null, storm = false, timing = VIEW_SOAK.storm, log = console.log } = {}) {
+export async function soakView({ seed = 2, minutes = 10, players: count = 8, fights = false, oneTown = false, reportBytes = false, feedThread = null, storm = false, strangers = false, timing = VIEW_SOAK.storm, log = console.log } = {}) {
     const folder = await mkdtemp(path.join(os.tmpdir(), "pellagos-view-soak-"));
     const limits = limitsFor(count);
     const server = await WorldServer.open(folder, { awake: () => ({ stop() {} }), router: false, funnel: false, ...(Object.keys(limits).length ? { limits } : {}) });
@@ -398,8 +407,8 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
         log(`World ${made.world} (seed ${seed}), replicated, on 127.0.0.1:${server.port}${Object.keys(limits).length ? `; opened with ${JSON.stringify(limits)} in place of its limits` : ""}`);
 
         // (Owners all: the fights they start are theirs to start, with the debug commands)
-        playing = await viewers({ port: server.port, world: made.world, key: made.ownerKey, players: Array.from({ length: count }, (_, k) => ({ name: `View${k + 1}`, race: raceOf(k), seed: k + 1 })), fights });
-        log(`${count} players in, each sent views and holding no copy${fights ? ", starting fights" : ""}`);
+        playing = await viewers({ port: server.port, world: made.world, key: made.ownerKey, players: Array.from({ length: count }, (_, k) => ({ name: `View${k + 1}`, race: raceOf(k), seed: k + 1 })), fights, strangers: storm && strangers });
+        log(storm && strangers ? `1 player in, sent views and holding no copy; ${count - 1} more let in at the door, their heroes never yet in the world` : `${count} players in, each sent views and holding no copy${fights ? ", starting fights" : ""}`);
 
         // (A join storm first, --storm: all but one out and in again together, the world's steps
         // counted from before they go till `after` they're back)
@@ -416,7 +425,7 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
             await wait(timing.after);
             stormed = stormOf(before, server.metrics.histogramsOf(made.world).step, answered, { line: timing.line });
             failures.push(...stormed.failures);
-            log(`A join storm: ${stormed.back} of ${stormed.players} back in, all saying hello within ${timing.over} ms; ${stormed.late} of the world's ${stormed.steps} steps over ${timing.line * 1000} ms; a frame ${stormed.waits.mean.toFixed(0)} ms after hello on the mean, ${stormed.waits.longest.toFixed(0)} at the longest`);
+            log(`A join storm${strangers ? " of strangers" : ""}: ${stormed.back} of ${stormed.players} ${strangers ? "in" : "back in"}, all saying hello within ${timing.over} ms; ${stormed.late} of the world's ${stormed.steps} steps over ${timing.line * 1000} ms; a frame ${stormed.waits.mean.toFixed(0)} ms after hello on the mean, ${stormed.waits.longest.toFixed(0)} at the longest`);
         }
 
         const samples = await watched(server, made.world, { minutes, started: storm ? Date.now() : started, log });
@@ -440,7 +449,7 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
             failures.push(`${passes.work["views.oversize"]} thing(s) were left out of a frame for being more than its section holds`);
         }
 
-        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread", ...(feedThread ? { feedThread } : {}), ...(storm ? { storm: true } : {}) }, ...(stormed ? { storm: stormed } : {}), counted: server.replicatedGoing(), limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, late: server.metrics.lateOf(made.world), views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
+        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread", ...(feedThread ? { feedThread } : {}), ...(storm ? { storm: strangers ? "strangers" : true } : {}) }, ...(stormed ? { storm: stormed } : {}), counted: server.replicatedGoing(), limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, late: server.metrics.lateOf(made.world), views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
     } finally {
         playing?.stop();
         await server.close().catch(() => {});
@@ -458,6 +467,7 @@ const { values } = parseArgs({
         "one-town": { type: "boolean" },
         "feed-thread": { type: "string" },
         storm: { type: "boolean" },
+        strangers: { type: "boolean" },
         seed: { type: "string" },
         json: { type: "boolean" },
         out: { type: "string" },
@@ -477,6 +487,7 @@ if (values["join-view"]) {
         reportBytes: values["report-bytes"] === true,
         feedThread: values["feed-thread"] ?? null,
         storm: values.storm === true,
+        strangers: values.strangers === true,
     });
 
     // (Its report where it's asked for (--out: the server's own tests, server/servertests.js,
