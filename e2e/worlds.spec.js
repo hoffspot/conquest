@@ -1320,7 +1320,7 @@ test("moderation: a player's shout reported from the Players tab, read on the ma
 
     await expect(publics.locator("dl.facts")).toContainText("Public worldsOn");
     await expect(publics.locator("dl.facts")).toContainText("Ready for themNot yet");
-    await expect(publics.locator("[data-public-lacks] li").first()).toContainText("identity, moderation and the legal minimum");
+    await expect(publics.locator("[data-public-lacks] li").first()).toContainText("a release of the server that opens public worlds and raises the cap past 8");
     expect(inPublic()).toBeGreaterThan(0);
     await publics.getByRole("button", { name: "Turn public worlds off" }).click();
     await expect(admin.locator("#confirmtitle")).toHaveText("Turn public worlds off");
