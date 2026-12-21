@@ -110,6 +110,8 @@
 //                                           past 8 on a public one, as this server can tell them
 //                                           (access/gate.js): each condition met or not, and why; POST
 //                                           /server/gates/a or /b {id, done} says one of its keeper's own done
+//   GET    /server/report                   the gates, the canary's count, each server test's latest result and
+//                                           the newest performance runs as one text to paste (report.js): { text }
 //   GET    /server/performance              performance testing (performance.js): what can be asked for, the run
 //                                           going (and the last lines it said), and the runs kept, in short
 //   POST   /server/performance {options, confirmed?}   the soak begun as asked for; with players in, `confirmed`
@@ -1296,6 +1298,11 @@ export function apiHandler(server, { mac = false } = {}) {
             admin(request);
 
             return manage.gates();
+        }],
+        ["GET", /^\/server\/report$/, { server: true }, async (request) => {
+            admin(request);
+
+            return manage.wholeReport();
         }],
         ["POST", /^\/server\/gates\/(a|b)$/, { server: true }, async (request, body, [, gate]) => {
             const principal = admin(request);

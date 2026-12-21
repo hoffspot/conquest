@@ -31,6 +31,7 @@ import { dayOf, elapsedOf, HOUR, timeOfDay } from "../client/js/core/daytime.js"
 import { decode } from "../client/js/core/wire.js";
 import { isGuid } from "../client/js/core/guid.js";
 import { SNAPSHOT_STEPS, SNAPSHOT_VERSION } from "../client/js/core/host.js";
+import { NET_VERSION } from "../client/js/core/netplay.js";
 import { RACE } from "../client/js/core/worldplan/plan.js";
 import { isRole } from "./access/world.js";
 import { ROUTES, routeWords } from "./certify.js";
@@ -46,6 +47,7 @@ import { Ledgering } from "./ledgering.js";
 import { LAYOUT_VERSION } from "./storage/folder.js";
 import { conditionOf, GATE_A, gateA, gateB } from "./access/gate.js";
 import { PerformanceRunner } from "./performance.js";
+import { reportText } from "./report.js";
 import { SERVER_PACK, ServerTestRunner } from "./servertests.js";
 import { schemaReason } from "./storage/settings.js";
 import { NewerDataError, SERVER_VERSION } from "./storage/versions.js";
@@ -1190,6 +1192,16 @@ export class Management {
                 cap: server.settings.get("mostPlayersCeiling"),
             },
         };
+    }
+
+    /**
+     * The server's state as one text, for someone who isn't at it (report.js): the gates, the
+     * canary's count, the latest result of each server test, the newest performance runs.
+     */
+    async wholeReport() {
+        const { server } = this;
+
+        return { text: reportText({ gates: await this.gates(), canary: server.canary?.state() ?? null, results: await server.serverTestResults.all(), runs: await server.performanceRuns.all(), version: SERVER_VERSION, net: NET_VERSION }) };
     }
 
     /**

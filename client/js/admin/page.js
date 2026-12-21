@@ -2787,6 +2787,11 @@ async function renderServerTests() {
                 ),
             ),
         ),
+        panel(
+            "The whole report",
+            h("p", { class: "muted small" }, "Both gates with why each condition is or isn't met, the canary's count, the latest result of each test here and the newest performance runs, as one text: for whoever reads it for you and isn't at this computer. There's no key or secret in it."),
+            h("div", { class: "row" }, h("button", { type: "button", id: "copyreport", onClick: async () => copy((await call("GET", "/server/report")).text, "Copied the whole report: paste it to whoever reads it.") }, "Copy the whole report")),
+        ),
         gatePanel("a", gates.a, { again: renderServerTests, going, run: (id) => begin({ test: id }, labelOf(id), minutes(tests.find((test) => test.id === id)?.minutes ?? 0)) }),
         gatePanel("b", gates.b, { again: renderServerTests, going, run: (id) => begin({ test: id }, labelOf(id), minutes(tests.find((test) => test.id === id)?.minutes ?? 0)) }),
         restoreDrillPanel(drill, { status, again: renderServerTests }),
