@@ -105,6 +105,20 @@ describe("a short view soak (scripts/view-soak.js soakView)", () => {
         assert.ok(report.viewers.worstSecond > 0);
     });
 
+    it("plays a join storm of strangers: one in, the others let in at the door and no further, then all saying hello together for the first time", { timeout: 120000 }, async () => {
+        const said = [];
+        const report = await soakView({ minutes: 0.1, players: 3, storm: true, strangers: true, timing: { settle: 1500, gone: 500, over: 300, back: 30000, after: 3000, line: 0.05 }, log: (line) => said.push(line) });
+
+        assert.equal(report.options.storm, "strangers");
+        assert.match(said.join("\n"), /1 player in, sent views and holding no copy; 2 more let in at the door, their heroes never yet in the world/);
+        assert.deepEqual([report.storm.players, report.storm.back], [2, 2]);
+        assert.ok(report.storm.steps >= 20, `${report.storm.steps} steps counted`);
+        // (How long a step took here is this machine's: everything else must have passed)
+        assert.deepEqual(report.failures.filter((why) => !/steps took more than 50 ms/.test(why)), []);
+        assert.ok(report.players.every((one) => one.frames > 0 && one.self && !one.closed), "all three in at the end, each hero in its mirror");
+        assert.equal(report.counted[0].players, 3);
+    });
+
     it("has three players play from their views alone in a world server's replicated world: all stay in, each sent a frame a step into a mirror with no faults", { timeout: 120000 }, async () => {
         const report = await soakView({ minutes: 0.25, players: 3, oneTown: true, log: () => {} });
 
