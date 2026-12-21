@@ -560,7 +560,7 @@ test("Server tests: the server's own suites listed by group; a quick look played
     const top = tab.locator(".panel", { hasText: "The server's own suites" });
 
     // Its suites, by group, each with about how long it takes; the pack in series; no results yet
-    await expect(tab.locator(".panel h2")).toHaveText(["Server tests", "Load", "Step", "Soak", "Restart", "The first replicated world: gate (a)", "More than 8 in a public world: gate (b)", "Restore drill", "Results"]);
+    await expect(tab.locator(".panel h2")).toHaveText(["Server tests", "Load", "Step", "Soak", "Restart", "The whole report", "The first replicated world: gate (a)", "More than 8 in a public world: gate (b)", "Restore drill", "Results"]);
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("Stage 1's gate");
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("about 15 min");
     await expect(tab.locator('tr[data-test="soak-120"]')).toContainText("about 2 hours");
@@ -602,6 +602,12 @@ test("Server tests: the server's own suites listed by group; a quick look played
     await tab.locator('tr[data-gate="legal"]').getByRole("button", { name: "Take it back" }).click();
     await expect(tab.locator('tr[data-gate="legal"]')).toContainText("Yours to do");
     await expect(second.locator("dl.facts")).toContainText("The most a world here may take now8");
+
+    // The whole of it copied as one text, for whoever reads it and isn't at this computer
+    await page.evaluate(() => Object.defineProperty(navigator.clipboard, "writeText", { value: async (text) => (window.copied = text), configurable: true }));
+    await tab.locator("#copyreport").click();
+    await expect(tab.locator('p.warning[role="status"]').first()).toHaveText("Copied the whole report: paste it to whoever reads it.");
+    expect(await page.evaluate(() => window.copied)).toMatch(/^Pellagos server report[\s\S]*Gate \(a\), the first replicated world: 6 of 17 conditions met[\s\S]*Gate \(b\), more than 8 in a public world: \d+ of 27 conditions met[\s\S]*Server tests: the latest result of each/);
 
     // Begun: said to be going, with a way to stop it, and no other to be begun meanwhile; ended, its result
     await tab.locator('tr[data-test="load-quick"]').getByRole("button", { name: "Run" }).click();

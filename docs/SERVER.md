@@ -2516,6 +2516,12 @@ here may take now.
   the Mac; each alert seen on your phone; moderation and Nanny Mode rehearsed with a second
   device; the legal checklist; phone checkpoint P6.
 
+**The whole report.** Above the gates, **Copy the whole report** copies both gates with why
+each condition is or isn't met, the canary's count, the latest result of each server test with
+its numbers, and the two newest performance runs whole, as one text (`server/report.js`;
+`GET /api/v1/server/report`, the admin's alone). It's for whoever reads the server's state for
+you and isn't at its computer: paste it to them. There's no key or secret in it.
+
 The join storm is played twice. In the first its players have all been in the world before
 they go out and come back, so the ground they stand on is made. In the second they're strangers
 (`--strangers`): let in at the door and no further, their heroes never in the world till they

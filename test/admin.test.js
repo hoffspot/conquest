@@ -1118,6 +1118,22 @@ describe("the management page's gate (a) (server/access/gate.js; docs/SERVER.md,
         assert.ok(JSON.parse(await readFile(path.join(server.root, GATES_FILE), "utf8")).b.legal.when);
         // (And no cap's raised by any of it)
         assert.equal(server.settings.get("mostPlayersCeiling"), 8);
+
+        // (All of it as one text for someone who isn't here: the admin's alone, and no key in it)
+        const report = (await call("GET", "/server/report")).json.text;
+
+        assert.match(report, /^Pellagos server report/);
+        assert.match(report, /Gate \(a\), the first replicated world: 8 of 17 conditions met/);
+        assert.match(report, /\[met\] shadow \(read by the server\): /);
+        assert.match(report, /\[NOT YET\] kill-switch \(the keeper's to say\): .*Yours to do/);
+        assert.match(report, /\[met\] legal \(the keeper's to say\): .*Said done by/);
+        assert.match(report, /The most a world here may take now: 8/);
+        assert.match(report, /The canary's count: 0\.00 player-hours in replicated worlds; 0 view\(s\) sent again/);
+        assert.match(report, /Shadow soak, 10 minutes: pass; started 2026-12-14T01:00:00\.000Z/);
+        assert.match(report, /\n {6}Views, a step: 0\.40 ms/);
+        assert.match(report, /Performance: the newest 0 of 0 run\(s\) kept\n {2}None played here yet\./);
+        assert.ok(!report.includes(server.adminKey ?? "\u0000no key"), "no key in it");
+        assert.equal((await fetch(`http://127.0.0.1:${server.port}/api/v1/server/report`)).status, 403);
     });
 });
 
