@@ -651,7 +651,7 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
      privacy and rules pages (`client/privacy.html`, `client/rules.html`) are said the same way:
      their words are found as they are, the build names the one file each reads
      (`const POLICY_FILES`, the language's `policy.js`), and `test/words.test.js` holds that file
-     to exactly what those pages and `client/js/app/policy-page.js` say. `?lang=xx` marks everything that's worded, to find what isn't.
+     to exactly what those pages and `client/js/app/policy-page.js` say. `?lang=xx` marks everything that's worded, to find what isn't. What someone is (a title, a hired adventurer's calling) is shown through `saidOf(title, sex)` (`client/js/app/titles.js`) wherever the page knows who it's said of, and an id (a calling, a colour's name, a player's part in a world) takes its words from a table, never from its own letters: `test/words.test.js` holds each table to every id.
 4. **Bump a version number when you change what it guards:**
    - `NET_VERSION` (`client/js/core/netplay.js`): anything players' games say to each other, or
      anything that changes the world or the rules two games must agree on. A game of another

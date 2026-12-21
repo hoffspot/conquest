@@ -29,7 +29,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Classic is being retired on {0}. Until then your world can be opened either way; after it, those who join are sent what's near their hero.": "El modo Clásico se retirará el {0}. Hasta entonces tu mundo puede abrirse de cualquiera de las dos maneras; después, quienes se unan recibirán solo lo que haya cerca de su héroe.",
     "This world is played the Classic way, which is being retired on {0}. Nothing of yours is lost: its host need only open it the new way.": "Este mundo se juega al modo Clásico, que se retirará el {0}. No pierdes nada tuyo: basta con que su anfitrión lo abra de la manera nueva.",
     "Others are coming into that world: {0} before you.": "Hay más gente entrando en ese mundo: {0} antes que tú.",
-    "Others are coming into that world: you're next.": "Hay más gente entrando en ese mundo: eres el siguiente.",
+    "Others are coming into that world: you're next.": "Hay más gente entrando en ese mundo: después te toca a ti.",
     "That world's being played in another version of the game.": "Ese mundo se está jugando con otra versión del juego.",
     "Your character couldn't be brought into that world.": "No se ha podido llevar a tu personaje a ese mundo.",
     "That character's been copied into this world already: play their copy there, or bring another.": "Ese personaje ya está copiado en este mundo: juega allí con su copia, o lleva otro.",

@@ -527,3 +527,127 @@ test("a short name told apart by what it means is still said when it comes back 
         setWords("en", null);
     }
 });
+
+describe("What someone is, said of a woman (app/titles.js), and ids that have words of their own", () => {
+    test("in English a title's the same whoever holds it; a language says a woman's by its own key, a man's and one it says the same of anyone as tr says them", async () => {
+        const { saidOf, WOMANS } = await import("../client/js/app/titles.js");
+
+        assert.equal(saidOf("Blacksmith", "f"), "Blacksmith");
+        assert.equal(saidOf("Blacksmith", "m"), "Blacksmith");
+
+        setWords("es", { "Blacksmith": "Herrero", "Blacksmith##a woman": "Herrera", "Sentry": "Centinela", "Lady of {0}": "Señora de {0}" });
+
+        assert.equal(saidOf("Blacksmith", "f"), "Herrera");
+        assert.equal(saidOf("Blacksmith", "m"), "Herrero");
+        assert.equal(saidOf("Blacksmith"), "Herrero");
+        // (One the language says the same of anyone has no key of a woman's)
+        assert.equal(Object.hasOwn(WOMANS, "Sentry"), false);
+        assert.equal(saidOf("Sentry", "f"), "Centinela");
+        // (A title the core made with a name in it is said as tr says it: it was told apart there)
+        assert.equal(saidOf(w`Lady of ${"Calbury"}`, "f"), "Señora de Calbury");
+        assert.equal(saidOf("", "f"), "");
+        assert.equal(saidOf(null, "f"), null);
+
+        // (Marked, to find what isn't worded: a woman's is marked as any other)
+        setWords(MARKED, {});
+        assert.equal(saidOf("Blacksmith", "f"), `${MARKS[0]}Blacksmith${MARKS[1]}`);
+    });
+
+    test("every title said otherwise of a woman is one the game has, keyed as it with `##a woman`; Spanish says each otherwise than a man's, and Japanese as it says it of anyone", async () => {
+        const { WOMANS } = await import("../client/js/app/titles.js");
+        const keys = new Set(Object.values(await gameKeys()).flat());
+        const spanish = await wordsOf("es");
+        const japanese = await wordsOf("ja");
+
+        assert.ok(Object.keys(WOMANS).length >= 30);
+
+        for (const [title, said] of Object.entries(WOMANS)) {
+            assert.ok(keys.has(title), `"${title}" isn't a title the game has`);
+            assert.ok(keys.has(`${title}##a woman`), `"${title}" has no key of a woman's`);
+            assert.equal(said(), title);
+            assert.notEqual(spanish[`${title}##a woman`], spanish[title], `Spanish says "${title}" the same of a woman: it needn't be in WOMANS`);
+            assert.equal(japanese[`${title}##a woman`], japanese[title], `Japanese says "${title}" otherwise of a woman`);
+        }
+
+        setWords("es", spanish);
+
+        for (const [title, said] of Object.entries(WOMANS)) {
+            assert.equal(said(), spanish[`${title}##a woman`]);
+        }
+    });
+
+    test("a hired adventurer's calling is an id with words of its own: every calling there is has them, and a woman's", async () => {
+        const { HIRES } = await import("../client/js/core/host.js");
+        const { CALLING_WORDS } = await import("../client/js/core/followers.js");
+        const { saidOf, WOMANS } = await import("../client/js/app/titles.js");
+
+        assert.deepEqual(Object.keys(CALLING_WORDS).sort(), Object.keys(HIRES).sort());
+
+        for (const [id, words] of Object.entries(CALLING_WORDS)) {
+            assert.ok(Object.hasOwn(WOMANS, words), `${id} has no words of a woman's`);
+        }
+
+        for (const code of others) {
+            const words = await wordsOf(code);
+
+            setWords(code, words);
+
+            for (const said of Object.values(CALLING_WORDS)) {
+                assert.notEqual(tr(said), said, `${code} says a ${said} in English`);
+                assert.notEqual(saidOf(said, "f"), said);
+                // (In its sentence: the party's panel's, app/partypanel.js memberKind)
+                assert.ok(!t`Hired ${saidOf(said, "f")}`.includes(said));
+            }
+        }
+
+        setWords("es", await wordsOf("es"));
+        assert.equal(saidOf(CALLING_WORDS.warrior, "f"), "guerrera");
+        assert.equal(saidOf(CALLING_WORDS.warrior, "m"), "guerrero");
+        assert.equal(t`Hired ${saidOf(CALLING_WORDS.mage, "f")}`, "Mercenario: maga");
+    });
+
+    test("every colour the character maker offers has its name, told apart by what it's the colour of; and every part a player can have in a world its words", async () => {
+        const { HAIR_COLOURS } = await import("../client/js/characters/skin.js");
+        const { HUMAN_TONES, IRIS_COLOURS } = await import("../client/js/app/heroes.js");
+        const { ROLES } = await import("../server/access/world.js");
+        const keys = (await gameKeys())["js/app/creator.js"];
+        const named = (name) => name[0].toUpperCase() + name.slice(1).replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
+
+        for (const [colours, of] of [[HUMAN_TONES, "skin"], [IRIS_COLOURS, "eyes"], [HAIR_COLOURS, "hair"]]) {
+            for (const name of Object.keys(colours)) {
+                assert.ok(keys.includes(`${named(name)}##a colour of ${of}`), `the ${of}'s "${name}" has no name in app/creator.js`);
+            }
+        }
+
+        assert.equal(named("darkBrown"), "Dark brown");
+        assert.ok(keys.includes("Shade {0}"));
+
+        // (A colour's name is never the same words meant otherwise: "Light" the spell, "Black" a dungeon's)
+        for (const code of others) {
+            const words = await wordsOf(code);
+
+            assert.notEqual(words["Light##a colour of skin"], words.Light);
+            assert.notEqual(words["Black##a colour of hair"], words.Black);
+            assert.notEqual(words["Rose##a colour of hair"], undefined);
+        }
+
+        // (How many of a thing, in Japanese: a counter after the number, and never つ, which
+        // counts only to nine)
+        const japanese = await wordsOf("ja");
+
+        for (const key of ["{0} town and {1} works held.", "{0} towns and {1} works held."]) {
+            assert.match(japanese[key], /\{0\}か所.*\{1\}か所/);
+        }
+
+        for (const [key, said] of Object.entries(japanese)) {
+            assert.doesNotMatch(said, /\{\d\}つ/, `Japanese counts "${key}" with つ`);
+        }
+
+        const main = await readFile(new URL("../client/js/main.js", import.meta.url), "utf8");
+        const parts = /const PART_WORDS = Object\.freeze\(\{([^}]+)\}\);/.exec(main)?.[1] ?? "";
+
+        for (const role of ROLES) {
+            assert.match(parts, new RegExp(`\\b${role}: t\`[^\`]+##a player's part in a world\``), `the part "${role}" has no words in main.js PART_WORDS`);
+        }
+    });
+});

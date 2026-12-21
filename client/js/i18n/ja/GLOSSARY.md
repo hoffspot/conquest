@@ -171,6 +171,9 @@ Slots:
 | rank (the guild's) / merit / card | ランク / 功績 / ギルドカード | Never 階級. The ranks are the metals' own words, 銅 / 鉄 / 青銅 / 銀 / 金 / ミスリル (Copper … Mithril; was カッパー, アイアン, ブロンズ, シルバー, ゴールド): Iron, Bronze, Silver and Gold are one key each with the metal a thing is made of. Said as 銅ランク. "Not registered" → 未登録; "branch" → 支部; the guild's desk or counter → 受付; receptionist → 受付係; quest board → 依頼掲示板 (掲示板); its healers → 治療師; a follower's keep there → 療養費. A fifth off → 2割引き. |
 | bounty | 賞金 | Was 懸賞金 / 懸賞. The guild's on soldiers, and on a rare foe. |
 | the guild's mage / warrior / ranger / rogue | 魔術師 / 戦士 / レンジャー / ローグ | Was 野伏 for ranger. 盗賊 is "bandit". |
+| a hired adventurer's calling: warrior / ranger / rogue / mage / cleric | 戦士 / レンジャー / ローグ / 魔術師 / 僧侶 | `core/followers.js` `CALLING_WORDS`. A title or calling `##a woman` (`app/titles.js`) is said as it's said of anyone. |
+| colours in the character maker | katakana, as cosmetics and hair dye name them: ポーセリン / フェア / ライト / ミディアム / オリーブ / タン / ブラウン / ダーク / ディープ; ヘーゼル / アンバー; ブラック / ダークブラウン / オーバーン / ブロンド / プラチナ / ローズ | Each is keyed by what it's the colour of (`Light##a colour of skin`): never 灯り (the spell) or 黒き (a dungeon's name). Another people's own tones: 色合い1, 色合い2 … |
+| a count of places | {0}か所 | Towns and works held: 町{0}か所と生産拠点{1}か所. Never {0}つ with a slot: つ counts only to nine. |
 | adventurers' guild | 冒険者ギルド | |
 | contract (the guild's) | 依頼 | |
 | request (from folk) | 頼まれごと | Never 依頼. Its ends: done / failed / given up / came to nothing → 達成 / 失敗 / 断念 / 立ち消え; the button "Give up" → 諦める. |

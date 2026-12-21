@@ -5945,7 +5945,7 @@ async function openWorldPanel() {
 
     $("#menu").close();
     $("#worldpaneltitle").textContent = entered.card?.name ?? t`World`;
-    $("#worldpanelnote").textContent = t`On ${client.record.name ?? client.record.key}. You came in as its ${entered.role}. It goes on while anyone's in it, and waits, still, while no one is.`;
+    $("#worldpanelnote").textContent = t`On ${client.record.name ?? client.record.key}. You came in as its ${PART_WORDS[entered.role] ?? entered.role}. It goes on while anyone's in it, and waits, still, while no one is.`;
     $("#worldpanelpeople").replaceChildren(
         ...[{ name: state.game.hero.name, people: "you" }, ...state.game.others()].map(({ name, people, hostile }) => {
             const row = document.createElement("li");
@@ -6042,6 +6042,11 @@ function worldPanelFromParty() {
 }
 
 // A world's keys, for its owner: each revocable (but the owner's own)
+// What a player's part in a world is called, in a sentence ("You came in as its owner"; a key's
+// part, in the list of a world's keys). A part's an id (server/access/world.js ROLES), and reads
+// as English only by chance: its words are taken from here
+const PART_WORDS = Object.freeze({ owner: t`owner##a player's part in a world`, moderator: t`moderator##a player's part in a world`, trusted: t`trusted player##a player's part in a world`, player: t`player##a player's part in a world` });
+
 async function showWorldKeys() {
     const { client, entered } = state.onServer;
 
@@ -6052,7 +6057,7 @@ async function showWorldKeys() {
             ...keys.map((key) => {
                 const row = document.createElement("li");
 
-                row.append(worldCard({ name: key.label ?? key.id, about: t`${key.role} · ${key.id}`, when: key.revoked ? t`Revoked` : t`Used ${key.used ?? 0} times`, onClick: () => {} }));
+                row.append(worldCard({ name: key.label ?? key.id, about: t`${PART_WORDS[key.role] ?? key.role} · ${key.id}`, when: key.revoked ? t`Revoked` : t`Used ${key.used ?? 0} times`, onClick: () => {} }));
 
                 if (key.role !== "owner" && !key.revoked) {
                     const revoke = Object.assign(document.createElement("button"), { type: "button", className: "forget", textContent: t`Revoke` });
@@ -6516,7 +6521,7 @@ function askToSaveCode(world, then) {
 function saveCodeFile() {
     const { name, id } = state.you.loadPlayer();
 
-    download(`Pellagos-player-${name.replace(/[^\p{L}\p{N}-]+/gu, "-")}.txt`, `Your Pellagos player code (${name}, player id ${id}). Anyone who has it can play as you: keep it to yourself.\n\n${state.you.playerCode()}\n`);
+    download(`Pellagos-player-${name.replace(/[^\p{L}\p{N}-]+/gu, "-")}.txt`, `${t`Your Pellagos player code (${name}, player id ${id}). Anyone who has it can play as you: keep it to yourself.`}\n\n${state.you.playerCode()}\n`);
 }
 
 // A new code (You, Make a new code: pressed twice): a new key on this device, and every server

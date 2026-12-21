@@ -5,7 +5,8 @@ import { expect, playing, test } from "./fixtures.js";
 // docs/LANGUAGES.md): the page's own words said in it as the page starts, the language chosen at
 // the title (a flag for each, at its top) and kept, and the page's words found by the browser just as the tests' own reading of
 // the page finds them (scripts/words.js), which is what holds every language to every key; a game
-// played in Spanish, the core's names with it; and the rules page in Japanese.
+// played in Spanish, the core's names with it; a character made in Japanese, its colours and what
+// it wakes in; and the rules page in Japanese.
 
 test.beforeEach(async ({ page }) => {
     page.on("pageerror", (error) => {
@@ -184,7 +185,7 @@ test("the browser finds the page's words just as the tests' reading of the page 
     expect(await page.evaluate(() => document.querySelector("#homescreendevice").parentElement.textContent.replace(/\s+/g, " ").trim())).toMatch(/^⟦Your saves are kept\. .* they're kept\.⟧$/);
 });
 
-test("a game played in Spanish: what the game's code words as it runs is said in Spanish too, a number in its sentence where Spanish wants it; the pack opened, its words Spanish", async ({ page }) => {
+test("a game played in Spanish: what the game's code words as it runs is said in Spanish too, a number in its sentence where Spanish wants it; the pack opened, its words Spanish; and what one of the townsfolk is, said of a woman and of a man", async ({ page }) => {
     await playing(page, "/?play&seed=12&lang=es");
 
     const words = await page.evaluate(() => globalThis.PELLAGOS_WORDS);
@@ -206,6 +207,87 @@ test("a game played in Spanish: what the game's code words as it runs is said in
     expect(words["Leather boots"]).not.toBe("Leather boots");
     await expect(page.locator("section.pack")).toContainText(words["Leather boots"]);
     expect(await page.locator("section.pack").innerText()).not.toMatch(/Leather boots/);
+    await page.locator("section.pack .pack-close").click();
+    await expect(page.locator("section.pack")).toBeHidden();
+
+    // What someone is, said as Spanish says it of a woman and of a man (app/titles.js): two of the
+    // townsfolk out in the square whose calling Spanish has two words for, talked to in turn
+    const folk = await page.evaluate(async () => {
+        const { WOMANS } = await import("./js/app/titles.js");
+        const { game } = window.pellagos;
+        const out = [...game.worldview.folk.values()].filter(({ id, title }) => Object.hasOwn(WOMANS, title) && game.battle.actor(id)?.map === "town");
+
+        return ["f", "m"].map((sex) => out.find((one) => one.sex === sex)).map((one) => one && { id: one.id, title: one.title, sex: one.sex });
+    });
+
+    expect(folk.map((one) => one?.sex)).toEqual(["f", "m"]);
+
+    for (const { id, title: english, sex } of folk) {
+        const talked = await page.evaluate((who) => {
+            const { game } = window.pellagos;
+            const one = game.battle.actor(who);
+            const player = game.battle.actor("player");
+
+            Object.assign(player, { square: [one.square[0] + 2, one.square[1]], x: one.square[0] + 2.5, y: one.square[1] + 0.5, to: null, path: [], order: null });
+            game.approaching = who;
+            game.battle.command("player", { type: "approach", target: who });
+
+            for (let k = 0; k < 200 && !game.talking; k++) {
+                game.advance(0.1, { render: false });
+            }
+
+            return game.talking?.id ?? null;
+        }, id);
+        const said = sex === "f" ? words[`${english}##a woman`] : words[english];
+
+        expect(talked).toBe(id);
+        expect(said).toBeTruthy();
+        await expect(page.locator(".talk .talk-title")).toHaveText(said);
+        await page.locator(".talk .talk-close").click();
+        await expect(page.locator(".talk")).toBeHidden();
+    }
+
+    expect(words[`${folk[0].title}##a woman`]).not.toBe(words[folk[0].title]);
+});
+
+test("a character made in Japanese: every colour to choose named in Japanese, the hero's height, and what they'll wake in said whole, no word of it left in English or as it's written in the code", async ({ page }) => {
+    await title(page, "/?lang=ja");
+    await page.locator("#newbutton").click();
+    await expect(page.locator("#create")).toBeVisible({ timeout: 120000 });
+    await page.waitForFunction(() => document.querySelectorAll("#create .swatches button").length > 0, null, { timeout: 120000 });
+
+    const words = await page.evaluate(() => globalThis.PELLAGOS_WORDS);
+
+    // The colours (app/creator.js TONE_WORDS, IRIS_WORDS, HAIR_WORDS): each button's name what
+    // Japanese says for it, its hint the same; none the table's own name ("darkBrown"), and none
+    // the same English words meant otherwise ("Light", the spell: 灯り)
+    const colours = await page.evaluate(() => [...document.querySelectorAll("#create .swatches")].map((group) => [...group.querySelectorAll("button")].map((button) => [button.title, button.getAttribute("aria-label")])));
+
+    expect(colours.map((group) => group.length)).toEqual([9, 6, 10]);
+
+    for (const [said, label] of colours.flat()) {
+        expect(said).toBe(label);
+        expect(said).not.toMatch(/[A-Za-z]/);
+    }
+
+    expect(colours[0].map(([said]) => said)).toContain(words["Light##a colour of skin"]);
+    expect(colours[0].map(([said]) => said)).not.toContain(words.Light);
+    expect(colours[2].map(([said]) => said)).toContain(words["Dark brown##a colour of hair"]);
+    // (Their height, a number in its measure)
+    expect(await page.evaluate(() => [...document.querySelectorAll("#create-body output")].map((output) => output.textContent))).toContainEqual(expect.stringMatching(/^\d{3} cm$/));
+
+    // What they'll wake in (the name step's summary): Japanese but for their own name and the game's
+    await page.locator("#createnext").click();
+    await page.locator("#createnext").click();
+    await page.locator("#nameinput").fill("Tamsin");
+
+    const summary = page.locator("#namesummary");
+
+    await expect(summary).toContainText("Tamsin");
+    await expect(summary).toContainText(words.tunic);
+    await expect(summary).toContainText(words["arming sword"]);
+    await expect(summary).toContainText(words["leather pants"]);
+    expect((await summary.innerText()).replace(/Tamsin|Pellagos/g, "")).not.toMatch(/[A-Za-z]/);
 });
 
 test("the rules page read in Japanese by its address: its own words said in it, and its links keeping the language", async ({ page }) => {
