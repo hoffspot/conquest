@@ -227,8 +227,9 @@ import { Sigil } from "./sigil.js";
 import { Charge } from "./charge.js";
 import { LegendaryLooks } from "../world/legendaries.js";
 import { worldLinkOf } from "./worldlink.js";
+import { saidOf } from "./titles.js";
 import { abilityIcon, ACTIONS, ActionWheel, actionOf, assignable, directionOf, flicked, flickReach, forFriends, iconOf, offensive, PLACES, QUICK_SHOWN, readWheels, SETTABLE, SIDES, WHEELS } from "./wheel.js";
-import { BARKS, bynameOf, GIFTS as VETERAN_GIFTS, hirePrice, KNACKS, LEVEL_XP, MASTERY, MERCENARY, recallPrice, RENOWN, TRUST_PICKS, trustOf, wearable } from "../core/followers.js";
+import { BARKS, bynameOf, CALLING_WORDS, GIFTS as VETERAN_GIFTS, hirePrice, KNACKS, LEVEL_XP, MASTERY, MERCENARY, recallPrice, RENOWN, TRUST_PICKS, trustOf, wearable } from "../core/followers.js";
 import { formationsOfBody } from "../core/engagement.js";
 
 /** What every character wears under their gear: a tunic, and trousers if nothing's on their legs. */
@@ -1241,6 +1242,11 @@ const HORNS = Object.freeze({ far: 450, again: 2.2, answer: 4.6, charge: 1.2, th
 
 // What one of the player's own's said to do as they're told (core/host.js #orderUnit); their
 // ability, as it's used (the "unitAbility" event)
+// A hired adventurer's calling in words, in the player's language, as it's said of them (a man's
+// or a woman's: app/titles.js); null if they've none. A calling's an id: its words are the core's
+// (core/followers.js CALLING_WORDS)
+const callingSaid = (one) => (one?.calling ? saidOf(CALLING_WORDS[one.calling] ?? one.calling, one.sex) : null);
+
 // One of the hired adventurers as they're called: by the player's name for them or their own,
 // with their byname (core/followers.js bynameOf), as core/host.js #calledBy has it
 const calledBy = (one) => {
@@ -10695,7 +10701,9 @@ export class Game {
         const out = !building ? this.worldview.folk.get(npc.id) : null;
         // (An official's words, and what they ask and do; or a crier's, his news)
         const official = this.#officialOf(npc, building, names) ?? this.#crierOf(npc, out, names);
-        const title = soldier?.title ?? folk.find(({ id }) => id === npc.id)?.title ?? out?.title ?? (stranger?.kind === "bandits" ? t`Outlaw` : null) ?? ROLES[npc.role]?.title ?? "";
+        // (What they are, said as it's said of a woman where they're one: app/titles.js)
+        const whose = folk.find(({ id }) => id === npc.id) ?? out ?? null;
+        const title = soldier?.title ?? saidOf(whose?.title ?? (stranger?.kind === "bandits" ? t`Outlaw` : null) ?? ROLES[npc.role]?.title ?? "", whose?.sex ?? stranger?.folk?.sex);
         Object.assign(names, Object.fromEntries(folk.map(({ id, local = id, name }) => [local, name.split(" ")[0]])));
 
         const upstairs = building?.tavern?.storeys > 1 ? building.tavern.upstairs : null;
@@ -13187,12 +13195,12 @@ export class Game {
 
                 const { guarding, holdFire } = this.worldview.stance(id);
 
-                return { id, name: actor.name ?? follower?.name ?? "", kind, calling: follower?.calling ?? null, creature: CREATURES[called?.creature]?.name.toLowerCase() ?? null, hp: actor.hp, maxHp: actor.maxHp, waiting, guarding, holdFire, away: actor.map !== this.battle.actor(this.me)?.map, left: left?.ms ?? null, ally: id === this.allyTarget, picture, merc: follower ? this.#mercView(id, follower) : null };
+                return { id, name: actor.name ?? follower?.name ?? "", kind, calling: callingSaid(follower), creature: CREATURES[called?.creature]?.name.toLowerCase() ?? null, hp: actor.hp, maxHp: actor.maxHp, waiting, guarding, holdFire, away: actor.map !== this.battle.actor(this.me)?.map, left: left?.ms ?? null, ally: id === this.allyTarget, picture, merc: follower ? this.#mercView(id, follower) : null };
             }),
             mending: this.worldview.mendingOf(this.me).map((id) => {
                 const one = this.worldview.mending.get(id);
 
-                return { name: one.called ?? one.name, calling: one.calling, level: one.level, price: recallPrice(hirePrice(HIRES[one.calling]?.price ?? 40, one.level, Boolean(one.renowned))) };
+                return { name: one.called ?? one.name, calling: callingSaid(one), level: one.level, price: recallPrice(hirePrice(HIRES[one.calling]?.price ?? 40, one.level, Boolean(one.renowned))) };
             }),
             most: this.worldview.mostFollowers(this.me),
             ...this.#partyPlayers(),
@@ -15077,15 +15085,15 @@ export class Game {
                 .map(([id, one]) => {
                     const actor = this.battle.actor(id);
 
-                    return { name: calledBy(one), calling: one.calling, level: one.level ?? 1, hp: actor?.hp ?? 0, maxHp: actor?.maxHp ?? 1, waiting: one.waiting, down: Boolean(actor?.dead && actor.downed) };
+                    return { name: calledBy(one), calling: callingSaid(one), level: one.level ?? 1, hp: actor?.hp ?? 0, maxHp: actor?.maxHp ?? 1, waiting: one.waiting, down: Boolean(actor?.dead && actor.downed) };
                 }),
             // (Those mending at the guilds, and the roll of those who've left them: core/host.js)
             mending: this.worldview.mendingOf(this.me).map((id) => {
                 const one = this.worldview.mending.get(id);
 
-                return { name: calledBy(one), calling: one.calling, level: one.level ?? 1, price: this.worldview.recallOffer(this.me, id)?.price ?? null };
+                return { name: calledBy(one), calling: callingSaid(one), level: one.level ?? 1, price: this.worldview.recallOffer(this.me, id)?.price ?? null };
             }),
-            roll: this.worldview.players.get(this.me)?.roll ?? [],
+            roll: (this.worldview.players.get(this.me)?.roll ?? []).map((one) => ({ ...one, calling: callingSaid(one) })),
             most: this.worldview.mostFollowers(this.me),
             heard: this.#heardTell(at),
             trails: this.#trailNotes(at),
@@ -16148,7 +16156,7 @@ export class Game {
         const home = keeper.home ? this.world.plan?.places.find((place) => place.id === this.worldview.legends?.threads[id]?.home) : null;
 
         if (home) {
-            return { words: t`The ${keeper.calling ?? keeper.role} at the ${keeper.post ?? t`guild`} in ${home.name} who told you of it will take you back on it, where it stood.`, name: home.name, at: home.at };
+            return { words: t`The ${CALLING_WORDS[keeper.calling] ?? keeper.calling ?? keeper.role} at the ${keeper.post ?? t`guild`} in ${home.name} who told you of it will take you back on it, where it stood.`, name: home.name, at: home.at };
         }
 
         return { words: t`The receptionist at any guild will take you back on it, where it stood.`, name: null, at: null };

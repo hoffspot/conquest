@@ -151,6 +151,13 @@ const fives = (gold) => Math.max(5, Math.round(gold / 5) * 5);
 export const hirePrice = (base, level = 1, renowned = false) => (level <= 1 && !renowned ? base : fives(base * pow(Math.max(1, level), 1.5) * (renowned ? RENOWN.price : 1)));
 
 /**
+ * What each calling of a hired adventurer is called, in a sentence: "Hired warrior". A calling's
+ * an id (core/host.js HIRES), and reads as English only by chance: its words are taken from here
+ * (docs/LANGUAGES.md, *A kind is an id, not a word*).
+ */
+export const CALLING_WORDS = Object.freeze({ warrior: w`warrior`, ranger: w`ranger`, rogue: w`rogue`, mage: w`mage`, cleric: w`cleric` });
+
+/**
  * A veteran's gift to its leader (MERCENARY `gift` on), while it's standing with them: a warrior's
  * shield wall (armour), a ranger's eye for a mark (shots), a rogue's dirty tricks (bleeding
  * blows), a mage's counsel (spells), a cleric's blessing (healing). Not their might: it passes.

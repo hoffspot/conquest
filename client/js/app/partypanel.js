@@ -367,7 +367,7 @@ export class PartyPanel {
         Object.assign(this.input, { type: "text", maxLength: CHAT.most, autocomplete: "off", placeholder: t`Say something to your party` });
         this.input.setAttribute("enterkeyhint", "send");
         this.input.setAttribute("aria-label", t`Something to say to your party`);
-        this.sendButton = element("button", "journal-button chat-send", t`Send`);
+        this.sendButton = element("button", "journal-button chat-send", t`Send##what's typed, to the chat`);
         this.sendButton.type = "submit";
         this.form.append(this.toPicker, this.input, this.sendButton);
         this.form.addEventListener("submit", (event) => {

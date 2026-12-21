@@ -256,6 +256,57 @@ const element = (tag, attributes = {}, ...children) => {
 
 const title = (text) => text[0].toUpperCase() + text.slice(1).replace(/([A-Z])/g, " $1").toLowerCase();
 
+// What each colour to choose is called, by its name in its table: a skin's tone (characters/skin.js
+// SKIN_TONES; another people's own are numbered, heroes.js tonesOf), an eye's (heroes.js
+// IRIS_COLOURS) and hair's (characters/skin.js HAIR_COLOURS). A table's name is an id, and the same
+// word's another colour of another thing ("brown" hair, eyes and skin; and "Light" is a spell's
+// name too): each is told apart by what it's the colour of (docs/LANGUAGES.md)
+const TONE_WORDS = Object.freeze({
+    porcelain: t`Porcelain##a colour of skin`,
+    fair: t`Fair##a colour of skin`,
+    light: t`Light##a colour of skin`,
+    medium: t`Medium##a colour of skin`,
+    olive: t`Olive##a colour of skin`,
+    tan: t`Tan##a colour of skin`,
+    brown: t`Brown##a colour of skin`,
+    dark: t`Dark##a colour of skin`,
+    deep: t`Deep##a colour of skin`,
+});
+const IRIS_WORDS = Object.freeze({
+    brown: t`Brown##a colour of eyes`,
+    hazel: t`Hazel##a colour of eyes`,
+    green: t`Green##a colour of eyes`,
+    blue: t`Blue##a colour of eyes`,
+    grey: t`Grey##a colour of eyes`,
+    amber: t`Amber##a colour of eyes`,
+});
+const HAIR_WORDS = Object.freeze({
+    black: t`Black##a colour of hair`,
+    darkBrown: t`Dark brown##a colour of hair`,
+    brown: t`Brown##a colour of hair`,
+    auburn: t`Auburn##a colour of hair`,
+    red: t`Red##a colour of hair`,
+    blond: t`Blond##a colour of hair`,
+    platinum: t`Platinum##a colour of hair`,
+    grey: t`Grey##a colour of hair`,
+    white: t`White##a colour of hair`,
+    rose: t`Rose##a colour of hair`,
+});
+
+// A colour's name: its table's words for it; one of a people's own numbered tones, "Shade 3"; else
+// its name as it's written (a colour added to a table and not yet to its words)
+function colourSaid(name, words) {
+    const shade = /^shade (\d+)$/.exec(name);
+
+    return words[name] ?? (shade ? t`Shade ${shade[1]}` : title(name));
+}
+
+// What a new hero wakes in, by what it is (characters/equipment.js EQUIPMENT, whose own labels
+// are the character lab's, in English): the game's words for it where it has them (a "Round
+// shield" is the pack's), and these where it hasn't
+const KIT_WORDS = Object.freeze({ tunic: t`tunic`, sword: t`arming sword`, staff: t`mage's staff`, spikedGauntletLeft: t`spiked gauntlet (left)`, leatherPants: t`leather pants` });
+const kitSaid = (id) => KIT_WORDS[id] ?? tr(EQUIPMENT[id].label).toLowerCase();
+
 /**
  * Words for a weapon's numbers: damage, reach and speed; or, with spiked boots too (`boots`), a
  * kick's or the weapon's, and how they mix.
@@ -981,7 +1032,7 @@ export class Creator {
     #refreshName() {
         const name = cleanName(this.hero.name);
         const weapon = WEAPONS[this.hero.weapon].label.toLowerCase();
-        const kit = heroEquipment(this.hero.weapon, new Progress({}, this.hero).worn()).map((id) => EQUIPMENT[id].label.toLowerCase());
+        const kit = heroEquipment(this.hero.weapon, new Progress({}, this.hero).worn()).map(kitSaid);
         const worn = listed(kit);
         const summary = this.hero.weapon === "boots"
             ? t`${name}, with spiked boots. You'll wake in the market square of Pellagos in a ${worn}.`
@@ -1024,9 +1075,9 @@ export class Creator {
         return row;
     }
 
-    #swatches(label, colours, { get, set }) {
+    #swatches(label, colours, words, { get, set }) {
         const buttons = Object.entries(colours).map(([name, value]) => element("button", {
-            type: "button", role: "radio", title: tr(title(name)), "aria-label": tr(title(name)), style: `background:${value}`, "data-value": value,
+            type: "button", role: "radio", title: colourSaid(name, words), "aria-label": colourSaid(name, words), style: `background:${value}`, "data-value": value,
             onclick: () => {
                 set(value);
                 show();
@@ -1122,7 +1173,7 @@ export class Creator {
                 this.#macro("gender", t`Body##a slider, from a man's build to a woman's`, { format: gender }),
                 this.#macro("muscle", t`Muscle`),
                 this.#macro("weight", t`Weight`),
-                this.#macro("height", t`Height`, { format: () => `${Math.round((this.avatar?.character.height ?? 1.7) * 100)} cm` }),
+                this.#macro("height", t`Height`, { format: () => t`${Math.round((this.avatar?.character.height ?? 1.7) * 100)} cm` }),
                 this.#macro("bust", t`Bust`, { enabled: () => this.hero.shape.macro.gender < 0.9 })),
             element("div", { class: "group" }, element("h3", {}, t`Heritage`), this.#heritage("african", t`African`), this.#heritage("asian", t`Asian`), this.#heritage("caucasian", t`European`)),
             element("div", { class: "group" }, element("h3", {}, t`Physique`), ...this.#details("body")),
@@ -1144,9 +1195,9 @@ export class Creator {
         const skin = (key, label) => this.#slider(label, look("skin", key));
 
         return [
-            element("div", { class: "group" }, element("h3", {}, t`Skin`), this.#swatches(t`Tone`, tonesOf(this.hero.race), look("skin", "tone")), skin("blush", t`Redness`), skin("freckles", t`Freckles`)),
-            element("div", { class: "group" }, element("h3", {}, t`Eyes`), this.#swatches(t`Colour`, IRIS_COLOURS, look("eyes", "iris"))),
-            element("div", { class: "group" }, element("h3", {}, t`Hair`), this.#swatches(t`Colour`, HAIR_COLOURS, look("hair", "colour")), skin("brows", t`Brows`)),
+            element("div", { class: "group" }, element("h3", {}, t`Skin`), this.#swatches(t`Tone`, tonesOf(this.hero.race), TONE_WORDS, look("skin", "tone")), skin("blush", t`Redness`), skin("freckles", t`Freckles`)),
+            element("div", { class: "group" }, element("h3", {}, t`Eyes`), this.#swatches(t`Colour`, IRIS_COLOURS, IRIS_WORDS, look("eyes", "iris"))),
+            element("div", { class: "group" }, element("h3", {}, t`Hair`), this.#swatches(t`Colour`, HAIR_COLOURS, HAIR_WORDS, look("hair", "colour")), skin("brows", t`Brows`)),
             this.#choices(t`Hairstyle`, HAIRSTYLES, look("hair", "style")),
             this.#choices(t`Beard`, BEARDS, look("hair", "beard")),
         ];

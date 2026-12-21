@@ -453,6 +453,10 @@ One name each, the same on a plate, in the bestiary, in spoils and inside senten
 | quest board / job / notice / rolls | tablón (de contratos) / contrato / aviso / registros | |
 | healers (of followers) / cures (wares) | curanderos / remedios | |
 | ranger (of the guild) | explorador / exploradora | The mage / warrior / rogue at the guild: el mago / guerrero / pícaro del gremio. |
+| a hired adventurer's calling: warrior / ranger / rogue / mage / cleric | guerrero / explorador / pícaro / mago / clérigo; of a woman guerrera / exploradora / pícara / maga / clériga | `core/followers.js` `CALLING_WORDS`; the woman's by `app/titles.js`. |
+| a title said of a woman (`...##a woman`) | Herrera, Posadera, Sacerdotisa, Regidora, Mayordoma, Consejera, Dueña, Pregonera, Buhonera, Cazadora … | Only where Spanish has another word. Left as they are: Caballerizo ("caballeriza" is the stable), Heraldo, Mercader, Chamán, Intendente, Sastre, and those the same of anyone (Centinela, Aprendiz, Herborista, Escribiente, Fiel, Vigía, Gobernante). |
+| colours in the character maker | skin: Porcelana / Muy claro / Claro / Medio / Oliva / Tostado / Moreno / Oscuro / Muy oscuro; eyes: Marrón / Avellana / Verde / Azul / Gris / Ámbar; hair: Negro / Castaño oscuro / Castaño / Caoba / Pelirrojo / Rubio / Platino / Gris / Blanco / Rosa | Masculine, with "tono" and "color". Each is keyed by what it's the colour of: never "Luz" (the spell) for a light skin. |
+| you (a player, of unknown gender) | worded for anyone | "Si no te mueves" (not "quieto"), "después te toca a ti" (not "eres el siguiente"). |
 
 ## People, soldiers and places
 

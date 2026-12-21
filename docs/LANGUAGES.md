@@ -83,6 +83,25 @@ is where its terms are settled.
     never what `w` makes.
   - `tr(text)` says a sentence made with `w`, or any whole sentence a language lists; a name, a
     number or words already said are left as they are.
+- **Said of a woman** (`client/js/app/titles.js`). English has one word for a smith, whoever
+  they are; Spanish has two. What someone is (a title, a part, a hired adventurer's calling) has
+  no slot, so the core can't tell a woman's from a man's (above), and doesn't say it anyway: the
+  page does, and where it shows it of one person it knows who (`sex`, "f" or "m": the folk's,
+  `core/insides.js` and `core/townsfolk.js`; a wayfarer's and a hired adventurer's,
+  `core/host.js`). There it says it with `saidOf(title, sex)`: a woman's by a key of its own,
+  `Blacksmith##a woman`, for each title in `WOMANS`; anything else as `tr` says it. Only a title
+  some language says otherwise of a woman need be in `WOMANS` (not "Sentry", "Centinela" of
+  anyone; not one only a man or only a woman holds, "Barkeep", "Alewife"); a language that
+  doesn't, as Japanese, says each as it says it of anyone, and `test/words.test.js` holds Spanish
+  to saying each otherwise. Where the core words a title with a slot it tells it apart itself
+  (``w`Governor of ${town}##a woman` ``; "Lady of", "Queen", "Moon-priestess" are words of their
+  own). It's used where one person's title stands alone: who's being talked to, the party's and
+  the journal's hired adventurers. A title inside a sentence the core made ("the blacksmith
+  says…"), a soldier's name ("Orcish sentry") and what the folk say of themselves are as they
+  were. **A hero has no gender**: the character maker gives a body, a woman's to a man's with all
+  between, so what's said to a player or of their hero is worded for anyone ("Te doy la
+  bienvenida", "¿todo listo?", "Te han expulsado"), never by the body; a rank a hero holds
+  ("Caballero", "Maestro") is still Spanish's word for a man or anyone (*Still to do*).
 - **The core is English, always.** What a host makes, keeps in a save and sends to others is
   the same whatever language its player reads: nothing in `client/js/core` may use `t`
   (`test/words.test.js` checks). The core words things with `w`, and the page says them with
@@ -135,7 +154,12 @@ with less to read:
   reads as English only by chance: put in a sentence as it is, it's said in no other language.
   Each has a table of its words in the core (`WORKS_WORDS`, `RESOURCE_WORDS` and `worksNamed`,
   `core/war/peoples.js`; `PLACE_WORDS`, `placeWord` and `placeThe`, `core/places.js`;
-  `FORT_NAMES`, `core/war/news.js`): take the word from there. Where there are few kinds and the
+  `FORT_NAMES`, `core/war/news.js`; a hired adventurer's calling, `CALLING_WORDS`,
+  `core/followers.js`; a player's part in a world, `PART_WORDS`, `client/js/main.js`; a colour
+  to choose in the character maker, `TONE_WORDS`, `IRIS_WORDS` and `HAIR_WORDS`,
+  `client/js/app/creator.js`, each told apart by what it's the colour of, as "Light" is a spell
+  too): take the word from there, and never make one from the id's letters. `test/words.test.js`
+  holds each of those tables to every id there is. Where there are few kinds and the
   words round them would change with each (a language's "the mine of Calbury" isn't its "the
   mill of Calbury"), give each kind its whole sentence, as `worksNamed` and
   `core/missions.js` `rewardWords` do.
@@ -178,6 +202,13 @@ with less to read:
   slots or elements than the key's, or says one the game no longer has.
 - **To find what isn't worded yet**, open the game with `?lang=xx`: everything said through
   `t`, `w` and `tr`, and the page's own words, is set in marks, ⟦so⟧. What's bare is still to do.
+  Two things the marks can't show, so look for them otherwise. A table's words with no slot said
+  through `tr` (`tr(weapon.label)`) are bare there though every language says them: the marked
+  language lists no words, so `tr` can't tell them from a name. And an id shown as it's written,
+  or English put in a slot (`` t`Hired ${calling}` ``), is marked with its sentence. Both show
+  in Japanese: open the game with `?lang=ja` and look for Latin letters (the text, and each
+  `title`, `aria-label` and `placeholder`); what's left should be names, keys of the keyboard,
+  addresses and codes.
 
 ## Adding a language
 
@@ -191,3 +222,32 @@ with less to read:
    made from `LANGUAGES`.
 5. If its letters aren't in the device's Latin faces, its faces in `client/styles.css`
    (`html:lang(...)`).
+
+## Still to do
+
+Found by the passes over the running game, and left: each wants a decision or a native reader.
+
+- **For a native reader.** The translations are the project's own. Most worth a reader's eye:
+  the character maker's colours (Japanese says them as cosmetics and hair dye are sold,
+  ポーセリン, アンバー, オーバーン; Spanish agrees each with "tono" or "color": "Moreno",
+  "Caoba", "Pelirrojo"); 僧侶 for a hired cleric; the women's titles Spanish was given
+  ("Mayordoma", "Hojalatera", "Moza de carga"), and those left as they were because the
+  woman's word is another thing or rare ("Caballerizo", whose "caballeriza" is the stable;
+  "Heraldo", "Mercader", "Chamán", "Intendente", "Sastre"); a wisp's weapon, "Light", which is
+  the spell's 灯り and "Luz"; and so many of a thing counted 個 whatever it is (a pelt is 枚, a
+  fang 本: `{1}{0}個`).
+- **A hero's ranks in Spanish** ("Caballero", "Señor", "Maestro", "Veterano", "Plebeyo") are
+  said of every hero. The game has a body for a hero, not a gender (above). To say "Señora" the
+  character maker would have to ask how a hero's spoken of; `saidOf` and a `##a woman` key for
+  each rank would do the rest.
+- **What the folk say of themselves** ("solo soy buhonero") is the line's own Spanish, a man's
+  whoever says it: a line that names its speaker's calling wants a woman's line of its own
+  (``w`...##a woman` `` in `core/dialogue.js`, chosen by the speaker's `sex`).
+- **A soldier's name** ("Orcish sentry", `core/host.js` `#enlist`) is a people's adjective and a
+  part, and one in four soldiers is a woman: Spanish says "centinela orco" of each.
+- **Soldiers counted in Japanese** (`core/missions.js`: `{1}の兵{0}`) have no counter, as the
+  count may be "a good many" (多数): 兵40 reads as a report's would.
+- **The debug log's entries** (Game options, Debug log) are English: what's logged and reported
+  is (above). So are the debug overlay's own commands' words (`client/js/app/game.js` `gather`
+  and its like), which a player sees only with Debug mode on.
+
