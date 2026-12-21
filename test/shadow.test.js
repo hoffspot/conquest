@@ -343,6 +343,36 @@ describe("a shadow (core/shadow.js)", () => {
         assert.ok(steps > 300 && waiting.length === 0, "the first step's were told of");
     });
 
+    it("holds nothing to its copy of the step after it's taken the world again: what the world had still to tell of when the world was taken, someone's coming just before, isn't in it", () => {
+        const world = served();
+        const one = world.join("p1", character("Ann", "human"), { seed: 1, shadow: true, timing });
+
+        world.play(3000, [one]);
+
+        // (Its game plays nothing for more steps than it may catch up; someone comes into the
+        // world; and then it plays, asks for the world again and is sent it before the world's
+        // next step: taken after the coming, which the world tells of with that step)
+        world.play(STEP_MS * 110, []);
+
+        const two = world.join("p2", character("Bea", "elf"), { seed: 2, timing });
+        const at = Math.floor(world.host.battle.time / STEP_MS) + 1;
+
+        one.tick(STEP_MS);
+        world.deliver();
+        assert.deepEqual([one.joining.skips, one.joining.resyncs, one.joining.shadow.began], [1, 1, 1]);
+        assert.ok(one.joining.shadow.fresh);
+
+        world.play(5000, [one, two]);
+
+        const { shadow } = one.joining;
+
+        assert.equal(shadow.differences, 0, shadow.lines.join("; "));
+        assert.equal(shadow.began, at, "its copy begun again at the step after the world was taken");
+        assert.ok(shadow.counts.late >= 110 && shadow.counts.compared >= 150, JSON.stringify(shadow.counts));
+        assert.equal(shadow.counts.late + shadow.counts.compared, shadow.counts.frames);
+        assert.equal(shadow.mirror.summary.get("roster", two.joining.me).name, "Bea");
+    });
+
     it("finds what differs: a frame whose bytes were changed on the way, a frame that never came", () => {
         // (Someone's place moved a little in one frame in ten, on its way)
         let n = 0;
