@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { MOST_PLAYERS } from "../client/js/core/netplay.js";
-import { CAP_TIERS, capReason, capWorld, ceilingReason, LOCKSTEP_MOST, mayPass, mostFor, PUBLIC_NEEDS, publicReady } from "../server/access/cap.js";
+import { CAP_RAISED, CAP_TIERS, capReason, capWorld, ceilingReason, LOCKSTEP_MOST, mayPass, mostFor, PUBLIC_NEEDS, publicReady } from "../server/access/cap.js";
 import { CAPS, Settings, SETTINGS } from "../server/storage/settings.js";
 import { WORLD_SETTINGS } from "../server/storage/worlds.js";
 import { WorldServer } from "../server/world-server.js";
@@ -36,7 +36,9 @@ describe("the cap on a world's players", () => {
         assert.equal(LOCKSTEP_MOST, MOST_PLAYERS);
         assert.equal(LOCKSTEP_MOST, 8);
         assert.deepEqual([...CAP_TIERS], [16, 25, 50]);
-        assert.equal(ready, false, "nothing a public world needs is built");
+        // (No release has raised it: the owner's signature of gate (b), and no setting's)
+        assert.equal(CAP_RAISED, null);
+        assert.equal(ready, false, "no release has raised the cap");
         assert.deepEqual(missing, PUBLIC_NEEDS);
         assert.ok(missing.length > 0);
 
@@ -44,6 +46,28 @@ describe("the cap on a world's players", () => {
         assert.ok(ready ? [LOCKSTEP_MOST, ...CAP_TIERS].includes(CAPS.mostPlayers) : CAPS.mostPlayers === LOCKSTEP_MOST, `the cap is ${CAPS.mostPlayers}`);
         assert.equal(SETTINGS.mostPlayersCeiling.max, CAPS.mostPlayers);
         assert.equal(WORLD_SETTINGS.mostPlayers.max, CAPS.mostPlayers);
+    });
+
+    it("is built to be raised by a release and by nothing else: raised, a server's ready only told how it stands and lacking nothing, and a world's read as its settings have it", () => {
+        const well = { nanny: { ready: true, missing: [] }, retention: { fresh: true }, contact: "keeper@example.invalid" };
+
+        // (As it ships, however well the server stands)
+        assert.deepEqual(publicReady(well), { ready: false, missing: PUBLIC_NEEDS });
+        assert.match(PUBLIC_NEEDS[0], /a release of the server .* its owner signs once gate \(b\) is met/);
+        assert.deepEqual(capWorld({ netcode: "replicated", public: true, preset: "shared" }), { netcode: "replicated", public: false, shared: false });
+
+        // (Raised to the first tier, which only a change to cap.js does)
+        assert.deepEqual(publicReady({ ...well, raised: 16 }), { ready: true, missing: [] });
+        assert.deepEqual(publicReady({ raised: 16 }).ready, false, "told nothing of how it stands: not taken on trust");
+        assert.equal(publicReady({ raised: 16 }).missing.length, 3);
+        assert.match(publicReady({ ...well, nanny: { ready: false, missing: ["Nanny Mode is off."] }, raised: 16 }).missing[0], /Nanny Mode is off/);
+        assert.equal(publicReady({ ...well, retention: { fresh: false }, raised: 16 }).ready, false);
+        assert.equal(publicReady({ ...well, contact: " ", raised: 16 }).ready, false);
+        assert.deepEqual(capWorld({ netcode: "replicated", public: true, preset: "shared" }, { raised: 16 }), { netcode: "replicated", public: true, shared: true });
+        assert.deepEqual(capWorld({ netcode: "replicated", public: true, preset: "classic" }, { raised: 16 }), { netcode: "replicated", public: true, shared: false });
+        assert.deepEqual(capWorld({ netcode: "lockstep", public: "yes", preset: "shared" }, { raised: 16 }), { netcode: "lockstep", public: false, shared: true });
+        assert.equal(mayPass(capWorld({ netcode: "replicated", public: true, preset: "shared" }, { raised: 16 }), true), true);
+        assert.equal(mayPass(capWorld({ netcode: "lockstep", public: true, preset: "shared" }, { raised: 16 }), true), false, "lockstep's cap is untouched");
     });
 
     it("lets a world pass 8 only if it's replicated, public and shared, on a server that's ready", () => {
@@ -109,6 +133,9 @@ describe("the cap on a world's players", () => {
         try {
             // (A world set to replicated is no nearer passing 8: it isn't public or shared, and the server isn't ready)
             assert.equal(server.passesCap({ netcode: "replicated" }), false);
+            assert.equal(server.passesCap({ netcode: "replicated", public: true, preset: "shared" }), false, "nor is one whose settings say public and shared");
+            assert.deepEqual(server.publicState().missing.slice(0, 1), PUBLIC_NEEDS);
+            assert.deepEqual(await server.settings.change({ mostPlayersCeiling: 16 }), { ok: false, reasons: ["mostPlayersCeiling must be a whole number from 1 to 8, not 16."] });
             assert.equal(server.ceilingFor({ netcode: "replicated" }), 8);
             assert.equal(server.mostPlayersOf({ settings: { mostPlayers: 25, netcode: "replicated" } }), 8, "one brought in from elsewhere asking more");
             assert.equal(server.mostPlayersOf({ settings: { mostPlayers: 25, netcode: "lockstep" } }), 8);

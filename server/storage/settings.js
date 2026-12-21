@@ -9,7 +9,7 @@
 
 import { FRONTS } from "../guards.js";
 import { countriesReason, NANNY, NANNY_COUNTRIES } from "../access/nanny.js";
-import { ceilingReason, publicReady } from "../access/cap.js";
+import { CAP_RAISED, ceilingReason, LOCKSTEP_MOST, publicReady } from "../access/cap.js";
 import { LIMITS } from "../access/limits.js";
 import { exists, readJSON, writeJSON } from "./files.js";
 import { checkVersion, forward, SERVER_VERSION } from "./versions.js";
@@ -30,7 +30,7 @@ export const SETTINGS_STEPS = Object.freeze({});
  * public worlds (publicReady) and the tier's soak has passed; and even then only a replicated,
  * public, shared world passes 8 (the plan's 3-33): a world in lockstep never does.
  */
-export const CAPS = Object.freeze({ players: LIMITS.players, mostPlayers: 8 });
+export const CAPS = Object.freeze({ players: LIMITS.players, mostPlayers: CAP_RAISED ?? LOCKSTEP_MOST });
 
 /**
  * How often a world's saved while it's played (the `saveEvery` setting; the scaling plan's
@@ -228,6 +228,13 @@ export class Settings {
         this.version = version;
 
         this.#values = values;
+
+        /**
+         * Whether the server's ready for public worlds, for raising the ceiling on a world's
+         * players past 8 (access/cap.js ceilingReason): the server says how it stands (world-
+         * server.js publicState); by itself, as nothing's been told.
+         */
+        this.ready = () => publicReady().ready;
     }
 
     /**
@@ -310,7 +317,7 @@ export class Settings {
 
         // (Each by its schema; and the ceiling on a world's players, where its schema lets it above 8, by the cap's own rule)
         const reasons = Object.entries(changes)
-            .map(([key, value]) => settingReason(key, value) ?? (key === "mostPlayersCeiling" ? ceilingReason(value, this.#values.mostPlayersCeiling, publicReady().ready) : null))
+            .map(([key, value]) => settingReason(key, value) ?? (key === "mostPlayersCeiling" ? ceilingReason(value, this.#values.mostPlayersCeiling, this.ready() === true) : null))
             .filter(Boolean);
 
         if (reasons.length) {
