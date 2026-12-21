@@ -139,7 +139,7 @@ describe("a public world (server/access/cap.js publicReason)", () => {
         assert.equal(publicReason({ public: false, preset: "company" }), null);
         assert.match(publicReason({ public: true, preset: "company" }), /A public world plays by the shared preset/);
         assert.match(publicReason({ public: true }), /shared preset/);
-        assert.match(publicReason({ public: true, preset: "shared" }), /waits on this server being ready for public worlds\. It still needs: identity, moderation/);
+        assert.match(publicReason({ public: true, preset: "shared" }), /waits on this server being ready for public worlds\. It still needs: a release of the server that opens public worlds and raises the cap past 8/);
         assert.equal(publicReason({ public: true, preset: "shared" }, { ready: true, missing: [] }), null);
         assert.match(publicReason({ public: true, preset: "company" }, { ready: true, missing: [] }), /shared preset/, "(ready or not)");
         assert.equal(publicReady().ready, false);

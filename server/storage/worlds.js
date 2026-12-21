@@ -35,7 +35,7 @@ import { MEASURES_FILE, MeasuredRuns } from "./measures.js";
 import { Visitors } from "./visitors.js";
 import { PRESETS } from "../../client/js/core/host.js";
 import { NETCODES } from "../../client/js/core/netplay.js";
-import { schemaReason } from "./settings.js";
+import { CAPS, schemaReason } from "./settings.js";
 import { forward, SERVER_VERSION } from "./versions.js";
 
 /** world.json's version: bump it, with a step in FORMAT_STEPS, when what it holds changes. */
@@ -129,7 +129,7 @@ export const presetOf = (meta) => (typeof meta?.settings?.preset === "string" ? 
 
 /** A world's rules, as its owner sets them (generated/world_server_plan.md §4, §10), as settings.js has a schema. */
 export const WORLD_SETTINGS = Object.freeze({
-    mostPlayers: { kind: "integer", min: 1, max: 8, default: 8, about: "The most players in it at once" },
+    mostPlayers: { kind: "integer", min: 1, max: CAPS.mostPlayers, default: 8, about: "The most players in it at once" },
     welcomes: { kind: "integer", min: 0, max: 8, default: 2, about: "How many may be coming in at once, each sent the whole world: the rest wait their turn (0: any number)" },
     listed: { kind: "boolean", default: false, about: "Shown to anyone who asks the server what worlds it has" },
     open: { kind: "boolean", default: false, about: "Open to anyone: whoever opens the server may come in, no key or link needed (shown to them too)" },

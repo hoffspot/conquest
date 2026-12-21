@@ -6,10 +6,13 @@
 // public worlds are ready (publicReady). The ceiling above 8 goes up a tier at a time (CAP_TIERS),
 // each after its soak at 1.25 times the tier.
 //
-// What a public world needs isn't built yet (the plan's 6B-1 to 6B-14, Nanny Mode, Stage 2's
-// shared preset's rules), so publicReady() says no and names what's missing, no world can be made
-// public (publicReason, below: the settings are there since the plan's 2-1, `public` and `preset`),
-// and every world's cap is 8 in practice. The rule is here, in one place, for those to turn on.
+// What a public world needs is built (the plan's 6B-1 to 6B-14, Nanny Mode, Stage 2's shared
+// preset's rules); what it waits on is its owner's signature of gate (b), which is a release of
+// the server: CAP_RAISED, below, null as shipped. While it's null publicReady() says no and names
+// that, no world can be made public (publicReason, below), no world's settings are read as public
+// or shared (capWorld), and every world's cap is 8. No setting of a server's or a world's can
+// stand in for it (the owner's decision): raising it is the plan's 3-37, a change to this file,
+// to test/cap.test.js's pin and to CLAUDE.md's line, together.
 
 /** The most players a world played in lockstep takes, and any world that isn't all the rule asks (core/netplay.js MOST_PLAYERS). */
 export const LOCKSTEP_MOST = 8;
@@ -17,21 +20,27 @@ export const LOCKSTEP_MOST = 8;
 /** The ceilings above 8, in the order they're raised: each after gate (b), and its soak at 1.25 times it. */
 export const CAP_TIERS = Object.freeze([16, 25, 50]);
 
-/** What gate (b) asks of a server before a public world may be made on it, none of it built yet. */
-export const PUBLIC_NEEDS = Object.freeze([
-    "identity, moderation and the legal minimum for public worlds (6B-1 to 6B-14)",
-    "Nanny Mode on and tested (2-36, 2-37, 6B-16 to 6B-23, 6B-25)",
-    "the shared preset a public world must use (2-1)",
-]);
+/**
+ * The tier this release of the server has raised the cap to (one of CAP_TIERS), or null: none,
+ * as it ships. The owner's signature of gate (b), and nothing else's: not a setting, and not
+ * read from anywhere. The most a server's ceiling and a world's setting go to follow from it
+ * (storage/settings.js CAPS.mostPlayers).
+ */
+export const CAP_RAISED = null;
+
+/** What a server lacks for public worlds while no release has raised the cap (CAP_RAISED). */
+export const PUBLIC_NEEDS = Object.freeze(["a release of the server that opens public worlds and raises the cap past 8, which its owner signs once gate (b) is met (the plan's 3-37)"]);
 
 /**
  * Whether this server's public worlds are ready (gate (b)): { ready, missing }, `missing` what
  * it still needs, as the management page's Overview shows it (Public worlds: the plan's 6B-13).
- * Never ready while anything in PUBLIC_NEEDS is unbuilt. Given how the server's
- * Nanny Mode stands (`nanny`: access/nanny.js nannyReady, the plan's 6B-23), what that lacks is
- * named too: the country source's and the country list's freshness are part of being ready.
+ * Never ready while no release has raised the cap (`raised`: CAP_RAISED, but for the tests).
+ * Given how the server's Nanny Mode stands (`nanny`: access/nanny.js nannyReady, the plan's
+ * 6B-23), what that lacks is named too: the country source's and the country list's freshness
+ * are part of being ready. Once raised, it's ready only told how the server stands and finding
+ * nothing lacking: what it isn't told of counts as lacking.
  */
-export function publicReady({ nanny = null, retention = null, contact = null } = {}) {
+export function publicReady({ nanny = null, retention = null, contact = null, raised = CAP_RAISED } = {}) {
     // (And the retention job run in the last day: server/retention.js, the plan's 6B-11)
     const stale = retention && retention.fresh !== true ? ["the retention job run in the last day (it hasn't: restart the server, or look at its log)"] : [];
 
@@ -40,7 +49,11 @@ export function publicReady({ nanny = null, retention = null, contact = null } =
         stale.push("how to reach whoever runs the server (its Contact setting is empty)");
     }
 
-    return Object.freeze({ ready: false, missing: Object.freeze([...PUBLIC_NEEDS, ...stale, ...(nanny && !nanny.ready ? nanny.missing : [])]) });
+    // (Raised: what it wasn't told of isn't taken on trust)
+    const unknown = raised === null ? [] : [nanny ? null : "how its Nanny Mode stands (not looked at)", retention ? null : "whether its retention job has run (not looked at)", contact === null ? "how to reach whoever runs it (not looked at)" : null].filter(Boolean);
+    const missing = Object.freeze([...(raised === null ? PUBLIC_NEEDS : []), ...stale, ...unknown, ...(nanny && !nanny.ready ? nanny.missing : [])]);
+
+    return Object.freeze({ ready: missing.length === 0, missing });
 }
 
 /**
@@ -86,12 +99,12 @@ export function ceilingReason(value, now, ready) {
 }
 
 /**
- * A world as the rule reads it, from its settings: its netcode, and whether it's public and
- * shared, which none is taken to be yet: the settings are there (`public`, `preset`: the plan's
- * 2-1), and reading them here is 3-37's, with the test that pins the cap.
+ * A world as the rule reads it, from its settings: its netcode, and whether it's public
+ * (`public`) and shared (its `preset`: the plan's 2-1), which none is taken to be while no
+ * release has raised the cap (`raised`: CAP_RAISED, but for the tests).
  */
-export function capWorld(settings) {
-    return { netcode: settings?.netcode, public: false, shared: false };
+export function capWorld(settings, { raised = CAP_RAISED } = {}) {
+    return { netcode: settings?.netcode, public: raised !== null && settings?.public === true, shared: raised !== null && settings?.preset === "shared" };
 }
 
 /**

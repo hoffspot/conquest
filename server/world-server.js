@@ -205,6 +205,8 @@ export class WorldServer {
         this.ownName = name ?? hostname.replace(/\.local$/, "");
         this.named = Boolean(name);
         this.settings = folder.settings;
+        // (Its ceiling on a world's players is raised past 8 only as the server stands: access/cap.js)
+        this.settings.ready = () => this.publicState().ready;
         this.store = folder.worlds;
 
         /** The worlds kept (by id: storage/worlds.js StoredWorld). */
@@ -603,9 +605,14 @@ export class WorldServer {
         return this.settings.get("newWorlds") === "replicated" && this.settings.get("replication") === "on" ? "replicated" : "lockstep";
     }
 
+    /** Whether this server's ready for public worlds, and what it lacks (access/cap.js publicReady), told how it stands: its Nanny Mode, its retention job, its contact. */
+    publicState() {
+        return publicReady({ nanny: this.nannyReady(), retention: this.retention?.state() ?? null, contact: this.settings.get("contact") });
+    }
+
     /** Whether a world of these settings may take more than 8 here (access/cap.js: replicated, public, shared, and the server ready for public worlds). */
     passesCap(settings) {
-        return mayPass(capWorld(settings), publicReady().ready);
+        return mayPass(capWorld(settings), this.publicState().ready);
     }
 
     /** The ceiling a world of these settings is held to here: the server's, and 8 unless it may pass that. */
@@ -626,7 +633,7 @@ export class WorldServer {
         }
 
         // (Above what a world's setting goes to at all, its schema says so itself)
-        return asked <= WORLD_SETTINGS.mostPlayers.max ? capReason(asked, capWorld({ ...kept, ...settings }), publicReady().ready) : null;
+        return asked <= WORLD_SETTINGS.mostPlayers.max ? capReason(asked, capWorld({ ...kept, ...settings }), this.publicState().ready) : null;
     }
 
     /**
@@ -639,7 +646,7 @@ export class WorldServer {
      * a server ready for public worlds.
      */
     notPublic(settings, kept = {}, modes = RULE_MODES.own) {
-        return settings !== null && typeof settings === "object" && !Array.isArray(settings) ? publicReason({ ...kept, ...settings }, publicReady({ nanny: this.nannyReady(), retention: this.retention?.state() ?? null, contact: this.settings.get("contact") }), { publicWorlds: this.settings.get("publicWorlds") === true, rule: ruleOf(modes) }) : null;
+        return settings !== null && typeof settings === "object" && !Array.isArray(settings) ? publicReason({ ...kept, ...settings }, this.publicState(), { publicWorlds: this.settings.get("publicWorlds") === true, rule: ruleOf(modes) }) : null;
     }
 
     async createWorld({ name, description = "", seed, race, heroes = "kept", firstHero = "new", characters = null, settings = {} }, { creator = null, maker = null } = {}) {

@@ -2516,6 +2516,16 @@ here may take now.
   the Mac; each alert seen on your phone; moderation and Nanny Mode rehearsed with a second
   device; the legal checklist; phone checkpoint P6.
 
+**The raise itself** is one constant, `CAP_RAISED` in `server/access/cap.js`: null as the
+server ships, which is what makes `publicReady()` answer no (its `missing` names "a release of
+the server that opens public worlds and raises the cap past 8"), keeps every world's settings
+from being read as public or shared, and holds the ceiling and a world's `mostPlayers` to 8.
+No setting of the server's or of a world's stands in for it. Signing gate (b) is a release
+that sets it to 16, with `test/cap.test.js`'s pin and `CLAUDE.md`'s line (the plan's 3-37).
+From then the server's ready only as it stands (Nanny Mode, the retention job, its contact),
+a public world on the shared preset can be made, and you raise `mostPlayersCeiling` to 16
+yourself, in Settings.
+
 **The whole report.** Above the gates, **Copy the whole report** copies both gates with why
 each condition is or isn't met, the canary's count, the latest result of each server test with
 its numbers, and the two newest performance runs whole, as one text (`server/report.js`;

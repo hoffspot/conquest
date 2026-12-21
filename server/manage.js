@@ -17,7 +17,6 @@
 // Everything that changes a world it can't change while it runs (its heroes mode, a restore) sets
 // it aside first, or is refused; whatever can't be undone is backed up before it's done.
 
-import { publicReady } from "./access/cap.js";
 import { FRONTS } from "./guards.js";
 import { randomBytes } from "node:crypto";
 import { appendFile, cp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -1700,7 +1699,7 @@ export class Management {
             nanny: server.nannyReady(),
             // (`on`: the server's switch; `worlds` and `players`: how many are public, and how many are in them now)
             public: {
-                ...publicReady({ nanny: server.nannyReady(), retention: server.retention?.state() ?? null, contact: server.settings.get("contact") }),
+                ...server.publicState(),
                 on: server.settings.get("publicWorlds") === true,
                 worlds: [...server.worlds.keys()].filter((id) => server.metaOf(id)?.settings?.public === true).length,
                 players: [...(server.play?.places.values() ?? [])].filter((place) => server.metaOf(place.world)?.settings?.public === true).length,
