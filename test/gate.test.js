@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { conditionOf, GATE_A, GATE_A_CONDITIONS, GATE_A_TESTS, GATE_B, GATE_B_CONDITIONS, GATE_B_TESTS, GATE_KINDS, gateA, gateB, onMac } from "../server/access/gate.js";
+import { conditionOf, GATE_A, GATE_A_CONDITIONS, GATE_A_TESTS, GATE_B, GATE_B_CONDITIONS, GATE_B_TESTS, GATE_KINDS, gateA, gateB, KB, onMac } from "../server/access/gate.js";
 import { publicReady } from "../server/access/cap.js";
 import { OFFSITE } from "../server/offsite.js";
 import { RESTORE_DRILLS } from "../server/restoredrills.js";
@@ -28,7 +28,7 @@ const SAID = GATE_A_CONDITIONS.filter(({ kind }) => kind === "said").map(({ id }
 describe("gate (a)'s conditions (server/access/gate.js GATE_A_CONDITIONS)", () => {
     it("are the plan's, each of a kind: read from a test the server has, held by a test that's there, or the keeper's to say", () => {
         assert.deepEqual(GATE_A_CONDITIONS.map(({ id }) => id), ["stage1", "shadow", "dark-cost", "shadow-reports", "welcome", "forecast", "browser", "refusal", "far-door", "nights", "kill-switch", "rollback-mac", "rollback-linux", "p2", "p3", "p4", "p5"]);
-        assert.deepEqual(GATE_A, { viewsMs: 0.5, viewsBytes: 20000, nights: 7, botHours: 100, reportDays: 7 });
+        assert.deepEqual(GATE_A, { viewsMs: 0.5, viewsBytes: 20480, nights: 7, botHours: 100, reportDays: 7 });
 
         for (const condition of GATE_A_CONDITIONS) {
             assert.ok(GATE_KINDS.includes(condition.kind) && condition.what, condition.id);
@@ -104,7 +104,7 @@ describe("gate (a), told (server/access/gate.js gateA)", () => {
 
         assert.deepEqual([one(clean, "shadow").met, one(clean, "dark-cost").met], [true, true]);
         assert.match(one(clean, "shadow").why, /Nothing differed in 90000 frames/);
-        assert.match(one(clean, "dark-cost").why, /0\.43 ms a step and 5\.1 KB a second/);
+        assert.match(one(clean, "dark-cost").why, /0\.43 ms a step and 5\.0 KB a second/);
 
         const differed = gateA({ results: [shadowed(3, 90000, 0.43, 5123, { verdict: "fail" })] });
 
@@ -114,8 +114,8 @@ describe("gate (a), told (server/access/gate.js gateA)", () => {
         // (None held is none proved; and over either number is over)
         assert.equal(one(gateA({ results: [shadowed(0, 0, 0.43, 5123)] }), "shadow").met, false);
         assert.equal(one(gateA({ results: [shadowed(0, 90000, 0.61, 5123)] }), "dark-cost").met, false);
-        assert.equal(one(gateA({ results: [shadowed(0, 90000, 0.5, 20000)] }), "dark-cost").met, true);
-        assert.equal(one(gateA({ results: [shadowed(0, 90000, 0.4, 20001)] }), "dark-cost").met, false);
+        assert.equal(one(gateA({ results: [shadowed(0, 90000, 0.5, 20480)] }), "dark-cost").met, true);
+        assert.equal(one(gateA({ results: [shadowed(0, 90000, 0.4, 20481)] }), "dark-cost").met, false);
         assert.equal(one(gateA({ results: [result(GATE_A_TESTS.shadow, [])] }), "dark-cost").met, false);
     });
 
@@ -189,7 +189,9 @@ describe("gate (b)'s conditions (server/access/gate.js GATE_B_CONDITIONS)", () =
         assert.deepEqual(GATE_B_CONDITIONS.map(({ id }) => id), ["gate-a", "nanny", "contact", "front", "retention", "drain", "offsite", "restore", "trades", "soak-steps", "soak-bytes", "soak-mac", "storm", "canary-hours", "canary-resends", "public-built", "shared", "ledger", "duplication", "hardening", "queue", "soak-front", "stage2", "alerts", "rehearsal", "legal", "p6"]);
         assert.deepEqual(GATE_B_CONDITIONS.filter(({ id }) => conditionOf("a", id)), []);
         // (The first tier past 8, its soak at 1.25 times it; and how fresh is as the server's own alerts hold)
-        assert.deepEqual([GATE_B.cap, GATE_B.soakPlayers, GATE_B.stepMs, GATE_B.meanBytes, GATE_B.mostBytes], [16, 20, 50, 20000, 30000]);
+        assert.deepEqual([GATE_B.cap, GATE_B.soakPlayers, GATE_B.stepMs, GATE_B.meanBytes, GATE_B.mostBytes], [16, 20, 50, 20480, 30720]);
+        // (A KB as the soaks count one: a run isn't 30.0 in its own report and 30.7 here)
+        assert.equal(KB, 1024);
         assert.deepEqual([GATE_B.offsiteFresh, GATE_B.restoreFresh], [OFFSITE.stale, RESTORE_DRILLS.stale]);
 
         for (const condition of GATE_B_CONDITIONS) {
@@ -260,12 +262,15 @@ describe("gate (b), told (server/access/gate.js gateB)", () => {
         assert.equal(lacks({ runs: [run({ verdict: "fail" })] }, "soak-steps").met, false);
         assert.equal(lacks({ runs: [run({ p99: [] })] }, "soak-steps").met, false, "no minute said is none proved");
 
-        assert.match(one(gateB(ready()), "soak-bytes").why, /9\.0 KB a second each on the mean, 21\.0 KB in anyone's worst second/);
-        assert.equal(lacks({ runs: [run({ mean: 20001 })] }, "soak-bytes").met, false);
-        assert.equal(lacks({ runs: [run({ worst: 30001 })] }, "soak-bytes").met, false);
-        assert.equal(lacks({ runs: [run({ mean: 20000, worst: 30000 })] }, "soak-bytes").met, true);
+        assert.match(one(gateB(ready()), "soak-bytes").why, /8\.8 KB a second each on the mean, 20\.5 KB in anyone's worst second/);
+        assert.equal(lacks({ runs: [run({ mean: 20481 })] }, "soak-bytes").met, false);
+        assert.equal(lacks({ runs: [run({ worst: 30721 })] }, "soak-bytes").met, false);
+        assert.equal(lacks({ runs: [run({ mean: 20480, worst: 30720 })] }, "soak-bytes").met, true);
+        // (The Mac's run of 18 December: 30,696 bytes in the worst second, 30.0 KB as its own report says)
+        assert.equal(lacks({ runs: [run({ mean: 5178, worst: 30696 })] }, "soak-bytes").met, true);
+        assert.match(lacks({ runs: [run({ mean: 5178, worst: 30696 })] }, "soak-bytes").why, /5\.1 KB a second each on the mean, 30\.0 KB in anyone's worst second/);
         // (The dearest player's mean isn't the line: a client's worst second is)
-        assert.equal(lacks({ runs: [run({ most: 30001 })] }, "soak-bytes").met, true);
+        assert.equal(lacks({ runs: [run({ most: 30721 })] }, "soak-bytes").met, true);
         // (A run kept from before a worst second was measured proves nothing of it)
         assert.equal(lacks({ runs: [run({ worst: null })] }, "soak-bytes").met, false);
         assert.match(lacks({ runs: [run({ worst: null })] }, "soak-bytes").why, /from before a client's worst second was measured: play it again/);

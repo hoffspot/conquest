@@ -16,8 +16,11 @@
 // gate (b), it opens nothing by itself: the canary's opened by hand (the server's `replication`
 // setting and a world's `netcode`), and this says whether the plan would have it opened.
 
+/** A KB, as the soaks count one (scripts/view-soak.js VIEW_SOAK.bytes): 1,024 bytes, so a run's said the same here as in its own report. */
+export const KB = 1024;
+
 /** Gate (a)'s numbers: the dark views' cost at 8 players (ms a step on the mean, bytes a second each player), the nights of shadow asked for and their bot-hours, the days a player's shadow report counts against it. */
-export const GATE_A = Object.freeze({ viewsMs: 0.5, viewsBytes: 20000, nights: 7, botHours: 100, reportDays: 7 });
+export const GATE_A = Object.freeze({ viewsMs: 0.5, viewsBytes: 20 * KB, nights: 7, botHours: 100, reportDays: 7 });
 
 /** The server tests gate (a) reads (servertests.js SERVER_TESTS' ids). */
 export const GATE_A_TESTS = Object.freeze({ stage1: "load-gate", shadow: "soak-shadow" });
@@ -34,7 +37,7 @@ export const GATE_A_CONDITIONS = Object.freeze(
     [
         { id: "stage1", kind: "read", test: GATE_A_TESTS.stage1, what: "Stage 1's gate passed on the Mac (the plan's 1-14)" },
         { id: "shadow", kind: "read", test: GATE_A_TESTS.shadow, what: "A shadow soak with nothing differing: every frame held to a lockstep copy, no one missing or misplaced, no event that must be heard left out" },
-        { id: "dark-cost", kind: "read", test: GATE_A_TESTS.shadow, what: `Dark views cost no more than ${GATE_A.viewsMs} ms of a step on the mean at 8 players, and ${GATE_A.viewsBytes / 1000} KB a second each player` },
+        { id: "dark-cost", kind: "read", test: GATE_A_TESTS.shadow, what: `Dark views cost no more than ${GATE_A.viewsMs} ms of a step on the mean at 8 players, and ${GATE_A.viewsBytes / KB} KB a second each player` },
         { id: "shadow-reports", kind: "read", what: `No player's game has reported its shadow differing in the last ${GATE_A.reportDays} days` },
         { id: "welcome", kind: "build", held: "test/viewwelcome.test.js", what: "The welcome of a game sent views is no more than 64 KB, built in no more than 5 ms" },
         { id: "forecast", kind: "build", held: "test/forecast.test.js", what: "The forecast's limits hold over the mirror at 150 and 300 ms" },
@@ -109,7 +112,7 @@ const READ = Object.freeze({
             return { met: false, why: `Its latest run (${hadOf(result)}) didn't say what the views cost.` };
         }
 
-        return { met: ms <= GATE_A.viewsMs && bytes <= GATE_A.viewsBytes, why: `${ms} ms a step and ${(bytes / 1000).toFixed(1)} KB a second each (${hadOf(result)}).` };
+        return { met: ms <= GATE_A.viewsMs && bytes <= GATE_A.viewsBytes, why: `${ms} ms a step and ${(bytes / KB).toFixed(1)} KB a second each (${hadOf(result)}).` };
     },
 });
 
@@ -176,7 +179,7 @@ function judged(all, said, read) {
  * set and the restore drill must be (ms: server/offsite.js OFFSITE.stale, restoredrills.js
  * RESTORE_DRILLS.stale).
  */
-export const GATE_B = Object.freeze({ cap: 16, soakPlayers: 20, stepMs: 50, meanBytes: 20000, mostBytes: 30000, soakMinutes: 120, playerHours: 10, resends: 1, offsiteFresh: 6 * 3600000, restoreFresh: 8 * 86400000 });
+export const GATE_B = Object.freeze({ cap: 16, soakPlayers: 20, stepMs: 50, meanBytes: 20 * KB, mostBytes: 30 * KB, soakMinutes: 120, playerHours: 10, resends: 1, offsiteFresh: 6 * 3600000, restoreFresh: 8 * 86400000 });
 
 /** The server test gate (b) reads for the drained restart, for trades kept whole, and for the join storm. */
 export const GATE_B_TESTS = Object.freeze({ drain: "drain-drill", trades: "trade-soak", storm: "storm-view" });
@@ -194,7 +197,7 @@ export const GATE_B_CONDITIONS = Object.freeze(
         { id: "restore", kind: "read", what: "The backups have been proved to restore in the last 8 days (6C-7)" },
         { id: "trades", kind: "read", test: GATE_B_TESTS.trades, what: "Trading while the server's killed: nothing had twice, nothing lost (6D-4's soak)" },
         { id: "soak-steps", kind: "read", what: `A replicated-world soak of ${GATE_B.soakPlayers} players (1.25 times a cap of ${GATE_B.cap}), starting fights: it passed, every minute's 99th-percentile step under ${GATE_B.stepMs} ms` },
-        { id: "soak-bytes", kind: "read", what: `The same soak: ${GATE_B.meanBytes / 1000} KB a second each player on the mean at the most, and ${GATE_B.mostBytes / 1000} KB in any client's worst second` },
+        { id: "soak-bytes", kind: "read", what: `The same soak: ${GATE_B.meanBytes / KB} KB a second each player on the mean at the most, and ${GATE_B.mostBytes / KB} KB in any client's worst second` },
         { id: "soak-mac", kind: "read", what: `The same soak played for ${GATE_B.soakMinutes / 60} hours on the Mac` },
         { id: "storm", kind: "read", test: GATE_B_TESTS.storm, what: `A join storm of ${GATE_B.soakPlayers} into a replicated world, spread, put no step over ${GATE_B.stepMs} ms` },
         { id: "canary-hours", kind: "read", what: `${GATE_B.playerHours} player-hours on the canary at the least: people's time in this server's replicated worlds` },
@@ -308,10 +311,10 @@ export function gateB({ gateA: first = false, nanny = null, contact = "", intern
 
             // (A run from before a client's worst second was measured: played again, it is)
             if (!Number.isFinite(worst)) {
-                return { met: false, why: `${(mean / 1000).toFixed(1)} KB a second each on the mean (${hadOf(soak)}), from before a client's worst second was measured: play it again.` };
+                return { met: false, why: `${(mean / KB).toFixed(1)} KB a second each on the mean (${hadOf(soak)}), from before a client's worst second was measured: play it again.` };
             }
 
-            return { met: mean <= GATE_B.meanBytes && worst <= GATE_B.mostBytes, why: `${(mean / 1000).toFixed(1)} KB a second each on the mean, ${(worst / 1000).toFixed(1)} KB in anyone's worst second (${hadOf(soak)}).` };
+            return { met: mean <= GATE_B.meanBytes && worst <= GATE_B.mostBytes, why: `${(mean / KB).toFixed(1)} KB a second each on the mean, ${(worst / KB).toFixed(1)} KB in anyone's worst second (${hadOf(soak)}).` };
         },
         "soak-mac"() {
             if (!soak) {
