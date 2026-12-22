@@ -103,7 +103,7 @@ describe("the server's tests, as they're listed (server/servertests.js SERVER_TE
 
 describe("a run's numbers (server/servertests.js numbersOf)", () => {
     it("reads each kind of report into lines of words, and nothing from what isn't one", () => {
-        assert.deepEqual(numbersOf("load", { run: { players: 25 }, steps: { wall: { mean: 4.256, p99: 12.34, worst: 40 }, late: 2, pace: 0.9991 }, bytes: { perPeer: { mean: 2048.4 } }, memory: { heapMost: 300 * 2 ** 20 } }), [
+        assert.deepEqual(numbersOf("load", { run: { players: 25 }, steps: { wall: { mean: 4.256, p99: 12.34, worst: 40 }, late: 2, pace: 0.9991 }, bytes: { perPeer: { mean: 2048.4 } }, memory: { heapMost: 299.6 } }), [
             ["Players", "25"],
             ["Step, mean", "4.26 ms"],
             ["Step, 99th percentile", "12.3 ms"],

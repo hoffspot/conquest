@@ -2516,6 +2516,10 @@ here may take now.
   the Mac; each alert seen on your phone; moderation and Nanny Mode rehearsed with a second
   device; the legal checklist; phone checkpoint P6.
 
+A KB in both gates is 1,024 bytes, as the soaks count one (`KB` in `server/access/gate.js`), so
+a run reads the same in the gate as in its own report: 20 KB is 20,480 bytes a second and 30 KB
+is 30,720.
+
 **The raise itself** is one constant, `CAP_RAISED` in `server/access/cap.js`: null as the
 server ships, which is what makes `publicReady()` answer no (its `missing` names "a release of
 the server that opens public worlds and raises the cap past 8"), keeps every world's settings

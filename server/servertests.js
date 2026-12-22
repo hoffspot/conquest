@@ -102,7 +102,8 @@ export function numbersOf(kind, report) {
                     ["Late steps", String(report.steps?.late ?? "?")],
                     ["Pace kept", percent(report.steps?.pace)],
                     ["Sent to each player", Number.isFinite(report.bytes?.perPeer?.mean) ? `${Math.round(report.bytes.perPeer.mean)} bytes a second` : "?"],
-                    ["Heap at the most", mb(report.memory?.heapMost)],
+                    // (The load's report says its memory in megabytes already: scripts/load.js)
+                    ["Heap at the most", Number.isFinite(report.memory?.heapMost) ? `${Math.round(report.memory.heapMost)} MB` : "?"],
                 ];
             case "gate":
                 return [
