@@ -519,6 +519,36 @@ they were, not all at once (`world/plates3d.js`). Its tests: `test/gathering.tes
 `test/herocrowd.test.js`, `test/others-in-full.test.js`, `test/plates3d.test.js` and
 `e2e/crowd.spec.js`.
 
+### Capture Critical Testing Data
+
+Some numbers can only come from a real server's computer: the owner's Mac for the plan's gates
+(a soak's bytes over two hours, a step's cost with the processor busy, Stage 1's gate). The owner
+shouldn't have to be told which test to run with which options each time. So the runs development
+is waiting on are a list in the repository, `server/criticaltests.js` (`CRITICAL_TESTS`), and the
+server's admin page plays them all with one button: *Server tests*, **Capture Critical Testing
+Data**, **Run Critical Tests** (docs/SERVER.md, *Capture Critical Testing Data*). *Copy the
+critical data* there gives the whole capture back as one text.
+
+Keep the list to what's outstanding:
+
+- **When your change needs data from a real machine, add an entry** in the same pull request:
+  its `id`, the server test (`test`: an id of `SERVER_TESTS` in `server/servertests.js`) or the
+  performance soak's options (`performance`: as `server/performance.js` `performanceOptions`
+  takes them), what's `wanted` of it, `why` (what waits on it: the gate's condition, the plan's
+  row), and `since` (today). If no server test or soak option measures what you need, build that
+  first, then list it. Put short runs before long ones.
+- **When the data's come back and you've read it** (recorded it in the plan or the docs, acted on
+  it), **take its entry out** in your next pull request. Don't leave a run listed that nobody's
+  waiting on: the button's worth is that everything it plays is needed.
+- **When a change makes a listed run's old data stale** (the thing it measures changed), leave it
+  listed and say so in its `why`.
+- Tell the owner in the session and the pull request when the list has changed and a capture is
+  wanted: they update the server and press the one button.
+- An empty list is right when nothing's waiting.
+
+`test/criticaltests.test.js` checks each entry plays something there is and says what's wanted
+and why; the API and the page are tested in `test/admin.test.js` and `e2e/admin.spec.js`.
+
 ### The tools in `utilities/`
 
 `utilities/blenderpipeline/` turns `.blend` files, and FBX and glTF files as models for other

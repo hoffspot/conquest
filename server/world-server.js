@@ -20,6 +20,7 @@
 import { DEVICE_TESTS_FILE, DeviceTests } from "./storage/devicetests.js";
 import { CANARY_FILE, CanaryCount } from "./storage/canary.js";
 import { GATES_FILE, GatesSaid } from "./storage/gates.js";
+import { CRITICAL_FILE, CriticalCaptures } from "./storage/critical.js";
 import { PERFORMANCE_FILE, PerformanceRuns } from "./storage/performance.js";
 import { SERVER_TESTS_FILE, ServerTestResults } from "./storage/servertests.js";
 import { randomBytes } from "node:crypto";
@@ -168,6 +169,8 @@ export class WorldServer {
         server.serverTestResults = new ServerTestResults(path.join(root, SERVER_TESTS_FILE));
         // (And its performance tests' runs: performance.js, storage/performance.js)
         server.performanceRuns = new PerformanceRuns(path.join(root, PERFORMANCE_FILE));
+        // (And the last capture of the critical tests: criticaltests.js, storage/critical.js)
+        server.criticalCaptures = new CriticalCaptures(path.join(root, CRITICAL_FILE));
         // (And what its keeper's said is done of the plan's gates: access/gate.js, storage/gates.js)
         server.gatesSaid = new GatesSaid(path.join(root, GATES_FILE));
         // (And the canary's count, people's time in its replicated worlds and their views sent again: storage/canary.js)
@@ -1102,6 +1105,7 @@ export class WorldServer {
         this.manage.forgetDrain();
         this.restoreDrills.close();
         this.offsite.close();
+        this.manage.critical.stop();
         this.manage.serverTests.close();
         this.manage.performance.close();
         clearInterval(this.looking);

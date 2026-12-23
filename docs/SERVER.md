@@ -880,6 +880,7 @@ performance-runs.json    the performance tests' runs, each with its statistics (
 gates.json               what you've said is done of the plan's gates (a) and (b), with who and when (The first replicated world, below)
 canary.json              people's time in its replicated worlds, and how often one was sent their view again (gate (b), below)
 gate-baseline.json       this computer's first run of Stage 1's gate that missed no line: what every gate run here after is held to (Server tests, below)
+critical-tests.json      the last capture of the critical tests: when, by whom, and how each run ended (Capture Critical Testing Data, below)
 restore-drill.json       how the last restore drill went, and when the backups were last proved to restore (The restore drill, below)
 offsite.json             the off-site set's bucket (its address and its key's id, never its secret) and how the last went (Off-site backups, above)
 pellagos.db              the server's database, only with storage set to keep one beside the
@@ -2429,6 +2430,35 @@ going, who's in, the results without their text), `POST {test}`, `{tests}` or `{
 (with players in, only with `confirmed: true`; else 409 `players-in`), `DELETE
 /api/v1/server/servertests/going` (stop), `GET /api/v1/server/servertests/:id` (a result
 whole) and `DELETE /api/v1/server/servertests` (clear).
+
+### Capture Critical Testing Data
+
+At the top of **Server tests** is **Capture Critical Testing Data**, with one button, **Run
+Critical Tests**. It plays, one after another, every run the game's development is waiting on
+from this computer: a server test from the tables above, or the performance soak below with the
+options wanted. You needn't know which, or with what options: the list comes with each version of
+the server, in `server/criticaltests.js` (`CRITICAL_TESTS`), and under each run the panel says
+what's wanted of it, why, about how long it takes, and how it ended the last time.
+
+- Press **Run Critical Tests** with nobody in (with players in it asks first, as any test here).
+  It says which run is going and how many are to come; **Stop the critical tests** ends the one
+  going and begins none after it. No other test can be begun meanwhile.
+- Each run is kept exactly as if you'd run it from its own place: a server test under *Results*
+  below, a soak under *Performance*, and the gates read them as any other.
+- When it's done, **Copy the critical data** gives the whole capture as one text: each run, what
+  was wanted and why, how it ended, and its result whole. Paste that to whoever's waiting. There's
+  no key or secret in it. The last capture is kept in `critical-tests.json` in the data folder.
+
+The list is development's to keep (contribution.md, section 2, *Capture Critical Testing Data*):
+a run is added when a change needs a real machine's numbers, and taken out once they've been
+read, so the button plays only what's outstanding. With nothing outstanding the panel says so and
+there's no button. So after updating the server, look here: if runs are listed that haven't been
+captured on this version, one click is all that's asked.
+
+The routes are the admin's alone: `GET /api/v1/server/critical` (the list, what's going, who's
+in, the last capture), `POST` (begin them all; with players in, only with `confirmed: true`),
+`DELETE /api/v1/server/critical/going` (stop) and `GET /api/v1/server/critical/report` (the last
+capture as text). `test/criticaltests.test.js`, `test/admin.test.js`, `e2e/admin.spec.js`.
 
 ### Performance testing
 

@@ -2691,7 +2691,7 @@ async function renderActivity() {
 // ---- Server tests: the server's own suites (server/servertests.js), run here on its computer,
 // each in a process of its own; what's going, and each result kept, to read and to copy out
 
-const SERVER_VERDICT_WORDS = Object.freeze({ pass: "Passed", noted: "Noted", stopped: "Stopped", fail: "Failed", error: "Couldn't be played" });
+const SERVER_VERDICT_WORDS = Object.freeze({ pass: "Passed", noted: "Noted", stopped: "Stopped", fail: "Failed", error: "Couldn't be played", "not-run": "Not run" });
 const SERVER_VERDICT_CLASS = Object.freeze({ pass: "good", noted: "muted", stopped: "muted", fail: "warning bad", error: "warning bad" });
 
 /** While a server test's going, its tab's asked for again this often (ms), to follow it. */
@@ -2704,21 +2704,22 @@ async function renderServerTests() {
     const { tests, pack, going, now, playersIn, results, kept } = await call("GET", "/server/servertests");
     const drill = await call("GET", "/server/restore-drill");
     const gates = await call("GET", "/server/gates");
+    const critical = await call("GET", "/server/critical");
     const status = h("p", { class: "warning", role: "status" });
     const out = h("div", {});
     // (Copied; or, where the page isn't let, shown selected to copy by hand)
-    const copy = async (text, done) => {
+    const copy = async (text, done, into = out, say = status) => {
         const area = h("textarea", { class: "copy-out", readOnly: true, rows: 16 });
 
         area.value = text;
-        out.replaceChildren(area);
+        into.replaceChildren(area);
 
         try {
             await navigator.clipboard.writeText(text);
-            status.textContent = done;
+            say.textContent = done;
         } catch {
             area.select();
-            status.textContent = "Copying wasn't allowed here: it's selected below to copy yourself.";
+            say.textContent = "Copying wasn't allowed here: it's selected below to copy yourself.";
         }
     };
     const minutes = (n) => (n >= 90 ? `about ${Math.round(n / 60)} hours` : `about ${n} min`);
@@ -2742,8 +2743,82 @@ async function renderServerTests() {
     };
     const groups = [...new Set(tests.map(({ group }) => group))];
     const labelOf = (id) => tests.find((test) => test.id === id)?.label ?? id;
+    // (Capture Critical Testing Data: every run development's waiting on from here, by one button)
+    // (Its own line for what's said of it, announced as the tab's status line is)
+    const criticalStatus = h("p", { class: "warning", id: "criticalstatus", "aria-live": "polite" });
+    const criticalOut = h("div", {});
+    const lastOf = (id) => critical.last?.entries.find((one) => one.id === id) ?? null;
+    const runCritical = async () => {
+        if (critical.playersIn) {
+            const sure = await confirmIt({
+                title: `${critical.playersIn === 1 ? "A player is" : `${critical.playersIn} players are`} in`,
+                note: `The critical tests run on this computer, each in a process of its own, for ${minutes(critical.minutes)} in all. They take processors and memory the worlds going here are stepped with: they'll be slower meanwhile, and the tests' own numbers worse for sharing. They're truest, and kindest, with nobody in.`,
+                go: "Run them anyway",
+            });
+
+            if (!sure) {
+                return;
+            }
+        }
+
+        if (await doing(() => call("POST", "/server/critical", { confirmed: Boolean(critical.playersIn) }), { status: criticalStatus })) {
+            await renderServerTests();
+        }
+    };
 
     $("#servertests").replaceChildren(
+        h(
+            "section",
+            { class: "panel", id: "critical" },
+            h("h2", {}, "Capture Critical Testing Data"),
+            h("p", { class: "muted small" }, "The runs the game's development is waiting on from this computer. The list comes with each version of the server (server/criticaltests.js): development adds a run when it needs a real machine's numbers, and takes it out once they've been read. One click plays them all, one after another, each kept below or under Performance as if you'd run it there; then copy the data and paste it to whoever's waiting."),
+            critical.going
+                ? [
+                      h("p", { class: "warning", id: "criticalgoing" }, `Going: ${critical.now.at} of ${critical.now.of}, ${critical.now.title}; ${duration(Date.now() - Date.parse(critical.now.started))} so far${critical.now.by ? `, asked by ${critical.now.by}` : ""}.${critical.now.stopping ? " Stopping." : ""}`),
+                      h("div", { class: "row" }, button("Stop the critical tests", async () => (await doing(() => call("DELETE", "/server/critical/going"), { status: criticalStatus })) && renderServerTests())),
+                  ]
+                : critical.entries.length
+                  ? [
+                        h("p", {}, critical.playersIn ? `${critical.playersIn === 1 ? "A player is" : `${critical.playersIn} players are`} in now: you'll be asked before they start.` : "Nobody's in: a good time to run them."),
+                        h("div", { class: "row" }, h("button", { type: "button", id: "runcritical", class: "primary", disabled: going || critical.testing, onClick: runCritical }, "Run Critical Tests"), h("span", { class: "muted small" }, `${critical.entries.length} run${critical.entries.length === 1 ? "" : "s"}, ${minutes(critical.minutes)} in all${going || critical.testing ? "; a test's going now: one at a time" : ""}`)),
+                    ]
+                  : [h("p", { id: "criticalnone" }, "Nothing's outstanding: development is waiting on no run from here.")],
+            critical.entries.length
+                ? h(
+                      "div",
+                      { class: "table", id: "criticalentries" },
+                      h(
+                          "table",
+                          {},
+                          h("thead", {}, h("tr", {}, ["Run", "About", "Last captured"].map((head) => h("th", {}, head)))),
+                          h(
+                              "tbody",
+                              {},
+                              critical.entries.map((entry) => {
+                                  const done = critical.going ? critical.now.done.find((one) => one.id === entry.id) : lastOf(entry.id);
+                                  const playing = critical.going && critical.now.entry === entry.id && !done;
+
+                                  return h(
+                                      "tr",
+                                      { dataset: { critical: entry.id } },
+                                      h("td", {}, entry.title, h("div", { class: "muted small" }, `Wanted: ${entry.wanted}`), h("div", { class: "muted small" }, `Why: ${entry.why}`)),
+                                      h("td", { class: "muted small" }, `${minutes(entry.minutes)}; ${entry.kind === "test" ? "a server test" : "a performance run"}; waited on since ${entry.since}`),
+                                      h("td", { class: playing ? "warning" : done ? (SERVER_VERDICT_CLASS[done.verdict] ?? "") : "muted" }, playing ? "Going now" : done ? (SERVER_VERDICT_WORDS[done.verdict] ?? done.verdict) : critical.going ? "To come" : "Not yet"),
+                                  );
+                              }),
+                          ),
+                      ),
+                  )
+                : [],
+            critical.last
+                ? [
+                      h("p", { class: "muted small", id: "criticallast" }, `Last captured ${when(critical.last.started)}${critical.last.by ? ` by ${critical.last.by}` : ""}${critical.last.stopped ? ", stopped before its end" : ""}: ${critical.last.entries.map((one) => `${one.title} ${(SERVER_VERDICT_WORDS[one.verdict] ?? one.verdict).toLowerCase()}`).join("; ")}.`),
+                      h("div", { class: "row" }, h("button", { type: "button", id: "copycritical", onClick: async () => copy((await call("GET", "/server/critical/report")).text, "Copied the critical data: paste it to whoever's waiting on it.", criticalOut, criticalStatus) }, "Copy the critical data")),
+                  ]
+                : [],
+            criticalStatus,
+            criticalOut,
+        ),
         panel(
             "Server tests",
             h("p", { class: "muted small" }, `The server's own suites, run on this computer: each in a process of its own, never in the server's, one at a time. A soak starts a second, throwaway server in a folder of its own with pretend players; nothing of this server's worlds is touched. The newest ${kept} results are kept across restarts, each with its numbers, who was in meanwhile, and its whole text to copy out.`),
@@ -2779,7 +2854,7 @@ async function renderServerTests() {
                                         { dataset: { test: test.id } },
                                         h("td", {}, test.label, h("div", { class: "muted small" }, test.about)),
                                         h("td", { class: "muted small" }, `${minutes(test.minutes)}${test.judged ? "" : "; noted, not judged"}`),
-                                        h("td", {}, h("button", { type: "button", disabled: going, onClick: () => begin({ test: test.id }, test.label, minutes(test.minutes)) }, "Run")),
+                                        h("td", {}, h("button", { type: "button", disabled: going || critical.going, onClick: () => begin({ test: test.id }, test.label, minutes(test.minutes)) }, "Run")),
                                     ),
                                 ),
                         ),
@@ -2858,7 +2933,7 @@ async function renderServerTests() {
     );
 
     // (One going: followed, while this tab's the one shown)
-    if (going || drill.going) {
+    if (going || drill.going || critical.going) {
         serverTestsTimer = setTimeout(() => state.tab === "servertests" && renderServerTests().catch(() => {}), SERVER_TESTS_EVERY);
     }
 }
