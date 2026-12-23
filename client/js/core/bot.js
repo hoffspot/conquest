@@ -625,6 +625,16 @@ export class ViewBot {
         this.worstSecond = 0;
         this.second = { at: -1, bytes: 0 };
 
+        /**
+         * Where that worst second fell (the world's step then), and the same counted by the world's own seconds (the
+         * steps its frames were of, whenever they came): the most bytes told of any one, in how many frames, the
+         * biggest of them, and the events in them. The two apart say a burst the world made from frames that only
+         * came bunched.
+         */
+        this.worstCameAt = -1;
+        this.told = { at: -1, bytes: 0, frames: 0, biggest: 0, events: 0 };
+        this.worstTold = { ...this.told };
+
         /** Whom its mirror knew of, added up frame by frame, and the most at once; the events it was told. */
         this.knownSum = 0;
         this.most = 0;
@@ -742,7 +752,17 @@ export class ViewBot {
         const second = Math.floor(now / 1000);
 
         this.second = second === this.second.at ? { at: second, bytes: this.second.bytes + bytes.length } : { at: second, bytes: bytes.length };
-        this.worstSecond = Math.max(this.worstSecond, this.second.bytes);
+
+        if (this.second.bytes > this.worstSecond) {
+            this.worstSecond = this.second.bytes;
+            this.worstCameAt = frame.step;
+        }
+
+        const of = Math.floor((frame.step * STEP_MS) / 1000);
+        const told = of === this.told.at ? this.told : { at: of, bytes: 0, frames: 0, biggest: 0, events: 0 };
+
+        this.told = { at: of, bytes: told.bytes + bytes.length, frames: told.frames + 1, biggest: Math.max(told.biggest, bytes.length), events: told.events + this.mirror.events.length };
+        this.worstTold = this.told.bytes > this.worstTold.bytes ? this.told : this.worstTold;
         this.first = this.first < 0 ? frame.step : this.first;
         this.step = frame.step;
         this.events += this.mirror.events.length;
@@ -887,6 +907,8 @@ export class ViewBot {
             frames: this.frames,
             bytes: this.bytes,
             worstSecond: this.worstSecond,
+            worstCameAt: this.worstCameAt,
+            worstTold: this.worstTold,
             unread: this.unread,
             steps: this.first < 0 ? 0 : this.step - this.first + 1,
             known: this.frames ? this.knownSum / this.frames : 0,

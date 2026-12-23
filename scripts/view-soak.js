@@ -361,6 +361,9 @@ export function viewersOf(reports, { bytes = VIEW_SOAK.bytes, frames = VIEW_SOAK
     }
 
     const worst = (key) => Math.max(0, ...had.map((report) => report.arrivals?.[key] ?? 0));
+    // (Whose worst second it was and where it fell; and the worst by the world's own seconds, whoever's)
+    const came = had.reduce((most, report) => ((report.worstSecond ?? 0) > (most?.worstSecond ?? 0) ? report : most), null);
+    const toldTo = had.reduce((most, report) => ((report.worstTold?.bytes ?? 0) > (most?.worstTold?.bytes ?? 0) ? report : most), null);
 
     return {
         players: had.length,
@@ -371,6 +374,8 @@ export function viewersOf(reports, { bytes = VIEW_SOAK.bytes, frames = VIEW_SOAK
         most: Math.max(0, ...had.map(perSecond)),
         // (The most that came to any one of them in any one second: gate (b)'s other line)
         worstSecond: Math.max(0, ...had.map((report) => report.worstSecond ?? 0)),
+        worstCame: came ? { bytes: came.worstSecond, step: came.worstCameAt ?? -1, name: came.name } : null,
+        worstTold: toldTo ? { ...toldTo.worstTold, name: toldTo.name } : null,
         rate: steps ? sum("frames") / steps : 0,
         known: had.length ? sum("known") / had.length : 0,
         faults: sum("faults"),
@@ -506,6 +511,12 @@ if (values["join-view"]) {
     const { judged, viewers: seen, views } = report;
 
     console.log(`${seen.players} players sent views: ${(seen.bytesASecond / 1024).toFixed(1)} KB a second each on the mean (the dearest ${(seen.most / 1024).toFixed(1)}; ${(seen.worstSecond / 1024).toFixed(1)} in anyone's worst second), a frame for ${(seen.rate * 100).toFixed(1)}% of the steps, ${seen.known.toFixed(0)} known of each; ${seen.faults} faults, ${seen.again} views told again; ${seen.commands.done} commands done and ${seen.commands.refused} refused`);
+
+    if (seen.worstCame && seen.worstTold) {
+        const minute = (seconds) => (seconds / 60).toFixed(1);
+
+        console.log(`The worst second: ${(seen.worstCame.bytes / 1024).toFixed(1)} KB as it came to ${seen.worstCame.name}, ${minute((seen.worstCame.step * STEP_MS) / 1000)} min into the world's time; by the world's own seconds ${(seen.worstTold.bytes / 1024).toFixed(1)} KB told ${seen.worstTold.name} at ${minute(seen.worstTold.at)} min, in ${seen.worstTold.frames} frames (the biggest ${(seen.worstTold.biggest / 1024).toFixed(1)} KB), with ${seen.worstTold.events} events`);
+    }
     if (seen.over) {
         console.log(`Over the plan's budget: each player's frames came to ${(seen.bytesASecond / 1024).toFixed(1)} KB a second on the mean (${(VIEW_SOAK.bytes / 1024).toFixed(0)} KB)`);
     }
