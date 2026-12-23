@@ -82,7 +82,8 @@
 // (`steps.together`), and the pace a world server would have kept with those steps
 // (`steps.pace`: keptUp); the 8-spread runs against --baseline's, a gate's report kept from
 // before (test-results/load/gate.json, or --out's), no worse than a tenth above it, and with no
-// baseline they're only reported. It prints the table the plan's 0-11 and 1-14 commit (gateTable)
+// baseline they're only reported (--baseline-kept <file>: this computer's own, the first gate
+// run here that misses no line, kept in that file and held to by every run after). It prints the table the plan's 0-11 and 1-14 commit (gateTable)
 // and writes it all to test-results/load/gate.json, each run's whole report beside it in
 // test-results/load/gate/. It exits 1 if any line missed its numbers, or a run went wrong in a
 // way that's the same on any machine. Its times are one machine's: it judges only where it's
@@ -2329,6 +2330,55 @@ export function gateTable(rows, { machine = null, seconds = GATE.seconds } = {})
 }
 
 /**
+ * A gate's report that had no baseline and missed no line, as this computer's first: the runs
+ * held to a regression held to their own means, so the gate's called (`met`), and marked
+ * `baselineFirst`. It's what's kept for every gate run here after (--baseline-kept; the
+ * owner's ruling of 22 December 2026: no report from before the scaling work exists on the
+ * Mac, so the first gate run there is the baseline). One that missed a line is as it was.
+ */
+export function firstBaseline(judged) {
+    if (!judged?.gate || judged.failed || !Array.isArray(judged.rows)) {
+        return judged;
+    }
+
+    const rows = judged.rows.map((row) => (row.judged ? row : { ...row, baseline: row.mean, judged: true }));
+
+    return { ...judged, rows, met: rows.every((row) => row.judged), baselineFirst: true };
+}
+
+/**
+ * What a gate's run (`judged`) makes of the baseline kept on this computer (--baseline-kept):
+ * { judged (as it's to be written and said), keep (what's to be kept in the file from now, or
+ * null) }. With one kept `before` (a gate's own report that missed no line), the run was held to
+ * it and says when it was kept (`baselineKept`). With none, and no other baseline `given`, a
+ * gate's own run that missed no line is the first (firstBaseline), kept as of `now`.
+ */
+export function keepBaseline(judged, { before = null, given = false, now = new Date() } = {}) {
+    if (before) {
+        return { judged: { ...judged, baselineKept: typeof before.kept === "string" ? before.kept : null }, keep: null };
+    }
+
+    if (given || !judged?.gate || judged.failed) {
+        return { judged, keep: null };
+    }
+
+    const first = { ...firstBaseline(judged), kept: now.toISOString() };
+
+    return { judged: first, keep: first };
+}
+
+/** A baseline file's text read as one kept (keepBaseline): a gate's own report with its rows and no line missed, or null. */
+export function keptBaseline(text) {
+    try {
+        const kept = JSON.parse(text);
+
+        return kept?.gate === true && kept.failed === false && Array.isArray(kept.rows) ? kept : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Stage 1's gate played: each of its runs by `play` (given load's options and the run's name,
  * resolving to its report: the script's own plays each in a process of its own), one after
  * another, each judged. `baseline` is a gate's report kept from before ({ rows }), for the
@@ -2541,6 +2591,7 @@ async function main() {
             peopled: { type: "boolean", default: false },
             gate: { type: "boolean", default: false },
             baseline: { type: "string" },
+            "baseline-kept": { type: "string" },
         },
     });
     let report;
@@ -2552,19 +2603,34 @@ async function main() {
         let judged;
 
         try {
-            const baseline = values.baseline === undefined ? null : JSON.parse(await readFile(path.resolve(values.baseline), "utf8"));
+            // (--baseline-kept: a file that's this computer's baseline once a gate's run here has
+            // missed no line: read if it's there, and written by the first that does)
+            const kept = values["baseline-kept"] === undefined ? null : path.resolve(values["baseline-kept"]);
+            const before = kept ? keptBaseline(await readFile(kept, "utf8").catch(() => "")) : null;
+            const baseline = before ?? (values.baseline === undefined ? null : JSON.parse(await readFile(path.resolve(values.baseline), "utf8")));
             // (--seconds given: a look at what it prints, not the gate)
             const seconds = process.argv.includes("--seconds") || process.argv.some((given) => given.startsWith("--seconds=")) ? Number(values.seconds) : GATE.seconds;
 
             await mkdir(folder, { recursive: true });
             judged = await gate({ seconds, baseline, play: (options, name) => playApart(options, path.join(folder, `${name}.json`)), log: values.json ? () => {} : console.log });
+
+            if (kept) {
+                const made = keepBaseline(judged, { before, given: baseline !== null });
+
+                judged = made.judged;
+
+                if (made.keep) {
+                    await mkdir(path.dirname(kept), { recursive: true });
+                    await writeFile(kept, JSON.stringify(made.keep, null, 2));
+                }
+            }
         } catch (error) {
             console.error(error.message);
             process.exit(1);
         }
 
         await writeFile(out, JSON.stringify(judged, null, 2));
-        console.log(values.json ? JSON.stringify(judged, null, 2) : ["", ...judged.table, "", judged.gate ? (judged.met ? "The gate is met." : judged.failed ? "The gate is not met." : "No line missed, but the regression had no baseline to be held to (--baseline): the gate isn't called.") : `Not the gate: its runs are ${GATE.seconds} s.`].join("\n"));
+        console.log(values.json ? JSON.stringify(judged, null, 2) : ["", ...judged.table, "", judged.gate ? (judged.baselineFirst ? "The gate is met: no line missed, and this run is kept as this computer's baseline for the regression from now on." : judged.met ? "The gate is met." : judged.failed ? "The gate is not met." : "No line missed, but the regression had no baseline to be held to (--baseline): the gate isn't called.") : `Not the gate: its runs are ${GATE.seconds} s.`].join("\n"));
 
         if (judged.failed) {
             process.exitCode = 1;

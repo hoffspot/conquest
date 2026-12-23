@@ -170,7 +170,7 @@ export class Management {
         this.archives = new Map();
 
         /** The server's own tests (servertests.js), played from the admin page's Server tests: each in a process of its own, its result kept (storage/servertests.js). */
-        this.serverTests = new ServerTestRunner({ look: () => this.#look(), store: { add: (result) => this.server.serverTestResults?.add(result) } });
+        this.serverTests = new ServerTestRunner({ look: () => this.#look(), kept: this.server.root, store: { add: (result) => this.server.serverTestResults?.add(result) } });
 
         /** The performance tests (performance.js), played from the admin page's Performance: the soak as asked for there, in a process of its own, each run kept whole (storage/performance.js). */
         this.performance = new PerformanceRunner({ look: () => this.#look(), store: { add: (run) => this.server.performanceRuns?.add(run) } });

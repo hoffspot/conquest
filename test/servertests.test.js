@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { numbersOf, SERVER_PACK, SERVER_TEST_SCRIPTS, SERVER_TESTING, SERVER_TESTS, SERVER_VERDICTS, serverTest, ServerTestRunner, summaryOf } from "../server/servertests.js";
+import { GATE_BASELINE_FILE, numbersOf, SERVER_PACK, SERVER_TEST_SCRIPTS, SERVER_TESTING, SERVER_TESTS, SERVER_VERDICTS, serverTest, ServerTestRunner, summaryOf } from "../server/servertests.js";
 import { SERVER_RESULTS, ServerTestResults } from "../server/storage/servertests.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -30,12 +30,13 @@ async function scratch() {
 
 // A runner whose runs are played here: each writes `reports[script]` where it's asked to (--out),
 // says `said`, and ends as `codes[script]` (0 unless given); `played` keeps what was asked for
-function runner({ reports = {}, codes = {}, look, hold = null } = {}) {
+function runner({ reports = {}, codes = {}, look, hold = null, kept = null } = {}) {
     const played = [];
-    const kept = [];
+    const results = [];
     const tests = new ServerTestRunner({
         look,
-        store: { add: async (result) => kept.push(result) },
+        ...(kept ? { kept } : {}),
+        store: { add: async (result) => results.push(result) },
         sample: 5,
         play: async (script, args, onChild) => {
             const name = path.basename(script);
@@ -57,7 +58,7 @@ function runner({ reports = {}, codes = {}, look, hold = null } = {}) {
         },
     });
 
-    return { tests, played, kept };
+    return { tests, played, kept: results };
 }
 
 describe("the server's tests, as they're listed (server/servertests.js SERVER_TESTS)", () => {
@@ -115,6 +116,9 @@ describe("a run's numbers (server/servertests.js numbersOf)", () => {
         ]);
         assert.deepEqual(numbersOf("gate", { gate: true, met: true, failed: false, rows: [1, 2, 3] }), [["The gate", "met"], ["Lines judged", "3"]]);
         assert.equal(numbersOf("gate", { gate: true, met: false, failed: true })[0][1], "not met");
+        // (What the regression was held to: this computer's first gate run, kept: scripts/load.js --baseline-kept)
+        assert.deepEqual(numbersOf("gate", { gate: true, met: true, failed: false, rows: [1], baselineFirst: true }).at(-1), ["The baseline", "this run, kept as this computer's first"]);
+        assert.deepEqual(numbersOf("gate", { gate: true, met: true, failed: false, rows: [1], baselineKept: "2026-12-24T03:00:00.000Z" }).at(-1), ["The baseline", "this computer's first gate run, of 2026-12-24"]);
         assert.deepEqual(numbersOf("step", { steps: { count: 1200, mean: 3.1, p99: 9, worst: 22 }, cpu: { worst: 18 }, over: [], heap: 210 }).map(([, much]) => much), ["1200", "3.10 ms", "9.0 ms", "22.0 ms", "18.0 ms", "0", "210 MB"]);
         assert.deepEqual(numbersOf("soak", { minutes: 10, options: { players: 4, thin: 25 }, judged: { worstP99: 20.5, pace: 1, latest: 500 * 2 ** 20, settled: 0, growth: 0 }, failures: [] }), [
             ["Players", "29"],
@@ -248,6 +252,27 @@ describe("the server's tests, run (server/servertests.js ServerTestRunner)", () 
         assert.deepEqual(held.kept.map(({ test, verdict }) => [test, verdict]), [["soak-10", "stopped"]]);
         assert.match(held.kept[0].text, /\(Stopped before it ended\.\)/);
         assert.equal(held.tests.status().going, false);
+    });
+
+    it("has Stage 1's gate keep its baseline in the server's folder: the file's given to its run, and to no other test's", async () => {
+        const report = { gate: true, met: true, failed: false, rows: [1, 2, 3, 4, 5, 6], baselineFirst: true, kept: "2026-12-24T03:00:00.000Z" };
+        const { tests, played, kept } = runner({ reports: { "load.js": report }, kept: "/a/servers/folder" });
+
+        tests.start(["load-gate", "load-quick"]);
+        await tests.done;
+
+        assert.deepEqual(played[0].slice(-3), ["--gate", "--baseline-kept", path.join("/a/servers/folder", GATE_BASELINE_FILE)]);
+        assert.ok(!played[1].includes("--baseline-kept"));
+        assert.equal(GATE_BASELINE_FILE, "gate-baseline.json");
+        assert.deepEqual(kept[0].numbers, [["The gate", "met"], ["Lines judged", "6"], ["The baseline", "this run, kept as this computer's first"]]);
+        assert.match(kept[0].text, /^The baseline: this run, kept as this computer's first$/m);
+
+        // (With no folder to keep it in, as it was: no baseline, and the gate not called)
+        const bare = runner({ reports: { "load.js": { gate: true, met: false, failed: false, rows: [] } } });
+
+        bare.tests.start(["load-gate"]);
+        await bare.tests.done;
+        assert.ok(!bare.played[0].includes("--baseline-kept"));
     });
 
     it("begins none it doesn't know", () => {
