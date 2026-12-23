@@ -229,6 +229,12 @@ const hosting = new Hosting(host, {
     ...(feeder ? { views: (given) => (tap = new FeedTap(given, (message, transfer) => feeder.postMessage(message, transfer))) } : {}),
 });
 
+// (How what's told of the world at large and of who's come is paced: the server's feedPace
+// setting as this thread took it, core/viewfeed.js PACE; said across to a feed on its own thread)
+if (workerData.feedPace === "second") {
+    hosting.views.pace = "second";
+}
+
 // What the feed's thread says after each step (feed-worker.js): its frames, sent on as the
 // feed's own are, but for one made before its player was begun again from nothing and come
 // after (their game's been told its view anew, and can't take it), or for one who's gone; what
@@ -817,6 +823,8 @@ function report() {
         saveEvery: keeper.every,
         // (Where its views are made: the server's feedThread as this thread took it)
         feedThread: feeder ? "own" : "world",
+        // (How its summary and arrivals are paced: the server's feedPace as this thread took it)
+        feedPace: workerData.feedPace === "second" ? "second" : "frame",
         supply,
         failed: keeper.failed ? { why: keeper.failed.why, message: keeper.failed.error.message } : null,
         steps: runner.times?.toJSON() ?? null,

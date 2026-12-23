@@ -28,6 +28,9 @@
 //     --strangers  with --storm: the storm's players have never been in the world (let in at
 //                  the door and no further till then), so the ground they come to stand on
 //                  hasn't been made for them: the storm that failed in lockstep with them spread
+//     --feed-pace second
+//                  the server's `feedPace` setting: the summary and who's come held to so many
+//                  bytes a second for each player
 //     --feed-thread own
 //                  the server's `feedThread` setting: the frames made on a thread of their own
 //                  (server/feed-worker.js; the scaling plan's 4-12)
@@ -393,7 +396,7 @@ export function viewersOf(reports, { bytes = VIEW_SOAK.bytes, frames = VIEW_SOAK
  * limits, players: [...ViewBot report], samples, histograms, passes, late (the steps over the budget kept: server-metrics.js lateOf), views (what the view feed
  * cost the world: scripts/server-soak.js viewsOf), viewers (viewersOf), judged, failures }).
  */
-export async function soakView({ seed = 2, minutes = 10, players: count = 8, fights = false, oneTown = false, reportBytes = false, feedThread = null, storm = false, strangers = false, timing = VIEW_SOAK.storm, log = console.log } = {}) {
+export async function soakView({ seed = 2, minutes = 10, players: count = 8, fights = false, oneTown = false, reportBytes = false, feedThread = null, feedPace = null, storm = false, strangers = false, timing = VIEW_SOAK.storm, log = console.log } = {}) {
     const folder = await mkdtemp(path.join(os.tmpdir(), "pellagos-view-soak-"));
     const limits = limitsFor(count);
     const server = await WorldServer.open(folder, { awake: () => ({ stop() {} }), router: false, funnel: false, ...(Object.keys(limits).length ? { limits } : {}) });
@@ -404,7 +407,7 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
     try {
         await server.listen(0, "127.0.0.1");
         // (Before the world's opened, so its thread begins with its views on)
-        await server.settings.change({ replication: "on", ...(feedThread ? { feedThread } : {}) });
+        await server.settings.change({ replication: "on", ...(feedThread ? { feedThread } : {}), ...(feedPace ? { feedPace } : {}) });
 
         const made = await server.createWorld({ name: "The view soak", seed, race: "human", heroes: "brought", settings: { debugCommands: true, netcode: "replicated", experimental: true } });
         const raceOf = (k) => (oneTown ? "human" : SERVER_SOAK.peoples[k % SERVER_SOAK.peoples.length]);
@@ -454,7 +457,7 @@ export async function soakView({ seed = 2, minutes = 10, players: count = 8, fig
             failures.push(`${passes.work["views.oversize"]} thing(s) were left out of a frame for being more than its section holds`);
         }
 
-        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread", ...(feedThread ? { feedThread } : {}), ...(storm ? { storm: strangers ? "strangers" : true } : {}) }, ...(stormed ? { storm: stormed } : {}), counted: server.replicatedGoing(), limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, late: server.metrics.lateOf(made.world), views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
+        return { seed, minutes, options: { players: count, fights, layout: oneTown ? "one-town" : "spread", ...(feedThread ? { feedThread } : {}), ...(feedPace ? { feedPace } : {}), ...(storm ? { storm: strangers ? "strangers" : true } : {}) }, ...(stormed ? { storm: stormed } : {}), counted: server.replicatedGoing(), limits, players: reports, samples, histograms: server.metrics.histogramsOf(made.world), passes, late: server.metrics.lateOf(made.world), views: viewsOf(passes, count), viewers: seen, loop: loopOf(samples), judged, failures };
     } finally {
         playing?.stop();
         await server.close().catch(() => {});
@@ -471,6 +474,7 @@ const { values } = parseArgs({
         "report-bytes": { type: "boolean" },
         "one-town": { type: "boolean" },
         "feed-thread": { type: "string" },
+        "feed-pace": { type: "string" },
         storm: { type: "boolean" },
         strangers: { type: "boolean" },
         seed: { type: "string" },
@@ -491,6 +495,7 @@ if (values["join-view"]) {
         oneTown: values["one-town"] === true,
         reportBytes: values["report-bytes"] === true,
         feedThread: values["feed-thread"] ?? null,
+        feedPace: values["feed-pace"] ?? null,
         storm: values.storm === true,
         strangers: values.strangers === true,
     });

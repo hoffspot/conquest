@@ -49,6 +49,13 @@ export const SAVE_EVERY = Object.freeze(["turn", "half-turn"]);
 export const FEED_THREADS = Object.freeze(["world", "own"]);
 
 /**
+ * How a world's view feed paces what it tells of the world at large and of who's come (the
+ * `feedPace` setting; core/viewfeed.js PACE): a frame's worth whenever a frame may carry some,
+ * as it ever did; or held to so many bytes a second for each player.
+ */
+export const FEED_PACES = Object.freeze(["frame", "second"]);
+
+/**
  * Every setting: its kind ("text", "boolean", "integer", "number", "choice": one of its `of`,
  * each with its words, `words`, as the management page lists them; or "list": a list its own
  * `reason` checks, shown on the management page and changed in the settings file), its range (a text's most
@@ -146,6 +153,13 @@ export const SETTINGS = Object.freeze({
         words: { world: "The world's own thread, beside its steps", own: "A thread of its own, from a copy of the world" },
         default: "world",
         about: "Where a world's views are made (generated/multiplayer_scaling_plan.md 4-12). With many players in a replicated world, making their frames is half of what its thread does each step: on a thread of their own the world keeps its steps, for one more of the computer's cores a world. Someone new to a player is then shown a twentieth of a second later. Nothing to gain under 25 players or so. A world takes it when it's next started",
+    },
+    feedPace: {
+        kind: "choice",
+        of: FEED_PACES,
+        words: { frame: "As fast as each player's link takes it", second: "No more than 12 KB a second for each player" },
+        default: "frame",
+        about: "How fast a replicated world tells its players of the world at large and of who's come into view (generated/multiplayer_scaling_plan.md, gate (b)'s worst second). A war's turn and an invasion's coming are 40 KB told a player within a second, where their mean is 5. Held to 12 KB a second, the war map's news and a crowd's faces come over two or three seconds, and how anyone stands and what they do aren't slowed. A world takes it when it's next started",
     },
     updateHour: { kind: "integer", min: 0, max: 23, default: 3, about: "The hour it installs new versions by itself from, and takes the restart below, this computer's time (3 is 3 in the morning)" },
     updateNotice: { kind: "integer", min: 0, max: 60, default: 0, about: "With players in at that hour, install a new version anyway after this many minutes' notice to them: they're told, sent out as it restarts, and their games bring them back by themselves. 0: it waits for a night when nobody's in" },
