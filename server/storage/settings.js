@@ -157,9 +157,9 @@ export const SETTINGS = Object.freeze({
     feedPace: {
         kind: "choice",
         of: FEED_PACES,
-        words: { frame: "As fast as each player's link takes it", second: "No more than 12 KB a second for each player" },
+        words: { frame: "As fast as each player's link takes it", second: "No more than 8 KB a second for each player" },
         default: "frame",
-        about: "How fast a replicated world tells its players of the world at large and of who's come into view (generated/multiplayer_scaling_plan.md, gate (b)'s worst second). A war's turn and an invasion's coming are 40 KB told a player within a second, where their mean is 5. Held to 12 KB a second, the war map's news and a crowd's faces come over two or three seconds, and how anyone stands and what they do aren't slowed. A world takes it when it's next started",
+        about: "How fast a replicated world tells its players of the world at large and of who's come into view (generated/multiplayer_scaling_plan.md, gate (b)'s worst second). A war's turn and an invasion's coming are 40 KB told a player within a second, where their mean is 5. Held to 8 KB a second, the war map's news and a crowd's faces come over two or three seconds, and how anyone stands and what they do aren't slowed. A world takes it when it's next started",
     },
     updateHour: { kind: "integer", min: 0, max: 23, default: 3, about: "The hour it installs new versions by itself from, and takes the restart below, this computer's time (3 is 3 in the morning)" },
     updateNotice: { kind: "integer", min: 0, max: 60, default: 0, about: "With players in at that hour, install a new version anyway after this many minutes' notice to them: they're told, sent out as it restarts, and their games bring them back by themselves. 0: it waits for a night when nobody's in" },

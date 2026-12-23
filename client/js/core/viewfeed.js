@@ -66,7 +66,7 @@ export const ENTERS = Object.freeze({ frame: 1000 });
  * more than `saved` steps' worth kept, and what it's told is taken from that: told while any's
  * left, so one thing longer than what's left is still told, and owed for.
  */
-export const PACE = Object.freeze({ paces: Object.freeze(["frame", "second"]), second: 12 * 1024, saved: 2 });
+export const PACE = Object.freeze({ paces: Object.freeze(["frame", "second"]), second: 8 * 1024, saved: 2 });
 
 /** How the feed runs: not at all, or dark (frames made and counted, never sent). */
 export const VIEW_MODES = Object.freeze(["off", "dark", "on"]);

@@ -1407,7 +1407,7 @@ every frame. A war's turn changes every force and many works at once, and an inv
 coming brings its soldiers into view together: a soak's worst second for one player was 47 KB
 on the container and 64 KB on the owner's Mac, where the mean is 5 to 9 and the scaling
 plan's gate (b) allows 30. Set to `second`, a world started after holds the two together to
-12 KB a second for each player (`core/viewfeed.js` `PACE`: what a step brings, two steps'
+8 KB a second for each player (`core/viewfeed.js` `PACE`: what a step brings, two steps'
 worth saved at the most, and one thing told while any's left, so nothing is ever too long to
 tell). The news of a turn and a crowd's faces then come over two or three seconds. How
 anyone stands, what they do, what's the player's own (their record, their trades and
@@ -2435,7 +2435,7 @@ goes: a server test's soak answers pass or fail with a few numbers; this keeps t
   whether they're all in one town, and where the views are made (the world's thread, as
   shipped, or a thread of their own: the `feedThread` setting's two values, for that run only;
   the server's own setting isn't changed), and how the war's news and who's come are paced (as
-  fast as each link takes them, as shipped, or 12 KB a second each: the `feedPace` setting's
+  fast as each link takes them, as shipped, or 8 KB a second each: the `feedPace` setting's
   two values, the same way).
 - **How it runs**: as a server test does, in a process of its own on the server's computer: a
   second, throwaway server in a folder of its own with pretend players, each sent views of one

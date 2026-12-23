@@ -3138,7 +3138,7 @@ async function renderPerformance() {
                               "label",
                               {},
                               "The war's news and who's come are told",
-                              h("select", { name: "feedPace", onChange: (event) => (chosen.feedPace = event.target.value) }, (limits.feedPaces ?? ["frame"]).map((pace) => h("option", { value: pace, selected: chosen.feedPace === pace }, pace === "second" ? "no more than 12 KB a second each" : "as fast as each link takes them (as shipped)"))),
+                              h("select", { name: "feedPace", onChange: (event) => (chosen.feedPace = event.target.value) }, (limits.feedPaces ?? ["frame"]).map((pace) => h("option", { value: pace, selected: chosen.feedPace === pace }, pace === "second" ? "no more than 8 KB a second each" : "as fast as each link takes them (as shipped)"))),
                           ),
                           h("div", { class: "row" }, h("button", { type: "submit", class: "primary", disabled: testing }, "Run the soak")),
                       ),
