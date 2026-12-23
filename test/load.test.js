@@ -14,7 +14,7 @@ import { buildWorld, Overworld } from "../client/js/core/overworld.js";
 import { BATTLE_KINDS, BATTLE_PASSES, COUNTERS, FLUSH_PASSES, HOST_PASSES, probing } from "../client/js/core/probe.js";
 import { startFor } from "../client/js/core/worldplan/plan.js";
 import { RUNNER } from "../client/js/core/runner.js";
-import { INSIDE, insideShare, insideShareOf, insideShareWords, ACTIVITY_SCHEMAS, activitiesOf, checkReport, doorsOf, EVENT_SCHEMA, failuresOf, gate, GATE, gateRuns, gateTable, judgeGate, keptUp, layoutOf, LEAVE_SCHEMA, load, LOAD, REPORT_SCHEMA, STEP_SCHEMA, tilesWanted, UNBUILT_SCHEMA, wordsOf } from "../scripts/load.js";
+import { INSIDE, insideShare, insideShareOf, insideShareWords, ACTIVITY_SCHEMAS, activitiesOf, checkReport, doorsOf, EVENT_SCHEMA, failuresOf, firstBaseline, gate, GATE, keepBaseline, keptBaseline, gateRuns, gateTable, judgeGate, keptUp, layoutOf, LEAVE_SCHEMA, load, LOAD, REPORT_SCHEMA, STEP_SCHEMA, tilesWanted, UNBUILT_SCHEMA, wordsOf } from "../scripts/load.js";
 import { AHEAD, Ahead } from "../server/ahead.js";
 import { KEEPER } from "../server/keeper.js";
 
@@ -1027,8 +1027,35 @@ describe("Stage 1's gate as one command (scripts/load.js gate, --gate; generated
         assert.ok(first.table.slice(2).every((line) => line.split("|").length === 14));
         assert.deepEqual(gateTable(first.rows, { machine: first.machine }), first.table);
 
+        // (A computer's first: with no line missed, its regression held to its own means and the
+        // gate called, marked so; one that missed a line, or that isn't the gate's runs, as it was)
+        const kept = firstBaseline(first);
+
+        assert.deepEqual([kept.met, kept.failed, kept.baselineFirst], [true, false, true]);
+        assert.deepEqual(kept.rows.map(({ judged }) => judged), [true, true, true, true, true, true]);
+        assert.deepEqual(kept.rows.slice(4).map(({ baseline, mean }) => baseline === mean), [true, true]);
+        assert.deepEqual(kept.rows.slice(0, 4), first.rows.slice(0, 4), "(the lines with numbers of their own as they were)");
+        assert.equal(first.met, false, "(and what it was given isn't changed)");
+
+        // (Kept on a computer, --baseline-kept: the first gate run there that misses no line is
+        // its baseline from then on, and a run after says which it was held to)
+        const when = new Date("2026-12-24T03:00:00Z");
+        const made = keepBaseline(first, { now: when });
+
+        assert.deepEqual([made.judged.met, made.judged.baselineFirst, made.judged.kept, made.keep === made.judged], [true, true, "2026-12-24T03:00:00.000Z", true]);
+
+        const read = keptBaseline(JSON.stringify(made.keep));
+        const after = keepBaseline(await gate({ play, baseline: read }), { before: read, now: new Date("2027-01-01T00:00:00Z") });
+
+        assert.deepEqual([after.judged.met, after.judged.baselineKept, after.judged.baselineFirst, after.keep], [true, "2026-12-24T03:00:00.000Z", undefined, null]);
+        assert.deepEqual(keepBaseline(first, { given: true }), { judged: first, keep: null }, "(none kept of a run held to a baseline given by hand)");
+        // (What isn't a gate's own report that missed no line isn't a baseline kept)
+        assert.deepEqual(["", "{", "null", "[]", JSON.stringify({ gate: false, failed: false, rows: [] }), JSON.stringify({ gate: true, failed: true, rows: [] }), JSON.stringify({ gate: true, failed: false })].map(keptBaseline), [null, null, null, null, null, null, null]);
+
         // (Held to itself as a baseline kept from before: met. A tenth and more slower at 8: not)
         const second = await gate({ play, baseline: JSON.parse(JSON.stringify(first)) });
+
+        assert.deepEqual([(await gate({ play, baseline: JSON.parse(JSON.stringify(kept)) })).met, second.met], [true, true]);
 
         assert.deepEqual([second.failed, second.met], [false, true]);
         assert.match(second.table[8], /\| mean ≤ 1\.10 ms \(the baseline's 1\.00 and 10%\) \| 1\.00 \| .* \| Met \|$/);
@@ -1036,6 +1063,10 @@ describe("Stage 1's gate as one command (scripts/load.js gate, --gate; generated
         const slower = await gate({ play: async (options) => reportOf(options, { mean: options.players === 100 ? 26 : 1.2 }), baseline: first });
 
         assert.deepEqual([slower.failed, slower.met], [true, false]);
+        const missed = await gate({ play: async (options) => reportOf(options, { mean: 26 }) });
+
+        assert.equal(firstBaseline(missed).baselineFirst, undefined, "(none kept of a run that missed a line)");
+        assert.deepEqual(keepBaseline(missed), { judged: missed, keep: null });
         assert.deepEqual(slower.rows.map(({ missed }) => missed.length), [1, 1, 1, 1, 1, 1]);
         assert.match(slower.table[4], /\| Missed: mean 26\.00 ms, over 20 \|$/);
 
@@ -1043,6 +1074,10 @@ describe("Stage 1's gate as one command (scripts/load.js gate, --gate; generated
         const short = await gate({ play, baseline: first, seconds: 30 });
 
         assert.deepEqual([short.gate, short.seconds, short.failed, short.met], [false, 30, false, false]);
+        const look = await gate({ play, seconds: 30 });
+
+        assert.equal(firstBaseline(look).baselineFirst, undefined, "(nor of a look that isn't the gate)");
+        assert.deepEqual(keepBaseline(look), { judged: look, keep: null });
         assert.match(short.table[0], /30 s a run \(not the gate's 120 s: nothing here is the gate's verdict\)/);
         assert.ok(short.table.slice(4).every((line) => line.endsWith("| Within them, in a run that isn't the gate's |")));
     });

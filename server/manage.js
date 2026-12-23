@@ -45,6 +45,7 @@ import { ensureFolder, exists, FILE_MODE, readGzip, readJSON, saveHash, SERVER_J
 import { Ledgering } from "./ledgering.js";
 import { LAYOUT_VERSION } from "./storage/folder.js";
 import { conditionOf, GATE_A, gateA, gateB } from "./access/gate.js";
+import { CriticalRunner, criticalText } from "./criticaltests.js";
 import { PerformanceRunner } from "./performance.js";
 import { reportText } from "./report.js";
 import { SERVER_PACK, ServerTestRunner } from "./servertests.js";
@@ -170,10 +171,13 @@ export class Management {
         this.archives = new Map();
 
         /** The server's own tests (servertests.js), played from the admin page's Server tests: each in a process of its own, its result kept (storage/servertests.js). */
-        this.serverTests = new ServerTestRunner({ look: () => this.#look(), store: { add: (result) => this.server.serverTestResults?.add(result) } });
+        this.serverTests = new ServerTestRunner({ look: () => this.#look(), kept: this.server.root, store: { add: (result) => this.server.serverTestResults?.add(result) } });
 
         /** The performance tests (performance.js), played from the admin page's Performance: the soak as asked for there, in a process of its own, each run kept whole (storage/performance.js). */
         this.performance = new PerformanceRunner({ look: () => this.#look(), store: { add: (run) => this.server.performanceRuns?.add(run) } });
+
+        /** Capture Critical Testing Data (criticaltests.js): the runs development's waiting on, each played by its own runner above, one after another; the last capture kept (storage/critical.js). */
+        this.critical = new CriticalRunner({ serverTests: this.serverTests, performance: this.performance, store: { write: (capture) => this.server.criticalCaptures?.write(capture) } });
     }
 
     #world(id) {
@@ -478,8 +482,8 @@ export class Management {
         }
 
         // (One test of either kind at a time: each wants the processors to itself)
-        if (this.performance.state) {
-            throw new Refused(409, "servertests", "A performance test is going: one at a time.");
+        if (this.performance.state || this.critical.state) {
+            throw new Refused(409, "servertests", `${this.critical.state ? "The critical tests are" : "A performance test is"} going: one at a time.`);
         }
 
         try {
@@ -501,8 +505,8 @@ export class Management {
             throw new Refused(409, "players-in", `${playing === 1 ? "A player is" : `${playing} players are`} in: a test takes the processors their worlds are stepped with. Confirm to run it anyway.`);
         }
 
-        if (this.serverTests.state) {
-            throw new Refused(409, "performance", "A server test is going: one at a time.");
+        if (this.serverTests.state || this.critical.state) {
+            throw new Refused(409, "performance", `${this.critical.state ? "The critical tests are" : "A server test is"} going: one at a time.`);
         }
 
         try {
@@ -510,6 +514,54 @@ export class Management {
         } catch (error) {
             throw new Refused(409, "performance", error.message);
         }
+    }
+
+    /**
+     * The critical tests begun (criticaltests.js: every run development's waiting on, one after
+     * another): refused if a test of any kind is going, if nothing's listed, or if players are in
+     * and it wasn't `confirmed`. Journalled. Returns the runner's status.
+     */
+    async startCritical({ confirmed = false, by = null } = {}) {
+        const playing = this.playersIn();
+
+        if (playing && !confirmed) {
+            throw new Refused(409, "players-in", `${playing === 1 ? "A player is" : `${playing} players are`} in: a test takes the processors their worlds are stepped with. Confirm to run it anyway.`);
+        }
+
+        let status;
+
+        try {
+            status = this.critical.start({ by });
+        } catch (error) {
+            throw new Refused(409, "critical", error.message);
+        }
+
+        await this.journal(`The critical tests begun${by ? ` by ${by}` : ""}: ${status.entries.map(({ id }) => id).join(", ")}.`);
+
+        return status;
+    }
+
+    /** The critical tests as the page shows them: the list, what's going, who's in, and the last capture. */
+    async criticalState() {
+        return { ...this.critical.status(), playersIn: this.playersIn(), testing: Boolean(this.serverTests.state || this.performance.state) && !this.critical.state, last: (await this.server.criticalCaptures?.read()) ?? null };
+    }
+
+    /** The last capture as one text to paste (criticaltests.js criticalText): { text }. */
+    async criticalReport() {
+        const { server } = this;
+        const capture = (await server.criticalCaptures?.read()) ?? null;
+        const results = new Map();
+        const runs = new Map();
+
+        for (const one of capture?.entries ?? []) {
+            if (one.result && one.kind === "test") {
+                results.set(one.result, await server.serverTestResults.get(one.result));
+            } else if (one.result) {
+                runs.set(one.result, await server.performanceRuns.get(one.result));
+            }
+        }
+
+        return { text: criticalText({ capture, entries: this.critical.entries, result: (id) => results.get(id) ?? null, run: (id) => runs.get(id) ?? null, version: SERVER_VERSION }) };
     }
 
     // ---- The server's restart with notice (the plan's 6C-3)

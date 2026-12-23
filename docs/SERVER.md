@@ -879,6 +879,8 @@ server-tests.json        the results of the server's own tests, run from the man
 performance-runs.json    the performance tests' runs, each with its statistics (the newest 12: Performance testing, below)
 gates.json               what you've said is done of the plan's gates (a) and (b), with who and when (The first replicated world, below)
 canary.json              people's time in its replicated worlds, and how often one was sent their view again (gate (b), below)
+gate-baseline.json       this computer's first run of Stage 1's gate that missed no line: what every gate run here after is held to (Server tests, below)
+critical-tests.json      the last capture of the critical tests: when, by whom, and how each run ended (Capture Critical Testing Data, below)
 restore-drill.json       how the last restore drill went, and when the backups were last proved to restore (The restore drill, below)
 offsite.json             the off-site set's bucket (its address and its key's id, never its secret) and how the last went (Off-site backups, above)
 pellagos.db              the server's database, only with storage set to keep one beside the
@@ -1624,7 +1626,13 @@ of its own. It sets each against the gate's numbers (a mean step of 20 ms walkin
 99th percentile of 50, never more than three steps over 50 ms one after another, a pace of 0.99)
 and prints the table to commit, with a verdict a row. The 8-spread runs are held to a tenth above
 `--baseline`, a gate's report kept from before (`test-results/load/gate.json`), and only reported
-without one. Its times are one machine's: run it by hand on the machine the gate names (the Mac
+without one. `--baseline-kept <file>` keeps a computer's own: the first gate run there that misses
+no line is written to the file as its baseline, its 8-spread runs held to their own means so the
+gate's called met, and every run after is held to it and says the day it was kept (`keepBaseline`;
+the owner's ruling of 22 December 2026, there being no report from the Mac from before the scaling
+work). The server's own test passes it `gate-baseline.json` in its data folder
+(`server/servertests.js` `GATE_BASELINE_FILE`): to begin a computer's baseline again, delete that
+file and run the gate. Its times are one machine's: run it by hand on the machine the gate names (the Mac
 the server runs on), with nothing else running. Nothing in CI runs it, and the nightly `scale.yml`
 holds its runs, the mixed one at 25 among them, only to a mean step under 50 ms. Each run's late
 steps are in its report with their parts, as Health lists a server's.
@@ -2382,7 +2390,7 @@ nothing of this server's worlds is touched.
 |---|---|---|---|
 | Load | A quick look | 1 min | 8 players walking for 20 s: that the load plays here. Noted, not judged |
 | Load | The baseline table | 10 min | 8, 25, 50 and 100 players spread and walking: what a step costs and where, what each player's sent, memory (the plan's 0-11). Noted, not judged |
-| Load | Stage 1's gate | 15 min | Its six runs and its verdict (1-14) |
+| Load | Stage 1's gate | 15 min | Its six runs and its verdict (1-14). The first run here that misses no line is kept as this computer's baseline (`gate-baseline.json` in the data folder), and every run after is held to it |
 | Step | The step budget | 2 min | A world stepped for a minute: no step over its budget |
 | Step | The view feed, flat out | 1 min | 8 players playing from views alone, stepped as fast as the computer goes: what the view feed costs a step with the processor kept busy, to compare between machines (a soak's paced world can read high on a computer that runs an idle thread slowly). Noted, not judged. Not in the pack |
 | Soak | Server soak, 10 minutes | 11 min | 4 players with a copy of the world each: steps on time, the world keeping its pace, everyone still in |
@@ -2422,6 +2430,35 @@ going, who's in, the results without their text), `POST {test}`, `{tests}` or `{
 (with players in, only with `confirmed: true`; else 409 `players-in`), `DELETE
 /api/v1/server/servertests/going` (stop), `GET /api/v1/server/servertests/:id` (a result
 whole) and `DELETE /api/v1/server/servertests` (clear).
+
+### Capture Critical Testing Data
+
+At the top of **Server tests** is **Capture Critical Testing Data**, with one button, **Run
+Critical Tests**. It plays, one after another, every run the game's development is waiting on
+from this computer: a server test from the tables above, or the performance soak below with the
+options wanted. You needn't know which, or with what options: the list comes with each version of
+the server, in `server/criticaltests.js` (`CRITICAL_TESTS`), and under each run the panel says
+what's wanted of it, why, about how long it takes, and how it ended the last time.
+
+- Press **Run Critical Tests** with nobody in (with players in it asks first, as any test here).
+  It says which run is going and how many are to come; **Stop the critical tests** ends the one
+  going and begins none after it. No other test can be begun meanwhile.
+- Each run is kept exactly as if you'd run it from its own place: a server test under *Results*
+  below, a soak under *Performance*, and the gates read them as any other.
+- When it's done, **Copy the critical data** gives the whole capture as one text: each run, what
+  was wanted and why, how it ended, and its result whole. Paste that to whoever's waiting. There's
+  no key or secret in it. The last capture is kept in `critical-tests.json` in the data folder.
+
+The list is development's to keep (contribution.md, section 2, *Capture Critical Testing Data*):
+a run is added when a change needs a real machine's numbers, and taken out once they've been
+read, so the button plays only what's outstanding. With nothing outstanding the panel says so and
+there's no button. So after updating the server, look here: if runs are listed that haven't been
+captured on this version, one click is all that's asked.
+
+The routes are the admin's alone: `GET /api/v1/server/critical` (the list, what's going, who's
+in, the last capture), `POST` (begin them all; with players in, only with `confirmed: true`),
+`DELETE /api/v1/server/critical/going` (stop) and `GET /api/v1/server/critical/report` (the last
+capture as text). `test/criticaltests.test.js`, `test/admin.test.js`, `e2e/admin.spec.js`.
 
 ### Performance testing
 

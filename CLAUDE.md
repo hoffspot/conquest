@@ -65,6 +65,21 @@ Lockstep and the replicated views ship together until the plan's gates say other
   no setting may raise that. The rule for passing 8, and the test that pins the cap, are
   `server/access/cap.js` and `test/cap.test.js` (the plan's 3-33): change them together.
 
+## Capture Critical Testing Data: keep its list to what's outstanding
+
+The server's admin page has one button, **Run Critical Tests** (*Server tests*, **Capture Critical
+Testing Data**), that plays every run development is waiting on from the owner's real machine.
+The list is `server/criticaltests.js` (`CRITICAL_TESTS`); contribution.md, section 2, *Capture
+Critical Testing Data*, has the rules:
+
+- When a change needs real-machine performance or test data, add an entry for it in the same pull
+  request (what's wanted, why, since when), and tell the owner a capture is wanted.
+- When the owner's sent the data back and it's been read and recorded, take its entry out in the
+  next pull request. Check the list at the start of any work on the plan's gates: remove what's
+  been processed, keep what's still owed.
+- Never leave a run listed that nobody's waiting on, and never ask the owner to run a test by
+  hand that could be an entry.
+
 ## Sounds: keep the sound studio current
 
 Whenever a sound is added, changed or taken out, or where the game plays it changes, update its

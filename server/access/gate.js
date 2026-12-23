@@ -86,7 +86,10 @@ const READ = Object.freeze({
             return { met: false, why: `Its latest run (${hadOf(result)}) said: ${said ?? result.verdict ?? "nothing"}.` };
         }
 
-        return onMac(result) ? { met: true, why: `Met on this Mac (${hadOf(result)}).` } : { met: false, why: `Met here (${hadOf(result)}), but this isn't the Mac: the gate's run is the Mac's.` };
+        // (What its regression was held to: this computer's first gate run, the owner's ruling of 22 December 2026)
+        const held = wordsOf(result, "The baseline");
+
+        return onMac(result) ? { met: true, why: `Met on this Mac (${hadOf(result)})${held ? `; its baseline: ${held}` : ""}.` } : { met: false, why: `Met here (${hadOf(result)}), but this isn't the Mac: the gate's run is the Mac's.` };
     },
     shadow(result) {
         if (!result) {

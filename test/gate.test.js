@@ -86,6 +86,8 @@ describe("gate (a), told (server/access/gate.js gateA)", () => {
         const met = [["The gate", "met"], ["Lines judged", "6"]];
 
         assert.equal(one(gateA({ results: [result("load-gate", met)] }), "stage1").met, true);
+        // (And what its regression was held to said with it: this computer's first gate run, kept)
+        assert.match(one(gateA({ results: [result("load-gate", [...met, ["The baseline", "this run, kept as this computer's first"]])] }), "stage1").why, /^Met on this Mac \(.*\); its baseline: this run, kept as this computer's first\.$/);
         assert.equal(onMac({ machine: MAC }) && !onMac({ machine: LINUX }) && !onMac({}), true);
 
         const elsewhere = one(gateA({ results: [result("load-gate", met, { machine: LINUX })] }), "stage1");

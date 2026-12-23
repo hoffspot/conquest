@@ -24,6 +24,8 @@ import { clockOf, EXPORT_FORMAT, IMPORT_LIMIT } from "../server/manage.js";
 import { PLAY_PROTOCOL } from "../server/play.js";
 import { CRASHES, CRASHES_FILE } from "../server/storage/crashes.js";
 import { DEVICE_TESTS_FILE } from "../server/storage/devicetests.js";
+import { CRITICAL_TESTS } from "../server/criticaltests.js";
+import { CRITICAL_FILE } from "../server/storage/critical.js";
 import { GATES_FILE } from "../server/storage/gates.js";
 import { PERFORMANCE_FILE } from "../server/storage/performance.js";
 import { SERVER_TESTS_FILE } from "../server/storage/servertests.js";
@@ -986,6 +988,104 @@ describe("a world's late steps, on a server (generated/multiplayer_scaling_plan.
     });
 });
 
+describe("the management page's Capture Critical Testing Data (server/criticaltests.js; docs/SERVER.md, Capture Critical Testing Data)", () => {
+    it("lists the runs development's waiting on, plays them all by one ask (asked first with players in, never beside another test), each kept by its own runner, and gives the capture back as one text; the admin's alone", async () => {
+        const server = await serve();
+        const { call } = await mac(server);
+        const played = [];
+        let release = null;
+
+        // (Each played here, not in a process of its own: a server test's report as the step budget and the gate write theirs, a soak's as the view soak does)
+        server.manage.serverTests.playing = async (script, args, onChild) => {
+            onChild({ kill() {} });
+            played.push([path.basename(script), ...args.slice(0, -2).map(String)]);
+            await new Promise((resolve) => (release = resolve));
+            await writeFile(args.at(-1), JSON.stringify(args.includes("--gate") ? { gate: true, met: true, failed: false, rows: [1, 2, 3, 4, 5, 6], baselineFirst: true } : { players: 8, steps: 3600, views: { ms: 0.21, share: 0.2, bytesASecond: 4000, known: 7 }, step: { ms: 1.05 }, faults: 0 }));
+
+            return { out: `${path.basename(script)} played\n`, said: "", code: 0, killed: false };
+        };
+        server.manage.performance.playing = async (script, args, { onChild }) => {
+            onChild({ kill() {} });
+            played.push([path.basename(script), ...args.slice(0, -2).map(String)]);
+            await new Promise((resolve) => (release = resolve));
+            await writeFile(args.at(-1), JSON.stringify(SOAK_REPORT));
+
+            return { said: "Passed\n", code: 0, killed: false };
+        };
+
+        const next = async () => {
+            await until(() => release, "the next run to begin");
+
+            const go = release;
+
+            release = null;
+            go();
+        };
+
+        assert.equal((await raw(server.port, { route: "/api/v1/server/critical" })).status, 403);
+
+        const first = (await call("GET", "/server/critical")).json;
+
+        assert.deepEqual([first.going, first.playersIn, first.testing, first.last], [false, 0, false, null]);
+        assert.deepEqual(first.entries.map(({ id, kind }) => [id, kind]), CRITICAL_TESTS.map((entry) => [entry.id, entry.test ? "test" : "performance"]));
+        assert.equal(first.minutes, first.entries.reduce((sum, entry) => sum + entry.minutes, 0));
+        assert.match((await call("GET", "/server/critical/report")).json.text, /No capture's been run here yet\./);
+
+        // (With players in, not without being confirmed)
+        server.registry.entries.set("somewhere", { thread: { state: { present: 2 } } });
+        assert.equal((await call("POST", "/server/critical", {})).json.error, "players-in");
+
+        const begun = (await call("POST", "/server/critical", { confirmed: true })).json;
+
+        assert.deepEqual([begun.going, begun.now.at, begun.now.of, begun.now.entry], [true, 1, CRITICAL_TESTS.length, CRITICAL_TESTS[0].id]);
+        server.registry.entries.delete("somewhere");
+
+        // (One at a time: not again, and no test of either kind beside it)
+        assert.deepEqual([(await call("POST", "/server/critical", {})).status, (await call("POST", "/server/critical", {})).json.error], [409, "critical"]);
+        assert.match((await call("POST", "/server/performance", { options: {} })).json.message, /The critical tests are going/);
+        assert.match((await call("POST", "/server/servertests", { test: "load-quick" })).json.message, /A server test is going|The critical tests are going/);
+
+        for (let k = 0; k < CRITICAL_TESTS.length; k++) {
+            await next();
+        }
+
+        await server.manage.critical.done;
+
+        // (Each played as listed: a server test by its script, the soak as asked for; the gate given the server's folder for its baseline)
+        assert.equal(played.length, CRITICAL_TESTS.length);
+        assert.deepEqual(played.find(([script]) => script === "view-soak.js"), ["view-soak.js", "--players", "25", "--minutes", "120", "--fights", "--feed-pace", "second", "--report-bytes"]);
+        assert.ok(played.find((one) => one.includes("--gate")).includes("--baseline-kept"));
+
+        const after = (await call("GET", "/server/critical")).json;
+
+        assert.equal(after.going, false);
+        assert.deepEqual(after.last.entries.map(({ id, verdict }) => [id, verdict]), [["views-flat-out", "noted"], ["gate-baseline", "pass"], ["worst-second-paced", "pass"]]);
+        assert.ok(after.last.entries.every((one) => typeof one.result === "string"));
+        assert.match(after.last.by, /admin/);
+        // (Each kept where its own runner keeps it, as if run from its own tab)
+        assert.deepEqual((await call("GET", "/server/servertests")).json.results.map(({ test }) => test).sort(), ["load-gate", "view-budget"]);
+        assert.equal((await call("GET", "/server/performance")).json.runs.length, 1);
+        assert.ok(JSON.parse(await readFile(path.join(server.root, CRITICAL_FILE), "utf8")).entries.length === CRITICAL_TESTS.length, "kept in the server's folder");
+
+        const { text } = (await call("GET", "/server/critical/report")).json;
+
+        assert.match(text, /^Pellagos critical testing data/);
+        assert.match(text, /In short: views-flat-out noted \(not judged\); gate-baseline passed; worst-second-paced passed/);
+        assert.match(text, /######## gate-baseline: Stage 1's gate\nEnded: passed\nWanted: /);
+        assert.match(text, /The baseline: this run, kept as this computer's first/);
+        assert.match(text, /Pellagos performance test/);
+        assert.match((await readFile(path.join(server.root, "journal.log"), "utf8")), /The critical tests begun by .*: views-flat-out, gate-baseline, worst-second-paced\./);
+
+        // (Stopped: the one going ends, and none after it's begun)
+        await call("POST", "/server/critical", {});
+        await until(() => release, "the first to begin again");
+        assert.equal((await call("DELETE", "/server/critical/going")).json.now.stopping, true);
+        release();
+        await server.manage.critical.done;
+        assert.deepEqual((await call("GET", "/server/critical")).json.last.entries.map(({ verdict }) => verdict), ["stopped", "not-run", "not-run"]);
+    });
+});
+
 describe("the management page's Server tests (server/servertests.js; docs/SERVER.md, Server tests)", () => {
     it("lists the server's tests, begins one or the pack (asked first with players in), follows it, keeps its result to read whole, and clears them; the admin's alone", async () => {
         const server = await serve();
@@ -1137,6 +1237,9 @@ describe("the management page's gate (a) (server/access/gate.js; docs/SERVER.md,
     });
 });
 
+// A soak's report as scripts/view-soak.js writes one, in little: what a performance run played here (not in a process of its own) leaves
+const SOAK_REPORT = { seed: 2, samples: [{ minute: 1, world: { count: 1200, mean: 5, p99: 20, worst: 31, present: 30, actors: 90, busy: 0.2, heap: 1e8, dropped: 0 }, server: { rss: 5e8 }, loop: { p99: 1 } }], histograms: { step: { bounds: [0.01, 0.05], counts: [1100, 99, 1], count: 1200, sum: 6 } }, passes: { passes: { fallen: { seconds: 2, calls: 1200 } }, work: {} }, late: [{ at: 4000, ms: 61, pass: "fallen", passes: { fallen: 40 } }], views: { ms: 1.2, bytesASecond: 9000 }, judged: { worstP99: 20, pace: 1, slowMinutes: 0, latest: 1e8, failures: [] }, failures: [] };
+
 describe("the management page's Performance (server/performance.js; docs/SERVER.md, Performance testing)", () => {
     it("says what can be asked for, begins the soak as asked (asked first with players in, never beside a server test), follows it, keeps the run with its statistics to read whole, and clears them; the admin's alone", async () => {
         const server = await serve();
@@ -1150,7 +1253,7 @@ describe("the management page's Performance (server/performance.js; docs/SERVER.
             asked = [path.basename(script), ...args.slice(0, -2).map(String)];
             onLine("World made, replicated");
             await new Promise((resolve) => (release = resolve));
-            await writeFile(args.at(-1), JSON.stringify({ seed: 2, samples: [{ minute: 1, world: { count: 1200, mean: 5, p99: 20, worst: 31, present: 30, actors: 90, busy: 0.2, heap: 1e8, dropped: 0 }, server: { rss: 5e8 }, loop: { p99: 1 } }], histograms: { step: { bounds: [0.01, 0.05], counts: [1100, 99, 1], count: 1200, sum: 6 } }, passes: { passes: { fallen: { seconds: 2, calls: 1200 } }, work: {} }, late: [{ at: 4000, ms: 61, pass: "fallen", passes: { fallen: 40 } }], views: { ms: 1.2, bytesASecond: 9000 }, judged: { worstP99: 20, pace: 1, slowMinutes: 0, latest: 1e8, failures: [] }, failures: [] }));
+            await writeFile(args.at(-1), JSON.stringify(SOAK_REPORT));
 
             return { said: "World made, replicated\nPassed\n", code: 0, killed: false };
         };

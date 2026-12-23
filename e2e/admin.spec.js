@@ -560,7 +560,7 @@ test("Server tests: the server's own suites listed by group; a quick look played
     const top = tab.locator(".panel", { hasText: "The server's own suites" });
 
     // Its suites, by group, each with about how long it takes; the pack in series; no results yet
-    await expect(tab.locator(".panel h2")).toHaveText(["Server tests", "Load", "Step", "Soak", "Restart", "The whole report", "The first replicated world: gate (a)", "More than 8 in a public world: gate (b)", "Restore drill", "Results"]);
+    await expect(tab.locator(".panel h2")).toHaveText(["Capture Critical Testing Data", "Server tests", "Load", "Step", "Soak", "Restart", "The whole report", "The first replicated world: gate (a)", "More than 8 in a public world: gate (b)", "Restore drill", "Results"]);
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("Stage 1's gate");
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("about 15 min");
     await expect(tab.locator('tr[data-test="soak-120"]')).toContainText("about 2 hours");
@@ -688,6 +688,111 @@ test("Server tests: the server's own suites listed by group; a quick look played
     await tab.getByRole("button", { name: "Clear" }).click();
     await page.locator("#confirmgo").click();
     await expect(tab).toContainText("None yet: no test has been run here.");
+    expect(errors).toEqual([]);
+});
+
+test("Capture Critical Testing Data: the runs development's waiting on listed with what's wanted and why; Run Critical Tests plays them all, one after another, followed as they go; each kept as its own test or run, and the capture copied out as one text; asked first with players in", async ({ page }) => {
+    const errors = [];
+    const played = [];
+    let release = null;
+
+    // (Each played here, as its script writes its report: the tests themselves are their own files')
+    const held = async (script, args) => {
+        played.push([path.basename(script), ...args.slice(0, -2).map(String)]);
+        await new Promise((resolve) => (release = resolve));
+    };
+
+    server.manage.serverTests.playing = async (script, args, onChild) => {
+        onChild({ kill() {} });
+        await held(script, args);
+        await writeFile(args.at(-1), JSON.stringify(args.includes("--gate") ? { gate: true, met: true, failed: false, rows: [1, 2, 3, 4, 5, 6], baselineFirst: true } : { players: 8, steps: 3600, views: { ms: 0.21, share: 0.2, bytesASecond: 4000, known: 7 }, step: { ms: 1.05 }, faults: 0 }));
+
+        return { out: "Played.\n", said: "", code: 0, killed: false };
+    };
+    server.manage.performance.playing = async (script, args, { onChild }) => {
+        onChild({ kill() {} });
+        await held(script, args);
+        await writeFile(args.at(-1), JSON.stringify(soakReport()));
+
+        return { said: "Passed\n", code: 0, killed: false };
+    };
+
+    const next = async () => {
+        await expect.poll(() => Boolean(release), { timeout: 30000 }).toBe(true);
+
+        const go = release;
+
+        release = null;
+        go();
+    };
+
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`http://localhost:${server.adminPort}/`);
+    await page.locator('[data-tab="servertests"]').click();
+
+    const panel = page.locator("#critical");
+    const rows = panel.locator("#criticalentries tbody tr");
+
+    // The list, as the server's version carries it: each run, what's wanted of it and why, about how long
+    await expect(panel.locator("h2")).toHaveText("Capture Critical Testing Data");
+    await expect(panel).toContainText("Nobody's in: a good time to run them.");
+    await expect(rows).toHaveCount(3);
+    await expect(panel.locator('tr[data-critical="views-flat-out"]')).toContainText("The view feed, flat out");
+    await expect(panel.locator('tr[data-critical="views-flat-out"]')).toContainText("Wanted: What the view feed costs a step");
+    await expect(panel.locator('tr[data-critical="gate-baseline"]')).toContainText("Why: Gate (a)'s first condition.");
+    await expect(panel.locator('tr[data-critical="worst-second-paced"]')).toContainText("25 players from views alone for 120 minutes, starting fights, the summary and arrivals paced by the second");
+    await expect(panel.locator('tr[data-critical="worst-second-paced"]')).toContainText("about 2 hours; a performance run; waited on since 2026-12-23");
+    await expect(rows.locator("td:last-child")).toHaveText(["Not yet", "Not yet", "Not yet"]);
+    await expect(panel.locator("#copycritical")).toHaveCount(0);
+
+    // One click: the first going, the rest to come; no other test begun meanwhile
+    await expect(panel.locator("#runcritical")).toHaveText("Run Critical Tests");
+    await panel.locator("#runcritical").click();
+    await expect(panel.locator("#criticalgoing")).toContainText("Going: 1 of 3, The view feed, flat out");
+    await expect(rows.locator("td:last-child")).toHaveText(["Going now", "To come", "To come"]);
+    await expect(page.locator('#servertests tr[data-test="load-quick"]').getByRole("button", { name: "Run" })).toBeDisabled();
+    await next();
+    await expect(panel.locator("#criticalgoing")).toContainText("Going: 2 of 3, Stage 1's gate", { timeout: 30000 });
+    await expect(rows.locator("td:last-child")).toHaveText(["Noted", "Going now", "To come"]);
+    await next();
+    await expect(panel.locator("#criticalgoing")).toContainText("Going: 3 of 3, 25 players from views alone for 120 minutes", { timeout: 30000 });
+    await next();
+
+    // Done: how each ended, each kept where its own tab keeps it, and the whole capture as one text
+    await expect(panel.locator("#criticallast")).toContainText("Last captured", { timeout: 30000 });
+    await expect(rows.locator("td:last-child")).toHaveText(["Noted", "Passed", "Passed"]);
+    expect(played.map(([script]) => script)).toEqual(["view-budget.js", "load.js", "view-soak.js"]);
+    expect(played[2]).toEqual(["view-soak.js", "--players", "25", "--minutes", "120", "--fights", "--feed-pace", "second", "--report-bytes"]);
+    await expect(page.locator('#servertestresults tr[data-test="load-gate"]')).toContainText("The baseline: this run, kept as this computer's first");
+    await expect(page.locator('#servertestresults tr[data-test="view-budget"]')).toContainText("Noted");
+    await panel.locator("#copycritical").click();
+
+    const text = await panel.locator("textarea.copy-out").inputValue();
+
+    expect(text).toMatch(/^Pellagos critical testing data/);
+    expect(text).toContain("In short: views-flat-out noted (not judged); gate-baseline passed; worst-second-paced passed");
+    expect(text).toContain("Wanted: Stage 1's gate on the Mac");
+    expect(text).toContain("Pellagos server test result");
+    expect(text).toContain("Pellagos performance test");
+
+    // With players in: asked first; not gone on with, nothing's begun
+    server.registry.entries.set("somewhere", { thread: { state: { present: 2 } } });
+
+    try {
+        await page.locator("#servertests").getByRole("button", { name: "Again" }).click();
+        await expect(panel).toContainText("2 players are in now: you'll be asked before they start.");
+        await panel.locator("#runcritical").click();
+        await expect(page.locator("#confirmtitle")).toHaveText("2 players are in");
+        await expect(page.locator("#confirm")).toContainText("The critical tests run on this computer");
+        await page.locator("#confirmback").click();
+        expect(server.manage.critical.status().going).toBe(false);
+    } finally {
+        server.registry.entries.delete("somewhere");
+    }
+
+    // (And what it kept put away, for the tests after)
+    await server.serverTestResults.clear();
+    await server.performanceRuns.clear();
     expect(errors).toEqual([]);
 });
 

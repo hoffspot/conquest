@@ -118,6 +118,11 @@
 //   DELETE /server/performance/going        the run going stopped
 //   GET    /server/performance/:id          a run whole: its statistics, what it said, and it all as text;
 //                                           DELETE /server/performance clears them
+//   GET    /server/critical                 Capture Critical Testing Data (criticaltests.js): the runs development's
+//                                           waiting on from this computer, what's going, and the last capture
+//   POST   /server/critical {confirmed?}    them all begun, one after another; with players in, `confirmed`
+//   DELETE /server/critical/going           the capture stopped: the one going, and none after it begun
+//   GET    /server/critical/report          the last capture as one text to paste: { text }
 //   GET, POST {label}, DELETE /server/creators[/:id]                  creator keys
 //   PUT    /server/certificate {key, cert}  a certificate of the owner's own (PEM) put in; DELETE takes it out
 //   GET    /server/certificate/acme         what a free certificate needs: routes, DNS hosts, the CA's terms
@@ -1339,6 +1344,26 @@ export function apiHandler(server, { mac = false } = {}) {
             admin(request);
 
             return { cleared: await server.performanceRuns.clear() };
+        }],
+        ["GET", /^\/server\/critical$/, { server: true }, async (request) => {
+            admin(request);
+
+            return manage.criticalState();
+        }],
+        ["POST", /^\/server\/critical$/, { server: true }, async (request, body) => {
+            const principal = admin(request);
+
+            return doing(async () => manage.startCritical({ confirmed: body?.confirmed === true, by: byOf(principal) }));
+        }],
+        ["DELETE", /^\/server\/critical\/going$/, { server: true }, async (request) => {
+            admin(request);
+
+            return manage.critical.stop();
+        }],
+        ["GET", /^\/server\/critical\/report$/, { server: true }, async (request) => {
+            admin(request);
+
+            return manage.criticalReport();
         }],
         ["GET", /^\/server\/history\/(day|week)$/, { server: true }, async (request, body, [, span]) => {
             admin(request);

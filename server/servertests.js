@@ -47,7 +47,7 @@ export const SERVER_TESTS = Object.freeze(
     [
         { id: "load-quick", group: "Load", label: "A quick look", about: "One short run of 8 players walking, to see that the load plays here.", minutes: 1, judged: false, runs: [walk(8, 20)] },
         { id: "load-table", group: "Load", label: "The baseline table", about: "8, 25, 50 and 100 players spread and walking, two minutes each: what a step costs and where, what each player's sent, memory.", minutes: 10, judged: false, runs: [8, 25, 50, 100].map((players) => walk(players)) },
-        { id: "load-gate", group: "Load", label: "Stage 1's gate", about: "100 spread walking, 100 spread with fights, an invasion and night, and 8 spread, each on two seeds, with its verdict.", minutes: 15, judged: true, runs: [{ title: "Stage 1's gate: six runs and its verdict", script: "load.js", kind: "gate", args: ["--gate"] }] },
+        { id: "load-gate", group: "Load", label: "Stage 1's gate", about: "100 spread walking, 100 spread with fights, an invasion and night, and 8 spread, each on two seeds, with its verdict. The first run here that misses no line is kept as this computer's baseline, and every run after is held to it.", minutes: 15, judged: true, runs: [{ title: "Stage 1's gate: six runs and its verdict", script: "load.js", kind: "gate", args: ["--gate"] }] },
         { id: "step-budget", group: "Step", label: "The step budget", about: "A world stepped for a minute as a world server steps it: no step over its budget, and what counting one for the metrics costs.", minutes: 2, judged: true, runs: [{ title: "A world's steps for 60 s, seed 2", script: "step-budget.js", kind: "step", args: ["--seconds", 60] }] },
         { id: "view-budget", group: "Step", label: "The view feed, flat out", about: "A replicated world of 8 players playing from views alone, stepped as fast as this computer goes for three minutes of its time: what the view feed costs a step with the processor kept busy. A soak's world steps at its own pace in a thread that's idle most of the time, which some computers run slowly, so this is the number to compare between machines.", minutes: 1, judged: false, runs: [{ title: "8 players from views alone, flat out, 180 s, seed 2", script: "view-budget.js", kind: "viewbudget", args: ["--players", 8, "--seconds", 180] }] },
         { id: "soak-10", group: "Soak", label: "Server soak, 10 minutes", about: "A second world server in a folder of its own, 4 players in Node each with a copy of the world: steps on time each minute, the world keeping its pace, everyone still in.", minutes: 11, judged: true, runs: [soak(10, 4)] },
@@ -71,6 +71,13 @@ export const SERVER_VERDICTS = Object.freeze(["pass", "noted", "stopped", "fail"
 
 /** How often the live server's looked at while a test runs (`sample`, ms); and the most kept of what a run said, and of a whole result's text (characters). */
 export const SERVER_TESTING = Object.freeze({ sample: 15000, said: 60000, text: 120000 });
+
+/**
+ * The file, in the server's data folder, of Stage 1's gate's baseline on this computer: the
+ * first gate run here that missed no line, which every run after is held to (scripts/load.js
+ * --baseline-kept).
+ */
+export const GATE_BASELINE_FILE = "gate-baseline.json";
 
 /** The test called `id`, or null. */
 export const serverTest = (id) => SERVER_TESTS.find((test) => test.id === id) ?? null;
@@ -110,6 +117,8 @@ export function numbersOf(kind, report) {
                 return [
                     ["The gate", report.met === true ? "met" : report.failed ? "not met" : report.gate === false ? "not the gate's runs" : "no line missed, but not called: there was no baseline to hold the regression to"],
                     ...(Array.isArray(report.rows) ? [["Lines judged", String(report.rows.length)]] : []),
+                    // (What the regression was held to: this computer's first gate run, scripts/load.js --baseline-kept)
+                    ...(report.baselineFirst ? [["The baseline", "this run, kept as this computer's first"]] : typeof report.baselineKept === "string" ? [["The baseline", `this computer's first gate run, of ${report.baselineKept.slice(0, 10)}`]] : []),
                 ];
             case "step":
                 return [
@@ -209,11 +218,12 @@ export class ServerTestRunner {
      * @param {{ add: Function }} [options.store] - Where results are kept (storage/servertests.js).
      * @param {Function} [options.play] - Plays a run ((script, args, onChild) => Promise<{ out, said, code, killed }>): the tests' own.
      * @param {string} [options.scripts] - The folder the scripts are in.
+     * @param {string} [options.kept] - The folder what a test keeps between runs is in (Stage 1's gate's baseline, GATE_BASELINE_FILE): none kept without it.
      * @param {() => number} [options.now]
      * @param {number} [options.sample] - How often the live server's looked at meanwhile (ms).
      */
-    constructor({ look = idle, store = null, play: playing = play, scripts = path.join(ROOT, "scripts"), now = Date.now, sample = SERVER_TESTING.sample } = {}) {
-        Object.assign(this, { look, store, playing, scripts, now, sample });
+    constructor({ look = idle, store = null, play: playing = play, scripts = path.join(ROOT, "scripts"), kept = null, now = Date.now, sample = SERVER_TESTING.sample } = {}) {
+        Object.assign(this, { look, store, playing, scripts, kept, now, sample });
 
         /** What's going: { test, label, started, run, runs, title, by, pack, queue (the tests still to come), stopped }, or null. */
         this.state = null;
@@ -323,7 +333,7 @@ export class ServerTestRunner {
                 const folder = await mkdtemp(path.join(os.tmpdir(), "pellagos-servertest-"));
                 const out = path.join(folder, "report.json");
                 const began = this.now();
-                const { out: words, said, code, killed } = await this.playing(path.join(this.scripts, run.script), [...run.args, "--out", out], (child) => (this.child = child));
+                const { out: words, said, code, killed } = await this.playing(path.join(this.scripts, run.script), [...run.args, ...(run.kind === "gate" && this.kept ? ["--baseline-kept", path.join(this.kept, GATE_BASELINE_FILE)] : []), "--out", out], (child) => (this.child = child));
 
                 this.child = null;
                 failed ||= code !== 0 && !killed;
