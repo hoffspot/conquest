@@ -182,7 +182,7 @@ export function performanceText(result) {
         lines.push(
             "",
             `Steps: ${stats.step?.count ?? "?"}; mean ${ms(stats.step?.mean, 2)}; half within ${ms(stats.step?.p50)}, 90 in a hundred within ${ms(stats.step?.p90)}, 99 within ${ms(stats.step?.p99)}`,
-            `Worst minute's 99th percentile ${ms(stats.judged.worstP99)}; minutes over the budget ${stats.judged.slowMinutes ?? "?"}; pace kept ${percent(stats.judged.pace, 1)}`,
+            `Worst minute's 99th percentile ${stats.judged.timed === 0 ? "not judged (no minute after its warming)" : ms(stats.judged.worstP99)}; minutes over the budget ${stats.judged.slowMinutes ?? "?"}; pace kept ${percent(stats.judged.pace, 1)}`,
             ...(stats.views ? [`Views: ${ms(stats.views.ms, 2)} a step${Number.isFinite(stats.views.apart) ? ` on the world's thread, ${ms(stats.views.apart, 2)} on their own` : ""}; ${Math.round(stats.views.bytesASecond ?? 0)} bytes a second each player`] : []),
             ...(stats.viewers ? [`Players: ${stats.viewers.players} sent views, ${Math.round(stats.viewers.bytesASecond ?? 0)} bytes a second each on the mean (the dearest ${Math.round(stats.viewers.most ?? 0)}${Number.isFinite(stats.viewers.worstSecond) ? `; ${Math.round(stats.viewers.worstSecond)} in anyone's worst second` : ""}); frames within ${ms(stats.viewers.arrivals?.p99, 0)} of the last 99 times in a hundred, ${stats.viewers.faults ?? 0} faults`] : []),
             "",

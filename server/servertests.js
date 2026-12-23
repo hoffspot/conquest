@@ -33,7 +33,7 @@ import { NET_VERSION } from "../client/js/core/netplay.js";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** The scripts the tests play, in scripts/ (and the restore drill's, restoredrills.js): what a release of the server carries of them (scripts/build-mac-app.js copyServer). */
-export const SERVER_TEST_SCRIPTS = Object.freeze(["load.js", "step-budget.js", "server-soak.js", "view-soak.js", "stage2.js", "drain-drill.js", "restore-drill.js", "trade-soak.js"]);
+export const SERVER_TEST_SCRIPTS = Object.freeze(["load.js", "step-budget.js", "view-budget.js", "server-soak.js", "view-soak.js", "stage2.js", "drain-drill.js", "restore-drill.js", "trade-soak.js"]);
 
 const walk = (players, seconds = 120) => ({ title: `${players} players spread, walking, ${seconds} s, seed 2`, script: "load.js", kind: "load", args: ["--players", players, "--layout", "spread", "--activity", "walk", "--seconds", seconds, "--seed", 2] });
 const soak = (minutes, players, thin = 0) => ({ title: `${players} players${thin ? ` and ${thin} thin ones` : ""} for ${minutes} minutes`, script: "server-soak.js", kind: "soak", args: ["--minutes", minutes, "--players", players, ...(thin ? ["--thin", thin] : [])] });
@@ -49,6 +49,7 @@ export const SERVER_TESTS = Object.freeze(
         { id: "load-table", group: "Load", label: "The baseline table", about: "8, 25, 50 and 100 players spread and walking, two minutes each: what a step costs and where, what each player's sent, memory.", minutes: 10, judged: false, runs: [8, 25, 50, 100].map((players) => walk(players)) },
         { id: "load-gate", group: "Load", label: "Stage 1's gate", about: "100 spread walking, 100 spread with fights, an invasion and night, and 8 spread, each on two seeds, with its verdict.", minutes: 15, judged: true, runs: [{ title: "Stage 1's gate: six runs and its verdict", script: "load.js", kind: "gate", args: ["--gate"] }] },
         { id: "step-budget", group: "Step", label: "The step budget", about: "A world stepped for a minute as a world server steps it: no step over its budget, and what counting one for the metrics costs.", minutes: 2, judged: true, runs: [{ title: "A world's steps for 60 s, seed 2", script: "step-budget.js", kind: "step", args: ["--seconds", 60] }] },
+        { id: "view-budget", group: "Step", label: "The view feed, flat out", about: "A replicated world of 8 players playing from views alone, stepped as fast as this computer goes for three minutes of its time: what the view feed costs a step with the processor kept busy. A soak's world steps at its own pace in a thread that's idle most of the time, which some computers run slowly, so this is the number to compare between machines.", minutes: 1, judged: false, runs: [{ title: "8 players from views alone, flat out, 180 s, seed 2", script: "view-budget.js", kind: "viewbudget", args: ["--players", 8, "--seconds", 180] }] },
         { id: "soak-10", group: "Soak", label: "Server soak, 10 minutes", about: "A second world server in a folder of its own, 4 players in Node each with a copy of the world: steps on time each minute, the world keeping its pace, everyone still in.", minutes: 11, judged: true, runs: [soak(10, 4)] },
         { id: "soak-thin", group: "Soak", label: "Server soak with a crowd, 10 minutes", about: "The same with 25 thin players besides (they hold no copy of the world): a world of 29.", minutes: 11, judged: true, runs: [soak(10, 4, 25)] },
         { id: "soak-sockets", group: "Soak", label: "Server soak with 300 links open, 3 minutes", about: "2 players in a world, and 300 more links to the play socket held open at once all the while: none refused, the server holding them all. What a Mac must take with its limit on open files.", minutes: 4, judged: true, runs: [{ title: "2 players and 300 links held open for 3 minutes", script: "server-soak.js", kind: "soak", args: ["--minutes", 3, "--players", 2, "--sockets", 300] }] },
@@ -120,12 +121,23 @@ export function numbersOf(kind, report) {
                     ["Steps over the budget", String(Array.isArray(report.over) ? report.over.length : "?")],
                     ["Heap", Number.isFinite(report.heap) ? `${report.heap} MB` : "?"],
                 ];
+            case "viewbudget":
+                return [
+                    ["Players", String(report.players ?? "?")],
+                    ["Steps", String(report.steps ?? "?")],
+                    ["Views, a step, flat out", ms(report.views?.ms, 3)],
+                    ["Of the whole step", `${percent(report.views?.share)} of ${ms(report.step?.ms, 3)}`],
+                    ["Views sent to each player", Number.isFinite(report.views?.bytesASecond) ? `${report.views.bytesASecond} bytes a second` : "?"],
+                    ["Known of each", String(report.views?.known ?? "?")],
+                    ["Faults in the players' mirrors", String(report.faults ?? "?")],
+                ];
             case "soak":
             case "view":
                 return [
                     ["Players", String((report.options?.players ?? 0) + (report.options?.thin ?? 0))],
                     ["Minutes", String(report.minutes ?? "?")],
-                    ["Steps' worst minute, 99th percentile", ms(report.judged?.worstP99)],
+                    // (A run no longer than its warming has no minute judged: its 0 isn't a time)
+                    ["Steps' worst minute, 99th percentile", report.judged?.timed === 0 ? "not judged (no minute after its warming)" : ms(report.judged?.worstP99)],
                     ["Pace kept", percent(report.judged?.pace)],
                     ["World's memory at the end", mb(report.judged?.latest)],
                     ["Memory's growth after the first hour", report.judged?.settled ? percent(report.judged.growth) : "not judged (under an hour)"],

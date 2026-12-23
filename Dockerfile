@@ -26,6 +26,7 @@ COPY client ./client
 # (What the server's own tests play, from its admin page: server/servertests.js)
 COPY scripts/load.js ./scripts/load.js
 COPY scripts/step-budget.js ./scripts/step-budget.js
+COPY scripts/view-budget.js ./scripts/view-budget.js
 COPY scripts/server-soak.js ./scripts/server-soak.js
 COPY scripts/view-soak.js ./scripts/view-soak.js
 COPY scripts/stage2.js ./scripts/stage2.js

@@ -2367,6 +2367,7 @@ nothing of this server's worlds is touched.
 | Load | The baseline table | 10 min | 8, 25, 50 and 100 players spread and walking: what a step costs and where, what each player's sent, memory (the plan's 0-11). Noted, not judged |
 | Load | Stage 1's gate | 15 min | Its six runs and its verdict (1-14) |
 | Step | The step budget | 2 min | A world stepped for a minute: no step over its budget |
+| Step | The view feed, flat out | 1 min | 8 players playing from views alone, stepped as fast as the computer goes: what the view feed costs a step with the processor kept busy, to compare between machines (a soak's paced world can read high on a computer that runs an idle thread slowly). Noted, not judged. Not in the pack |
 | Soak | Server soak, 10 minutes | 11 min | 4 players with a copy of the world each: steps on time, the world keeping its pace, everyone still in |
 | Soak | Server soak with a crowd | 11 min | The same with 25 thin players besides |
 | Soak | Server soak with 300 links open | 4 min | 2 players, and 300 more links to the play socket held open at once: none refused (6C-5: what a Mac must take with its limit on open files) |
@@ -2397,7 +2398,7 @@ nothing of this server's worlds is touched.
   Where the page isn't let copy, the text is shown selected to copy by hand. **Clear** lets
   them all go.
 
-A release carries the scripts they play (`scripts/load.js`, `step-budget.js`, `server-soak.js`,
+A release carries the scripts they play (`scripts/load.js`, `step-budget.js`, `view-budget.js`, `server-soak.js`,
 `view-soak.js`, `stage2.js`, `drain-drill.js`, `restore-drill.js`, `trade-soak.js`: the Mac app, the Linux archive and the Docker
 image). The routes are the admin's alone: `GET /api/v1/server/servertests` (the tests, what's
 going, who's in, the results without their text), `POST {test}`, `{tests}` or `{pack: true}`

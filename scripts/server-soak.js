@@ -275,7 +275,8 @@ export function stayed(reports) {
  * after `settle` minutes, every minute's 99th-percentile step from minute `warm` on under a
  * step's time, and the world's pace over those minutes (the share of its clock's time it played:
  * each sample's `ms` gone by less the `dropped` it let go of) no less than `pace`. Returns
- * { flat, settled (bytes, an hour in), latest (bytes, at the end), growth (share), worstP99,
+ * { flat, settled (bytes, an hour in), latest (bytes, at the end), growth (share), timed (how many
+ * minutes' steps were judged: none, of a run no longer than its warming), worstP99,
  * slowMinutes, pace (1 with nothing let go, or none timed), dropped (ms), failures }.
  */
 export function judge(samples, { settle = SERVER_SOAK.settle, growth = SERVER_SOAK.growth, warm = SERVER_SOAK.warm, step = STEP_MS, pace = SERVER_SOAK.pace } = {}) {
@@ -307,7 +308,7 @@ export function judge(samples, { settle = SERVER_SOAK.settle, growth = SERVER_SO
         failures.push(`the world played ${(kept * 100).toFixed(1)}% of its clock's time, letting ${(dropped / 1000).toFixed(1)} s go (it's to keep ${pace * 100}%)`);
     }
 
-    return { flat: !settled || grew <= growth, settled, latest, growth: grew, worstP99: Math.max(0, ...timed.map((sample) => sample.world.p99)), slowMinutes: slow.length, pace: kept, dropped, failures };
+    return { flat: !settled || grew <= growth, settled, latest, growth: grew, timed: timed.length, worstP99: Math.max(0, ...timed.map((sample) => sample.world.p99)), slowMinutes: slow.length, pace: kept, dropped, failures };
 }
 
 /**
@@ -814,7 +815,7 @@ if (values.join) {
         console.log(`Links held open beside the players': ${report.sockets.asked} asked for at once, the server's most ${report.sockets.most}; ${report.sockets.opened} opened and ${report.sockets.answered} answered in all, ${report.sockets.refused} refused`);
     }
 
-    console.log(`Memory ${judged.settled ? `${Math.round(judged.settled / 1048576)} MB an hour in, ${Math.round(judged.latest / 1048576)} MB at the end (${judged.growth >= 0 ? "+" : ""}${Math.round(judged.growth * 100)}%)` : "not yet an hour in"}; steps' worst minute p99 ${judged.worstP99.toFixed(1)} ms; pace ${(judged.pace * 100).toFixed(1)}%`);
+    console.log(`Memory ${judged.settled ? `${Math.round(judged.settled / 1048576)} MB an hour in, ${Math.round(judged.latest / 1048576)} MB at the end (${judged.growth >= 0 ? "+" : ""}${Math.round(judged.growth * 100)}%)` : "not yet an hour in"}; steps' worst minute p99 ${judged.timed === 0 ? "not judged (no minute after its warming)" : `${judged.worstP99.toFixed(1)} ms`}; pace ${(judged.pace * 100).toFixed(1)}%`);
     if (report.options.untimed && judged.failures.length) {
         console.log(`Said, not judged (--untimed):\n${judged.failures.map((why) => `  ${why}`).join("\n")}`);
     }

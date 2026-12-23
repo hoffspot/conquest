@@ -520,7 +520,7 @@ if (values["join-view"]) {
         console.log(`The supervisor's event loop ran ${report.loop.mean.toFixed(2)} ms late on the mean; its worst minute's 99th percentile ${report.loop.p99.toFixed(2)} ms, the worst of all ${report.loop.max.toFixed(2)} ms`);
     }
 
-    console.log(`Memory ${judged.settled ? `${Math.round(judged.settled / 1048576)} MB an hour in, ${Math.round(judged.latest / 1048576)} MB at the end (${judged.growth >= 0 ? "+" : ""}${Math.round(judged.growth * 100)}%)` : "not yet an hour in"}; steps' worst minute p99 ${judged.worstP99.toFixed(1)} ms; pace ${(judged.pace * 100).toFixed(1)}%`);
+    console.log(`Memory ${judged.settled ? `${Math.round(judged.settled / 1048576)} MB an hour in, ${Math.round(judged.latest / 1048576)} MB at the end (${judged.growth >= 0 ? "+" : ""}${Math.round(judged.growth * 100)}%)` : "not yet an hour in"}; steps' worst minute p99 ${judged.timed === 0 ? "not judged (no minute after its warming)" : `${judged.worstP99.toFixed(1)} ms`}; pace ${(judged.pace * 100).toFixed(1)}%`);
     console.log(report.failures.length ? `Failed:\n${report.failures.map((why) => `  ${why}`).join("\n")}` : "Passed");
     process.exit(report.failures.length ? 1 : 0);
 }
