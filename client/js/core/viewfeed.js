@@ -54,6 +54,20 @@ export const EVENTS = Object.freeze({ must: 900, may: 160, one: 800, big: 60000 
  */
 export const ENTERS = Object.freeze({ frame: 1000 });
 
+/**
+ * What's told of the world at large and of who's come, held to so many bytes a second for each
+ * game (`second`; `paces`: the feed's `pace`, "frame" as it ever was, a frame's worth whenever
+ * a frame may carry some, or "second"). A war's turn changes every force and many of the works
+ * at once, 26 KB of the summary, and an invasion's come is 14 KB of who its soldiers are: told
+ * as fast as a quick link takes them, that was 47 KB in a second for a game sent 5 on the mean
+ * (64 on the owner's Mac, where a client's worst second may be 30: the scaling plan's gate
+ * (b)). Held to this, they're told over the two or three seconds after: none of it is how
+ * anyone stands or what they did. Each game has what's come to it since its last frame and no
+ * more than `saved` steps' worth kept, and what it's told is taken from that: told while any's
+ * left, so one thing longer than what's left is still told, and owed for.
+ */
+export const PACE = Object.freeze({ paces: Object.freeze(["frame", "second"]), second: 8 * 1024, saved: 2 });
+
 /** How the feed runs: not at all, or dark (frames made and counted, never sent). */
 export const VIEW_MODES = Object.freeze(["off", "dark", "on"]);
 
@@ -230,6 +244,9 @@ export class ViewFeed {
 
         /** How many bytes a frame may take (core/view.js VIEW.budget unless it's set). */
         this.budget = VIEW.budget;
+
+        /** How the summary and who's come are paced (PACE.paces): "frame" unless it's set. */
+        this.pace = PACE.paces[0];
 
         /** Everyone anyone knows of, as quantised. */
         this.state = new ViewState();
@@ -633,7 +650,7 @@ export class ViewFeed {
     }
 
     #viewer(id) {
-        const viewer = { id, phase: this.#joined++ % KNOWN.every, list: [], byActor: new Map(), byIndex: new Array(KNOWN.most).fill(null), free: Array.from({ length: KNOWN.most }, (_, k) => KNOWN.most - 1 - k), leaves: [], owed: [], ids: new Set(), done: null, self: null, selfKeys: null, summarySent: null, entering: 0, patches: new Map(), summaryAt: null, atTold: null, frames: 0, bytes: 0, records: 0, events: 0, dropped: 0, enters: 0, packer: new EventPacker(), lag: { level: 0, waiting: 0, seen: -1, unsaid: [], sent: -Infinity, changed: -Infinity, calm: 0, over: null, least: Infinity, before: Infinity, next: Infinity, since: 0 } };
+        const viewer = { id, phase: this.#joined++ % KNOWN.every, list: [], byActor: new Map(), byIndex: new Array(KNOWN.most).fill(null), free: Array.from({ length: KNOWN.most }, (_, k) => KNOWN.most - 1 - k), leaves: [], owed: [], ids: new Set(), done: null, self: null, selfKeys: null, summarySent: null, allowed: PACE.saved * (PACE.second / (1000 / STEP)), allowedAt: null, entering: 0, patches: new Map(), summaryAt: null, atTold: null, frames: 0, bytes: 0, records: 0, events: 0, dropped: 0, enters: 0, packer: new EventPacker(), lag: { level: 0, waiting: 0, seen: -1, unsaid: [], sent: -Infinity, changed: -Infinity, calm: 0, over: null, least: Infinity, before: Infinity, next: Infinity, since: 0 } };
 
         this.viewers.set(id, viewer);
 
@@ -860,6 +877,17 @@ export class ViewFeed {
         // (Half as much, and half again, for a link that isn't keeping up: LAG)
         let [known, budget] = [viewer.list, Math.max(VIEW.header + 32, this.budget >> viewer.lag.level)];
 
+        // (What it may be told this frame of the world at large and of who's come, where that's
+        // paced by the second: PACE)
+        const paced = this.pace === "second";
+
+        if (paced) {
+            const each = (PACE.second / (1000 / STEP)) >> viewer.lag.level;
+
+            viewer.allowed = Math.min(PACE.saved * each, viewer.allowed + each * (viewer.allowedAt === null ? 0 : Math.max(0, step - viewer.allowedAt)));
+            viewer.allowedAt = step;
+        }
+
         // (Who's come into the known set and not been told of yet: as many as a frame takes, in
         // their order, the rest next frame; only those told of have how they are told)
         if (viewer.entering) {
@@ -883,9 +911,11 @@ export class ViewFeed {
                     const text = as ? `[${entry.index},${JSON.stringify(who)},${as}]` : `[${entry.index},${JSON.stringify(who)}]`;
                     const length = bytesOf(text) + 1;
 
-                    if (size + length > ENTERS.frame >> viewer.lag.level && texts.length) {
+                    if ((size + length > ENTERS.frame >> viewer.lag.level && texts.length) || (paced && viewer.allowed <= 0)) {
                         break;
                     }
+
+                    viewer.allowed -= paced ? length : 0;
 
                     texts.push(text);
                     size += length;
@@ -932,7 +962,7 @@ export class ViewFeed {
             const waits = viewer.lag.seen >= 0 && viewer.summarySent !== null && viewer.lag.seen < viewer.summarySent && step - viewer.summarySent < SUMMARY_WAIT;
 
             for (const [key, patch] of viewer.patches) {
-                if (waits && SHARED_PARTS.has(patch[0])) {
+                if ((waits || (paced && viewer.allowed <= 0)) && SHARED_PARTS.has(patch[0])) {
                     continue;
                 }
 
@@ -954,6 +984,7 @@ export class ViewFeed {
                 }
 
                 size += length;
+                viewer.allowed -= paced && SHARED_PARTS.has(patch[0]) ? length : 0;
                 viewer.patches.delete(key);
                 (patch[0] === "own" ? mine : others).push(patch);
             }

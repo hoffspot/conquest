@@ -3077,7 +3077,7 @@ async function renderPerformance() {
             status.textContent = "Copying wasn't allowed here: it's selected below to copy yourself.";
         }
     };
-    const chosen = (PERF.chosen ??= { players: limits.players.usual, minutes: limits.minutes.usual, fights: true, oneTown: false, feedThread: limits.feedThreads[0] });
+    const chosen = (PERF.chosen ??= { players: limits.players.usual, minutes: limits.minutes.usual, fights: true, oneTown: false, feedThread: limits.feedThreads[0], feedPace: limits.feedPaces?.[0] ?? "frame" });
     const number = (name, { least, most }) => h("input", { type: "number", name, min: least, max: most, step: 1, value: chosen[name], required: true, onInput: (event) => (chosen[name] = event.target.valueAsNumber) });
     const tick = (name) => h("input", { type: "checkbox", name, checked: chosen[name], onChange: (event) => (chosen[name] = event.target.checked) });
     const begin = async () => {
@@ -3133,6 +3133,12 @@ async function renderPerformance() {
                               {},
                               "The views are made",
                               h("select", { name: "feedThread", onChange: (event) => (chosen.feedThread = event.target.value) }, limits.feedThreads.map((where) => h("option", { value: where, selected: chosen.feedThread === where }, where === "own" ? "on a thread of their own" : "on the world's thread (as shipped)"))),
+                          ),
+                          h(
+                              "label",
+                              {},
+                              "The war's news and who's come are told",
+                              h("select", { name: "feedPace", onChange: (event) => (chosen.feedPace = event.target.value) }, (limits.feedPaces ?? ["frame"]).map((pace) => h("option", { value: pace, selected: chosen.feedPace === pace }, pace === "second" ? "no more than 8 KB a second each" : "as fast as each link takes them (as shipped)"))),
                           ),
                           h("div", { class: "row" }, h("button", { type: "submit", class: "primary", disabled: testing }, "Run the soak")),
                       ),

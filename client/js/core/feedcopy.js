@@ -210,13 +210,17 @@ export class FeedCopy {
             return;
         }
 
-        const { step, mode, budget, ops, events, players, parties = null, partyIds = null, dress = [], hostile = [] } = message;
+        const { step, mode, budget, pace = null, ops, events, players, parties = null, partyIds = null, dress = [], hostile = [] } = message;
 
         this.#step = step;
         feed.mode = mode;
 
         if (budget !== null && budget !== undefined) {
             feed.budget = budget;
+        }
+
+        if (pace !== null) {
+            feed.pace = pace;
         }
 
         this.#everyone(message);

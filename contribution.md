@@ -826,6 +826,13 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
        or to how frames reach the supervisor, run `test/view-soak.test.js` and
        `test/server-soak.test.js`, which play it under both netcodes, and
        `npm run soak:view -- --players 25 --fights --feed-thread own`.
+     - What a frame carries of the world's summary and of who's come is paced by the feed
+       (`client/js/core/viewfeed.js` `PACE`; the server's `feedPace` setting, `frame` as it
+       ships, `second` to hold them to 8 KB a second each player). After a change to either
+       pacing, run `test/viewfeed.test.js` and
+       `npm run soak:view -- --players 25 --minutes 11 --fights --feed-pace second`: its
+       line "The worst second" says when it fell, whose it was and what its bytes were. A
+       war's turn at ten minutes of the world's time is the worst of a short run.
      - Such a game makes a building's or dungeon's floors itself, from the world's seed and
        what the summary says of each dungeon (`Host.keepNear`, `client/js/core/host.js`).
        Anything new that a floor's making depends on and the seed doesn't give goes in the

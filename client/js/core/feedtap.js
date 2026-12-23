@@ -79,6 +79,9 @@ export class FeedTap {
         /** As the feed's (core/viewfeed.js): what it'd be allowed a frame, said across. */
         this.budget = null;
 
+        /** As the feed's (core/viewfeed.js PACE): how the summary and who's come are paced, said across. */
+        this.pace = null;
+
         /** Each player as this side has them, by id: { id, ids (whom they've been told of), level (LAG), phase, done, epoch }. */
         this.viewers = new Map();
 
@@ -366,7 +369,7 @@ export class FeedTap {
         }
 
         const { order, nums, made } = this.#everyone(battle);
-        const message = { step, mode: this.#mode, budget: this.budget, ops: this.#ops, order, nums, made, events, players };
+        const message = { step, mode: this.#mode, budget: this.budget, pace: this.pace, ops: this.#ops, order, nums, made, events, players };
 
         this.#ops = [];
 

@@ -1399,6 +1399,23 @@ is 1.27 ms of a step; the tap is about 0.3, and a step's word 0.07 ms to copy. B
 world, as every world runs today, nothing changes: the feed's frames are the same to the
 byte.
 
+**The pace, and its setting** (change 174). What a frame carries beside how those near stand
+is the world's summary (the war's map, who's in, the news) and who's newly come into view. As
+it ships (**feedPace** `frame`) each is told a frame's worth whenever a frame may carry some:
+6 KB of the summary a frame as fast as the game says it's seen the last, 1 KB of who's come
+every frame. A war's turn changes every force and many works at once, and an invasion's
+coming brings its soldiers into view together: a soak's worst second for one player was 47 KB
+on the container and 64 KB on the owner's Mac, where the mean is 5 to 9 and the scaling
+plan's gate (b) allows 30. Set to `second`, a world started after holds the two together to
+8 KB a second for each player (`core/viewfeed.js` `PACE`: what a step brings, two steps'
+worth saved at the most, and one thing told while any's left, so nothing is ever too long to
+tell). The news of a turn and a crowd's faces then come over two or three seconds. How
+anyone stands, what they do, what's the player's own (their record, their trades and
+invitations) and the events are told as before. A link that's behind has half the pace, and
+half again, as it has of everything (`LAG`). The view soak plays it with `--feed-pace
+second`, and says of its worst second when it fell, whose it was, and what its bytes were
+(by section, and the summary by its parts).
+
 **The thread, and its setting** (change 155). The server's **feedThread** setting is `world`
 as it ships: the feed on the world's own thread, as ever. Set to `own`, a world started after
 has a thread for its feed (`server/feed-worker.js`), begun by the world's thread, which gives
@@ -2417,7 +2434,9 @@ goes: a server test's soak answers pass or fail with a few numbers; this keeps t
   judged), whether the players start fights (field battles among them, on as the page opens),
   whether they're all in one town, and where the views are made (the world's thread, as
   shipped, or a thread of their own: the `feedThread` setting's two values, for that run only;
-  the server's own setting isn't changed).
+  the server's own setting isn't changed), and how the war's news and who's come are paced (as
+  fast as each link takes them, as shipped, or 8 KB a second each: the `feedPace` setting's
+  two values, the same way).
 - **How it runs**: as a server test does, in a process of its own on the server's computer: a
   second, throwaway server in a folder of its own with pretend players, each sent views of one
   world. Nothing of this server's worlds is touched, but it takes the processors they're
@@ -2449,7 +2468,7 @@ Its numbers are this computer's, with whatever else it was doing: compare runs m
 way on the same machine, and run it with nobody in. The routes are the admin's alone: `GET
 /api/v1/server/performance` (what can be asked for, the run going and its last lines, who's
 in, whether a server test is going, the runs in short), `POST {options: {players, minutes,
-fights, oneTown, feedThread}}` (with players in, only with `confirmed: true`; else 409
+fights, oneTown, feedThread, feedPace}}` (with players in, only with `confirmed: true`; else 409
 `players-in`; 409 `performance` for what isn't a run or while a test is going), `DELETE
 /api/v1/server/performance/going` (stop), `GET /api/v1/server/performance/:id` (a run whole:
 its statistics, what it said, and it all as text; 404 `no-run`) and `DELETE

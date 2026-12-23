@@ -8,7 +8,7 @@ import { Hosting, NET_VERSION } from "../client/js/core/netplay.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { COUNTERS, FLUSH_PASSES } from "../client/js/core/probe.js";
 import { cmOf, decodeFrame, NONE, VIEW, WHO, whoOf } from "../client/js/core/view.js";
-import { ENTERS, KNOWN, sameWho, VIEW_MODES, ViewFeed } from "../client/js/core/viewfeed.js";
+import { ENTERS, KNOWN, PACE, sameWho, VIEW_MODES, ViewFeed } from "../client/js/core/viewfeed.js";
 import { encode } from "../client/js/core/wire.js";
 import { startFor } from "../client/js/core/worldplan/plan.js";
 
@@ -277,6 +277,44 @@ describe("the view feed (core/viewfeed.js)", () => {
         assert.equal(feed.viewers.size, 0);
         assert.equal(feed.state.size, 0);
         assert.equal(feed.known.size, 0);
+    });
+
+    it("tells of a crowd come at once a frame's worth every frame as it ships, and paced by the second (PACE) no more than its bytes a second, all of them told in the end either way", () => {
+        const told = (pace) => {
+            const me = someone(0, 0);
+            const crowd = Array.from({ length: 200 }, (_, k) => someone(10 + (k % 20) * 3, Math.floor(k / 20) * 3, { name: `Soldier of the Ninth Company ${k}` }));
+            const { feed } = feedOf(worldOf([me, ...crowd], [me]));
+            const seconds = [];
+            const base = feed.onFrame;
+
+            if (pace) {
+                feed.pace = pace;
+            }
+
+            feed.onFrame = (id, bytes, step) => {
+                base(id, bytes, step);
+                seconds[Math.floor(step / 20)] = (seconds[Math.floor(step / 20)] ?? 0) + (decodeFrame(bytes).sections.enters?.length ?? 0);
+            };
+
+            for (let step = 0; step < 100; step++) {
+                feed.flush(step);
+            }
+
+            assert.equal(feed.viewers.get(me.id).enters, 201, "everyone told of in the end");
+
+            return Math.max(...seconds);
+        };
+
+        assert.deepEqual(PACE.paces, ["frame", "second"]);
+        assert.equal(new ViewFeed(worldOf([], [])).pace, "frame", "as it ever was unless it's set");
+
+        const [shipped, paced] = [told(null), told("second")];
+        const each = PACE.second / 20;
+
+        assert.ok(shipped > PACE.second * 1.3, `${shipped} bytes of who's come in a second, as shipped`);
+        // (What a second brings, what was saved, and the one that's told while any's left)
+        assert.ok(paced <= PACE.second + PACE.saved * each + 400, `${paced} bytes in a second, paced`);
+        assert.ok(paced >= PACE.second * 0.8, `${paced} bytes: no slower than its pace`);
     });
 
     it("keeps whom the hero's aiming at and whoever's aiming at it however far off, and says whom someone's aiming at once the player knows of them", () => {

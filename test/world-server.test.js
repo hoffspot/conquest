@@ -2460,6 +2460,30 @@ describe("where a world's views are made (the server's feedThread setting; the s
     });
 });
 
+describe("how a world's summary and arrivals are paced (the server's feedPace setting; core/viewfeed.js PACE)", () => {
+    it("is a frame's worth a frame as it ships; set to the second, a world started after takes it, and one going already is as it was", async () => {
+        const server = await serve();
+
+        assert.equal(server.settings.get("feedPace"), "frame");
+
+        const first = await server.createWorld({ name: "Onewick", race: "human", seed: 3 });
+
+        await server.manage.start(first.world);
+        await until(() => server.registry.lifeOf(first.world).state?.feedPace, "its thread to say how it's paced");
+        assert.equal(server.registry.lifeOf(first.world).state.feedPace, "frame");
+
+        assert.equal((await server.settings.change({ feedPace: "minute" })).ok, false, "(only what it knows of)");
+        assert.equal((await server.settings.change({ feedPace: "second" })).ok, true);
+
+        const second = await server.createWorld({ name: "Twowick", race: "human", seed: 4 });
+
+        await server.manage.start(second.world);
+        await until(() => server.registry.lifeOf(second.world).state?.feedPace, "its thread to say how it's paced");
+        assert.equal(server.registry.lifeOf(second.world).state.feedPace, "second");
+        assert.equal(server.registry.lifeOf(first.world).state.feedPace, "frame", "(one going already is as it was till it's next started)");
+    });
+});
+
 describe("how often a world's saved (the server's saveEvery setting; the scaling plan's 6D-7)", () => {
     it("is each war turn as it ships; set to twice a turn, a world started after takes it; and each save's hold on the world's thread is in its metrics", async () => {
         const server = await serve();
