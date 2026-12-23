@@ -761,7 +761,14 @@ export class ViewBot {
         const of = Math.floor((frame.step * STEP_MS) / 1000);
         const told = of === this.told.at ? this.told : { at: of, bytes: 0, frames: 0, biggest: 0, events: 0 };
 
-        this.told = { at: of, bytes: told.bytes + bytes.length, frames: told.frames + 1, biggest: Math.max(told.biggest, bytes.length), events: told.events + this.mirror.events.length };
+        // (What its bytes were: each section's, as its text's length, and how many records)
+        const parts = { ...told.parts, records: (told.parts?.records ?? 0) + frame.records.length };
+
+        for (const [name, held] of Object.entries(frame.sections)) {
+            parts[name] = (parts[name] ?? 0) + (held?.length ?? 4);
+        }
+
+        this.told = { at: of, bytes: told.bytes + bytes.length, frames: told.frames + 1, biggest: Math.max(told.biggest, bytes.length), events: told.events + this.mirror.events.length, parts };
         this.worstTold = this.told.bytes > this.worstTold.bytes ? this.told : this.worstTold;
         this.first = this.first < 0 ? frame.step : this.first;
         this.step = frame.step;

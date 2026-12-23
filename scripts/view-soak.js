@@ -515,7 +515,7 @@ if (values["join-view"]) {
     if (seen.worstCame && seen.worstTold) {
         const minute = (seconds) => (seconds / 60).toFixed(1);
 
-        console.log(`The worst second: ${(seen.worstCame.bytes / 1024).toFixed(1)} KB as it came to ${seen.worstCame.name}, ${minute((seen.worstCame.step * STEP_MS) / 1000)} min into the world's time; by the world's own seconds ${(seen.worstTold.bytes / 1024).toFixed(1)} KB told ${seen.worstTold.name} at ${minute(seen.worstTold.at)} min, in ${seen.worstTold.frames} frames (the biggest ${(seen.worstTold.biggest / 1024).toFixed(1)} KB), with ${seen.worstTold.events} events`);
+        console.log(`The worst second: ${(seen.worstCame.bytes / 1024).toFixed(1)} KB as it came to ${seen.worstCame.name}, ${minute((seen.worstCame.step * STEP_MS) / 1000)} min into the world's time; by the world's own seconds ${(seen.worstTold.bytes / 1024).toFixed(1)} KB told ${seen.worstTold.name} at ${minute(seen.worstTold.at)} min, in ${seen.worstTold.frames} frames (the biggest ${(seen.worstTold.biggest / 1024).toFixed(1)} KB), with ${seen.worstTold.events} events; its parts ${Object.entries(seen.worstTold.parts ?? {}).map(([name, size]) => `${name} ${size}`).join(", ")}`);
     }
     if (seen.over) {
         console.log(`Over the plan's budget: each player's frames came to ${(seen.bytesASecond / 1024).toFixed(1)} KB a second on the mean (${(VIEW_SOAK.bytes / 1024).toFixed(0)} KB)`);
