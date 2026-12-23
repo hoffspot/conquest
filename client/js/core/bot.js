@@ -768,6 +768,13 @@ export class ViewBot {
             parts[name] = (parts[name] ?? 0) + (held?.length ?? 4);
         }
 
+        // (And the world's summary by its parts: which of them the second's was)
+        if (frame.sections.world !== undefined) {
+            for (const [part, , value] of JSON.parse(frame.sections.world).p ?? []) {
+                parts[`world.${part}`] = (parts[`world.${part}`] ?? 0) + JSON.stringify(value ?? null).length;
+            }
+        }
+
         this.told = { at: of, bytes: told.bytes + bytes.length, frames: told.frames + 1, biggest: Math.max(told.biggest, bytes.length), events: told.events + this.mirror.events.length, parts };
         this.worstTold = this.told.bytes > this.worstTold.bytes ? this.told : this.worstTold;
         this.first = this.first < 0 ? frame.step : this.first;
