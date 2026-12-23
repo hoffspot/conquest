@@ -96,6 +96,10 @@ describe("a player who plays from their views alone (core/bot.js ViewBot)", () =
             assert.ok(report.bytes / 30 < 20 * 1024, `${Math.round(report.bytes / 30)} bytes a second`);
             // (And the most that came in any one second by its clock: more than the mean, never more than all)
             assert.ok(report.worstSecond >= report.bytes / 31 && report.worstSecond <= report.bytes, `${report.worstSecond} bytes in its worst second`);
+            // (Where that second fell, and the worst by the world's own seconds: its frames, the biggest, and what its bytes were)
+            assert.ok(report.worstCameAt >= 0 && report.worstCameAt <= report.step);
+            assert.ok(report.worstTold.bytes >= report.bytes / 31 && report.worstTold.frames >= 1 && report.worstTold.frames <= 20 && report.worstTold.biggest <= report.worstTold.bytes);
+            assert.ok(report.worstTold.parts.records > 0, JSON.stringify(report.worstTold.parts));
         }
     });
 

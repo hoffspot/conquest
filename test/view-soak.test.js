@@ -23,6 +23,13 @@ describe("a view soak's players, added up (scripts/view-soak.js viewersOf)", () 
         // (And the most that came to any one of them in any one second: theirs, not a mean)
         assert.equal(seen.worstSecond, 0, "from players who didn't say");
         assert.equal(viewersOf([viewer("a", { worstSecond: 9000 }), viewer("b", { worstSecond: 12000 })]).worstSecond, 12000);
+
+        // (Whose it was and the step it fell at; and the worst by the world's own seconds, whoever's, with what was in it)
+        const found = viewersOf([viewer("a", { worstSecond: 9000, worstCameAt: 400, worstTold: { at: 20, bytes: 9500, frames: 20, biggest: 2000, events: 3, parts: { records: 40 } } }), viewer("b", { worstSecond: 12000, worstCameAt: 12000, worstTold: { at: 600, bytes: 11000, frames: 19, biggest: 4000, events: 9, parts: { "world.forces": 7000 } } })]);
+
+        assert.deepEqual(found.worstCame, { bytes: 12000, step: 12000, name: "b" });
+        assert.deepEqual(found.worstTold, { at: 600, bytes: 11000, frames: 19, biggest: 4000, events: 9, parts: { "world.forces": 7000 }, name: "b" });
+        assert.equal(viewersOf([]).worstCame, null);
     });
 
     it("fails a mirror told what couldn't be so, a player never welcomed or sent nothing, one whose hero's not in their mirror, bytes that weren't a frame, and too few frames", () => {
@@ -146,6 +153,15 @@ describe("a short view soak (scripts/view-soak.js soakView)", () => {
         assert.ok(Math.abs(stats.passes.reduce((sum, { share }) => sum + share, 0) - 1) < 0.2);
         assert.equal(stats.viewers.players, 3);
         assert.deepEqual(stats.failures, []);
+    });
+
+    it("has them play the same with the summary and who's come paced by the second (the server's feedPace setting; core/viewfeed.js PACE): all stay in, a frame a step, no faults", { timeout: 120000 }, async () => {
+        const report = await soakView({ minutes: 0.25, players: 3, oneTown: true, feedPace: "second", log: () => {} });
+
+        assert.deepEqual(report.failures, []);
+        assert.equal(report.options.feedPace, "second");
+        assert.ok(report.players.every((one) => one.me && one.viewer && one.self && one.faults === 0));
+        assert.equal((await soakView({ minutes: 0.05, players: 2, oneTown: true, log: () => {} })).options.feedPace, undefined, "(as shipped unless it's asked)");
     });
 
     it("has them play the same with the frames made on a thread of their own (the server's feedThread setting; the scaling plan's 4-12): all stay in, a frame a step, no faults, and the feed's own thread's time said", { timeout: 120000 }, async () => {
