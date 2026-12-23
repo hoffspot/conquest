@@ -67,7 +67,7 @@ export function performanceOptions(asked = {}) {
     const feedPace = asked?.feedPace ?? PERFORMANCE.feedPaces[0];
 
     if (!PERFORMANCE.feedPaces.includes(feedPace)) {
-        throw new Error(`A soak's summary and arrivals are paced one of ${PERFORMANCE.feedPaces.join(", ")}.`);
+        throw new Error("That's not a way its summary and arrivals can be paced.");
     }
 
     return { players: whole(asked?.players, PERFORMANCE.players), minutes: whole(asked?.minutes, PERFORMANCE.minutes), fights: asked?.fights === true, oneTown: asked?.oneTown === true, feedThread, feedPace };
