@@ -2,7 +2,8 @@
 // 3-17, gate (a)'s "dark views cost no more than 0.5 ms a step at 8 players"): a replicated
 // world hosted in this one thread, its players playing from their views alone over links that
 // take no time (core/bot.js ViewBot), stepped as fast as the machine goes with the probes
-// installed, and the time `flush.views` took of each step (core/viewfeed.js).
+// installed, and the time `flush.views` took of each step (core/viewfeed.js). A step's frames
+// are handed to the players once its flush is done, so their taking of them isn't in either.
 //
 // It's the load's kind of measure (scripts/load.js), where a soak's is a world server's: a soak
 // steps its world at its own pace, a step every 50 ms, in a thread that's idle most of the
@@ -45,9 +46,19 @@ export function viewBudget({ seed = 2, players: count = VIEW_BUDGET.players, sec
     // (One world for all their mirrors' battles to stand in: never stepped, so it's shared)
     const shared = buildWorld({ seed });
     let now = 0;
+    // (What a step's flush sends is handed over once the flush is done, in the order it was sent:
+    // a player's taking of a frame, its mirror's work, is the game's cost and never the feed's,
+    // and taken as it's sent it was a third of what this said the feed cost)
+    const sent = [];
+    let flushing = false;
+    const hand = (deliver) => (flushing ? sent.push(deliver) : deliver());
     const hosting = new Hosting(host, {
-        send: (peer, text) => bots.get(peer)?.hear(text),
-        sendBinary: (peer, bytes) => bots.get(peer)?.frame(Uint8Array.from(bytes)),
+        send: (peer, text) => hand(() => bots.get(peer)?.hear(text)),
+        sendBinary: (peer, bytes) => {
+            const frame = Uint8Array.from(bytes);
+
+            hand(() => bots.get(peer)?.frame(frame));
+        },
     });
 
     host.populate();
@@ -73,8 +84,19 @@ export function viewBudget({ seed = 2, players: count = VIEW_BUDGET.players, sec
             const before = performance.now();
 
             hosting.views.heard(host.advance(STEP_MS));
-            hosting.flush();
+            flushing = true;
+
+            try {
+                hosting.flush();
+            } finally {
+                flushing = false;
+            }
+
             spent += performance.now() - before;
+
+            for (const deliver of sent.splice(0)) {
+                deliver();
+            }
 
             for (const bot of bots.values()) {
                 bot.tick(STEP_MS);
