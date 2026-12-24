@@ -4,7 +4,7 @@
 // meanwhile, and their text to copy out.
 
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -80,8 +80,14 @@ describe("the server's tests, as they're listed (server/servertests.js SERVER_TE
         }
 
         // (Every script a release carries is there; and each takes --out, the runner's way to its report)
+        // (And a merge that changes one alone publishes a release with it: the Mac app's workflow
+        // runs on main for each. One changed with nothing else of the app's once left the Mac's
+        // server without it)
+        const published = readFileSync(path.join(ROOT, ".github/workflows/mac.yml"), "utf8").split("  pull_request:")[0];
+
         for (const script of SERVER_TEST_SCRIPTS) {
             assert.ok(existsSync(path.join(ROOT, "scripts", script)), script);
+            assert.ok(published.includes(`\n      - scripts/${script}\n`), `a change to ${script} publishes a release`);
         }
 
         assert.equal(serverTest("drain-drill").group, "Restart");
