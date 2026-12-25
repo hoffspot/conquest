@@ -138,7 +138,11 @@ function say(key, values) {
 // (SEAMED): a mark no words have, taken out again as the sentence is tidied
 const SEAM = "\uE000";
 
-const slot = (value) => `${SEAMED.includes(language) ? SEAM : ""}${typeof value === "string" ? unmarked(value) : value}`;
+// (A capital letter by itself is a key of the keyboard or an initial, never a word: "W" isn't the
+// map's west, nor "A" the word "a")
+const LETTER = /^[A-Z]$/;
+
+const slot = (value) => `${SEAMED.includes(language) ? SEAM : ""}${typeof value === "string" && !LETTER.test(value) ? unmarked(value) : value}`;
 
 // (A slot's words aren't marked again inside a marked sentence)
 function unmarked(text) {

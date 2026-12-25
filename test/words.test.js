@@ -184,6 +184,14 @@ describe("A sentence said (core/words.js)", () => {
         assert.equal(t`Of ${"x"}`, "de el x", "only Spanish's");
     });
 
+    test("a capital letter by itself in a slot is a key of the keyboard, whatever the letter means by itself: \"W\" isn't the map's west, nor \"A\" the word \"a\"", () => {
+        setWords("ja", { "{0}, {1}, {2} and {3} run": "{0}、{1}、{2}、{3}で走る", W: "西", S: "南", a: "1体の", "Calls {0} wolf": "{0}オオカミを呼ぶ" });
+
+        assert.equal(t`${"W"}, ${"A"}, ${"S"} and ${"D"} run`, "W、A、S、Dで走る");
+        assert.equal(tr("W"), "西", "said by itself, it's the map's");
+        assert.equal(t`Calls ${"a"} wolf`, "1体のオオカミを呼ぶ");
+    });
+
     test("French runs its little words into what fills a slot, and only there: \"du\", \"aux\", \"d’\", \"l’\"; its own \"de le trouver\" is left", () => {
         setWords("fr", {
             "The gates of {0}": "Les portes de {0}",
@@ -249,7 +257,7 @@ describe("A sentence said (core/words.js)", () => {
             [t`To ${"sword"}`, "검으로"], [t`To ${"axe"}`, "도끼로"], [t`To ${"water"}`, "물로"],
             [t`${"water"} and ${"axe"}`, "물과 도끼"], [t`${"axe"} and ${"water"}`, "도끼와 물"],
             [t`As for ${"sword"}`, "‘검’은"], [t`As for ${"axe"}`, "‘도끼’는"], [t`<0>${"sword"}</0> it is`, "<0>검</0>은"],
-            [t`To ${3}`, "3으로"], [t`To ${1}`, "1로"], [t`To ${2}`, "2로"], [t`To ${10}`, "10으로"], [t`To ${"120 m"}`, "120 m로"], [t`To ${"12%"}`, "12%로"],
+            [t`Take ${"E"}`, "E를 챙겨요."], [t`Take ${"M"}`, "M을 챙겨요."], [t`To ${3}`, "3으로"], [t`To ${1}`, "1로"], [t`To ${2}`, "2로"], [t`To ${10}`, "10으로"], [t`To ${"120 m"}`, "120 m로"], [t`To ${"12%"}`, "12%로"],
             [t`Take ${"Calbury"}`, "Calbury를 챙겨요."], [t`Take ${"Tamsin"}`, "Tamsin을 챙겨요."], [t`To ${"Kendal"}`, "Kendal로"], [t`Take ${"Kendal"}`, "Kendal을 챙겨요."], [t`Take ${"Ashford"}`, "Ashford를 챙겨요."], [t`${"Deeping"} comes`, "Deeping이 와요."],
         ];
 
@@ -735,6 +743,18 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
             assert.notEqual(words["Light##a colour of skin"], words.Light);
             assert.notEqual(words["Black##a colour of hair"], words.Black);
             assert.notEqual(words["Rose##a colour of hair"], undefined);
+        }
+
+        // (A force on the battle map, app/battlemap.js: every kind the war raises)
+        const map = await readFile(new URL("../client/js/app/battlemap.js", import.meta.url), "utf8");
+        const war = await readFile(new URL("../client/js/core/war/war.js", import.meta.url), "utf8");
+        const forces = /const FORCES = Object\.freeze\(\{([^}]+)\}\);/.exec(map)?.[1] ?? "";
+        const raised = [...new Set([...war.matchAll(/id: `force-\$\{this\.nextForce\+\+\}`,[^}]*?kind: "(\w+)"/g)].map(([, kind]) => kind))];
+
+        assert.ok(raised.length >= 6 && raised.includes("army") && raised.includes("expedition"), raised.join());
+
+        for (const kind of raised) {
+            assert.match(forces, new RegExp(`\\b${kind}: t\`[^\`]+\``), `a force's kind "${kind}" has no words in app/battlemap.js FORCES`);
         }
 
         // (How many of a thing, in Japanese: a counter after the number, and never つ, which

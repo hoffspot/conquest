@@ -9,7 +9,7 @@ import { w } from "../words.js";
 
 export const GODS = Object.freeze({
     aurelia: {
-        name: "Aurelia",
+        name: w`Aurelia`,
         title: w`the Dawnmother`,
         domain: w`life, health and vigour`,
         colours: ["#e2b64a", "#5f8f3a"],
@@ -19,7 +19,7 @@ export const GODS = Object.freeze({
         sayings: [w`May your dawn be long.`, w`Aurelia keep your blood warm.`],
     },
     brannoc: {
-        name: "Brannoc",
+        name: w`Brannoc`,
         title: w`the Red Horn`,
         domain: w`battle and the hunt`,
         colours: ["#9a2b22", "#b58a4a"],
@@ -29,7 +29,7 @@ export const GODS = Object.freeze({
         sayings: [w`Brannoc guide your aim.`, w`Horn and blood, friend.`],
     },
     ithriel: {
-        name: "Ithriel",
+        name: w`Ithriel`,
         title: w`the Veiled Star`,
         domain: w`magic and the arcane`,
         colours: ["#6b4a9a", "#b8c0d0"],
@@ -39,7 +39,7 @@ export const GODS = Object.freeze({
         sayings: [w`May Ithriel lift the veil.`, w`Mind the thread you pull.`],
     },
     morvaine: {
-        name: "Morvaine",
+        name: w`Morvaine`,
         title: w`the Keeper of the Last Gate`,
         domain: w`death and what lies after`,
         colours: ["#2a2a30", "#c8c8c0"],
@@ -49,7 +49,7 @@ export const GODS = Object.freeze({
         sayings: [w`Morvaine keep your lantern lit.`, w`The Gate is patient.`],
     },
     seliane: {
-        name: "Seliane",
+        name: w`Seliane`,
         title: w`the Rose of Evening`,
         domain: w`love and romance`,
         colours: ["#b8465a", "#f0e4d8"],
@@ -59,7 +59,7 @@ export const GODS = Object.freeze({
         sayings: [w`Seliane smile on you.`, w`May your roses never wilt.`],
     },
     dunmar: {
-        name: "Dunmar",
+        name: w`Dunmar`,
         title: w`Anvilhand`,
         domain: w`skills, crafts and trades`,
         colours: ["#3c5a7a", "#b07a3a"],
@@ -95,7 +95,7 @@ export function patronOf(random) {
  */
 export const WILD_GODS = Object.freeze({
     tharos: {
-        name: "Tharos",
+        name: w`Tharos`,
         title: w`the Thunderlord`,
         domain: w`the sky, storms and kings`,
         colours: ["#3a5a8a", "#e8e0b0"],
@@ -105,7 +105,7 @@ export const WILD_GODS = Object.freeze({
         sayings: [w`By the Thunderlord's crown.`, w`May Tharos hold his hand.`],
     },
     nerreth: {
-        name: "Nerreth",
+        name: w`Nerreth`,
         title: w`the Deep-Caller`,
         domain: w`the sea, the rivers and all deep water`,
         colours: ["#1f5a6a", "#9ad0c8"],
@@ -115,7 +115,7 @@ export const WILD_GODS = Object.freeze({
         sayings: [w`Nerreth keep you afloat.`, w`The Deep remembers.`],
     },
     ceryn: {
-        name: "Ceryn",
+        name: w`Ceryn`,
         title: w`the Harvest Mother`,
         domain: w`fields, flocks and plenty`,
         colours: ["#c89a3a", "#7a5a2a"],
@@ -125,7 +125,7 @@ export const WILD_GODS = Object.freeze({
         sayings: [w`Ceryn fill your barn.`, w`May your bread rise.`],
     },
     lunara: {
-        name: "Lunara",
+        name: w`Lunara`,
         title: w`the Silver Lady`,
         domain: w`the moon, the night and the old stones`,
         colours: ["#c8d0e0", "#3a3a6a"],
@@ -135,7 +135,7 @@ export const WILD_GODS = Object.freeze({
         sayings: [w`Lunara light your road.`, w`By the Silver Lady.`],
     },
     wick: {
-        name: "Wick",
+        name: w`Wick`,
         title: w`the Wayfarer`,
         domain: w`roads, luck and clever hands`,
         colours: ["#6a7a3a", "#d8b060"],
@@ -145,7 +145,7 @@ export const WILD_GODS = Object.freeze({
         sayings: [w`Wick turn your coin.`, w`Luck on your road.`],
     },
     bacchar: {
-        name: "Bacchar",
+        name: w`Bacchar`,
         title: w`the Merry Lord`,
         domain: w`wine, feasts and revels`,
         colours: ["#7a2a5a", "#d0a040"],

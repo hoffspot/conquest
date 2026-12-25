@@ -157,6 +157,76 @@ those the world makes arrive in slots in Latin letters and stay so.
 | on / off / Adaptive / Automatic | 开 / 关 / 自适应 / 自动 | |
 | preset / handheld / Battle cam / Screen shake | 预设 / 掌机 / 战斗镜头 / 画面震动 | |
 
+## Names in the lore
+
+Written in the English text, so in Chinese script everywhere. (The same names handed to a slot raw, as
+gods' and a few places' are, come out in Latin letters until the code makes phrases of them: this table says
+what each is.)
+
+| English | 中文 | Note |
+| --- | --- | --- |
+| the Six / the Hearth / the Silence | 六神 / 圣炉 / 寂静 | |
+| Aurelia, the Dawnmother | 奥蕾莉亚，黎明之母 | A god with a title: title first, 黎明之母奥蕾莉亚. |
+| Brannoc, the Red Horn | 布兰诺克，赤角 | |
+| Ithriel, the Veiled Star | 伊斯瑞尔，面纱之星 | |
+| Morvaine, the Keeper of the Last Gate | 莫尔韦恩，最后之门的守护者 | the Doorkeeper → 守门者 |
+| Seliane, the Rose of Evening | 塞莉安，暮色玫瑰 | |
+| Dunmar, Anvilhand | 邓玛尔，铁砧之手 | |
+| the Hollow One | 虚空者 | |
+| Tharos / Nerreth / Ceryn | 萨罗斯，雷霆之主 / 内雷斯，深渊呼唤者 / 凯琳，丰收之母 | |
+| Lunara / Wick / Bacchar | 露娜拉，银色夫人 / 维克，行路者 / 巴卡尔，欢乐之主 | |
+| Osric Vane / Brother Anselm the Cleanser | 奥斯里克·韦恩 / 净化者安瑟姆修士 | |
+| Vorgash the Ironcrowned / Urzag / Grukk of the Gravemaw | 铁冠者沃尔加什 / 乌尔扎格 / 墓喉的格鲁克 | |
+| Aldric Venn / Tamsin / Bram / Ilsa / Corwin | 奥德里克·文恩 / 塔姆辛 / 布拉姆 / 伊尔莎 / 科温 | |
+| Sinclair / Maren | 辛克莱 / 玛伦 | |
+| Maelis / Tobin / Wynn | 梅莉丝 / 托宾 / 温恩 | |
+| Hollis / Bran, Tess, Grip (her dogs) | 霍莉丝 / 布兰、苔丝、格里普 | |
+| Corbin / Aldous / Wren, Hob, Tam, Jory | 科尔宾 / 奥尔德斯 / 雷恩、霍布、塔姆、乔里 | |
+| Vharzul / Ashkhar the Bellbound / Ashmaw | 瓦尔祖 / 缚钟者阿什卡尔 / 灰喉 | |
+| Bellhaven / the Keep of Bellhaven | 圣钟堡 / 圣钟堡主堡 | |
+| Sar Mordal / the Tower of Sar Mordal | 萨尔莫达尔 / 萨尔莫达尔之塔 | |
+| Harrowstone (quarry) / Harrowmere / Wenford | 哈罗斯通（采石场）/ 哈罗米尔 / 温福德 | |
+| the Sundered Ring / the Breach / Halls of Bone / River of Fire | 破碎之环 / 裂口 / 白骨殿堂 / 烈火之河 | |
+| the Pit / Lord of the Pit / the Hellforge | 深渊 / 深渊之主 / 地狱熔炉 | the Abyss (a dungeon's name) → 无底渊 |
+| thin place / moor / the bell shrine | 稀薄之地 / 荒沼 / 钟之圣所（圣所） | a wayside shrine → 神龛 |
+| the Oculus | 窥界镜 | Sinclair's lens. |
+| Thawmonth / Seedmonth / Highsun | 融雪月 / 播种月 / 盛夏月 | |
+| Order of the Bell / Prior / brother / initiate | 圣钟修会 / 修会长 / 修士 / 见习修士 | |
+| the Great Bell / Voice of the Bell / the Rule / the unrung | 大钟 / 圣钟之声 / 戒律 / 未闻钟者 | |
+| Black Choir / Hollow Choir / cleanse | 黑唱诗班 / 虚空唱诗班 / 净化 | |
+| Lantern Company / the Magpies / Ashen Cult | 提灯团 / 喜鹊帮 / 灰烬教团 | |
+| Ironjaw / Bloodtusk / Ashfang / Gravemaw / Iron Crown | 铁颚 / 血牙 / 灰牙 / 墓喉 / 铁冠 | |
+
+## Creatures
+
+| English | 中文 | Note |
+| --- | --- | --- |
+| Drake / Dreadthorn / Moonfang / Wyvern / Chimera | 亚龙 / 惧棘 / 月獠 / 双足飞龙 / 奇美拉 | |
+| Black Shuck / Boggart / Knucker / Hodmedod / Will-o'-wisp | 黑妖犬 / 博格怪 / 纳克水龙 / 稻草怪 / 鬼火 | |
+| Draugr / Mare / Olm / Kelpie / Annwn hound / Nandi bear / Ahuizotl / Gila monster | 尸鬼 / 梦魇 / 洞螈 / 凯尔派水马 / 安农猎犬 / 南迪熊 / 阿维索特水兽 / 毒蜥 | |
+| spectre, restless spirit / Wraith / Barrow wight | 不安的幽魂 / 怨灵 / 古墓尸王 | |
+| Behemoth / Riftling / Rift Warden | 裂隙贝希摩斯 / 裂隙幼兽 / 裂隙守卫 | |
+| gorger / treader / greater demon / demon lord / fiend | 饕鬼 / 行者 / 大恶魔 / 恶魔领主 / 邪魔 | |
+| golems (stone, mithril, adamantite, orichalcum) | 石魔像、秘银魔像、精金魔像、山铜巨像 | |
+| Brood Mother / Ant Monster / the Sample | 虫巢之母 / 蚁怪 / 样本 | |
+| blighted / elite | 染疫（blight 腐疫）/ 精英{0} | |
+
+## Magic and biomes
+
+| English | 中文 | Note |
+| --- | --- | --- |
+| fire, earth, air, water | 火、土、风、水 | a school: {0}系 |
+| Vigor / Stun / Hold / Light / Invisibility | 活力 / 击晕 / 定身术 / 光亮术 / 隐形术 | |
+| Resist X | X抗性 | |
+| Cure Poison / Cure Disease / Detraumatize | 解毒术 / 祛病术 / 祛创术 | |
+| Summon / Zombify / Lure / Polymorph | 召唤 / 尸变术 / 引诱术 / 变形术 | |
+| Wizard's Walk / Word of Recall / Teleport / Scroll of Safety | 巫师漫步 / 归返真言 / 传送术 / 安全卷轴 | |
+| Prismatic Fire, Earth, Air, Water / Destruction | 虹彩之火、之土、之风、之水 / 虹彩毁灭 | piece of the sigil → 碎片 |
+| ward (a spell on someone) / your power | 防护法术 / 威力 | |
+| Well rested / A keen edge / Blessed / Afterglow | 精神饱满 / 锋芒毕露 / 蒙受祝福 / 余韵 | |
+| heath, meadow, woods, dark woods, marsh, tundra, snows | 荒原、草地、树林、暗林、沼泽、苔原、雪地 | |
+| mountains, badlands, burning lands, savannah, jungle, farmland | 山地、恶地、燃烧之地、草原、丛林、农田 | |
+
 ## Slots: how words that fill sentences are said
 
 | What fills a slot | How it's said | So a sentence |
@@ -171,3 +241,6 @@ those the world makes arrive in slots in Latin letters and stay so.
 | a made thing (material, essence, what) | {0}{1}{2}: 钢鼠魂剑 | material words are bare (钢, 橡木) |
 | affliction, set small | a noun: 中毒, 剧毒, 疾病, 枯萎, 灼烧, 流血, 迟缓, 恐惧 | |
 | the war's age | 不安的和平, 边境战争, 战争, 征服 | “{age}”时期 |
+| how far and which way | {way}{far}处: 北面120 m处 | 目击于{0}, {0}一带, 位置：{0} |
+| where a creature's met | a bare place, no 在: 树林, 夜间的地狱入口处 | 出没于：{0}。 |
+| soldiers under one banner, "{0} strong" | a number, 兵力{n}人 | |

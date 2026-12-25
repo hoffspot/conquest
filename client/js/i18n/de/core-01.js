@@ -252,7 +252,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Half a day out": "Einen halben Tagesmarsch weit",
     "not an hour's walk": "keine Stunde zu Fuß",
     "an hour or two on foot": "ein, zwei Stunden zu Fuß",
-    "by {0}": "bei {0}",
+    "by {0}": "auf {0} zu",
     ", {0}##and what stands by it": ", {0}",
     "a bear's den": "eine Bärenhöhle",
     "the bears' dens": "die Bärenhöhlen",

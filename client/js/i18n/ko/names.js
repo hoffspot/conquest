@@ -1,0 +1,20 @@
+// 한국어: the gods' names and the few places the world always has (the core's), and the war's bands,
+// as scripts/words.js keys them.
+Object.assign(globalThis.PELLAGOS_WORDS, {
+    "Aurelia": "아우렐리아",
+    "Brannoc": "브란녹",
+    "Ithriel": "이스리엘",
+    "Morvaine": "모르베인",
+    "Seliane": "셀리안",
+    "Dunmar": "던마르",
+    "Tharos": "타로스",
+    "Nerreth": "네레스",
+    "Ceryn": "케린",
+    "Lunara": "루나라",
+    "Wick": "윅",
+    "Bacchar": "바카르",
+    "Bellhaven": "벨헤이븐",
+    "Harrowstone": "해로스톤",
+    "The Tower of Sar Mordal": "Sar Mordal",
+    "expedition": "원정대",
+});

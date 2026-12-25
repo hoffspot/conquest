@@ -60,7 +60,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Block##a player": "屏蔽",
     "Nearby##players near you": "附近",
     "Might##how mighty you are": "战力",
-    "Worn##a material, in what's worn": "已穿戴",
+    "Worn##a material, in what's worn": "用于穿戴",
     "On##a page on": "下一页",
     "From {0}##a spell, opened from so much of a skill": "{0}起",
 });

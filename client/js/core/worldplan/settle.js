@@ -17,6 +17,7 @@ import { metresOf } from "../terrain/curve.js";
 import { landHeight, stillWaterAt } from "../terrain/height.js";
 import { aroundOf, baseOf, placedOf, reachOf, steepestOf } from "../terrain/scenes.js";
 import { runningIn, watersOf } from "../terrain/waters.js";
+import { w } from "../words.js";
 import { atan2, cos, hypot, pow, sin, TAU } from "../exact.js";
 
 /**
@@ -141,13 +142,13 @@ export const HELLS = Object.freeze({ count: [2, 3], biomes: ["marsh", "jungle", 
  * `apart` from the great lairs and dens and the hells' ways in; `tries` darts at most each time,
  * the first `strict` share of them only on the land it'd rather be on.
  */
-export const RIFT_TOWER = Object.freeze({ name: "The Tower of Sar Mordal", biomes: ["heath", "badlands", "tundra", "mountain"], far: 1800, nearer: 0.85, clear: 9, sites: 8, camps: 5, apart: 30, tries: 12000, strict: 0.6 });
+export const RIFT_TOWER = Object.freeze({ name: w`The Tower of Sar Mordal`, biomes: ["heath", "badlands", "tundra", "mountain"], far: 1800, nearer: 0.85, clear: 9, sites: 8, camps: 5, apart: 30, tries: 12000, strict: 0.6 });
 
 /**
  * The ruins of Harrowstone quarry (core/rare.js THREADS harrowstone: where Magister Aldric Venn's
  * golem was made and went mad, the Stone Golem's): the first of the LANDMARKS.
  */
-export const RUINED_QUARRY = Object.freeze({ id: "ruined-quarry-1", kind: "ruined quarry", name: "Harrowstone", numbers: Object.freeze([71, 43]), hills: Object.freeze([0.5, 0.78]), steep: 0.06, from: 2600, to: 4400, guild: 900, clear: 6, sites: 6, camps: 4, apart: 20, tries: 8000, strict: 0.7, wider: 1.25 });
+export const RUINED_QUARRY = Object.freeze({ id: "ruined-quarry-1", kind: "ruined quarry", name: w`Harrowstone`, numbers: Object.freeze([71, 43]), hills: Object.freeze([0.5, 0.78]), steep: 0.06, from: 2600, to: 4400, guild: 900, clear: 6, sites: 6, camps: 4, apart: 20, tries: 8000, strict: 0.7, wider: 1.25 });
 
 /**
  * The Sundered Ring (core/rare.js THREADS exile: the broken stones where Vharzul the Greenflame,
@@ -201,7 +202,7 @@ export const LANDMARKS = Object.freeze([RUINED_QUARRY, SUNDERED_RING]);
 export const BELLHAVEN = Object.freeze({
     id: "bellhaven-1",
     kind: "bellhaven",
-    name: "Bellhaven",
+    name: w`Bellhaven`,
     scenery: "bellhaven",
     numbers: Object.freeze([79, 53]),
     hills: Object.freeze([0.45, 0.8]),

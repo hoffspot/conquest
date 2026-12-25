@@ -1,0 +1,20 @@
+// Deutsch: the gods' names and the few places the world always has (the core's), and the war's bands,
+// as scripts/words.js keys them.
+Object.assign(globalThis.PELLAGOS_WORDS, {
+    "Aurelia": "Aurelia",
+    "Brannoc": "Brannoc",
+    "Ithriel": "Ithriel",
+    "Morvaine": "Morvaine",
+    "Seliane": "Seliane",
+    "Dunmar": "Dunmar",
+    "Tharos": "Tharos",
+    "Nerreth": "Nerreth",
+    "Ceryn": "Ceryn",
+    "Lunara": "Lunara",
+    "Wick": "Wick",
+    "Bacchar": "Bacchar",
+    "Bellhaven": "Bellhaven",
+    "Harrowstone": "Harrowstone",
+    "The Tower of Sar Mordal": "Sar Mordal",
+    "expedition": "Expedition",
+});
