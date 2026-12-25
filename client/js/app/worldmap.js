@@ -729,9 +729,9 @@ export class WorldMap {
 
                 context.lineWidth = 4;
                 context.strokeStyle = "rgba(20, 14, 8, 0.85)";
-                context.strokeText(place.name, x, y);
+                context.strokeText(tr(place.name), x, y);
                 context.fillStyle = "#f6ead0";
-                context.fillText(place.name, x, y);
+                context.fillText(tr(place.name), x, y);
                 names.push(place.name);
             }
         }
@@ -1202,7 +1202,7 @@ export class WorldMap {
             }
 
             if (view.scale <= NAMES_FROM) {
-                label(town.name, x, y - SEAT_RING - 9, "#f6ead0", view.scale <= 4 ? 15 : 13);
+                label(tr(town.name), x, y - SEAT_RING - 9, "#f6ead0", view.scale <= 4 ? 15 : 13);
                 names.push(town.name);
             }
 

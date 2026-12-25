@@ -33,6 +33,27 @@ html:lang(ja) h2 {
     font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", Georgia, "Times New Roman", serif;
 }
 
+/* (Chinese and Korean, the same) */
+html:lang(zh) body {
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+}
+
+html:lang(zh) h1,
+html:lang(zh) h2 {
+    font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", Georgia, "Times New Roman", serif;
+}
+
+html:lang(ko) body {
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+
+html:lang(ko) h1,
+html:lang(ko) h2 {
+    font-family: "AppleMyungjo", "Batang", "Noto Serif CJK KR", "Noto Serif KR", Georgia, "Times New Roman", serif;
+}
+
 h1 {
     font-size: 2rem;
     margin: 0 0 6px;

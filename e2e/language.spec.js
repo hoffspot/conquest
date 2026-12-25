@@ -15,8 +15,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 // The title's choice of language: a flag for each, named in itself
-const NAMES = ["English", "Español", "日本語"];
-const CODES = ["en", "es", "ja"];
+const NAMES = ["English", "日本語", "Español", "简体中文", "한국어", "Deutsch", "Français"];
+const CODES = ["en", "ja", "es", "zh-Hans", "ko", "de", "fr"];
 const flags = (page) => page.locator("#titlelanguage button");
 
 // The flags as the title shows them: each a button with its language's own name as what it's
@@ -86,7 +86,7 @@ for (const [device, viewport] of [["a phone held upright", { width: 390, height:
             const { x, y, width, height } = button.getBoundingClientRect();
 
             return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-        }))).toEqual([true, true, true]);
+        }))).toEqual(CODES.map(() => true));
 
         // The one in use ringed (its flag's shadow a ring, the others' a thin edge), and the
         // keyboard's focus shown: Tab from one flag reaches the next
@@ -99,14 +99,83 @@ for (const [device, viewport] of [["a phone held upright", { width: 390, height:
 
         await flags(page).first().focus();
         await page.keyboard.press("Tab");
-        expect(await page.evaluate(() => [document.activeElement.dataset.language, getComputedStyle(document.activeElement).outlineStyle, document.activeElement.matches(":focus-visible")])).toEqual(["es", "solid", true]);
+        expect(await page.evaluate(() => [document.activeElement.dataset.language, getComputedStyle(document.activeElement).outlineStyle, document.activeElement.matches(":focus-visible")])).toEqual(["ja", "solid", true]);
     });
 }
+
+// Where the flags' row stands: how far it's dragged, how far it can be, and which flags are wholly in its box
+const row = (page) => page.locator("#titlelanguage").evaluate((group) => {
+    const box = group.getBoundingClientRect();
+
+    return {
+        at: Math.round(group.scrollLeft),
+        most: group.scrollWidth - group.clientWidth,
+        edges: ["more-before", "more-after"].filter((name) => group.classList.contains(name)),
+        whole: [...group.children].filter((button) => button.getBoundingClientRect().left >= box.left - 1 && button.getBoundingClientRect().right <= box.right + 1).map((button) => button.dataset.language),
+    };
+});
+
+test.describe("on a phone too narrow for every flag", () => {
+    test.use({ viewport: { width: 320, height: 640 }, hasTouch: true });
+
+    test("the flags run off the right edge, English first: dragged along by a finger and by a mouse, a drag choosing nothing, the edge with more past it faded; a flag reached by the keyboard comes into view, and so does the one in use", async ({ page }) => {
+        await title(page, "/");
+        await flagsShown(page, "en");
+        await page.evaluate(() => {
+            window.stayed = true;
+        });
+
+        const start = await row(page);
+
+        expect(start.most).toBeGreaterThan(10);
+        expect(start.at).toBe(0);
+        expect(start.edges).toEqual(["more-after"]);
+        expect(start.whole.slice(0, 3)).toEqual(["en", "ja", "es"]);
+        expect(start.whole).not.toContain("fr");
+        // (The page itself is no wider for them)
+        expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.querySelector("#title .card").scrollWidth - document.querySelector("#title .card").clientWidth])).toEqual([320, 0]);
+
+        // A finger's drag to the left, as the browser takes one
+        const box = await page.locator("#titlelanguage").boundingBox();
+        const middle = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+        const client = await page.context().newCDPSession(page);
+
+        await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [middle] });
+
+        for (let by = 8; by <= 96; by += 8) {
+            await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: middle.x - by, y: middle.y }] });
+        }
+
+        await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await expect.poll(async () => (await row(page)).at).toBe(start.most);
+        expect((await row(page)).edges).toEqual(["more-before"]);
+        expect((await row(page)).whole).toContain("fr");
+
+        // A mouse's, back to the right: the row goes with it, and the flag it's let go over isn't pressed
+        await page.mouse.move(middle.x, middle.y);
+        await page.mouse.down();
+        await page.mouse.move(middle.x + 60, middle.y, { steps: 4 });
+        await page.mouse.move(middle.x + 100, middle.y, { steps: 4 });
+        await page.mouse.up();
+        expect((await row(page)).at).toBe(0);
+        expect(await page.evaluate(() => [window.stayed, JSON.parse(localStorage.getItem("pellagos.settings") ?? "{}").language ?? ""])).toEqual([true, ""]);
+
+        // The keyboard's focus at the last brings it into view
+        await flags(page).last().focus();
+        await expect.poll(async () => (await row(page)).whole).toContain("fr");
+
+        // The last pressed (a press with no drag chooses it): the page starts again with it in view, ringed
+        await Promise.all([page.waitForNavigation(), flags(page).last().click()]);
+        await expect(page.locator("#title")).toBeVisible({ timeout: 120000 });
+        await flagsShown(page, "fr");
+        await expect.poll(async () => (await row(page)).whole).toContain("fr");
+    });
+});
 
 test("a flag chosen by the keyboard: Enter on Japanese's starts the page again in Japanese, its flag the one pressed", async ({ page }) => {
     await title(page, "/");
     await flagsShown(page, "en");
-    await flags(page).nth(2).focus();
+    await flags(page).nth(CODES.indexOf("ja")).focus();
     await Promise.all([page.waitForNavigation(), page.keyboard.press("Enter")]);
     await expect(page.locator("#title")).toBeVisible({ timeout: 120000 });
     expect(await page.evaluate(() => [document.documentElement.lang, JSON.parse(localStorage.getItem("pellagos.settings")).language])).toEqual(["ja", "ja"]);
@@ -150,7 +219,7 @@ test("the page read in Japanese by its address: its words said in Japanese befor
 
     // Spanish chosen: kept with the settings, and the page started again without ?lang=
     await flagsShown(page, "ja");
-    await Promise.all([page.waitForNavigation(), flags(page).nth(1).click()]);
+    await Promise.all([page.waitForNavigation(), flags(page).nth(CODES.indexOf("es")).click()]);
     await expect(page.locator("#title")).toBeVisible({ timeout: 120000 });
     expect(new URL(page.url()).search).toBe("");
     expect(await page.evaluate(() => [document.documentElement.lang, JSON.parse(localStorage.getItem("pellagos.settings")).language])).toEqual(["es", "es"]);
@@ -192,8 +261,10 @@ test("a game played in Spanish: what the game's code words as it runs is said in
     const gold = await page.evaluate(() => window.pellagos.game.progress.gold);
 
     // The HUD's purse: a template of the code's (app/hud.js), its slot filled
-    expect(words["{0} gold"]).not.toBe("{0} gold");
-    await expect(page.locator("#hud")).toContainText(words["{0} gold"].replace("{0}", String(gold)));
+    const purse = words["{0} gold##a purse's or a price's, where there's little room"];
+
+    expect(purse).not.toBe("{0} gold");
+    await expect(page.locator("#hud")).toContainText(purse.replace("{0}", String(gold)));
 
     // The pack (app/pack.js), opened by its button
     await page.locator("#packbutton").click();
@@ -301,4 +372,96 @@ test("the rules page read in Japanese by its address: its own words said in it, 
     expect(said.length).toBeGreaterThan(40);
     expect(Object.values(words)).toContain(await page.locator("h1").innerText());
     expect(await page.locator("a[href*='privacy.html']").first().getAttribute("href")).toContain("lang=ja");
+});
+
+test("the rules page read in each of the other languages by its address: its heading and its links' words said in it, in letters the page asks the device's own faces for", async ({ page }) => {
+    const headings = new Set();
+
+    for (const code of CODES.filter((each) => each !== "en")) {
+        await page.goto(`/rules.html?lang=${code}`);
+        await expect(page.locator("h1")).toBeVisible();
+
+        const heading = await page.locator("h1").innerText();
+        const [lang, face, words] = await page.evaluate(() => [document.documentElement.lang, getComputedStyle(document.body).fontFamily, globalThis.PELLAGOS_WORDS]);
+
+        expect(lang).toBe(code);
+        expect(Object.values(words)).toContain(heading);
+        expect(words[heading] ?? "").not.toBe(heading);
+        expect(face.includes({ ja: "Hiragino Sans", "zh-Hans": "PingFang SC", ko: "Apple SD Gothic Neo" }[code] ?? "system-ui")).toBe(true);
+        expect(await page.locator("a[href*='privacy.html']").first().getAttribute("href")).toBe(`privacy.html?lang=${code}`);
+        headings.add(heading);
+    }
+
+    expect(headings.size).toBe(CODES.length - 1);
+});
+
+test("a game loaded and played in Korean: the loading list, the pack, the spellbook, the journal and the options, each opened and pressed through, and nothing in them left in English", async ({ page }) => {
+    test.setTimeout(180_000);
+
+    // (English left: words in Latin letters with no Korean by them, but for the hero's own name;
+    // a town's or a king's, in Latin letters by design, is in a Korean sentence)
+    const left = (selector) =>
+        page.evaluate((within) => {
+            const found = [];
+            const name = globalThis.pellagos?.game?.save?.hero?.name ?? null;
+
+            for (const root of document.querySelectorAll(within)) {
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+
+                while (walker.nextNode()) {
+                    const { nodeValue, parentElement } = walker.currentNode;
+                    const text = nodeValue.trim();
+
+                    // (A language's own name in the list of them; a key's; the keys' and buttons' names)
+                    if (parentElement.checkVisibility() && !parentElement.closest("option, kbd, .bind-slot") && /[A-Za-z]{3,}/.test(text) && !/[\uac00-\ud7af]/.test(text) && text !== name) {
+                        found.push(text);
+                    }
+                }
+            }
+
+            return found;
+        }, selector);
+
+    await page.goto("/?play&seed=12&lang=ko");
+    await expect(page.locator("#loadlist .label").first()).toBeAttached();
+    expect(await page.locator("#loadlist .label").allInnerTexts()).toHaveLength(6);
+
+    for (const label of await page.locator("#loadlist .label").allTextContents()) {
+        expect(label).toMatch(/[\uac00-\ud7af]/);
+    }
+
+    await page.waitForFunction(() => globalThis.pellagos?.game?.running && !document.querySelector("#hud").hidden, null, { timeout: 120_000 });
+
+    for (const [opens, panel] of [["#packbutton", ".pack"], ["#spellbookbutton", ".spellbook"], ["#journalbutton", ".journal"]]) {
+        await page.evaluate((id) => document.querySelector(id).click(), opens);
+        await expect(page.locator(`${panel}:visible`).first()).toBeVisible();
+        expect(await left(panel), opens).toEqual([]);
+
+        // (Each of its tabs and parts pressed in turn: what's shown then)
+        for (let k = 0; k < 12; k++) {
+            const pressed = await page.evaluate(
+                ([within, at]) => {
+                    const button = [...document.querySelectorAll(`${within} button`)].filter((each) => each.checkVisibility() && !/close/.test(each.className))[at];
+
+                    button?.click();
+
+                    return Boolean(button);
+                },
+                [panel, k],
+            );
+
+            if (!pressed) {
+                break;
+            }
+
+            await page.waitForTimeout(60);
+            expect(await left(panel), `${opens}, its button ${k}`).toEqual([]);
+        }
+
+        await page.evaluate(() => [...document.querySelectorAll(".pack-close, .journal-close")].filter((each) => each.checkVisibility()).forEach((each) => each.click()));
+        await expect(page.locator(".pack:visible, .journal:visible")).toHaveCount(0);
+    }
+
+    await page.evaluate(() => document.querySelector("#optionsbutton").click());
+    expect(await left("#options")).toEqual([]);
 });

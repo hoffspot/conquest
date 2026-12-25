@@ -13,7 +13,7 @@
         <!-- The page's language, as the game's own page reads it (index.html; js/core/words.js; docs/LANGUAGES.md): ?lang=, or the one chosen in the game. Its words for this page are read here, before the page's module. English reads nothing. The file's name is written by scripts/build-manifest.js -->
         <script>
             (() => {
-                const POLICY_FILES = {"es":["js/i18n/es/policy.js"],"ja":["js/i18n/ja/policy.js"]};
+                const POLICY_FILES = {"de":["js/i18n/de/policy.js"],"es":["js/i18n/es/policy.js"],"fr":["js/i18n/fr/policy.js"],"ja":["js/i18n/ja/policy.js"],"ko":["js/i18n/ko/policy.js"],"zh-Hans":["js/i18n/zh-Hans/policy.js"]};
                 let chosen = new URLSearchParams(location.search).get("lang");
 
                 try {

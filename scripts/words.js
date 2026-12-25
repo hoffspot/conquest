@@ -9,7 +9,10 @@
 //
 // A key is an English sentence as the game's code has it: a t`...` or w`...` template with its
 // slots numbered ("Sells for {0} gold"), or a run of the page's own words (js/app/pagewords.js).
-// test/words.test.js holds every language to them.
+//   npm run words -- --bare       English the page's code shows as it's written, in no language's
+//                                 reach: what's to be worded with t
+//
+// test/words.test.js holds every language to them, and lets no English be shown unworded.
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -191,6 +194,139 @@ export function codeKeys(source) {
     return [...keys];
 }
 
+// Where the page's code puts words before a player: a property set, an attribute set, a call given
+// them (which of its arguments), a field of a thing a panel's handed. What's put there must be worded (t, or tr of what the core made)
+const SHOWN = Object.freeze({
+    properties: ["textContent", "innerText", "innerHTML", "title", "placeholder", "ariaLabel", "alt"],
+    attributes: ["title", "aria-label", "placeholder", "alt", "aria-description", "aria-valuetext"],
+    fields: ["label", "about", "hint", "text", "note", "heading"],
+    calls: { message: [0], banner: [0, 1], toast: [0], confirm: [0], alert: [0], element: [2], createTextNode: [0], fillText: [0], append: "all", prepend: "all", replaceChildren: "all" },
+});
+
+/** Whether a piece of text has a word of a language in it: two letters or more together, and not only a measure's sign or a key's name. */
+const NOT_A_WORD = /^(?:km|cm|mm|ms|px|kb|mb|gb|fps|hz|id|url|qr|ok|afk|pellagos|iphone|ipad|esc|tab|shift|ctrl|alt|enter|wasd)$/i;
+const wordy = (text) => (String(text).replace(/<[^>]*(?:>|$)/g, " ").match(/\p{L}{2,}/gu) ?? []).some((word) => !NOT_A_WORD.test(word));
+
+/**
+ * English put before a player as it's written, in no language's reach: [{ line, text }], for each
+ * string or plain template that's set or given where words are shown (SHOWN) without t. (A
+ * variable's not followed: a word put in one first isn't found here, but `?lang=xx` shows it bare.)
+ */
+export function bareWords(source) {
+    const found = [];
+    const look = (node) => {
+        if (!node) {
+            return;
+        }
+
+        if (node.type === "Literal" && typeof node.value === "string" && wordy(node.value)) {
+            found.push({ line: node.loc.start.line, text: node.value });
+        } else if (node.type === "TemplateLiteral") {
+            const text = node.quasis.map(({ value }, at) => (at ? `{${at - 1}}` : "") + value.cooked).join("");
+
+            if (wordy(node.quasis.map(({ value }) => value.cooked).join("0"))) {
+                found.push({ line: node.loc.start.line, text });
+            }
+
+            node.expressions.forEach(look);
+        } else if (node.type === "ConditionalExpression") {
+            look(node.consequent);
+            look(node.alternate);
+        } else if (node.type === "LogicalExpression" || node.type === "BinaryExpression") {
+            look(node.left);
+            look(node.right);
+        } else if (node.type === "SpreadElement") {
+            look(node.argument);
+        } else if (node.type === "ArrayExpression") {
+            node.elements.forEach(look);
+        }
+    };
+    const walk = (node) => {
+        if (!node || typeof node !== "object") {
+            return;
+        }
+
+        if (Array.isArray(node)) {
+            node.forEach(walk);
+
+            return;
+        }
+
+        if (node.type === "AssignmentExpression" && node.left.type === "MemberExpression" && !node.left.computed && SHOWN.properties.includes(node.left.property.name)) {
+            look(node.right);
+        } else if (node.type === "Property" && !node.computed && SHOWN.fields.includes(node.key.name)) {
+            look(node.value);
+        } else if (node.type === "CallExpression") {
+            const name = node.callee.type === "MemberExpression" ? node.callee.property.name : node.callee.name;
+
+            if (name === "setAttribute" && SHOWN.attributes.includes(node.arguments[0]?.value)) {
+                look(node.arguments[1]);
+            } else if (Object.hasOwn(SHOWN.calls, name ?? "")) {
+                const which = SHOWN.calls[name];
+
+                (which === "all" ? node.arguments : which.map((at) => node.arguments[at])).forEach(look);
+            }
+        }
+
+        for (const key in node) {
+            if (key !== "type" && key !== "start" && key !== "end" && key !== "loc") {
+                walk(node[key]);
+            }
+        }
+    };
+
+    walk(parse(source, { ecmaVersion: "latest", sourceType: "module", locations: true }));
+
+    return found;
+}
+
+/**
+ * What's English in every language, and why: whole files, and words by the file they're in. Only
+ * what a player never meets in play belongs here (docs/LANGUAGES.md); anything else is worded.
+ */
+export const ENGLISH_ONLY = Object.freeze({
+    // The debug overlay (Debug mode) and the device tests it plays: the game's makers' own, as the debug log is
+    files: Object.freeze(["js/app/debug.js", "js/app/devicetests.js"]),
+    words: Object.freeze({
+        // The debug log's name for a piece of work, and what the debug overlay's own commands answer
+        "js/app/game.js": Object.freeze([
+            "dressing {0} {1}",
+            "Two armies of {0} take the field",
+            "Only in a world you're playing alone: not joined, nor opened to others",
+            "Only out in the world",
+            "{0} heroes have come: {1} about",
+            "No more can come: {0} about, {1} at most here",
+            "{0} heroes have gone",
+            "No crowd of heroes to send away",
+            "Only out in the world you've opened, not joined",
+            "Only in a town or city of the world you've opened, with no invasion on",
+            "Only in a town or city of the world you've opened, with a house near you not burnt yet",
+            "Only out in the wilds of the world you've opened, with no rare encounter out",
+            "Only out in the world of the world you've opened, with no rare encounter out and that card not done",
+            "Only out in the world of the world you've opened, with no Behemoth about",
+        ]),
+        // A credit the country file's makers ask for in these words
+        "js/app/partypanel.js": Object.freeze(["IP Geolocation by DB-IP"]),
+    }),
+});
+
+/** Every bare word of the page's code (client/js/main.js, app, world) but what's English in every language: { file: [{ line, text }] }. */
+export async function gameBareWords() {
+    const found = {};
+
+    for (const each of ["js/main.js", "js/app", "js/world"]) {
+        for (const file of each.endsWith(".js") ? [each] : await filesIn(each)) {
+            const bare = NOT_WORDED.includes(file) || ENGLISH_ONLY.files.includes(file) ? [] : bareWords(await readFile(path.join(client, file), "utf8")).filter(({ text }) => !ENGLISH_ONLY.words[file]?.includes(text));
+
+            if (bare.length) {
+                found[file] = bare;
+            }
+        }
+    }
+
+    return found;
+}
+
 /** Every key the game has, by the file it's in: { "index.html": [...], "js/app/hud.js": [...] }. */
 export async function gameKeys() {
     const found = {};
@@ -264,6 +400,11 @@ export function wrongWith(key, said) {
         return "the elements it numbers aren't the key's";
     }
 
+    // (A space it ends in sets it off from what comes after it: "Lv " before a level)
+    if (/\s$/.test(key.split("##")[0]) && !/\s$/.test(said)) {
+        return "it's lost the space it ends in";
+    }
+
     return null;
 }
 
@@ -300,7 +441,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const keys = await gameKeys();
     const asked = process.argv.indexOf("--missing");
 
-    if (process.argv.includes("--keys")) {
+    if (process.argv.includes("--bare")) {
+        for (const [file, each] of Object.entries(await gameBareWords())) {
+            for (const { line, text } of each) {
+                console.log(`client/${file}:${line}: ${JSON.stringify(text)}`);
+            }
+        }
+    } else if (process.argv.includes("--keys")) {
         console.log(JSON.stringify(keys, null, 1));
     } else if (asked >= 0) {
         console.log(JSON.stringify((await heldTo(process.argv[asked + 1], keys)).missing, null, 1));

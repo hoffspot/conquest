@@ -929,7 +929,8 @@ export const ICON_KINDS = Object.freeze(Object.keys(LOOKS));
 /**
  * What each icon is, in words: the map's key (main.js keyOf), and what's said by one on the world
  * map with the mouse over it or a tap on it (app/worldmap.js), unless the game says more of it
- * (its `about`).
+ * (its `about`). A shop named for who keeps it is said as its sign says it: some languages say the
+ * shop otherwise than its keeper.
  */
 export const ICON_NAMES = Object.freeze({
     tavern: t`Tavern`,
@@ -939,17 +940,17 @@ export const ICON_NAMES = Object.freeze({
     hall: t`Town hall`,
     keep: t`Keep##a ruler's`,
     barracks: t`Barracks`,
-    swordsmith: t`Swordsmith`,
-    armorer: t`Armorer`,
+    swordsmith: t`Swordsmith##on a sign`,
+    armorer: t`Armorer##on a sign`,
     scriptorium: t`Occult scriptorium`,
-    alchemist: t`Alchemist`,
-    masterSwordsmith: t`Master Swordsmith`,
-    masterArmorer: t`Master Armorer`,
+    alchemist: t`Alchemist##on a sign`,
+    masterSwordsmith: t`Master Swordsmith##on a sign`,
+    masterArmorer: t`Master Armorer##on a sign`,
     emporium: t`Mystic Emporium`,
-    bowyer: t`Bowyer`,
-    leatherworker: t`Leatherworker`,
-    tailor: t`Tailor`,
-    jeweller: t`Jeweller`,
+    bowyer: t`Bowyer##on a sign`,
+    leatherworker: t`Leatherworker##on a sign`,
+    tailor: t`Tailor##on a sign`,
+    jeweller: t`Jeweller##on a sign`,
     castle: t`Castle`,
     manor: t`Manor`,
     abbey: t`Abbey`,

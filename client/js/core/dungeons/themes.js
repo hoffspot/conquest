@@ -578,7 +578,7 @@ export const THEMES = {
         style: "dungeon-ancient",
         ground: GROUND.courtyard,
         sound: "keep",
-        names: { forms: [w`the Keep of {place}`], adj: [w`White`], place: ["Bellhaven"] },
+        names: { forms: [w`the Keep of {place}`], adj: [w`White`], place: [w`Bellhaven`] },
         realms: [
             {
                 id: "hall",

@@ -5,13 +5,14 @@
 import { afterEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { filled, known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, TIDIED, tr, w, worded } from "../client/js/core/words.js";
+import { filled, known, LANGUAGES, languageOf, listed, listOf, lower, lowerFirst, MARKED, MARKS, REMEMBERED, setWords, t, TIDIED, tr, w, worded } from "../client/js/core/words.js";
 import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence } from "../client/js/app/pagewords.js";
+import { beyond } from "../client/js/app/carousel.js";
 import { addressWithout, languageFor, languageLink, WORDED_PAGES } from "../client/js/app/language.js";
 import { FLAG_SIZE, flagOf, hasFlag } from "../client/js/app/flags.js";
 import { MANIFEST } from "../client/js/app/manifest.js";
 import { SETTINGS_DEFAULTS } from "../client/js/app/save.js";
-import { CODE, codeKeys, gameKeys, heldTo, NOT_WORDED, PAGES, readPage, TAGS, wordsOf, wrongWith } from "../scripts/words.js";
+import { bareWords, CODE, codeKeys, ENGLISH_ONLY, gameBareWords, gameKeys, heldTo, NOT_WORDED, PAGES, readPage, TAGS, wordsOf, wrongWith } from "../scripts/words.js";
 import { languageFiles, languagesLine, policyLine, policyPages } from "../scripts/build-manifest.js";
 
 const others = Object.keys(LANGUAGES).filter((code) => code !== "en");
@@ -149,7 +150,7 @@ describe("A sentence said (core/words.js)", () => {
     });
 
     test("what a language runs together once its slots are filled is run together: Spanish's \"de el\" and \"a el\"; never English's, nor what w makes, nor a name's own article", () => {
-        assert.deepEqual(Object.keys(TIDIED), ["es"], "a table by language: another adds its own");
+        assert.deepEqual(Object.keys(TIDIED), ["es", "ko", "de", "fr"], "a table by language: another adds its own");
         assert.equal(t`Head to ${"the north"} of ${"the Pit"}`, "Head to the north of the Pit");
 
         setWords("es", {
@@ -181,6 +182,88 @@ describe("A sentence said (core/words.js)", () => {
 
         setWords("ja", { "Of {0}": "de el {0}" });
         assert.equal(t`Of ${"x"}`, "de el x", "only Spanish's");
+    });
+
+    test("a capital letter by itself in a slot is a key of the keyboard, whatever the letter means by itself: \"W\" isn't the map's west, nor \"A\" the word \"a\"", () => {
+        setWords("ja", { "{0}, {1}, {2} and {3} run": "{0}、{1}、{2}、{3}で走る", W: "西", S: "南", a: "1体の", "Calls {0} wolf": "{0}オオカミを呼ぶ" });
+
+        assert.equal(t`${"W"}, ${"A"}, ${"S"} and ${"D"} run`, "W、A、S、Dで走る");
+        assert.equal(tr("W"), "西", "said by itself, it's the map's");
+        assert.equal(t`Calls ${"a"} wolf`, "1体のオオカミを呼ぶ");
+    });
+
+    test("French runs its little words into what fills a slot, and only there: \"du\", \"aux\", \"d’\", \"l’\"; its own \"de le trouver\" is left", () => {
+        setWords("fr", {
+            "The gates of {0}": "Les portes de {0}",
+            "To {0}": "À {0}",
+            "Go to {0} and find {1}": "Va à {0}, essaie de le trouver : {1}",
+            "the Realm": "le Royaume",
+            "the Packs": "les Meutes",
+            "Seat of {0}": "Siège de {0}",
+            "Than {0}": "Plus que {0}",
+            "The {0}": "Le {0}",
+            "Her {0}": "Sa {0}",
+        });
+
+        assert.equal(t`The gates of ${"the Realm"}`, "Les portes du Royaume");
+        assert.equal(t`The gates of ${"the Packs"}`, "Les portes des Meutes");
+        assert.equal(t`The gates of ${"Ashford"}`, "Les portes d’Ashford");
+        assert.equal(t`The gates of ${"Élise"}`, "Les portes d’Élise");
+        assert.equal(t`The gates of ${"Calbury"}`, "Les portes de Calbury");
+        assert.equal(t`The gates of ${"Hector"}`, "Les portes de Hector", "an h is left");
+        assert.equal(t`The gates of ${"onze"}`, "Les portes de onze");
+        assert.equal(t`The gates of ${"Leto"}`, "Les portes de Leto", "a name that only begins so");
+        assert.equal(t`To ${"the Realm"}`, "Au Royaume");
+        assert.equal(t`To ${"the Packs"}`, "Aux Meutes");
+        assert.equal(t`Go to ${"the Realm"} and find ${"Ada"}`, "Va au Royaume, essaie de le trouver : Ada");
+        assert.equal(t`Than ${"Ada"}`, "Plus qu’Ada");
+        assert.equal(t`The ${"orc"}`, "L’orc");
+        assert.equal(t`Her ${"épée"}`, "Sa épée", "only what loses its vowel");
+        assert.equal(tr(w`Seat of ${w`The gates of ${"the Realm"}`}`), "Siège de Les portes du Royaume", "a sentence in a sentence");
+        assert.equal(listed(["the Realm", t`The gates of ${"Ashford"}`]), "le Royaume et Les portes d’Ashford");
+        assert.ok(!/[\uE000-\uF8FF]/.test(t`The gates of ${"Calbury"}`), "no mark of the slot's is left");
+    });
+
+    test("German runs \"in dem\" together only where a slot begins, and its nouns keep their capitals wherever the code sets words small", () => {
+        setWords("de", { "In {0}": "In {0}", "To {0}": "Zu {0}", "the Pit": "dem Schlund", "the forge": "der Schmiede", "Giant rat": "Riesenratte", "{0} flees": "{0} flieht", "Stay in {0}": "Bleib in dem Turm von {0}" });
+
+        assert.equal(t`In ${"the Pit"}`, "Im Schlund");
+        assert.equal(t`To ${"the Pit"}`, "Zum Schlund");
+        assert.equal(t`To ${"the forge"}`, "Zur Schmiede");
+        assert.equal(t`Stay in ${"the Pit"}`, "Bleib in dem Turm vom Schlund", "its own \"in dem\" is left");
+        assert.equal(t`${"giant rat"} flees`, "Riesenratte flieht", "set small by the core, said as German has it");
+        assert.equal(lower(tr("Giant rat")), "Riesenratte");
+        assert.equal(lowerFirst("Die Rüstkammer steht dir offen"), "Die Rüstkammer steht dir offen");
+
+        setWords("fr", { "Giant rat": "Rat géant", "{0} flees": "{0} s’enfuit" });
+        assert.equal(t`${"giant rat"} flees`, "rat géant s’enfuit");
+        assert.equal(lower(tr("Giant rat")), "rat géant");
+
+        setWords();
+        assert.equal(lower("Giant rat"), "giant rat");
+        assert.equal(lowerFirst("The Armoury"), "the Armoury");
+        assert.equal(lower(undefined), undefined);
+    });
+
+    test("Korean's particles are chosen by the word before them: by its last letter, a number as it's read, a name in Latin letters as it's most often written", () => {
+        const KO = { "Take {0}": "{0}을(를) 챙겨요.", "{0} comes": "{0}이(가) 와요.", "It's {0}": "{0}(이)다", "To {0}": "{0}(으)로", "{0} and {1}": "{0}과(와) {1}", "As for {0}": "‘{0}’은(는)", "<0>{0}</0> it is": "<0>{0}</0>은(는)", sword: "검", axe: "도끼", water: "물" };
+
+        setWords("ko", KO);
+
+        const said = [
+            [t`Take ${"sword"}`, "검을 챙겨요."], [t`Take ${"axe"}`, "도끼를 챙겨요."],
+            [t`${"sword"} comes`, "검이 와요."], [t`${"axe"} comes`, "도끼가 와요."],
+            [t`It's ${"sword"}`, "검이다"], [t`It's ${"axe"}`, "도끼다"],
+            [t`To ${"sword"}`, "검으로"], [t`To ${"axe"}`, "도끼로"], [t`To ${"water"}`, "물로"],
+            [t`${"water"} and ${"axe"}`, "물과 도끼"], [t`${"axe"} and ${"water"}`, "도끼와 물"],
+            [t`As for ${"sword"}`, "‘검’은"], [t`As for ${"axe"}`, "‘도끼’는"], [t`<0>${"sword"}</0> it is`, "<0>검</0>은"],
+            [t`Take ${"E"}`, "E를 챙겨요."], [t`Take ${"M"}`, "M을 챙겨요."], [t`To ${3}`, "3으로"], [t`To ${1}`, "1로"], [t`To ${2}`, "2로"], [t`To ${10}`, "10으로"], [t`To ${"120 m"}`, "120 m로"], [t`To ${"12%"}`, "12%로"],
+            [t`Take ${"Calbury"}`, "Calbury를 챙겨요."], [t`Take ${"Tamsin"}`, "Tamsin을 챙겨요."], [t`To ${"Kendal"}`, "Kendal로"], [t`Take ${"Kendal"}`, "Kendal을 챙겨요."], [t`Take ${"Ashford"}`, "Ashford를 챙겨요."], [t`${"Deeping"} comes`, "Deeping이 와요."],
+        ];
+
+        for (const [is, asked] of said) {
+            assert.equal(is, asked);
+        }
     });
 
     test("a line with named places, filled: English always; tr says the line in the language and fills it with the same, each said so too", () => {
@@ -370,6 +453,30 @@ describe("The code's words found (scripts/words.js)", () => {
         assert.deepEqual([...TAGS], ["t", "w"]);
     });
 
+    test("English set where a player reads it without t is found: a property, an attribute, a message, either side of a choice; not what's worded, markup, a class or a measure", () => {
+        const found = (source) => bareWords(source).map(({ text }) => text);
+
+        assert.deepEqual(found("a.textContent = \"Sold out\";"), ["Sold out"]);
+        assert.deepEqual(found("a.title = ready ? \"Go in\" : t`Wait`;"), ["Go in"]);
+        assert.deepEqual(found("a.setAttribute(\"aria-label\", `Take ${name}`);"), ["Take {0}"]);
+        assert.deepEqual(found("this.hud.message(name ?? \"Nobody\", 3);"), ["Nobody"]);
+        assert.deepEqual(found("row.append(element(\"p\", \"note\", \"None left\"), \"More\");"), ["More", "None left"]);
+        assert.deepEqual(found("panel.show({ label: \"Sold out\", kind: \"sold out\", about: t`None` });"), ["Sold out"]);
+        assert.deepEqual(found("a.textContent = t`Sold out`; b.textContent = tr(name); c.setAttribute(\"class\", \"sold out\"); d.textContent = `${n} km`; e.innerHTML = `<svg class=\"shape round\">${x}</svg>`; f.kind = \"sold out\"; element(\"p\", \"note\", t`None`); g.textContent = \"×\";"), []);
+    });
+
+    test("the page's code shows no English that isn't worded, so whatever's new is said in every language (npm run words -- --bare); and what's let be English is still there", async () => {
+        assert.deepEqual(await gameBareWords(), {}, "word it with t (docs/LANGUAGES.md), then say it in every language");
+
+        for (const [file, words] of Object.entries(ENGLISH_ONLY.words)) {
+            const there = bareWords(await readFile(new URL(`../client/${file}`, import.meta.url), "utf8")).map(({ text }) => text);
+
+            for (const each of words) {
+                assert.ok(there.includes(each), `${file} no longer says "${each}": take it out of ENGLISH_ONLY`);
+            }
+        }
+    });
+
     test("how a language says a key is wrong if it says nothing, its slots aren't the key's, or its numbered elements aren't", () => {
         assert.equal(wrongWith("Sells for {0} gold", "{0}ゴールドで売れる"), null);
         assert.equal(wrongWith("<0>Hold</0> {0} and {1}", "{1}と{0}を<0>長押し</0>"), null);
@@ -377,6 +484,8 @@ describe("The code's words found (scripts/words.js)", () => {
         assert.match(wrongWith("{0} and {0}", "{0}"), /slots/);
         assert.match(wrongWith("<0>Hold</0> it", "長押し"), /elements/);
         assert.match(wrongWith("Yes", "  "), /nothing/);
+        assert.equal(wrongWith("Lv ##before a level", "Nv "), null);
+        assert.match(wrongWith("Lv ##before a level", "Nv"), /space/);
     });
 });
 
@@ -385,8 +494,8 @@ describe("Every language (client/js/i18n)", () => {
         const files = await languageFiles();
         const page = await readFile(new URL("../client/index.html", import.meta.url), "utf8");
 
-        assert.deepEqual(Object.keys(LANGUAGES), ["en", "es", "ja"]);
-        assert.deepEqual(Object.keys(files), others, "a folder of files for each but English");
+        assert.deepEqual(Object.keys(LANGUAGES), ["en", "ja", "es", "zh-Hans", "ko", "de", "fr"], "in the order they're offered, from the left");
+        assert.deepEqual(Object.keys(files), [...others].sort(), "a folder of files for each but English");
         assert.ok(Object.values(files).every((each) => each.length > 0));
         assert.ok(page.includes(await languagesLine()), "npm run build:manifest");
         assert.ok(!(await languagesLine()).includes("?h="));
@@ -430,6 +539,13 @@ describe("Every language (client/js/i18n)", () => {
         assert.deepEqual([none.name, none.className, none.textContent, none.attributes["aria-hidden"]], ["span", "flag flag-code", "tlh", "true"]);
     });
 
+    test("a row of more than fits (app/carousel.js) has more past the edges it does, a pixel's rounding aside", () => {
+        assert.deepEqual(beyond({ scrollLeft: 0, scrollWidth: 320, clientWidth: 270 }), { before: false, after: true });
+        assert.deepEqual(beyond({ scrollLeft: 20, scrollWidth: 320, clientWidth: 270 }), { before: true, after: true });
+        assert.deepEqual(beyond({ scrollLeft: 49.4, scrollWidth: 320, clientWidth: 270 }), { before: true, after: false });
+        assert.deepEqual(beyond({ scrollLeft: 0, scrollWidth: 320, clientWidth: 320 }), { before: false, after: false });
+    });
+
     test("the game's keys are found in its page and its code, and not in what a player never reads", async () => {
         const keys = await gameKeys();
 
@@ -447,7 +563,7 @@ describe("Every language (client/js/i18n)", () => {
         const theirs = [...new Set(["privacy.html", "rules.html", "js/app/policy-page.js"].flatMap((file) => keys[file]))];
         const line = await policyLine();
 
-        assert.equal(line, `const POLICY_FILES = ${JSON.stringify(Object.fromEntries(others.map((code) => [code, [`js/i18n/${code}/policy.js`]])))};`);
+        assert.equal(line, `const POLICY_FILES = ${JSON.stringify(Object.fromEntries([...others].sort().map((code) => [code, [`js/i18n/${code}/policy.js`]])))};`);
         assert.ok(others.every((code) => files[code].includes(`js/i18n/${code}/policy.js`)), "the game's page reads it too: the rules a player agrees to are said there (main.js PUBLIC_RULES)");
         assert.deepEqual((await policyPages()).map(([name]) => name), ["privacy.html", "rules.html"]);
 
@@ -553,26 +669,36 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
         assert.equal(saidOf("Blacksmith", "f"), `${MARKS[0]}Blacksmith${MARKS[1]}`);
     });
 
-    test("every title said otherwise of a woman is one the game has, keyed as it with `##a woman`; Spanish says each otherwise than a man's, and Japanese as it says it of anyone", async () => {
+    test("every title said otherwise of a woman is one the game has, keyed as it with `##a woman`; some language says each otherwise than a man's, and Japanese, Chinese and Korean say it as they do of anyone", async () => {
         const { WOMANS } = await import("../client/js/app/titles.js");
         const keys = new Set(Object.values(await gameKeys()).flat());
-        const spanish = await wordsOf("es");
-        const japanese = await wordsOf("ja");
+        const said = Object.fromEntries(await Promise.all(others.map(async (code) => [code, await wordsOf(code)])));
+        const apart = (code, title) => said[code][`${title}##a woman`] !== said[code][title];
 
-        assert.ok(Object.keys(WOMANS).length >= 30);
+        assert.ok(Object.keys(WOMANS).length >= 45);
 
-        for (const [title, said] of Object.entries(WOMANS)) {
+        for (const [title, womans] of Object.entries(WOMANS)) {
             assert.ok(keys.has(title), `"${title}" isn't a title the game has`);
             assert.ok(keys.has(`${title}##a woman`), `"${title}" has no key of a woman's`);
-            assert.equal(said(), title);
-            assert.notEqual(spanish[`${title}##a woman`], spanish[title], `Spanish says "${title}" the same of a woman: it needn't be in WOMANS`);
-            assert.equal(japanese[`${title}##a woman`], japanese[title], `Japanese says "${title}" otherwise of a woman`);
+            assert.equal(womans(), title);
+            assert.ok(["es", "de", "fr"].some((code) => apart(code, title)), `every language says "${title}" the same of a woman: it needn't be in WOMANS`);
+
+            for (const code of ["ja", "zh-Hans", "ko"]) {
+                assert.ok(!apart(code, title), `${code} says "${title}" otherwise of a woman`);
+            }
         }
 
-        setWords("es", spanish);
+        // (Those each must tell apart; a merchant's, German and French: docs/LANGUAGES.md has why not Spanish)
+        for (const code of ["es", "de", "fr"]) {
+            for (const title of ["Blacksmith", "Priest", "Villager", "warrior", ...(code === "es" ? [] : ["Merchant"])]) {
+                assert.ok(apart(code, title), `${code} says "${title}" the same of a woman`);
+            }
 
-        for (const [title, said] of Object.entries(WOMANS)) {
-            assert.equal(said(), spanish[`${title}##a woman`]);
+            setWords(code, said[code]);
+
+            for (const [title, womans] of Object.entries(WOMANS)) {
+                assert.equal(womans(), said[code][`${title}##a woman`]);
+            }
         }
     });
 
@@ -593,6 +719,14 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
             setWords(code, words);
 
             for (const said of Object.values(CALLING_WORDS)) {
+                // (French's word for a mage is English's: "mage", a man's or a woman's)
+                if (code === "fr" && said === "mage") {
+                    assert.equal(tr(said), "mage");
+                    assert.equal(t`Hired ${saidOf(said, "f")}`.includes("Hired"), false);
+
+                    continue;
+                }
+
                 assert.notEqual(tr(said), said, `${code} says a ${said} in English`);
                 assert.notEqual(saidOf(said, "f"), said);
                 // (In its sentence: the party's panel's, app/partypanel.js memberKind)
@@ -629,6 +763,36 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
             assert.notEqual(words["Light##a colour of skin"], words.Light);
             assert.notEqual(words["Black##a colour of hair"], words.Black);
             assert.notEqual(words["Rose##a colour of hair"], undefined);
+        }
+
+        // (The loading screen's list: the manifest's groups, app/loadwords.js, English as it has them)
+        const { MANIFEST } = await import("../client/js/app/manifest.js");
+        const { GROUP_DETAILS, GROUP_LABELS } = await import("../client/js/app/loadwords.js");
+
+        assert.deepEqual(GROUP_LABELS, Object.fromEntries(MANIFEST.map(({ id, label }) => [id, label])));
+
+        for (const [id, detail] of Object.entries(GROUP_DETAILS)) {
+            assert.equal(detail, MANIFEST.find((group) => group.id === id)?.detail, id);
+        }
+
+        // (Each creature's attacks in the bestiary, app/attacknames.js)
+        const { CREATURES } = await import("../client/js/core/creatures.js");
+        const { NATURAL, WEAPONS } = await import("../client/js/core/weapons.js");
+        const { ATTACK_NAMES } = await import("../client/js/app/attacknames.js");
+        const attacks = Object.values(CREATURES).flatMap(({ weapon }) => (NATURAL[weapon] ?? WEAPONS[weapon])?.attacks ?? []).flatMap((attack) => attack.either ?? [attack]);
+
+        assert.deepEqual(Object.keys(ATTACK_NAMES).sort(), [...new Set(attacks.map(({ id, kind }) => id ?? kind))].sort());
+
+        // (A force on the battle map, app/battlemap.js: every kind the war raises)
+        const map = await readFile(new URL("../client/js/app/battlemap.js", import.meta.url), "utf8");
+        const war = await readFile(new URL("../client/js/core/war/war.js", import.meta.url), "utf8");
+        const forces = /const FORCES = Object\.freeze\(\{([^}]+)\}\);/.exec(map)?.[1] ?? "";
+        const raised = [...new Set([...war.matchAll(/id: `force-\$\{this\.nextForce\+\+\}`,[^}]*?kind: "(\w+)"/g)].map(([, kind]) => kind))];
+
+        assert.ok(raised.length >= 6 && raised.includes("army") && raised.includes("expedition"), raised.join());
+
+        for (const kind of raised) {
+            assert.match(forces, new RegExp(`\\b${kind}: t\`[^\`]+\``), `a force's kind "${kind}" has no words in app/battlemap.js FORCES`);
         }
 
         // (How many of a thing, in Japanese: a counter after the number, and never つ, which
