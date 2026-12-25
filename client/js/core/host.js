@@ -152,8 +152,12 @@ export const MUSTER = Object.freeze({ near: 120, far: 250 });
  * a camp pitched) is stood up by the look after the turn, a step or a few later: so from `turn`
  * ms before a turn falls, whoever asks for it is told what the war as it will be would want too
  * (soon's `turn`, #foresee: generated/multiplayer_scaling_plan.md 1-28).
+ * And an invasion's two lines are stood up in the step it comes due, each soldier's way to where
+ * they meet looked for as they are, over navigation tiles out past the town that no player need
+ * be near: so from `invasion` ms before one's due, its tiles are wanted too, those within `way`
+ * metres of the way out it will come down (soon's `ways`).
  */
-export const SOON = Object.freeze({ margin: 80, town: 40, folk: 16, works: 64, camp: 72, army: 72, road: 56, fort: 24, squads: 16, delve: 150, turn: 10000 });
+export const SOON = Object.freeze({ margin: 80, town: 40, folk: 16, works: 64, camp: 72, army: 72, road: 56, fort: 24, squads: 16, delve: 150, turn: 10000, invasion: 8000, way: 56 });
 
 /** How far from its post (or a patrol from its round) a guard goes after an enemy (metres). */
 export const LEASH = 14;
@@ -7563,6 +7567,10 @@ export class Host {
      * those wanted were they in already as well, and `theirs` says which of them each would
      * want ([[box...]...], in `coming`'s order: so that whoever lets them in can tell when their
      * own ground's made); `around` and `dungeons` are the players' own.
+     *  - `ways`: where the navigation's tiles are wanted whoever's near ([[x, y, reach]...],
+     *    metres: every tile within `reach` of each point): down the way an invasion due within
+     *    SOON.invasion will come, from inside the town's edge out to where its raiders form up
+     *    (#invasionSoon). Their ground is among the `boxes`.
      * Asked for the war's next turn too (`turn`: a world server's asking, server/ahead.js;
      * generated/multiplayer_scaling_plan.md 1-28), from SOON.turn before it falls the `boxes`
      * are also those of what the turn will bring near (#foresee: the war's part again, of the
@@ -7595,8 +7603,23 @@ export class Host {
             }
         }
 
+        // (And where an invasion about to come due will form up and cross: #invasionSoon)
+        const ways = outside ? this.#invasionSoon() : [];
+
+        // (All of every tile within reach of each, with the border a tile's baked with: a
+        // tile's baked once all its ground is made)
+        if (ways.length) {
+            const navigation = navigatorOf(this.world.maps.town);
+            const { tile, border } = navigation.measures;
+            const [wide, deep] = navigation.size;
+
+            for (const [x, y, reach] of ways) {
+                boxes.push([Math.max(0, Math.floor((x - reach) / tile) * tile - border), Math.max(0, Math.floor((y - reach) / tile) * tile - border), Math.min(wide - 1, (Math.floor((x + reach) / tile) + 1) * tile + border), Math.min(deep - 1, (Math.floor((y + reach) / tile) + 1) * tile + border)]);
+            }
+        }
+
         if (!places.length) {
-            return { around, boxes, dungeons, theirs, foreseen: [] };
+            return { around, boxes, dungeons, theirs, foreseen: [], ways };
         }
 
         const { margin } = SOON;
@@ -7765,7 +7788,7 @@ export class Host {
             dungeons.push({ key, seed: building.seed, theme: building.theme ?? "caves", tier, generation: building.generation ?? 0 });
         }
 
-        return { around, boxes, dungeons, theirs, foreseen };
+        return { around, boxes, dungeons, theirs, foreseen, ways };
     }
 
     // The war as its next turn will leave it, were nothing done to it before then (a copy of it
@@ -8326,6 +8349,79 @@ export class Host {
         return false;
     }
 
+    // Where an invasion that's about to come due will stand and walk ([[x, y, reach]...], soon's
+    // `ways`): for the first player whose time in the town they're in has one due within
+    // SOON.invasion (as #invasions will find it, were nothing to change before then), points
+    // SOON.way apart down the way it would come (#invasionWay, as things stand now), from where
+    // the town's line forms up inside its edge to where the raiders do beyond it (the Behemoth's
+    // further out). None with one on, or none allowed. Wrong now and then (a player gone from the
+    // town in those seconds, night fallen), which costs only tiles baked that weren't wanted, or
+    // baked in the step as they ever were
+    #invasionSoon() {
+        if (!this.world.plan || !this.rules.invasions || this.invasions.length) {
+            return [];
+        }
+
+        const within = SOON.invasion;
+
+        if (this.rules.director === "area" && !invasionBudgeted(this.battle.time + within, this.lastInvasion)) {
+            return [];
+        }
+
+        for (const player of this.players.values()) {
+            const clock = player.progress.invasion;
+            const town = player.away || player.out || player.resting ? null : this.#townOf(player);
+
+            if (!town || clock.place !== town.id || !isDue({ ...clock, clock: clock.clock + within, here: clock.here + within }) || !this.#invadable(town, player)) {
+                continue;
+            }
+
+            const { behemoth, angle } = this.#invasionWay(`invasion-${this.invaded}`, town);
+            const [from, to] = [town.edge - INVASION.inside, town.edge + (behemoth ? BEHEMOTH.out : INVASION.out)];
+            const points = [];
+
+            for (let metres = from; ; metres = Math.min(to, metres + SOON.way)) {
+                points.push([town.middle[0] + cos(angle) * metres, town.middle[1] + sin(angle) * metres, SOON.way]);
+
+                if (metres >= to) {
+                    break;
+                }
+            }
+
+            return points;
+        }
+
+        return [];
+    }
+
+    // How an invasion `id` would come to a town, were it to come now: its band (`band`, or as
+    // it's rolled: the Behemoth of the Rift by night now and then, else bandFor's), the way out
+    // of the town it comes down (`angle`), and the roll the rest of it is made with (`random`).
+    // Nothing's changed by the asking: #invade's own first part, and what's foreseen of one due
+    // (soon's `ways`)
+    #invasionWay(id, town, band = null) {
+        const there = [...this.players.values()].filter(({ progress }) => progress.invasion.place === town.id);
+        const random = createRandom([...`${id}:${town.id}`].reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) | 0, this.world.seed ?? 1) >>> 0);
+        const place = this.#placeOf(town.id);
+        const first = there.some(({ progress }) => !progress.invasion.seen);
+
+        // (By night, now and then, the Behemoth of the Rift in place of a band: rolled apart from
+        // the band, so what band comes otherwise is as it was)
+        const rift = createRandom([...`${id}:${town.id}:rift`].reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) | 0, this.world.seed ?? 1) >>> 0);
+
+        band ??= isBehemoth({ dark: this.#dark(), first, roll: rift.next() }) ? BEHEMOTH.id : null;
+        band ??= bandFor({ first, coastal: this.#byTheSea(place), random });
+
+        const behemoth = band === BEHEMOTH.id;
+        const ways = waysOut(this.world.plan, place);
+        const picked = ways.length ? random.pick(ways) : random.next() * 2 * Math.PI;
+        // (The Behemoth out of the rift by the Tower of Sar Mordal: down the way out towards it)
+        const tower = behemoth ? this.world.plan.sites.find(({ kind }) => kind === "rift tower") : null;
+        const angle = (tower && wayToward(this.world.plan, place, tower.at)) ?? picked;
+
+        return { band, behemoth, random, angle };
+    }
+
     // An invasion come to a town (core/invasions.js): a band of raiders (BANDS: bandits in anyone's
     // first, else any that comes to it, at random: bandFor) down one
     // of its roads (with none, from any way), coming out INVASION.out metres beyond its edge in a
@@ -8344,23 +8440,11 @@ export class Host {
         const there = [...this.players.values()].filter(({ progress }) => progress.invasion.place === town.id);
         const told = there.map(({ budget }) => budget).filter(isSize);
         const size = told.length ? Math.min(...told) : INVASION.size;
-        const random = createRandom([...`${id}:${town.id}`].reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) | 0, this.world.seed ?? 1) >>> 0);
-        const place = this.#placeOf(town.id);
-        const first = there.some(({ progress }) => !progress.invasion.seen);
+        const coming = this.#invasionWay(id, town, band);
+        const { random, behemoth, angle } = coming;
 
-        // (By night, now and then, the Behemoth of the Rift in place of a band: rolled apart from
-        // the band, so what band comes otherwise is as it was)
-        const rift = createRandom([...`${id}:${town.id}:rift`].reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) | 0, this.world.seed ?? 1) >>> 0);
+        band = coming.band;
 
-        band ??= isBehemoth({ dark: this.#dark(), first, roll: rift.next() }) ? BEHEMOTH.id : null;
-        band ??= bandFor({ first, coastal: this.#byTheSea(place), random });
-
-        const behemoth = band === BEHEMOTH.id;
-        const ways = waysOut(this.world.plan, place);
-        const picked = ways.length ? random.pick(ways) : random.next() * 2 * Math.PI;
-        // (The Behemoth out of the rift by the Tower of Sar Mordal: down the way out towards it)
-        const tower = behemoth ? this.world.plan.sites.find(({ kind }) => kind === "rift tower") : null;
-        const angle = (tower && wayToward(this.world.plan, place, tower.at)) ?? picked;
         const out = [cos(angle), sin(angle)];
         const along = (metres) => [town.middle[0] + out[0] * metres, town.middle[1] + out[1] * metres];
         const inward = atan2(-out[0], -out[1]);

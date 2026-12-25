@@ -1355,6 +1355,20 @@ Nothing of the world's steps changes, and no version: it's what's asked for ahea
 The same load: no step over 50 ms but the one the battle of 400 begins in (81 ms), where
 there were five.
 
+**An invasion's ground, asked for before it comes** (change 180). An invasion's two lines are
+stood up in the step it comes due, and each soldier's way to where they meet is looked for as
+they are, over navigation tiles out past the town's edge: a city's raiders form up 150 m from
+its middle, further than the 160 m baked round a player at its far side, and with many players
+spread through a world less than that is kept round each. Unasked, that step baked the lot: 130
+ms of one step on the owner's Mac in Stage 1's mixed run (100 players), 300 ms on a
+container. The host knows an invasion's coming seconds ahead, by its players' time in towns:
+from 8 seconds before one's due (`SOON.invasion`) it says where the tiles are wanted
+(`Host.soon`'s `ways`: points down the way it will come, `#invasionSoon`), and the server has
+them baked between steps (`server/ahead.js`). The step it comes in then bakes none. Nothing in
+the world changes by it. One called up by the debug overlay's Invasion has no warning, and
+bakes them in its step as before: so does the mixed run of `npm run load`, which calls its
+invasion up that way.
+
 A player carried somewhere at once (a recall, a way opened, a scroll read, a ring's road) gives
 no such warning, and would cost the same step if they came to a town no one's near. Not seen in
 any run here; if it is, the cure is in how the world plays (what they've come to coming out a

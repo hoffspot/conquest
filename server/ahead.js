@@ -381,7 +381,7 @@ export class Ahead {
         this.stale = false;
 
         const coming = Ahead.coming ? this.coming : [];
-        const { around, boxes, dungeons, theirs, foreseen = [] } = host.soon(coming, { turn: Ahead.soon && Ahead.turns });
+        const { around, boxes, dungeons, theirs, foreseen = [], ways = [] } = host.soon(coming, { turn: Ahead.soon && Ahead.turns });
         const rings = new Map();
         const soon = new Map();
         // (What those not yet in want, that the players in don't: by its key, in the order it's
@@ -471,7 +471,20 @@ export class Ahead {
         const { tile } = navigation.measures;
         const reach = this.reach + tile;
 
-        this.navBaker.queue = this.navBaker.queue.filter(([tx, ty]) => standing.some(([x, y]) => Math.abs((tx + 0.5) * tile - x) <= reach && Math.abs((ty + 0.5) * tile - y) <= reach));
+        // (But for those the host wants whoever's near: `ways`, down the way an invasion about
+        // to come due will come, asked for below)
+        const wayed = Ahead.soon ? ways : [];
+
+        this.navBaker.queue = this.navBaker.queue.filter(
+            ([tx, ty]) => standing.some(([x, y]) => Math.abs((tx + 0.5) * tile - x) <= reach && Math.abs((ty + 0.5) * tile - y) <= reach) || wayed.some(([x, y, far]) => Math.abs((tx + 0.5) * tile - x) <= far + tile && Math.abs((ty + 0.5) * tile - y) <= far + tile),
+        );
+
+        // (Asked for each time they're said, a few seconds in all: those baked or asked for
+        // already are passed over, world/navbaker.js around. Among the AHEAD.spareTiles the mesh
+        // keeps beside its players')
+        for (const [x, y, far] of wayed) {
+            this.navBaker.around(x, y, far);
+        }
 
         this.#tilesComing();
 
