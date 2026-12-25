@@ -27,7 +27,7 @@ const SAID = GATE_A_CONDITIONS.filter(({ kind }) => kind === "said").map(({ id }
 
 describe("gate (a)'s conditions (server/access/gate.js GATE_A_CONDITIONS)", () => {
     it("are the plan's, each of a kind: read from a test the server has, held by a test that's there, or the keeper's to say", () => {
-        assert.deepEqual(GATE_A_CONDITIONS.map(({ id }) => id), ["stage1", "shadow", "dark-cost", "shadow-reports", "welcome", "forecast", "browser", "refusal", "far-door", "nights", "kill-switch", "rollback-mac", "rollback-linux", "p2", "p3", "p4", "p5"]);
+        assert.deepEqual(GATE_A_CONDITIONS.map(({ id }) => id), ["stage1", "shadow", "feed-cost", "shadow-reports", "welcome", "forecast", "browser", "refusal", "far-door", "nights", "kill-switch", "rollback-mac", "rollback-linux", "p2", "p3", "p4", "p5"]);
         assert.deepEqual(GATE_A, { viewsMs: 0.5, viewsBytes: 20480, nights: 7, botHours: 100, reportDays: 7 });
 
         for (const condition of GATE_A_CONDITIONS) {
@@ -101,24 +101,40 @@ describe("gate (a), told (server/access/gate.js gateA)", () => {
         assert.match(one(gateA({ results: [result("load-gate", [["The gate", "not the gate's runs"]])] }), "stage1").why, /not the gate's runs/);
     });
 
-    it("reads the shadow soak: nothing differing in frames that were held, and the dark views within their cost", () => {
+    it("reads the shadow soak: nothing differing in frames that were held", () => {
         const clean = gateA({ results: [shadowed(0, 90000, 0.43, 5123)] });
 
-        assert.deepEqual([one(clean, "shadow").met, one(clean, "dark-cost").met], [true, true]);
+        assert.equal(one(clean, "shadow").met, true);
         assert.match(one(clean, "shadow").why, /Nothing differed in 90000 frames/);
-        assert.match(one(clean, "dark-cost").why, /0\.43 ms a step and 5\.0 KB a second/);
 
         const differed = gateA({ results: [shadowed(3, 90000, 0.43, 5123, { verdict: "fail" })] });
 
         assert.equal(one(differed, "shadow").met, false);
         assert.match(one(differed, "shadow").why, /3 differences/);
-        assert.equal(one(differed, "dark-cost").met, true, "(what the views cost is its own condition)");
-        // (None held is none proved; and over either number is over)
+        // (None held is none proved)
         assert.equal(one(gateA({ results: [shadowed(0, 0, 0.43, 5123)] }), "shadow").met, false);
-        assert.equal(one(gateA({ results: [shadowed(0, 90000, 0.61, 5123)] }), "dark-cost").met, false);
-        assert.equal(one(gateA({ results: [shadowed(0, 90000, 0.5, 20480)] }), "dark-cost").met, true);
-        assert.equal(one(gateA({ results: [shadowed(0, 90000, 0.4, 20481)] }), "dark-cost").met, false);
-        assert.equal(one(gateA({ results: [result(GATE_A_TESTS.shadow, [])] }), "dark-cost").met, false);
+    });
+
+    it("reads the view feed's cost from the flat-out measure, never the shadow soak's (the owner's ruling, 25 December 2026)", () => {
+        const flat = (ms, bytes) => result(GATE_A_TESTS.feed, [["Players", "8"], ["Views, a step, flat out", `${ms} ms`], ["Views sent to each player", `${bytes} bytes a second`]], { verdict: "noted" });
+
+        assert.equal(GATE_A_TESTS.feed, "view-budget");
+        assert.equal(conditionOf("a", "feed-cost").test, "view-budget");
+        assert.equal(GATE_A_CONDITIONS.some(({ id }) => id === "dark-cost"), false, "(an id not used again)");
+
+        const cheap = one(gateA({ results: [flat(0.091, 3302)] }), "feed-cost");
+
+        assert.equal(cheap.met, true);
+        assert.match(cheap.why, /0\.091 ms a step flat out and 3\.2 KB a second/);
+        // (Over either number is over; one that says neither, or none run, isn't met)
+        assert.equal(one(gateA({ results: [flat(0.61, 5123)] }), "feed-cost").met, false);
+        assert.equal(one(gateA({ results: [flat(0.5, 20480)] }), "feed-cost").met, true);
+        assert.equal(one(gateA({ results: [flat(0.4, 20481)] }), "feed-cost").met, false);
+        assert.equal(one(gateA({ results: [result(GATE_A_TESTS.feed, [])] }), "feed-cost").met, false);
+        assert.match(one(gateA({ results: [] }), "feed-cost").why, /The view feed, flat out/);
+        // (A shadow soak's own figure for its views decides nothing of it, dear or cheap)
+        assert.equal(one(gateA({ results: [shadowed(0, 90000, 0.2, 5123)] }), "feed-cost").met, false);
+        assert.equal(one(gateA({ results: [shadowed(0, 90000, 0.77, 5123), flat(0.091, 3302)] }), "feed-cost").met, true);
     });
 
     it("counts a player's game's report of a shadow differing against it", () => {
@@ -130,7 +146,7 @@ describe("gate (a), told (server/access/gate.js gateA)", () => {
 
     it("is met when everything read is, and the keeper's said the rest is done", () => {
         const said = Object.fromEntries(SAID.map((id) => [id, { by: "the server's admin", when: "2026-12-20T10:00:00.000Z" }]));
-        const results = [result("load-gate", [["The gate", "met"]]), shadowed(0, 90000, 0.43, 5123)];
+        const results = [result("load-gate", [["The gate", "met"]]), shadowed(0, 90000, 0.43, 5123), result(GATE_A_TESTS.feed, [["Views, a step, flat out", "0.091 ms"], ["Views sent to each player", "3302 bytes a second"]], { verdict: "noted" })];
         const gate = gateA({ results, shadowReports: 0, said });
 
         assert.deepEqual([gate.ready, gate.met, gate.of], [true, 17, 17]);

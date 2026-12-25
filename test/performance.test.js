@@ -81,7 +81,7 @@ function runner({ report = reportOf(), code = 0, look, hold = null } = {}) {
 
 describe("a performance test's options (server/performance.js)", () => {
     it("takes the players, minutes and the rest within its limits, the usual for what's not said, and refuses the rest", () => {
-        assert.deepEqual(performanceOptions(), { players: PERFORMANCE.players.usual, minutes: PERFORMANCE.minutes.usual, fights: false, oneTown: false, feedThread: "world", feedPace: "frame" });
+        assert.deepEqual(performanceOptions(), { players: PERFORMANCE.players.usual, minutes: PERFORMANCE.minutes.usual, fights: false, oneTown: false, feedThread: "world", feedPace: "second" });
         assert.deepEqual(performanceOptions({ players: 100, minutes: 30, fights: true, oneTown: true, feedThread: "own", feedPace: "second" }), { players: 100, minutes: 30, fights: true, oneTown: true, feedThread: "own", feedPace: "second" });
 
         for (const bad of [{ players: 101 }, { players: 1 }, { players: 2.5 }, { players: "many" }, { minutes: 0 }, { minutes: 121 }, { feedThread: "elsewhere" }, { feedThread: "--out" }, { feedPace: "minute" }]) {
@@ -100,7 +100,7 @@ describe("a performance test's options (server/performance.js)", () => {
         const args = performanceArgs(performanceOptions({ players: 60, minutes: 5, fights: true, oneTown: true, feedThread: "own", feedPace: "second" }));
 
         assert.deepEqual(args, ["--players", 60, "--minutes", 5, "--fights", "--one-town", "--feed-thread", "own", "--feed-pace", "second", "--report-bytes"]);
-        assert.deepEqual(performanceArgs(performanceOptions({ players: 8, minutes: 2 })), ["--players", 8, "--minutes", 2, "--report-bytes"]);
+        assert.deepEqual(performanceArgs(performanceOptions({ players: 8, minutes: 2 })), ["--players", 8, "--minutes", 2, "--feed-pace", "second", "--report-bytes"]);
 
         for (const flag of args.filter((arg) => String(arg).startsWith("--"))) {
             assert.ok(source.includes(`${JSON.stringify(flag.slice(2)).replace(/^"([a-z]+)"$/, "$1")}: { type:`), `${flag} is one of the soak's options`);
@@ -108,7 +108,9 @@ describe("a performance test's options (server/performance.js)", () => {
 
         assert.ok(!args.includes("--out"));
         assert.equal(performanceTitle(performanceOptions({ players: 25, minutes: 120, fights: true, feedPace: "second" })), "25 players from views alone for 120 minutes, starting fights, the summary and arrivals paced by the second");
-        assert.equal(performanceTitle(performanceOptions({ players: 60, minutes: 1, fights: true, feedThread: "own" })), "60 players from views alone for 1 minute, starting fights, their views made on a thread of their own");
+        assert.equal(performanceTitle(performanceOptions({ players: 60, minutes: 1, fights: true, feedThread: "own" })), "60 players from views alone for 1 minute, starting fights, their views made on a thread of their own, the summary and arrivals paced by the second");
+        assert.equal(performanceTitle(performanceOptions({ players: 8, minutes: 2, feedPace: "frame" })), "8 players from views alone for 2 minutes, the summary and arrivals as fast as each link takes them");
+        assert.deepEqual(performanceArgs(performanceOptions({ players: 8, minutes: 2, feedPace: "frame" })), ["--players", 8, "--minutes", 2, "--feed-pace", "frame", "--report-bytes"], "(always said, so a run never takes a pace it wasn't asked)");
     });
 });
 
@@ -164,12 +166,12 @@ describe("the performance tests' runner (server/performance.js PerformanceRunner
         const { tests, played, kept } = runner({ look: () => ({ players: seen++ ? 3 : 1, worlds: 1, p99: 12.34, rss: 1e9, load: 2.5 }), hold: () => new Promise((resolve) => (release = resolve)) });
 
         assert.equal(tests.status().going, false);
-        assert.deepEqual(tests.status().limits, { players: PERFORMANCE.players, minutes: PERFORMANCE.minutes, feedThreads: ["world", "own"], feedPaces: ["frame", "second"] });
+        assert.deepEqual(tests.status().limits, { players: PERFORMANCE.players, minutes: PERFORMANCE.minutes, feedThreads: ["world", "own"], feedPaces: ["frame", "second"], feedPace: "second" });
 
         const begun = tests.start({ players: 40, minutes: 3, fights: true }, { by: "admin" });
 
         assert.equal(begun.going, true);
-        assert.equal(begun.now.title, "40 players from views alone for 3 minutes, starting fights");
+        assert.equal(begun.now.title, "40 players from views alone for 3 minutes, starting fights, the summary and arrivals paced by the second");
         assert.throws(() => tests.start({}), /going already/);
 
         while (!release) {
@@ -182,7 +184,7 @@ describe("the performance tests' runner (server/performance.js PerformanceRunner
         await tests.done;
 
         assert.equal(tests.status().going, false);
-        assert.deepEqual(played, [["view-soak.js", "--players", "40", "--minutes", "3", "--fights", "--report-bytes"]]);
+        assert.deepEqual(played, [["view-soak.js", "--players", "40", "--minutes", "3", "--fights", "--feed-pace", "second", "--report-bytes"]]);
 
         const [run] = kept;
 

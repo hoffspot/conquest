@@ -28,9 +28,10 @@
 //     --strangers  with --storm: the storm's players have never been in the world (let in at
 //                  the door and no further till then), so the ground they come to stand on
 //                  hasn't been made for them: the storm that failed in lockstep with them spread
-//     --feed-pace second
+//     --feed-pace second | frame
 //                  the server's `feedPace` setting: the summary and who's come held to so many
-//                  bytes a second for each player
+//                  bytes a second for each player (as it ships, so what's played without this),
+//                  or a frame's worth a frame
 //     --feed-thread own
 //                  the server's `feedThread` setting: the frames made on a thread of their own
 //                  (server/feed-worker.js; the scaling plan's 4-12)

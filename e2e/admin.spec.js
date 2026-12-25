@@ -893,7 +893,7 @@ test("Performance: the soak asked for on the page (its players, minutes and the 
     await expect(tab.locator("#performancelines")).toContainText("60 players in, each sent views");
     await expect(tab.locator("progress")).toBeVisible();
     await expect(tab.getByRole("button", { name: "Stop" })).toBeVisible();
-    expect(asked).toEqual(["--players", "60", "--minutes", "6", "--fights", "--one-town", "--feed-thread", "own", "--report-bytes"]);
+    expect(asked).toEqual(["--players", "60", "--minutes", "6", "--fights", "--one-town", "--feed-thread", "own", "--feed-pace", "second", "--report-bytes"]);
 
     // Ended: its run listed and shown of itself, with its statistics
     await expect.poll(() => Boolean(release)).toBe(true);

@@ -857,8 +857,9 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
        `test/server-soak.test.js`, which play it under both netcodes, and
        `npm run soak:view -- --players 25 --fights --feed-thread own`.
      - What a frame carries of the world's summary and of who's come is paced by the feed
-       (`client/js/core/viewfeed.js` `PACE`; the server's `feedPace` setting, `frame` as it
-       ships, `second` to hold them to 8 KB a second each player). After a change to either
+       (`client/js/core/viewfeed.js` `PACE`; the server's `feedPace` setting, `second` as it
+       ships, which holds them to 8 KB a second each player; `frame` tells a frame's worth a
+       frame). After a change to either
        pacing, run `test/viewfeed.test.js` and
        `npm run soak:view -- --players 25 --minutes 11 --fights --feed-pace second`: its
        line "The worst second" says when it fell, whose it was and what its bytes were. A
