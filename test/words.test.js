@@ -12,7 +12,7 @@ import { addressWithout, languageFor, languageLink, WORDED_PAGES } from "../clie
 import { FLAG_SIZE, flagOf, hasFlag } from "../client/js/app/flags.js";
 import { MANIFEST } from "../client/js/app/manifest.js";
 import { SETTINGS_DEFAULTS } from "../client/js/app/save.js";
-import { CODE, codeKeys, gameKeys, heldTo, NOT_WORDED, PAGES, readPage, TAGS, wordsOf, wrongWith } from "../scripts/words.js";
+import { bareWords, CODE, codeKeys, ENGLISH_ONLY, gameBareWords, gameKeys, heldTo, NOT_WORDED, PAGES, readPage, TAGS, wordsOf, wrongWith } from "../scripts/words.js";
 import { languageFiles, languagesLine, policyLine, policyPages } from "../scripts/build-manifest.js";
 
 const others = Object.keys(LANGUAGES).filter((code) => code !== "en");
@@ -443,6 +443,30 @@ describe("The code's words found (scripts/words.js)", () => {
     test("every t and w template is a key, its slots numbered; other templates and other tags aren't", () => {
         assert.deepEqual(codeKeys("const a = t`Sells for ${price} gold${count > 1 ? t` each` : \"\"}`; const b = w`The ${x}'s ${y}`; const c = `plain ${a}`; const d = html`<p>${b}</p>`; const e = hud.t`no`; const f = t`Line\\none`;"), ["Sells for {0} gold{1}", " each", "The {0}'s {1}", "Line\none"]);
         assert.deepEqual([...TAGS], ["t", "w"]);
+    });
+
+    test("English set where a player reads it without t is found: a property, an attribute, a message, either side of a choice; not what's worded, markup, a class or a measure", () => {
+        const found = (source) => bareWords(source).map(({ text }) => text);
+
+        assert.deepEqual(found("a.textContent = \"Sold out\";"), ["Sold out"]);
+        assert.deepEqual(found("a.title = ready ? \"Go in\" : t`Wait`;"), ["Go in"]);
+        assert.deepEqual(found("a.setAttribute(\"aria-label\", `Take ${name}`);"), ["Take {0}"]);
+        assert.deepEqual(found("this.hud.message(name ?? \"Nobody\", 3);"), ["Nobody"]);
+        assert.deepEqual(found("row.append(element(\"p\", \"note\", \"None left\"), \"More\");"), ["More", "None left"]);
+        assert.deepEqual(found("panel.show({ label: \"Sold out\", kind: \"sold out\", about: t`None` });"), ["Sold out"]);
+        assert.deepEqual(found("a.textContent = t`Sold out`; b.textContent = tr(name); c.setAttribute(\"class\", \"sold out\"); d.textContent = `${n} km`; e.innerHTML = `<svg class=\"shape round\">${x}</svg>`; f.kind = \"sold out\"; element(\"p\", \"note\", t`None`); g.textContent = \"×\";"), []);
+    });
+
+    test("the page's code shows no English that isn't worded, so whatever's new is said in every language (npm run words -- --bare); and what's let be English is still there", async () => {
+        assert.deepEqual(await gameBareWords(), {}, "word it with t (docs/LANGUAGES.md), then say it in every language");
+
+        for (const [file, words] of Object.entries(ENGLISH_ONLY.words)) {
+            const there = bareWords(await readFile(new URL(`../client/${file}`, import.meta.url), "utf8")).map(({ text }) => text);
+
+            for (const each of words) {
+                assert.ok(there.includes(each), `${file} no longer says "${each}": take it out of ENGLISH_ONLY`);
+            }
+        }
     });
 
     test("how a language says a key is wrong if it says nothing, its slots aren't the key's, or its numbered elements aren't", () => {

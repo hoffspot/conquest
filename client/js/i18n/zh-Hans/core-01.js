@@ -252,7 +252,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Half a day out": "离这儿半天路程",
     "not an hour's walk": "走路不到一个钟头",
     "an hour or two on foot": "走路一两个钟头",
-    "by {0}": "在{0}旁边",
+    "by {0}": "{0}旁边",
     ", {0}##and what stands by it": "，{0}",
     "a bear's den": "熊穴",
     "the bears' dens": "熊穴",
