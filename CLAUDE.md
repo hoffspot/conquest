@@ -80,6 +80,21 @@ Critical Testing Data*, has the rules:
 - Never leave a run listed that nobody's waiting on, and never ask the owner to run a test by
   hand that could be an entry.
 
+## Words: every language, every time
+
+The game's read in every language in `LANGUAGES` (`client/js/core/words.js`): English, Japanese,
+Spanish, Simplified Chinese, Korean, German and French (the owner's standing rule). Whenever a
+change adds or rewords anything a player reads (a button, a message, talk, lore, an item, a
+creature, a setting, a hint, a screen reader's label, the privacy and rules pages):
+
+- Word it with `t` (the page's code) or `w` and `tr` (the core's), whole sentences, never English
+  as it is (docs/LANGUAGES.md, *Wording something new*).
+- Say it in **all** of them in the same pull request, keeping to each one's
+  `client/js/i18n/<code>/GLOSSARY.md`; never leave one for later or copy the English in.
+- `npm run words` must say nothing's missing, wrong or gone in any, and `npm run words -- --bare`
+  must list nothing. `test/words.test.js` fails otherwise; never loosen it, and add to
+  `ENGLISH_ONLY` (`scripts/words.js`) only what a player never meets in play.
+
 ## Sounds: keep the sound studio current
 
 Whenever a sound is added, changed or taken out, or where the game plays it changes, update its

@@ -11,6 +11,7 @@
 // It only shows; putting a spell on a wheel is the game's (app/game.js).
 
 import { t, tr } from "../core/words.js";
+import { number, secondsSaid } from "./numbers.js";
 import { ICONS } from "./icons.js";
 
 const element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -27,7 +28,7 @@ const ON = Object.freeze({
 });
 
 // Seconds, briefly: "2.5 s", "5 min"
-const seconds = (ms) => (ms >= 60000 ? t`${Math.round(ms / 60000)} min` : t`${Math.round(ms / 100) / 10} s`);
+const seconds = (ms) => (ms >= 60000 ? t`${Math.round(ms / 60000)} min` : secondsSaid(number(Math.round(ms / 100) / 10)));
 
 export class SpellbookPanel {
     /** @param {HTMLElement} root - The #hud screen (index.html). */

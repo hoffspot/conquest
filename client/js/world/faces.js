@@ -1,10 +1,10 @@
 // The faces words are drawn in where they're painted on a canvas, not set by the page: the signs
 // of the world (art/kits/signs.js) and the map's names (app/worldmap.js). The page's own faces
-// are the style sheet's (client/styles.css, `html:lang(ja)`): these are the same families, for
+// are the style sheet's (client/styles.css, `html:lang(ja)` and its like): these are the same families, for
 // what a style sheet can't reach.
 //
-// A sign's blackletter (UnifrakturMaguntia, client/fonts) has Latin letters only, Spanish's
-// among them (á é í ó ú ñ ü ¿ ¡), and nothing of Japanese. A name is lettered whole in one face:
+// A sign's blackletter (UnifrakturMaguntia, client/fonts) has Latin letters only, Spanish's,
+// German's and French's among them (á ñ ü ß ç œ), and nothing of Japanese, Chinese or Korean. A name is lettered whole in one face:
 // in blackletter if it has every letter of it, and otherwise in a serif that has.
 
 import { languageOf } from "../core/words.js";
@@ -18,11 +18,13 @@ export const SIGN_FONT = Object.freeze({ family: "UnifrakturMaguntia", url: "fon
  */
 export const LANGUAGE_FACES = Object.freeze({
     ja: "\"Hiragino Mincho ProN\", \"Yu Mincho\", \"Noto Serif CJK JP\", \"Noto Serif JP\"",
+    "zh-Hans": "\"Songti SC\", \"STSong\", \"SimSun\", \"Noto Serif CJK SC\", \"Noto Serif SC\"",
+    ko: "\"AppleMyungjo\", \"Batang\", \"Noto Serif CJK KR\", \"Noto Serif KR\"",
 });
 
 /**
  * A list of faces (`latin`: as a canvas's font has them, "Georgia, serif") with the language's
- * own ahead of them, if it has any: the same list in English and Spanish.
+ * own ahead of them, if it has any: the same list in English and any other in Latin letters.
  */
 export function drawnFaces(latin, language = languageOf()) {
     return Object.hasOwn(LANGUAGE_FACES, language) ? `${LANGUAGE_FACES[language]}, ${latin}` : latin;

@@ -4,6 +4,7 @@
 // what's already been worded isn't said twice over.
 
 import { LANGUAGES, languageOf, MARKED, MARKS, tr, worded } from "../core/words.js";
+import { carousel } from "./carousel.js";
 import { flagOf } from "./flags.js";
 import { pageUnits, readSentence } from "./pagewords.js";
 
@@ -169,8 +170,9 @@ export function fillLanguages(select, chosen, choose) {
 /**
  * A choice of language filled in as flags (the title's: a group of buttons): a button for each
  * language, in LANGUAGES' order, its flag drawn in it (app/flags.js) and the language named in
- * itself as what it's called and what a mouse over it shows; the one in use pressed. `choose(code)`
- * is told when another's pressed. Returns `mark(code)`, which shows another as the one in use.
+ * itself as what it's called and what a mouse over it shows; the one in use pressed, and in view
+ * where they're more than fit (the row's dragged along: app/carousel.js). `choose(code)` is told
+ * when another's pressed. Returns `mark(code)`, which shows another as the one in use.
  */
 export function flagLanguages(group, chosen, choose) {
     const buttons = Object.entries(LANGUAGES).map(([code, name]) => {
@@ -192,15 +194,21 @@ export function flagLanguages(group, chosen, choose) {
 
         return button;
     });
+    group.replaceChildren(...buttons);
+
+    const reveal = carousel(group);
     const mark = (code) => {
         const language = languageFor(code);
 
         for (const button of buttons) {
             button.setAttribute("aria-pressed", String(button.dataset.language === language));
         }
+
+        reveal(buttons.find((button) => button.dataset.language === language));
     };
 
-    group.replaceChildren(...buttons);
+    // (Shown, or its box another size: the title's hidden as this is first filled in)
+    new ResizeObserver(() => reveal(buttons.find((button) => button.getAttribute("aria-pressed") === "true"))).observe(group);
     mark(chosen);
 
     return mark;

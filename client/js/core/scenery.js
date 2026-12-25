@@ -52,7 +52,7 @@ export const SCENERY_ORIGINS = Object.freeze({ x: 34000, step: 1000 });
  */
 export const SCENERY = Object.freeze({
     bellhaven: Object.freeze({
-        name: "Bellhaven",
+        name: w`Bellhaven`,
         walk: BELLHAVEN,
         model: "scenery-bellhaven",
         far: "scenery-bellhaven-far",
