@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { FRAME, Meter } from "../client/js/app/measure.js";
 import { PHASES } from "../client/js/app/telemetry.js";
+import { CRITICAL_TESTS, criticalEntry } from "../server/criticaltests.js";
 import { SERVER_VERSION } from "../server/storage/versions.js";
 import { WorldServer } from "../server/world-server.js";
 import { expect, test } from "./fixtures.js";
@@ -732,6 +733,40 @@ test("Capture Critical Testing Data: the runs development's waiting on listed wi
 
     const panel = page.locator("#critical");
     const rows = panel.locator("#criticalentries tbody tr");
+
+    // The server's own list as it's shipped: with nothing waiting, it says so and offers no run
+    if (!CRITICAL_TESTS.length) {
+        await expect(panel.locator("#criticalnone")).toHaveText("Nothing's outstanding: development is waiting on no run from here.");
+        await expect(panel.locator("#runcritical")).toHaveCount(0);
+    }
+
+    // (A list as development keeps one, the first there was, of 23 December 2026: what's played
+    // here, whatever the server's own holds)
+    server.manage.critical.entries = [
+        {
+            id: "views-flat-out",
+            test: "view-budget",
+            wanted: "What the view feed costs a step with the processor kept busy (Views, a step, flat out), on the Mac.",
+            why: "The Mac's soak said dark views cost 0.77 ms a step, 0.5 the line of gate (a). The flat-out measure says whether that's the feed's real cost or a soak's idle processor being slow to wake: which decides whether there's work to do or only which measure the gate reads (the plan's change 173).",
+            since: "2026-12-23",
+        },
+        {
+            id: "gate-baseline",
+            test: "load-gate",
+            wanted: "Stage 1's gate on the Mac, its six runs and verdict. The first run that misses no line is kept as the Mac's baseline.",
+            why: "Gate (a)'s first condition. No report from the Mac from before the scaling work exists, so by the owner's ruling the first gate run there is the baseline (the plan's change 175).",
+            since: "2026-12-23",
+        },
+        {
+            id: "worst-second-paced",
+            performance: { players: 25, minutes: 120, fights: true, feedPace: "second" },
+            wanted: "A client's worst second over two hours with the summary and arrivals paced by the second, and the soak's own line saying when that second fell and what was in it.",
+            why: "Gate (b) holds a client's worst second to 30 KB. Unpaced the Mac's was 63.8 KB; paced, the container's is 22 KB. The Mac's figure decides whether the pace ships on (the plan's change 174). It also says whether the server's memory still grows in the second hour.",
+            since: "2026-12-23",
+        },
+    ].map(criticalEntry);
+    await page.reload();
+    await page.locator('[data-tab="servertests"]').click();
 
     // The list, as the server's version carries it: each run, what's wanted of it and why, about how long
     await expect(panel.locator("h2")).toHaveText("Capture Critical Testing Data");

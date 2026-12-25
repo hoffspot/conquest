@@ -24,7 +24,7 @@ import { clockOf, EXPORT_FORMAT, IMPORT_LIMIT } from "../server/manage.js";
 import { PLAY_PROTOCOL } from "../server/play.js";
 import { CRASHES, CRASHES_FILE } from "../server/storage/crashes.js";
 import { DEVICE_TESTS_FILE } from "../server/storage/devicetests.js";
-import { CRITICAL_TESTS } from "../server/criticaltests.js";
+import { CRITICAL_TESTS, criticalEntry } from "../server/criticaltests.js";
 import { CRITICAL_FILE } from "../server/storage/critical.js";
 import { GATES_FILE } from "../server/storage/gates.js";
 import { PERFORMANCE_FILE } from "../server/storage/performance.js";
@@ -988,6 +988,32 @@ describe("a world's late steps, on a server (generated/multiplayer_scaling_plan.
     });
 });
 
+// A list as development keeps one (the first there was, of 23 December 2026): the tests play this
+// and not the server's own, which is empty whenever nothing's waiting.
+const LISTED = Object.freeze([
+        {
+            id: "views-flat-out",
+            test: "view-budget",
+            wanted: "What the view feed costs a step with the processor kept busy (Views, a step, flat out), on the Mac.",
+            why: "The Mac's soak said dark views cost 0.77 ms a step, 0.5 the line of gate (a). The flat-out measure says whether that's the feed's real cost or a soak's idle processor being slow to wake: which decides whether there's work to do or only which measure the gate reads (the plan's change 173).",
+            since: "2026-12-23",
+        },
+        {
+            id: "gate-baseline",
+            test: "load-gate",
+            wanted: "Stage 1's gate on the Mac, its six runs and verdict. The first run that misses no line is kept as the Mac's baseline.",
+            why: "Gate (a)'s first condition. No report from the Mac from before the scaling work exists, so by the owner's ruling the first gate run there is the baseline (the plan's change 175).",
+            since: "2026-12-23",
+        },
+        {
+            id: "worst-second-paced",
+            performance: { players: 25, minutes: 120, fights: true, feedPace: "second" },
+            wanted: "A client's worst second over two hours with the summary and arrivals paced by the second, and the soak's own line saying when that second fell and what was in it.",
+            why: "Gate (b) holds a client's worst second to 30 KB. Unpaced the Mac's was 63.8 KB; paced, the container's is 22 KB. The Mac's figure decides whether the pace ships on (the plan's change 174). It also says whether the server's memory still grows in the second hour.",
+            since: "2026-12-23",
+        },
+].map((entry) => Object.freeze(entry)));
+
 describe("the management page's Capture Critical Testing Data (server/criticaltests.js; docs/SERVER.md, Capture Critical Testing Data)", () => {
     it("lists the runs development's waiting on, plays them all by one ask (asked first with players in, never beside another test), each kept by its own runner, and gives the capture back as one text; the admin's alone", async () => {
         const server = await serve();
@@ -1024,10 +1050,24 @@ describe("the management page's Capture Critical Testing Data (server/criticalte
 
         assert.equal((await raw(server.port, { route: "/api/v1/server/critical" })).status, 403);
 
+        // (The server's own list as it's shipped; with nothing waiting, there's nothing to begin)
+        const shipped = (await call("GET", "/server/critical")).json;
+
+        assert.deepEqual(shipped.entries.map(({ id, kind }) => [id, kind]), CRITICAL_TESTS.map((entry) => [entry.id, entry.test ? "test" : "performance"]));
+
+        if (!CRITICAL_TESTS.length) {
+            const none = await call("POST", "/server/critical", {});
+
+            assert.deepEqual([none.status, none.json.error], [409, "critical"]);
+            assert.match(none.json.message, /Nothing's outstanding/);
+        }
+
+        server.manage.critical.entries = LISTED.map(criticalEntry);
+
         const first = (await call("GET", "/server/critical")).json;
 
         assert.deepEqual([first.going, first.playersIn, first.testing, first.last], [false, 0, false, null]);
-        assert.deepEqual(first.entries.map(({ id, kind }) => [id, kind]), CRITICAL_TESTS.map((entry) => [entry.id, entry.test ? "test" : "performance"]));
+        assert.deepEqual(first.entries.map(({ id, kind }) => [id, kind]), LISTED.map((entry) => [entry.id, entry.test ? "test" : "performance"]));
         assert.equal(first.minutes, first.entries.reduce((sum, entry) => sum + entry.minutes, 0));
         assert.match((await call("GET", "/server/critical/report")).json.text, /No capture's been run here yet\./);
 
@@ -1037,7 +1077,7 @@ describe("the management page's Capture Critical Testing Data (server/criticalte
 
         const begun = (await call("POST", "/server/critical", { confirmed: true })).json;
 
-        assert.deepEqual([begun.going, begun.now.at, begun.now.of, begun.now.entry], [true, 1, CRITICAL_TESTS.length, CRITICAL_TESTS[0].id]);
+        assert.deepEqual([begun.going, begun.now.at, begun.now.of, begun.now.entry], [true, 1, LISTED.length, LISTED[0].id]);
         server.registry.entries.delete("somewhere");
 
         // (One at a time: not again, and no test of either kind beside it)
@@ -1045,14 +1085,14 @@ describe("the management page's Capture Critical Testing Data (server/criticalte
         assert.match((await call("POST", "/server/performance", { options: {} })).json.message, /The critical tests are going/);
         assert.match((await call("POST", "/server/servertests", { test: "load-quick" })).json.message, /A server test is going|The critical tests are going/);
 
-        for (let k = 0; k < CRITICAL_TESTS.length; k++) {
+        for (let k = 0; k < LISTED.length; k++) {
             await next();
         }
 
         await server.manage.critical.done;
 
         // (Each played as listed: a server test by its script, the soak as asked for; the gate given the server's folder for its baseline)
-        assert.equal(played.length, CRITICAL_TESTS.length);
+        assert.equal(played.length, LISTED.length);
         assert.deepEqual(played.find(([script]) => script === "view-soak.js"), ["view-soak.js", "--players", "25", "--minutes", "120", "--fights", "--feed-pace", "second", "--report-bytes"]);
         assert.ok(played.find((one) => one.includes("--gate")).includes("--baseline-kept"));
 
@@ -1065,7 +1105,7 @@ describe("the management page's Capture Critical Testing Data (server/criticalte
         // (Each kept where its own runner keeps it, as if run from its own tab)
         assert.deepEqual((await call("GET", "/server/servertests")).json.results.map(({ test }) => test).sort(), ["load-gate", "view-budget"]);
         assert.equal((await call("GET", "/server/performance")).json.runs.length, 1);
-        assert.ok(JSON.parse(await readFile(path.join(server.root, CRITICAL_FILE), "utf8")).entries.length === CRITICAL_TESTS.length, "kept in the server's folder");
+        assert.ok(JSON.parse(await readFile(path.join(server.root, CRITICAL_FILE), "utf8")).entries.length === LISTED.length, "kept in the server's folder");
 
         const { text } = (await call("GET", "/server/critical/report")).json;
 
