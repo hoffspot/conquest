@@ -16,7 +16,7 @@ import { blockMost, GEAR, levelFactor, levelOf, statsOf } from "../core/gear.js"
 import { INGREDIENTS } from "../core/materials.js";
 import { ITEMS, itemLabel, priceOf, QUALITIES } from "../core/progress.js";
 import { RECIPES } from "../core/recipes.js";
-import { listed, t, tr, worded as inLanguage } from "../core/words.js";
+import { listed, lower, t, tr, worded as inLanguage } from "../core/words.js";
 import { whereOf } from "./bestiary.js";
 import { blowsOf, boostsWorded, effectWords, kindOf, MAKES, rangeWorded, worded } from "./gearinfo.js";
 
@@ -94,10 +94,10 @@ const more = (word) => (word.endsWith("tooth") ? `${word.slice(0, -5)}teeth` : /
  */
 export function thingsSaid({ id, count = 1 }) {
     if (count > 1 && inLanguage()) {
-        return t`${count} ${tr(itemLabel({ id })).toLowerCase()}##so many of a thing`;
+        return t`${count} ${lower(tr(itemLabel({ id })))}##so many of a thing`;
     }
 
-    const name = itemLabel({ id }).toLowerCase();
+    const name = lower(itemLabel({ id }));
 
     if (count <= 1) {
         return /^[aeiou]/.test(name) ? t`an ${name}` : t`a ${name}`;
@@ -274,7 +274,7 @@ const READ_AS = Object.freeze([
 ]);
 
 // Some pieces' names, in words: the first few, and how many more
-const someNames = (bases, most = 6) => listed([...bases.slice(0, most).map((base) => tr(itemLabel({ id: base })).toLowerCase()), ...(bases.length > most ? [t`${bases.length - most} more`] : [])]);
+const someNames = (bases, most = 6) => listed([...bases.slice(0, most).map((base) => lower(tr(itemLabel({ id: base })))), ...(bases.length > most ? [t`${bases.length - most} more`] : [])]);
 
 // How many creatures not yet in the bestiary an ingredient's card says where they're met
 const UNKNOWN_SAID = 3;

@@ -779,15 +779,48 @@ select:focus-visible,
 }
 
 /* The game's language, in the top corner of the title's card, seen at once: a flag for each
-   (app/language.js flagLanguages, app/flags.js), drawn small in a button big enough to tap */
+   (app/language.js flagLanguages, app/flags.js), drawn small in a button big enough to tap. More
+   than fit across run past the right edge and are dragged along (app/carousel.js), the edge
+   they're past faded. (Padded, so a flag's focus ring isn't cut off at the row's own edge) */
 .title-language {
+    --fade-before: 0px;
+    --fade-after: 0px;
     display: flex;
-    justify-content: flex-end;
     gap: 2px;
-    margin: -18px -20px 0 0;
+    margin: -21px -23px -3px;
+    padding: 3px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-before), #000 calc(100% - var(--fade-after)), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--fade-before), #000 calc(100% - var(--fade-after)), transparent);
+}
+
+.title-language::-webkit-scrollbar {
+    display: none;
+}
+
+.title-language.more-before {
+    --fade-before: 28px;
+}
+
+.title-language.more-after {
+    --fade-after: 28px;
+}
+
+.title-language.dragging,
+.title-language.dragging .language-flag {
+    cursor: grabbing;
+}
+
+/* (To the right, where there's room; all from the left where there isn't) */
+.title-language .language-flag:first-child {
+    margin-left: auto;
 }
 
 .language-flag {
+    flex: none;
     display: grid;
     place-items: center;
     width: 44px;
@@ -848,11 +881,27 @@ html:lang(ja) {
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Osaka-Mono", "MS Gothic", "Noto Sans Mono CJK JP", "Noto Sans CJK JP", monospace;
 }
 
+/* Chinese and Korean, the same way */
+html:lang(zh) {
+    --font-display: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-ui: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "PingFang SC", "Microsoft YaHei", "Noto Sans Mono CJK SC", "Noto Sans CJK SC", monospace;
+}
+
+html:lang(ko) {
+    --font-display: "AppleMyungjo", "Batang", "Noto Serif CJK KR", "Noto Serif KR", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-ui: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans Mono CJK KR", "Noto Sans CJK KR", monospace;
+    /* (Broken between words, as Korean is, not inside one) */
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+
 /* (What's set in a face of its own, not the page's: a book's page, and the title's lettering,
-   whose face has no Japanese: Japanese's are the page's display faces whole, so a line isn't
+   whose face has no Japanese (nor Chinese, nor Korean): Japanese's are the page's display faces whole, so a line isn't
    half one face and half another) */
-html:lang(ja) .reader-page,
-html:lang(ja) .lettering {
+:is(html:lang(ja), html:lang(zh), html:lang(ko)) .reader-page,
+:is(html:lang(ja), html:lang(zh), html:lang(ko)) .lettering {
     font-family: var(--font-display);
 }
 

@@ -19,7 +19,10 @@
 //  - A capital the code put on a sentence after making it ("The wolf flees.", from w's "the
 //    wolf flees.") doesn't lose it its words: it's found as it was made, and said with a capital.
 //  - What a language runs together once a slot's filled is run together (TIDIED): Spanish's
-//    "de el Foso" is "del Foso".
+//    "de el Foso" is "del Foso"; and what follows the word before it is chosen by it: Korean's
+//    "{0}을(를)" is "검을", "도끼를".
+//  - lower(text), lowerFirst(text): words the page has said, set in small letters to go inside a
+//    sentence, but for a language whose nouns keep their capitals (CAPITALS): German.
 //  - tr(text): a sentence made with w (or any whole sentence a language lists) said in the
 //    player's language; anything else as it is (a name, a number, words already said so). A
 //    sentence that reached here as plain English (kept in a save; sent by another's game) is
@@ -28,8 +31,11 @@
 // With no language read (English; a server; the tests) each gives back the English and keeps
 // nothing.
 
-/** The languages the game can be read in, by code, each named in itself. */
-export const LANGUAGES = Object.freeze({ en: "English", es: "Español", ja: "日本語" });
+/**
+ * The languages the game can be read in, by code, each named in itself: in the order they're
+ * offered (the title's flags, from the left; Game options' list). English first.
+ */
+export const LANGUAGES = Object.freeze({ en: "English", ja: "日本語", es: "Español", "zh-Hans": "简体中文", ko: "한국어", de: "Deutsch", fr: "Français" });
 
 /**
  * A language for looking for what's not been worded yet: everything said through t, w or tr is
@@ -74,7 +80,7 @@ export function setWords(code = "en", given = null) {
     meant.clear();
 }
 
-/** The language the game's being read in: "en", "es", "ja" (or "xx", marked). */
+/** The language the game's being read in: "en", or another of LANGUAGES (or "xx", marked). */
 export const languageOf = () => language;
 
 /** Whether the game's read in anything but English. */
@@ -128,7 +134,11 @@ function say(key, values) {
     return values.length ? said.replace(/\{(\d+)\}/g, (whole, at) => (Number(at) < values.length ? slot(values[Number(at)]) : whole)) : said;
 }
 
-const slot = (value) => (typeof value === "string" ? unmarked(value) : String(value));
+// Where a slot's words begin, in a language that joins them to the words before only there
+// (SEAMED): a mark no words have, taken out again as the sentence is tidied
+const SEAM = "\uE000";
+
+const slot = (value) => `${SEAMED.includes(language) ? SEAM : ""}${typeof value === "string" ? unmarked(value) : value}`;
 
 // (A slot's words aren't marked again inside a marked sentence)
 function unmarked(text) {
@@ -153,7 +163,8 @@ function lowered(text) {
 }
 
 // A sentence begun with a capital: its first letter, past what a language opens a sentence with
-const OPENS = "¡¿«“\"'(";
+// (French sets a no-break space after its own; German's low marks; Korean's and Chinese's)
+const OPENS = `¡¿«“„‚‘"'(\u00A0\u202F${SEAM}`;
 
 function capped(text) {
     let at = 0;
@@ -186,17 +197,79 @@ function uncapped(text) {
     return said === null ? null : capped(said);
 }
 
+// Korean's particles, written both ways after a slot ("{0}을(를)"): which one's said is by whether
+// the word before ends in a consonant. A Hangul letter says so itself (its last 28th); a number's
+// read as it's said (일, 이, 삼...); a name in Latin letters by how it's most often written in
+// Korean (one ending in l, m, n or ng ends in a consonant), a measure's sign by its name (미터)
+const PARTICLES = Object.freeze({ "은(는)": ["은", "는"], "이(가)": ["이", "가"], "을(를)": ["을", "를"], "과(와)": ["과", "와"], "(으)로": ["으로", "로"], "(이)": ["이", ""] });
+const MEASURES = Object.freeze(["km", "m", "cm", "mm", "s", "ms", "kg", "KB", "MB", "GB"]);
+const DIGIT_ENDS = "ㅇㄹ-ㅇ--ㅇㄹㄹ-";
+const RIEUL = 8;
+
+// What a word ends in: "" (a vowel), "ㄹ", or another consonant ("ㅇ", whichever it is)
+function endOf(word) {
+    const last = word.at(-1);
+    const code = last.codePointAt(0) - 0xac00;
+
+    if (code >= 0 && code < 11172) {
+        return code % 28 === 0 ? "" : code % 28 === RIEUL ? "ㄹ" : "ㅇ";
+    }
+
+    if (last >= "0" && last <= "9") {
+        return DIGIT_ENDS[Number(last)].replace("-", "");
+    }
+
+    if (MEASURES.includes(word.replace(/^\d+/, ""))) {
+        return "";
+    }
+
+    return /l$/i.test(word) ? "ㄹ" : /(m|n|ng)$/i.test(word) ? "ㅇ" : "";
+}
+
+function particle(whole, word, between, form) {
+    const end = endOf(word);
+    const [closed, open] = PARTICLES[form];
+
+    // (ㄹ takes 로, as a vowel does)
+    return `${word}${between}${end === "" || (end === "ㄹ" && form === "(으)로") ? open : closed}`;
+}
+
+// How a word begins with a vowel, for French to run "de" and its like into it ("onze", "oui" and an h don't)
+const VOWEL = "(?!on[zc]e|oui)[aeiouàâäéèêëîïôöùûüœæ]";
+
 /**
  * What a language runs together once a sentence's slots are filled, by its code: each a pattern
  * and what's put for it. Spanish's "de el" is "del" and "a el" is "al" (a name that keeps its
- * own article, "de El Salvador", is left). Never English's; never what w makes.
+ * own article, "de El Salvador", is left); French's "de le" is "du", and its "de", "le" and
+ * their like lose their vowel before another; German's "in dem" is "im"; Korean's particles are
+ * chosen. French and German do it only where a slot's own words begin (SEAMED), as "de le
+ * trouver" and "in dem Turm" may be meant. Never English's; never what w makes.
  */
 export const TIDIED = Object.freeze({
     es: Object.freeze([
         [/(^|[^\p{L}\p{N}])([Dd])e el(?![\p{L}\p{N}])/gu, "$1$2el"],
         [/(^|[^\p{L}\p{N}])([Aa]) el(?![\p{L}\p{N}])/gu, "$1$2l"],
     ]),
+    ko: Object.freeze([
+        [/([\p{L}\p{N}]+|%)((?:<\/?\d+\/?>|["'”’」』)\]»〉》…!?.])*)(은\(는\)|이\(가\)|을\(를\)|과\(와\)|\(으\)로|\(이\))/gu, particle],
+    ]),
+    de: Object.freeze([
+        [/(^|[^\p{L}\p{N}])([IiAa])n \uE000+dem (?=\S)/gu, "$1$2m "],
+        [/(^|[^\p{L}\p{N}])([IiAa])n \uE000+das (?=\S)/gu, "$1$2ns "],
+        [/(^|[^\p{L}\p{N}])([Zz])u \uE000+de([mr]) (?=\S)/gu, "$1$2u$3 "],
+        [/(^|[^\p{L}\p{N}])([Vv])on \uE000+dem (?=\S)/gu, "$1$2om "],
+        [/(^|[^\p{L}\p{N}])([Bb])ei \uE000+dem (?=\S)/gu, "$1$2eim "],
+    ]),
+    fr: Object.freeze([
+        [/(^|[^\p{L}\p{N}])([Dd])e \uE000+le (?=\S)/gu, "$1$2u "],
+        [/(^|[^\p{L}\p{N}])([Dd])e \uE000+les (?=\S)/gu, "$1$2es "],
+        [/(^|[^\p{L}\p{N}])à \uE000+le(s?) (?=\S)/gu, (whole, before, many) => `${before}au${many ? "x" : ""} `],
+        [/(^|[^\p{L}\p{N}])À \uE000+le(s?) (?=\S)/gu, (whole, before, many) => `${before}Au${many ? "x" : ""} `],
+        [new RegExp(`(^|[^\\p{L}\\p{N}])(?:(d|n|s|m|t|qu|jusqu|lorsqu|puisqu)e|(l)[ea]) \\uE000+(?=${VOWEL})`, "giu"), "$1$2$3’"],
+    ]),
 });
+/** The languages whose words are joined only where a slot's begin. */
+const SEAMED = Object.freeze(["de", "fr"]);
 
 function tidied(text) {
     const each = Object.hasOwn(TIDIED, language) ? TIDIED[language] : null;
@@ -211,8 +284,21 @@ function tidied(text) {
         tidy = tidy.replace(pattern, put);
     }
 
-    return tidy;
+    return tidy.replaceAll(SEAM, "");
 }
+
+/** The languages whose nouns keep their capitals wherever they are: their words are never set in small letters. */
+export const CAPITALS = Object.freeze(["de"]);
+
+/**
+ * Words set in small letters, to go inside a sentence (the page's): said in the player's
+ * language already or not. A language whose nouns keep their capitals has them as it says them.
+ * Nothing given is given back (`lower(kind?.name) ?? t`something``).
+ */
+export const lower = (text) => (typeof text !== "string" || CAPITALS.includes(language) ? text : text.toLowerCase());
+
+/** A sentence that's to follow another's colon, its first letter set small, the same way. */
+export const lowerFirst = (text) => (typeof text !== "string" || CAPITALS.includes(language) ? text : `${text.charAt(0).toLowerCase()}${text.slice(1)}`);
 
 // A sentence that reached here as plain English: kept in a save, sent by another's game, or
 // made so long ago it's no longer remembered. It's said all the same if it fits a sentence the
@@ -338,7 +424,7 @@ function recased(text) {
 
     const said = words[key];
 
-    return text === key.toLowerCase() ? said.toLowerCase() : text[0] !== key[0] && text[0] === key[0].toUpperCase() ? said[0].toUpperCase() + said.slice(1) : said;
+    return text === key.toLowerCase() ? lower(said) : text[0] !== key[0] && text[0] === key[0].toUpperCase() ? said[0].toUpperCase() + said.slice(1) : said;
 }
 
 const listEnglish = (items) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : String(items[0] ?? ""));

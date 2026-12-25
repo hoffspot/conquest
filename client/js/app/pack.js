@@ -65,7 +65,7 @@
 
 import { GEAR_SLOTS } from "../core/gear.js";
 import { alike, PACK_PAGE, PACK_SIZE } from "../core/progress.js";
-import { listed, t, tr } from "../core/words.js";
+import { listed, lower, t, tr } from "../core/words.js";
 import { yieldsSaid } from "./craftinfo.js";
 import { MAKES, rarityOf } from "./gearinfo.js";
 import { ICONS, iconOf, ITEM_ICONS, useDefs } from "./icons.js";
@@ -1295,7 +1295,7 @@ export class PackPanel {
             list.append(
                 this.#row({
                     thing: { id: chosen },
-                    label: t`What ${info.label.toLowerCase()} is`,
+                    label: t`What ${lower(info.label)} is`,
                     peek: `slot:${slot}:${chosen}`,
                     about: () => card({ id: chosen, label: info.label, info }, { named: false, worth: true }),
                     after: [element("span", "pack-price", t`${choice?.have ?? 0} carried`)],
@@ -1481,7 +1481,7 @@ export class PackPanel {
         cell.type = "button";
         cell.dataset.slot = slot;
         cell.setAttribute("aria-selected", String(this.selected?.slot === slot));
-        cell.setAttribute("aria-label", item ? t`${label}: ${item.label}##a place for something, what's in it` : locked ? t`${label}: taken by the two-handed weapon` : only ? t`${label}: nothing (${only.toLowerCase()} only)` : t`${label}: nothing`);
+        cell.setAttribute("aria-label", item ? t`${label}: ${item.label}##a place for something, what's in it` : locked ? t`${label}: taken by the two-handed weapon` : only ? t`${label}: nothing (${lower(only)} only)` : t`${label}: nothing`);
         cell.title = item ? tr(item.label) : locked ? t`The weapon in hand takes both hands` : tr(label);
 
         // (The off hand behind a two-handed weapon: its ghost, greyed out, as the old games had it)

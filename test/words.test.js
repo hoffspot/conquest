@@ -5,8 +5,9 @@
 import { afterEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { filled, known, LANGUAGES, languageOf, listed, listOf, MARKED, MARKS, REMEMBERED, setWords, t, TIDIED, tr, w, worded } from "../client/js/core/words.js";
+import { filled, known, LANGUAGES, languageOf, listed, listOf, lower, lowerFirst, MARKED, MARKS, REMEMBERED, setWords, t, TIDIED, tr, w, worded } from "../client/js/core/words.js";
 import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence } from "../client/js/app/pagewords.js";
+import { beyond } from "../client/js/app/carousel.js";
 import { addressWithout, languageFor, languageLink, WORDED_PAGES } from "../client/js/app/language.js";
 import { FLAG_SIZE, flagOf, hasFlag } from "../client/js/app/flags.js";
 import { MANIFEST } from "../client/js/app/manifest.js";
@@ -149,7 +150,7 @@ describe("A sentence said (core/words.js)", () => {
     });
 
     test("what a language runs together once its slots are filled is run together: Spanish's \"de el\" and \"a el\"; never English's, nor what w makes, nor a name's own article", () => {
-        assert.deepEqual(Object.keys(TIDIED), ["es"], "a table by language: another adds its own");
+        assert.deepEqual(Object.keys(TIDIED), ["es", "ko", "de", "fr"], "a table by language: another adds its own");
         assert.equal(t`Head to ${"the north"} of ${"the Pit"}`, "Head to the north of the Pit");
 
         setWords("es", {
@@ -181,6 +182,80 @@ describe("A sentence said (core/words.js)", () => {
 
         setWords("ja", { "Of {0}": "de el {0}" });
         assert.equal(t`Of ${"x"}`, "de el x", "only Spanish's");
+    });
+
+    test("French runs its little words into what fills a slot, and only there: \"du\", \"aux\", \"d’\", \"l’\"; its own \"de le trouver\" is left", () => {
+        setWords("fr", {
+            "The gates of {0}": "Les portes de {0}",
+            "To {0}": "À {0}",
+            "Go to {0} and find {1}": "Va à {0}, essaie de le trouver : {1}",
+            "the Realm": "le Royaume",
+            "the Packs": "les Meutes",
+            "Seat of {0}": "Siège de {0}",
+            "Than {0}": "Plus que {0}",
+            "The {0}": "Le {0}",
+            "Her {0}": "Sa {0}",
+        });
+
+        assert.equal(t`The gates of ${"the Realm"}`, "Les portes du Royaume");
+        assert.equal(t`The gates of ${"the Packs"}`, "Les portes des Meutes");
+        assert.equal(t`The gates of ${"Ashford"}`, "Les portes d’Ashford");
+        assert.equal(t`The gates of ${"Élise"}`, "Les portes d’Élise");
+        assert.equal(t`The gates of ${"Calbury"}`, "Les portes de Calbury");
+        assert.equal(t`The gates of ${"Hector"}`, "Les portes de Hector", "an h is left");
+        assert.equal(t`The gates of ${"onze"}`, "Les portes de onze");
+        assert.equal(t`The gates of ${"Leto"}`, "Les portes de Leto", "a name that only begins so");
+        assert.equal(t`To ${"the Realm"}`, "Au Royaume");
+        assert.equal(t`To ${"the Packs"}`, "Aux Meutes");
+        assert.equal(t`Go to ${"the Realm"} and find ${"Ada"}`, "Va au Royaume, essaie de le trouver : Ada");
+        assert.equal(t`Than ${"Ada"}`, "Plus qu’Ada");
+        assert.equal(t`The ${"orc"}`, "L’orc");
+        assert.equal(t`Her ${"épée"}`, "Sa épée", "only what loses its vowel");
+        assert.equal(tr(w`Seat of ${w`The gates of ${"the Realm"}`}`), "Siège de Les portes du Royaume", "a sentence in a sentence");
+        assert.equal(listed(["the Realm", t`The gates of ${"Ashford"}`]), "le Royaume et Les portes d’Ashford");
+        assert.ok(!/[\uE000-\uF8FF]/.test(t`The gates of ${"Calbury"}`), "no mark of the slot's is left");
+    });
+
+    test("German runs \"in dem\" together only where a slot begins, and its nouns keep their capitals wherever the code sets words small", () => {
+        setWords("de", { "In {0}": "In {0}", "To {0}": "Zu {0}", "the Pit": "dem Schlund", "the forge": "der Schmiede", "Giant rat": "Riesenratte", "{0} flees": "{0} flieht", "Stay in {0}": "Bleib in dem Turm von {0}" });
+
+        assert.equal(t`In ${"the Pit"}`, "Im Schlund");
+        assert.equal(t`To ${"the Pit"}`, "Zum Schlund");
+        assert.equal(t`To ${"the forge"}`, "Zur Schmiede");
+        assert.equal(t`Stay in ${"the Pit"}`, "Bleib in dem Turm vom Schlund", "its own \"in dem\" is left");
+        assert.equal(t`${"giant rat"} flees`, "Riesenratte flieht", "set small by the core, said as German has it");
+        assert.equal(lower(tr("Giant rat")), "Riesenratte");
+        assert.equal(lowerFirst("Die Rüstkammer steht dir offen"), "Die Rüstkammer steht dir offen");
+
+        setWords("fr", { "Giant rat": "Rat géant", "{0} flees": "{0} s’enfuit" });
+        assert.equal(t`${"giant rat"} flees`, "rat géant s’enfuit");
+        assert.equal(lower(tr("Giant rat")), "rat géant");
+
+        setWords();
+        assert.equal(lower("Giant rat"), "giant rat");
+        assert.equal(lowerFirst("The Armoury"), "the Armoury");
+        assert.equal(lower(undefined), undefined);
+    });
+
+    test("Korean's particles are chosen by the word before them: by its last letter, a number as it's read, a name in Latin letters as it's most often written", () => {
+        const KO = { "Take {0}": "{0}을(를) 챙겨요.", "{0} comes": "{0}이(가) 와요.", "It's {0}": "{0}(이)다", "To {0}": "{0}(으)로", "{0} and {1}": "{0}과(와) {1}", "As for {0}": "‘{0}’은(는)", "<0>{0}</0> it is": "<0>{0}</0>은(는)", sword: "검", axe: "도끼", water: "물" };
+
+        setWords("ko", KO);
+
+        const said = [
+            [t`Take ${"sword"}`, "검을 챙겨요."], [t`Take ${"axe"}`, "도끼를 챙겨요."],
+            [t`${"sword"} comes`, "검이 와요."], [t`${"axe"} comes`, "도끼가 와요."],
+            [t`It's ${"sword"}`, "검이다"], [t`It's ${"axe"}`, "도끼다"],
+            [t`To ${"sword"}`, "검으로"], [t`To ${"axe"}`, "도끼로"], [t`To ${"water"}`, "물로"],
+            [t`${"water"} and ${"axe"}`, "물과 도끼"], [t`${"axe"} and ${"water"}`, "도끼와 물"],
+            [t`As for ${"sword"}`, "‘검’은"], [t`As for ${"axe"}`, "‘도끼’는"], [t`<0>${"sword"}</0> it is`, "<0>검</0>은"],
+            [t`To ${3}`, "3으로"], [t`To ${1}`, "1로"], [t`To ${2}`, "2로"], [t`To ${10}`, "10으로"], [t`To ${"120 m"}`, "120 m로"], [t`To ${"12%"}`, "12%로"],
+            [t`Take ${"Calbury"}`, "Calbury를 챙겨요."], [t`Take ${"Tamsin"}`, "Tamsin을 챙겨요."], [t`To ${"Kendal"}`, "Kendal로"], [t`Take ${"Kendal"}`, "Kendal을 챙겨요."], [t`Take ${"Ashford"}`, "Ashford를 챙겨요."], [t`${"Deeping"} comes`, "Deeping이 와요."],
+        ];
+
+        for (const [is, asked] of said) {
+            assert.equal(is, asked);
+        }
     });
 
     test("a line with named places, filled: English always; tr says the line in the language and fills it with the same, each said so too", () => {
@@ -385,8 +460,8 @@ describe("Every language (client/js/i18n)", () => {
         const files = await languageFiles();
         const page = await readFile(new URL("../client/index.html", import.meta.url), "utf8");
 
-        assert.deepEqual(Object.keys(LANGUAGES), ["en", "es", "ja"]);
-        assert.deepEqual(Object.keys(files), others, "a folder of files for each but English");
+        assert.deepEqual(Object.keys(LANGUAGES), ["en", "ja", "es", "zh-Hans", "ko", "de", "fr"], "in the order they're offered, from the left");
+        assert.deepEqual(Object.keys(files), [...others].sort(), "a folder of files for each but English");
         assert.ok(Object.values(files).every((each) => each.length > 0));
         assert.ok(page.includes(await languagesLine()), "npm run build:manifest");
         assert.ok(!(await languagesLine()).includes("?h="));
@@ -430,6 +505,13 @@ describe("Every language (client/js/i18n)", () => {
         assert.deepEqual([none.name, none.className, none.textContent, none.attributes["aria-hidden"]], ["span", "flag flag-code", "tlh", "true"]);
     });
 
+    test("a row of more than fits (app/carousel.js) has more past the edges it does, a pixel's rounding aside", () => {
+        assert.deepEqual(beyond({ scrollLeft: 0, scrollWidth: 320, clientWidth: 270 }), { before: false, after: true });
+        assert.deepEqual(beyond({ scrollLeft: 20, scrollWidth: 320, clientWidth: 270 }), { before: true, after: true });
+        assert.deepEqual(beyond({ scrollLeft: 49.4, scrollWidth: 320, clientWidth: 270 }), { before: true, after: false });
+        assert.deepEqual(beyond({ scrollLeft: 0, scrollWidth: 320, clientWidth: 320 }), { before: false, after: false });
+    });
+
     test("the game's keys are found in its page and its code, and not in what a player never reads", async () => {
         const keys = await gameKeys();
 
@@ -447,7 +529,7 @@ describe("Every language (client/js/i18n)", () => {
         const theirs = [...new Set(["privacy.html", "rules.html", "js/app/policy-page.js"].flatMap((file) => keys[file]))];
         const line = await policyLine();
 
-        assert.equal(line, `const POLICY_FILES = ${JSON.stringify(Object.fromEntries(others.map((code) => [code, [`js/i18n/${code}/policy.js`]])))};`);
+        assert.equal(line, `const POLICY_FILES = ${JSON.stringify(Object.fromEntries([...others].sort().map((code) => [code, [`js/i18n/${code}/policy.js`]])))};`);
         assert.ok(others.every((code) => files[code].includes(`js/i18n/${code}/policy.js`)), "the game's page reads it too: the rules a player agrees to are said there (main.js PUBLIC_RULES)");
         assert.deepEqual((await policyPages()).map(([name]) => name), ["privacy.html", "rules.html"]);
 

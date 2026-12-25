@@ -21,7 +21,7 @@
 // with the code in it (&at= the server it's looked for on).
 
 import { addressWithout, fillLanguages, flagLanguages, keepLanguage, LANGUAGES_OFFERED, wordPage } from "./app/language.js";
-import { listed, t, tr, worded } from "./core/words.js";
+import { listed, lower, t, tr, worded } from "./core/words.js";
 import { ASSETS } from "./app/assets.js";
 import { watchShadow } from "./app/shadowing.js";
 import { BLINKERS, WORN } from "./core/blinkers.js";
@@ -7776,7 +7776,7 @@ function showAdapted() {
     $("#adapted").hidden = !lowered;
 
     if (lowered) {
-        const level = state.modules.QUALITY[view.qualityName].label.toLowerCase();
+        const level = lower(state.modules.QUALITY[view.qualityName].label);
 
         $("#adapted").textContent = view.adaptiveScale < 1 ? t`Keeping up: drawing ${level}, ${Math.round(view.adaptiveScale * 100)}% of the pixels` : t`Keeping up: drawing ${level}`;
     }
