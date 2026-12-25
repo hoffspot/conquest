@@ -371,3 +371,24 @@ test("the rules page read in Japanese by its address: its own words said in it, 
     expect(Object.values(words)).toContain(await page.locator("h1").innerText());
     expect(await page.locator("a[href*='privacy.html']").first().getAttribute("href")).toContain("lang=ja");
 });
+
+test("the rules page read in each of the other languages by its address: its heading and its links' words said in it, in letters the page asks the device's own faces for", async ({ page }) => {
+    const headings = new Set();
+
+    for (const code of CODES.filter((each) => each !== "en")) {
+        await page.goto(`/rules.html?lang=${code}`);
+        await expect(page.locator("h1")).toBeVisible();
+
+        const heading = await page.locator("h1").innerText();
+        const [lang, face, words] = await page.evaluate(() => [document.documentElement.lang, getComputedStyle(document.body).fontFamily, globalThis.PELLAGOS_WORDS]);
+
+        expect(lang).toBe(code);
+        expect(Object.values(words)).toContain(heading);
+        expect(words[heading] ?? "").not.toBe(heading);
+        expect(face.includes({ ja: "Hiragino Sans", "zh-Hans": "PingFang SC", ko: "Apple SD Gothic Neo" }[code] ?? "system-ui")).toBe(true);
+        expect(await page.locator("a[href*='privacy.html']").first().getAttribute("href")).toBe(`privacy.html?lang=${code}`);
+        headings.add(heading);
+    }
+
+    expect(headings.size).toBe(CODES.length - 1);
+});

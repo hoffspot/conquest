@@ -695,7 +695,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     ", {0}##a letter's landmark, after how far": ", {0}",
     "A cultist's letter": "광신도의 편지",
     "One of the Hollow Choir": "공허의 성가대 단원",
-    "On the altar of a hell rift, smashed": "부서진 지옥 균열의 제단 위에서",
+    "On the altar of a hell rift, smashed": "부서진 지옥의 균열의 제단 위에서",
     "Undated": "날짜 없음",
     "In a cramped hand, in ink the colour of rust": "녹 빛깔 잉크로 빽빽하게 쓴 글씨",
     "A keen edge": "예리한 날",

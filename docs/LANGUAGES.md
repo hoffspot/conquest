@@ -104,7 +104,7 @@ is where its terms are settled.
   `toLowerCase()`. (The core's own English may be: a slot's words are found whatever their
   capitals, above, and German's left as they are.)
 - **Said of a woman** (`client/js/app/titles.js`). English has one word for a smith, whoever
-  they are; Spanish has two. What someone is (a title, a part, a hired adventurer's calling) has
+  they are; Spanish, French and German have two. What someone is (a title, a part, a hired adventurer's calling) has
   no slot, so the core can't tell a woman's from a man's (above), and doesn't say it anyway: the
   page does, and where it shows it of one person it knows who (`sex`, "f" or "m": the folk's,
   `core/insides.js` and `core/townsfolk.js`; a wayfarer's and a hired adventurer's,
@@ -112,8 +112,9 @@ is where its terms are settled.
   `Blacksmith##a woman`, for each title in `WOMANS`; anything else as `tr` says it. Only a title
   some language says otherwise of a woman need be in `WOMANS` (not "Sentry", "Centinela" of
   anyone; not one only a man or only a woman holds, "Barkeep", "Alewife"); a language that
-  doesn't, as Japanese, says each as it says it of anyone, and `test/words.test.js` holds Spanish
-  to saying each otherwise. Where the core words a title with a slot it tells it apart itself
+  doesn't, as Japanese, Chinese and Korean don't, says each as it says it of anyone.
+  `test/words.test.js` holds those three to that, and each title in `WOMANS` to being said
+  otherwise by one of the rest. Where the core words a title with a slot it tells it apart itself
   (``w`Governor of ${town}##a woman` ``; "Lady of", "Queen", "Moon-priestess" are words of their
   own). It's used where one person's title stands alone: who's being talked to, the party's and
   the journal's hired adventurers. A title inside a sentence the core made ("the blacksmith

@@ -1,4 +1,5 @@
-// Deutsch: the gods' names and the few places the world always has (the core's), and the war's bands,
+// Deutsch: the gods' names and the few places the world always has (the core's), the war's bands, and
+// what some of the folk are, said of a woman (js/app/titles.js),
 // as scripts/words.js keys them.
 Object.assign(globalThis.PELLAGOS_WORDS, {
     "Aurelia": "Aurelia",
@@ -17,4 +18,20 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Harrowstone": "Harrowstone",
     "The Tower of Sar Mordal": "Sar Mordal",
     "expedition": "Expedition",
+    "Apprentice##a woman": "Lehrling",
+    "Worshipper##a woman": "Betende",
+    "Herbalist##a woman": "Kräuterkennerin",
+    "Clerk##a woman": "Amtsschreiberin",
+    "Quartermaster##a woman": "Quartiermeisterin",
+    "Arcanist##a woman": "Arkanistin",
+    "Ruler##a woman": "Herrscherin",
+    "Lookout##a woman": "Ausguck",
+    "Scribe##a woman": "Schreiberin",
+    "Alchemist##a woman": "Alchemistin",
+    "Bowyer##a woman": "Bognerin",
+    "Tailor##a woman": "Schneiderin",
+    "Merchant##a woman": "Händlerin",
+    "Friar##a woman": "Ordensschwester",
+    "Shaman##a woman": "Schamanin",
+    "Stablemaster##a woman": "Stallmeisterin",
 });

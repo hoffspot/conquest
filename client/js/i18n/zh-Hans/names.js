@@ -1,4 +1,5 @@
-// 简体中文: the gods' names and the few places the world always has (the core's), and the war's bands,
+// 简体中文: the gods' names and the few places the world always has (the core's), the war's bands, and
+// what some of the folk are, said of a woman (js/app/titles.js),
 // as scripts/words.js keys them.
 Object.assign(globalThis.PELLAGOS_WORDS, {
     "Aurelia": "奥蕾莉亚",
@@ -17,4 +18,20 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Harrowstone": "哈罗斯通",
     "The Tower of Sar Mordal": "萨尔莫达尔之塔",
     "expedition": "远征队",
+    "Apprentice##a woman": "学徒",
+    "Worshipper##a woman": "信徒",
+    "Herbalist##a woman": "草药师",
+    "Clerk##a woman": "书记员",
+    "Quartermaster##a woman": "军需官",
+    "Arcanist##a woman": "秘术师",
+    "Ruler##a woman": "统治者",
+    "Lookout##a woman": "瞭望员",
+    "Scribe##a woman": "抄写员",
+    "Alchemist##a woman": "炼金术士",
+    "Bowyer##a woman": "制弓匠",
+    "Tailor##a woman": "裁缝",
+    "Merchant##a woman": "商人",
+    "Friar##a woman": "游方修士",
+    "Shaman##a woman": "萨满",
+    "Stablemaster##a woman": "马厩主",
 });

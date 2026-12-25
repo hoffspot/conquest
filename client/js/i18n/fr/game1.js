@@ -39,7 +39,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Out of their uniform, you're yourself again.": "Sans leur uniforme, tu redeviens toi-même.",
     "One of the {0} soldiers sees through your disguise!": "Un des soldats {0} perce ton déguisement à jour !",
     "You've shown yourself for what you are: the {0} soldiers know you now.": "Tes actes t’ont fait reconnaître : les soldats {0} savent désormais qui tu es.",
-    "Tap it to take it all, or turn on Auto-snag in Game options, Gameplay.": "Touche-le pour tout prendre, ou active le Ramassage auto dans Options du jeu, Partie.",
+    "Tap it to take it all, or turn on Auto-snag in Game options, Gameplay.": "Touche-le pour tout prendre, ou active le Ramassage auto dans Options du jeu, Jouabilité.",
     "{0} gold, and the Tome of {1}": "{0} pièces d’or, et le Tome de {1}",
     "{0} gold": "{0} pièces d’or",
     "the Tome of {0}": "le Tome de {0}",

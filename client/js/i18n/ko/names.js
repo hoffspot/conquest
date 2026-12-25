@@ -1,4 +1,5 @@
-// 한국어: the gods' names and the few places the world always has (the core's), and the war's bands,
+// 한국어: the gods' names and the few places the world always has (the core's), the war's bands, and
+// what some of the folk are, said of a woman (js/app/titles.js),
 // as scripts/words.js keys them.
 Object.assign(globalThis.PELLAGOS_WORDS, {
     "Aurelia": "아우렐리아",
@@ -17,4 +18,17 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Harrowstone": "해로스톤",
     "The Tower of Sar Mordal": "Sar Mordal",
     "expedition": "원정대",
+    "Apprentice##a woman": "견습생",
+    "Worshipper##a woman": "예배자",
+    "Herbalist##a woman": "약초사",
+    "Clerk##a woman": "서기",
+    "Quartermaster##a woman": "병참관",
+    "Arcanist##a woman": "비전술사",
+    "Ruler##a woman": "통치자",
+    "Lookout##a woman": "망꾼",
+    "Scribe##a woman": "필경사",
+    "Merchant##a woman": "상인",
+    "Friar##a woman": "탁발 수사",
+    "Shaman##a woman": "주술사",
+    "Stablemaster##a woman": "마구간지기",
 });

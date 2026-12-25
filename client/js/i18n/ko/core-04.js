@@ -77,7 +77,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Your party's asked already: wait for its leader's answer.": "이미 신청했어요. 공격대장의 답을 기다리세요.",
     "That party hasn't asked, or isn't in the squad.": "신청하지 않았거나 공격대에 없는 파티예요.",
     "Only the squad's leader can do that.": "공격대장만 할 수 있어요.",
-    "There's no muster near: one gathers at a town invaded or a hell rift.": "근처에 소집이 없어요. 소집은 침략당한 마을이나 지옥 균열에서 이루어져요.",
+    "There's no muster near: one gathers at a town invaded or a hell rift.": "근처에 소집이 없어요. 소집은 침략당한 마을이나 지옥의 균열에서 이루어져요.",
     "A muster's open to every party there till the fight's over: it's no one's to change.": "소집은 싸움이 끝날 때까지 그곳의 모든 파티에 열려 있어요. 아무도 바꿀 수 없어요.",
     "They're not in your party.": "파티원이 아니에요.",
     "A ready check's going already.": "이미 준비 확인 중이에요.",

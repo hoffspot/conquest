@@ -667,26 +667,36 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
         assert.equal(saidOf("Blacksmith", "f"), `${MARKS[0]}Blacksmith${MARKS[1]}`);
     });
 
-    test("every title said otherwise of a woman is one the game has, keyed as it with `##a woman`; Spanish says each otherwise than a man's, and Japanese as it says it of anyone", async () => {
+    test("every title said otherwise of a woman is one the game has, keyed as it with `##a woman`; some language says each otherwise than a man's, and Japanese, Chinese and Korean say it as they do of anyone", async () => {
         const { WOMANS } = await import("../client/js/app/titles.js");
         const keys = new Set(Object.values(await gameKeys()).flat());
-        const spanish = await wordsOf("es");
-        const japanese = await wordsOf("ja");
+        const said = Object.fromEntries(await Promise.all(others.map(async (code) => [code, await wordsOf(code)])));
+        const apart = (code, title) => said[code][`${title}##a woman`] !== said[code][title];
 
-        assert.ok(Object.keys(WOMANS).length >= 30);
+        assert.ok(Object.keys(WOMANS).length >= 45);
 
-        for (const [title, said] of Object.entries(WOMANS)) {
+        for (const [title, womans] of Object.entries(WOMANS)) {
             assert.ok(keys.has(title), `"${title}" isn't a title the game has`);
             assert.ok(keys.has(`${title}##a woman`), `"${title}" has no key of a woman's`);
-            assert.equal(said(), title);
-            assert.notEqual(spanish[`${title}##a woman`], spanish[title], `Spanish says "${title}" the same of a woman: it needn't be in WOMANS`);
-            assert.equal(japanese[`${title}##a woman`], japanese[title], `Japanese says "${title}" otherwise of a woman`);
+            assert.equal(womans(), title);
+            assert.ok(["es", "de", "fr"].some((code) => apart(code, title)), `every language says "${title}" the same of a woman: it needn't be in WOMANS`);
+
+            for (const code of ["ja", "zh-Hans", "ko"]) {
+                assert.ok(!apart(code, title), `${code} says "${title}" otherwise of a woman`);
+            }
         }
 
-        setWords("es", spanish);
+        // (Those a language must tell apart: a smith's, a priest's, a merchant's)
+        for (const code of ["es", "de", "fr"]) {
+            for (const title of ["Blacksmith", "Priest", "Merchant", "Villager", "warrior"]) {
+                assert.ok(apart(code, title), `${code} says "${title}" the same of a woman`);
+            }
 
-        for (const [title, said] of Object.entries(WOMANS)) {
-            assert.equal(said(), spanish[`${title}##a woman`]);
+            setWords(code, said[code]);
+
+            for (const [title, womans] of Object.entries(WOMANS)) {
+                assert.equal(womans(), said[code][`${title}##a woman`]);
+            }
         }
     });
 

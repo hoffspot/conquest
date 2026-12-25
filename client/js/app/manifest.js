@@ -86,7 +86,7 @@ export const MANIFEST = Object.freeze([
             ["js/app/surroundings.js", 7756, "32c7226c5a"],
             ["js/app/talk.js", 4734, "06c5982156"],
             ["js/app/throng.js", 9579, "ade669d474"],
-            ["js/app/titles.js", 3665, "96d81b6459"],
+            ["js/app/titles.js", 4413, "44915b2290"],
             ["js/app/together.js", 27663, "427aeea8d1"],
             ["js/app/wheel.js", 37595, "e921669667"],
             ["js/app/wheelsetup.js", 6530, "6b1562f27f"],
