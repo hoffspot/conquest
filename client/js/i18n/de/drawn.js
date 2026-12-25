@@ -21,6 +21,6 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Tailor##on a sign": "Schneiderei",
     "Jeweller##on a sign": "Juwelier",
     "{0} {1}##on a temple's sign: its god's name, what they're called": "{0}, {1}",
-    "Lv ##before a creature's level, on its plate": "St.",
-    "Pw ##before a creature's power, on its plate": "Macht",
+    "Lv ##before a creature's level, on its plate": "St. ",
+    "Pw ##before a creature's power, on its plate": "Macht ",
 });

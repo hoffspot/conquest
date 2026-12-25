@@ -266,7 +266,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "You were sent out of the world.": "你被请出了世界。",
     "Building the world you've joined": "正在构建你加入的世界",
     "Your other session in this world was closed: you carry on here.": "你在此世界中的另一个会话已关闭：在这里继续。",
-    "The server isn't back yet: trying again in {0} s…": "服务器尚未恢复：{0} s后重试……",
+    "The server isn't back yet: trying again in {0} s…": "服务器尚未恢复：{0}秒后重试……",
     "The character you were playing isn't on this device any more.": "你使用的角色已不在本设备上。",
     "Your world couldn't be loaded.": "无法加载你的世界。",
     "Your world's open to friends again, under its code, {0}: those who were in it are coming back.": "你的世界重新向朋友开放，沿用原来的代码{0}：之前在里面的人正在回来。",

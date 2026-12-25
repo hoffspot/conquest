@@ -16,7 +16,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Bacchar": "Bacchar",
     "Bellhaven": "Bellhaven",
     "Harrowstone": "Harrowstone",
-    "The Tower of Sar Mordal": "Sar Mordal",
+    "The Tower of Sar Mordal": "La Tour de Sar Mordal",
     "expedition": "expédition",
     "Apprentice##a woman": "Apprentie",
     "Worshipper##a woman": "Fidèle",

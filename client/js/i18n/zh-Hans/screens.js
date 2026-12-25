@@ -665,7 +665,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "a creature, or a player": "一只生物，或一名玩家",
     "somewhere you've been": "某个你去过的地方",
     "{0} min": "{0}分钟",
-    "{0} s": "{0} s",
+    "{0} s": "{0}秒",
     "{0}: +{1}% to spells": "{0}：法术+{1}%",
     "No wand or grimoire in hand": "手中没有魔杖或魔典",
     "Not yet learnt": "尚未学会",

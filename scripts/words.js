@@ -400,6 +400,11 @@ export function wrongWith(key, said) {
         return "the elements it numbers aren't the key's";
     }
 
+    // (A space it ends in sets it off from what comes after it: "Lv " before a level)
+    if (/\s$/.test(key.split("##")[0]) && !/\s$/.test(said)) {
+        return "it's lost the space it ends in";
+    }
+
     return null;
 }
 

@@ -213,7 +213,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "How long the countdown is": "倒数时长",
     "{0} (you)": "{0}（你）",
     "The ready check's over.": "就位确认已结束。",
-    "{0} s for everyone to say.": "{0} s内请所有人回应。",
+    "{0} s for everyone to say.": "{0}秒内请所有人回应。",
     "Not everyone is ready. Start anyway?": "并非所有人都准备好了。仍要开始吗？",
     "Start anyway": "仍然开始",
     "Go!": "出发！",

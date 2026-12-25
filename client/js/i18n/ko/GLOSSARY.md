@@ -10,7 +10,7 @@ text, old writings are plain 해라체 (-다). 당신 is dropped wherever Korean
 Voices: shopkeepers, clerks, innkeepers 해요체; smiths, master crafters, sentries, stewards 하오체/하게체;
 rulers 하게체/해라체, haughty to a stranger; priests 합니다체; the crier 하오체 ("들으시오!"); regulars, followers,
 brigands 반말. The player's own lines are 해요체.
-Quotes: “…” for speech and named buttons, ‘…’ inside. Paths through menus: →. Units m, km, s, KB, MB stay (seconds in prose: 초).
+Quotes: “…” for speech and named buttons, ‘…’ inside. Paths through menus: →. Units m, km, s, KB, MB stay (a slot of seconds keeps s; seconds written out in prose: 초).
 Digits are half-width, counters follow at once ({0}개, {0}명, {0}마리, {0}채, {0}곳).
 
 ## Title screen and navigation
@@ -127,7 +127,7 @@ Digits are half-width, counters follow at once ({0}개, {0}명, {0}마리, {0}�
 | watchtower / guard tower / shrine / temple | 망루 / 감시탑 / 성소 / 신전 | |
 | standing stones / ring of stones | 선돌 / 환상열석 | |
 | moon road / moonsilver | 달의 길 / 달은 | |
-| hell rift / the Rift / the hells / thin place | 지옥 균열 / 균열 / 지옥 / 얇은 곳 | |
+| hell rift / the Rift / the hells / thin place | 지옥의 균열 / 균열 / 지옥 / 얇은 곳 | |
 | Order of the Bell / Great Bell / Prior | 종의 수도회 / 대종 / 수도원장 | |
 | treasure hunt / thread / overcome | 보물찾기 / 실마리 / 물리침 | |
 | journal pages | 전쟁 임무 / 부탁 / 들은 소문 / 보물찾기 / 자취 / 달의 길 / 전설 / 글 / 최근 소식 | |
@@ -152,7 +152,7 @@ Digits are half-width, counters follow at once ({0}개, {0}명, {0}마리, {0}�
 | Host on this Device / on a Server | 이 기기에서 호스트 / 서버에서 호스트 | |
 | Go in / Go in now | 들어가기 / 지금 들어가기 | |
 | Open my world to others / Close … | 내 월드 개방 / 월드 개방 종료 | |
-| owner / trusted / moderator / admin | 소유자 / 신뢰하는 플레이어 / 운영진 / 관리자 | |
+| owner / trusted / moderator / admin | 소유자 / 신뢰하는 플레이어 / 운영자 / 관리자 | |
 | short code / square code / invite link / ticket | 짧은 코드 / QR 코드 / 초대 링크 / 티켓 | |
 | owner's / creator / admin key | 소유자 열쇠 / 생성 열쇠 / 관리 열쇠 | |
 | listed / Unlisted / revoke | 목록에 표시 / 목록에 없음 / 회수 | |
@@ -194,3 +194,29 @@ Digits are half-width, counters follow at once ({0}개, {0}명, {0}마리, {0}�
 | a place's landmark | "옛 폐허 근처" (noun) | the sentence adds 에, 에서 |
 | title and name | name first: "{1} {0}" | god: title then name |
 | a whole sentence ({offer1}, {hellRumour}) | ends with its own stop | nothing is ever joined straight to it |
+
+## Settled in the last parts
+
+| English | 한국어 | Note |
+| --- | --- | --- |
+| Adaptive / Automatic / Always show / Six across | 적응형 / 자동 / 항상 표시 / 여섯 칸 | |
+| Full screen / Screen shake / Sword pointer | 전체 화면 / 화면 흔들림 / 검 포인터 | |
+| handheld / preset / back buttons | 휴대용 게임기 / 프리셋 / 뒷면 버튼 | other makers' menu names stay in English |
+| Panels / the ring of panels | 패널 / 패널 고리 | |
+| Send crash reports | 오류 보고 보내기 | |
+| Grows by {0} | 성장 방법: {0} | what fills it ends in -기 |
+| Stow alike / Sort | 같은 것 넣기 / 정리 | |
+| Pack / worn / carried | 가방 / 착용 중 / 지닌 것 | |
+| Broken down … back | 분해하면 … 돌려받음 | |
+| uniform, pass for one of their soldiers | 제복, … 병사로 통하다 | |
+| main material / second | 주재료 / 부재료 | |
+| charged (an effect) | 충전됨 | |
+| the lands | 농지, 초원, 숲, 황무지, 습지, 어두운 숲, 사바나, 밀림, 불모지, 불타는 땅, 툰드라, 설원, 산, 해안 | |
+| camps | 진영 (늑대 굴, 거미 둥지) | |
+| where a creature's met | ends in 에서 | "Met {0}." → {0} 만난다. |
+| Brought under / Fallen / Risen! | 복속 / 몰락 / 봉기! | |
+| Power strike / Aimed shot / Shield bash / Taunt / War cry / Slip away | 강타 / 조준 사격 / 방패 치기 / 도발 / 함성 / 몸 빼기 | |
+| Cover me / Fall back / At will | 나를 엄호해 / 물러서 / 자유 공격 | |
+| a friend (a spell's target) | 동료 | a friend you play with → 친구 |
+| N, NE, E … (a wheel's slices) | 북, 북동, 동 … | |
+| hairstyles | 민머리, 반삭, 단발, 포니테일, 모히칸, 양 갈래, 상투 | |

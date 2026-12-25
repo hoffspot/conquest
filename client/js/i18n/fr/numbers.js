@@ -1,7 +1,7 @@
 // Français: numbers and measures, counted things, a server's refusals, and what couldn't be downloaded.
 Object.assign(globalThis.PELLAGOS_WORDS, {
     "Six peoples at war, a world eight kilometres wide, and dungeons that go down into hell. Forge a hero, gather a company and carve your legend.": "Six peuples en guerre, un monde de huit kilomètres de large, et des donjons qui descendent jusqu’aux enfers. Forge un héros, rassemble une compagnie et grave ta légende.",
-    "{0} {1}##so many of a thing": "{0} {1}",
+    "{0} {1}##so many of a thing": "{1} (× {0})",
     "{0}: not the part asked for": "{0} : ce n’est pas la partie demandée",
     "Couldn't download {0} ({1})": "Impossible de télécharger {0} ({1})",
     "{0} isn't the file its hash says: changed on the server": "{0} n’est pas le fichier que son empreinte annonce : il a changé sur le serveur",

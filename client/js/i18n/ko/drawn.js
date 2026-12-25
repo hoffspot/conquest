@@ -21,6 +21,6 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Tailor##on a sign": "재단소",
     "Jeweller##on a sign": "보석점",
     "{0} {1}##on a temple's sign: its god's name, what they're called": "{1} {0}",
-    "Lv ##before a creature's level, on its plate": "Lv",
-    "Pw ##before a creature's power, on its plate": "힘",
+    "Lv ##before a creature's level, on its plate": "Lv ",
+    "Pw ##before a creature's power, on its plate": "힘 ",
 });

@@ -176,7 +176,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Tap one of the guild's branches": "Touche une des maisons de la guilde",
     "You're here": "Tu es ici",
     "You haven't been there: somewhere you've been": "Tu ne connais pas encore cet endroit : choisis-en un déjà visité",
-    "You haven't been there: drop a pin somewhere you've been": "Tu ne connais pas encore cet endroit : pose un repère là où tu es déjà passé",
+    "You haven't been there: drop a pin somewhere you've been": "Tu ne connais pas encore cet endroit : pose un repère dans un endroit déjà visité",
     "Pinned, but a path cannot be found there": "Repère posé, mais aucun chemin n’y mène",
     "Pinned: a column of light marks it, and a line the way there": "Repère posé : une colonne de lumière le marque, et une ligne montre le chemin",
     "Step outside to set off": "Sors pour te mettre en route",

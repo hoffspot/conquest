@@ -266,7 +266,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "You were sent out of the world.": "월드에서 내보내졌어요.",
     "Building the world you've joined": "참가한 월드를 만드는 중",
     "Your other session in this world was closed: you carry on here.": "이 월드의 다른 세션이 닫혔어요. 여기서 계속해요.",
-    "The server isn't back yet: trying again in {0} s…": "서버가 아직 돌아오지 않았어요. {0} s 뒤 다시 시도해요…",
+    "The server isn't back yet: trying again in {0} s…": "서버가 아직 돌아오지 않았어요. {0}초 뒤 다시 시도해요…",
     "The character you were playing isn't on this device any more.": "플레이하던 캐릭터가 이제 이 기기에 없어요.",
     "Your world couldn't be loaded.": "월드를 불러오지 못했어요.",
     "Your world's open to friends again, under its code, {0}: those who were in it are coming back.": "월드가 코드 {0} 그대로 친구들에게 다시 열렸어요. 있던 플레이어들이 돌아오고 있어요.",

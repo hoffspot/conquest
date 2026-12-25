@@ -484,6 +484,8 @@ describe("The code's words found (scripts/words.js)", () => {
         assert.match(wrongWith("{0} and {0}", "{0}"), /slots/);
         assert.match(wrongWith("<0>Hold</0> it", "長押し"), /elements/);
         assert.match(wrongWith("Yes", "  "), /nothing/);
+        assert.equal(wrongWith("Lv ##before a level", "Nv "), null);
+        assert.match(wrongWith("Lv ##before a level", "Nv"), /space/);
     });
 });
 

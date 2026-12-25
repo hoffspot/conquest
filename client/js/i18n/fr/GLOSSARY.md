@@ -183,3 +183,35 @@ Names of places: capital on the first noun and on an adjective set before it ("l
 | gear: word before / after | noun, "{1} de {0} {2}" / "de l’Ours" | |
 | a make and a thing | "{0} : {1}" ("Soigné : épée de fer") | |
 | the war's age | paix inquiète, guerres de frontière, guerre, conquête; no article | "des jours de {age}" |
+
+## Settled while translating (parts 12 to 29)
+
+| English | Français | Note |
+| --- | --- | --- |
+| spell names | bare nouns: Vigueur, Suture, Étourdissement, Boule de feu, Coup de foudre, Zombification, Invocation… | never a verb |
+| spell school / tier | école (f.) / palier | |
+| Prismatic sigil / chain / piece | sceau prismatique / chaîne / pièce | |
+| Cure (the action) | Remède | the spells are "Guérison du poison / de la maladie" |
+| afflictions | Empoisonnement, Envenimement, Maladie, Flétrissement, En feu, Saignement, Ralentissement, Peur | |
+| hold fire / at will | ne pas attaquer / à volonté | |
+| guard tower / forward garrison / barracks / guardhouse | tour de garde / garnison avancée / caserne / corps de garde | "watchtower" is "tour de guet" |
+| supply wagon / supply depot / reinforcements | chariot de ravitaillement / dépôt de ravitaillement / renforts | |
+| works (mill, mine, quarry) | exploitation (f.): scierie, mine, carrière | |
+| an amount of a resource | "{0} de {1}" (12 de bois) | in a list of cargo |
+| so many of a thing | "{1} (× {0})" (lingot de fer (× 3)) | no plural to make |
+| a thing fought over that may be of either gender | "sa cible, {0}" | |
+| reeve / steward / herald | prévôt / intendant / héraut | |
+| Freeholder / Retainer / Commoner | Franc-tenancier / Homme lige / Roturier | |
+| the unrung | les sans-cloche | |
+| the Sundered Ring | le Cercle brisé | |
+| Nanny Mode / quick phrases | Mode Nounou / phrases rapides | |
+| Known Servers | Serveurs connus | |
+| Host on this Device / on a Server | Héberger sur cet appareil / sur un serveur | |
+| invite link / short code / ticket | lien d’invitation / code court / ticket | |
+| creator key / admin key | clé de créateur / clé d’administrateur | |
+| player code / player id | code de joueur / identifiant de joueur | |
+| public world / listed | monde public / affiché | |
+| broker / relay | service de mise en relation / relais | |
+| mute / send out / ban | retirer la parole / faire sortir / bannir | as headings: Retrait de parole, Sortie forcée, Bannissement |
+| what an ability grows by | "en portant des coups…" | "Progresse {0}" |
+| peoples, as labels | Humains, Elfes, Elfes noirs, Félins, Sauriens, Orques | plural, so the hero's gender is never said |
