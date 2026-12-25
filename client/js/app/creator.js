@@ -24,7 +24,7 @@ import { Avatar } from "../world/avatar.js";
 import { bakeStudio } from "../world/environment.js";
 import { Progress } from "../core/progress.js";
 import { Steps, WAITING } from "../core/steps.js";
-import { listed, t, tr } from "../core/words.js";
+import { listed, lower, t, tr } from "../core/words.js";
 import { guardOf, heroEquipment } from "./game.js";
 import { number } from "./numbers.js";
 import { cleanName, defaultHero, HERO_PEOPLES, heroOfPeople, IRIS_COLOURS, randomHero, suggestName, tonesOf } from "./heroes.js";
@@ -305,7 +305,7 @@ function colourSaid(name, words) {
 // are the character lab's, in English): the game's words for it where it has them (a "Round
 // shield" is the pack's), and these where it hasn't
 const KIT_WORDS = Object.freeze({ tunic: t`tunic`, sword: t`arming sword`, staff: t`mage's staff`, spikedGauntletLeft: t`spiked gauntlet (left)`, leatherPants: t`leather pants` });
-const kitSaid = (id) => KIT_WORDS[id] ?? tr(EQUIPMENT[id].label).toLowerCase();
+const kitSaid = (id) => KIT_WORDS[id] ?? lower(tr(EQUIPMENT[id].label));
 
 /**
  * Words for a weapon's numbers: damage, reach and speed; or, with spiked boots too (`boots`), a
@@ -1031,7 +1031,7 @@ export class Creator {
 
     #refreshName() {
         const name = cleanName(this.hero.name);
-        const weapon = WEAPONS[this.hero.weapon].label.toLowerCase();
+        const weapon = lower(WEAPONS[this.hero.weapon].label);
         const kit = heroEquipment(this.hero.weapon, new Progress({}, this.hero).worn()).map(kitSaid);
         const worn = listed(kit);
         const summary = this.hero.weapon === "boots"

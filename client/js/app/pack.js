@@ -65,7 +65,7 @@
 
 import { GEAR_SLOTS } from "../core/gear.js";
 import { alike, PACK_PAGE, PACK_SIZE } from "../core/progress.js";
-import { listed, t, tr } from "../core/words.js";
+import { listed, lower, t, tr } from "../core/words.js";
 import { yieldsSaid } from "./craftinfo.js";
 import { MAKES, rarityOf } from "./gearinfo.js";
 import { ICONS, iconOf, ITEM_ICONS, useDefs } from "./icons.js";
@@ -99,7 +99,7 @@ const PLACES = { use: "n", onWheel: "ne", split: "e", sell: "se", offer: "se", d
 const DOLL = Object.freeze({ left: ["head", "chest", "bracers", "legs", "mainHand"], right: ["amulet", "cloak", "gloves", "belt", "offHand"], foot: ["ring1", "boots", "ring2"] });
 
 // What each slot's called on the paperdoll (short enough for its tile)
-const SHORT = Object.freeze({ mainHand: t`Weapon` });
+const SHORT = Object.freeze({ mainHand: t`Weapon`, offHand: t`Off hand##on its slot, short` });
 
 // A padlock, on a tab of the stash still to buy
 const LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/></svg>';
@@ -413,7 +413,7 @@ export class PackPanel {
         useDefs();
         this.view = view;
         this.title.textContent = shop ? t`Trading with ${shop.name}` : trade ? t`Trading with ${trade.name}` : strongroom ? t`Stash` : t`Pack`;
-        this.gold.textContent = t`${strongroom ? thousands(gold) : gold} gold`;
+        this.gold.textContent = t`${strongroom ? thousands(gold) : gold} gold##a purse's or a price's, where there's little room`;
         this.panel.hidden = false;
         this.panel.classList.toggle("trading", Boolean(shop || trade));
         this.panel.classList.toggle("bartering", Boolean(trade));
@@ -757,7 +757,7 @@ export class PackPanel {
                         peek: `ware:${item.id}:${item.quality ?? "common"}:${item.people ?? ""}`,
                         // (What it is worked out as it's opened: the shop's preview, app/gearinfo.js)
                         about: () => card({ ...item, label, ...this.view.shop.preview?.(item) }, { named: false, compare: t`Bought and put on instead of what's worn:` }),
-                        after: [...left(count), element("span", "pack-price", t`${price} gold`), button(t`Buy`, () => this.#buy({ item }, label, price), { label: t`Buy ${label} for ${price} gold`, disabled: !affordable || count === 0 })],
+                        after: [...left(count), element("span", "pack-price", t`${price} gold##a purse's or a price's, where there's little room`), button(t`Buy`, () => this.#buy({ item }, label, price), { label: t`Buy ${label} for ${price} gold`, disabled: !affordable || count === 0 })],
                     }),
                 ),
             );
@@ -775,7 +775,7 @@ export class PackPanel {
                     label: special.label,
                     peek: "ware:special",
                     about: () => card({ ...special.item, label: special.label, about: special.about, info: special.info }, { named: false, compare: t`Bought and put on instead of what's worn:` }),
-                    after: [...left(special.left ? null : 0), element("span", "pack-price", t`${special.price} gold`), button(t`Buy`, () => this.#buy({ special: true }, special.label, special.price), { label: t`Buy today's special, ${special.label}, for ${special.price} gold`, disabled: !special.affordable || !special.left })],
+                    after: [...left(special.left ? null : 0), element("span", "pack-price", t`${special.price} gold##a purse's or a price's, where there's little room`), button(t`Buy`, () => this.#buy({ special: true }, special.label, special.price), { label: t`Buy today's special, ${special.label}, for ${special.price} gold`, disabled: !special.affordable || !special.left })],
                 }),
             );
 
@@ -832,7 +832,7 @@ export class PackPanel {
                               ]
                             : null,
                     after: [
-                        element("span", "pack-price", stack.wanted ? (stack.count > 1 ? t`${stack.price} gold each` : t`${stack.price} gold`) : stack.bound ? t`Bound to you` : t`Not bought here`),
+                        element("span", "pack-price", stack.wanted ? (stack.count > 1 ? t`${stack.price} gold each` : t`${stack.price} gold##a purse's or a price's, where there's little room`) : stack.bound ? t`Bound to you` : t`Not bought here`),
                         button(t`Sell`, () => this.#do("sell", index), {
                             label: stack.wanted
                                 ? stack.count > 1
@@ -1295,7 +1295,7 @@ export class PackPanel {
             list.append(
                 this.#row({
                     thing: { id: chosen },
-                    label: t`What ${info.label.toLowerCase()} is`,
+                    label: t`What ${lower(info.label)} is`,
                     peek: `slot:${slot}:${chosen}`,
                     about: () => card({ id: chosen, label: info.label, info }, { named: false, worth: true }),
                     after: [element("span", "pack-price", t`${choice?.have ?? 0} carried`)],
@@ -1481,7 +1481,7 @@ export class PackPanel {
         cell.type = "button";
         cell.dataset.slot = slot;
         cell.setAttribute("aria-selected", String(this.selected?.slot === slot));
-        cell.setAttribute("aria-label", item ? t`${label}: ${item.label}##a place for something, what's in it` : locked ? t`${label}: taken by the two-handed weapon` : only ? t`${label}: nothing (${only.toLowerCase()} only)` : t`${label}: nothing`);
+        cell.setAttribute("aria-label", item ? t`${label}: ${item.label}##a place for something, what's in it` : locked ? t`${label}: taken by the two-handed weapon` : only ? t`${label}: nothing (${lower(only)} only)` : t`${label}: nothing`);
         cell.title = item ? tr(item.label) : locked ? t`The weapon in hand takes both hands` : tr(label);
 
         // (The off hand behind a two-handed weapon: its ghost, greyed out, as the old games had it)

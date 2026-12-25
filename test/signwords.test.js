@@ -62,6 +62,10 @@ describe("A sign's words (world/art/kits/signwords.js)", () => {
         assert.equal(signDistance(3.46, "es"), "3,5 km");
         assert.equal(signDistance(1234.5, "es"), "1234,5 km");
         assert.equal(signDistance(3.46, "ja"), "3.5 km");
+        assert.equal(signDistance(3.46, "de"), "3,5 km");
+        assert.equal(signDistance(3.46, "fr"), "3,5 km");
+        assert.equal(signDistance(3.46, "zh-Hans"), "3.5 km");
+        assert.equal(signDistance(3.46, "ko"), "3.5 km");
         assert.equal(signDistance(3.46, "xx"), "3.5 km");
     });
 });
@@ -83,6 +87,13 @@ describe("The faces words are drawn in on a canvas (world/faces.js)", () => {
         }
     });
 
+    test("and German's and French's, so they are too", () => {
+        for (const [code, name] of [["de", "Zum weißen Bären"], ["de", "Rüstkammer der Königin"], ["de", "ÄÖÜ äöüß"], ["fr", "L’Épée et la Chope"], ["fr", "Forge du Maître Œuvrier"], ["fr", "ÀÂÇÉÈÊËÎÏÔŒÙÛÜŸ àâçéèêëîïôœùûüÿ"]]) {
+            assert.equal(blackletterHas(name), true, name);
+            assert.equal(signFont(230, name, code), BLACK, name);
+        }
+    });
+
     test("a name with any letter the blackletter hasn't is lettered whole in a serif that has, never the two in one name", () => {
         for (const name of ["鍛冶屋", "冒険者ギルド", "酒場娘とエール亭", "Bar 月", "Łódź", "Привет", "a ÷ b"]) {
             assert.equal(blackletterHas(name), false, name);
@@ -98,6 +109,19 @@ describe("The faces words are drawn in on a canvas (world/faces.js)", () => {
         assert.equal(signFont(100, "Łódź", "es"), "bold 78px \"Palatino Linotype\", Georgia, serif");
         // (A name Japanese leaves in Latin letters is still in blackletter)
         assert.equal(signFont(230, "Bellhaven", "ja"), BLACK);
+    });
+
+    test("Chinese's and Korean's names are lettered in their own faces, on a sign, a fingerpost and the map, the page's display faces (styles.css)", async () => {
+        const styles = await readFile(new URL("../client/styles.css", import.meta.url), "utf8");
+
+        for (const [code, tag, name] of [["zh-Hans", "zh", "铁匠铺"], ["ko", "ko", "대장간"]]) {
+            const display = new RegExp(`html:lang\\(${tag}\\) \\{[^}]*--font-display: ([^;]+);`).exec(styles)[1];
+
+            assert.ok(display.startsWith(`${LANGUAGE_FACES[code]}, `), `the style sheet's faces for ${code}, in its order`);
+            assert.ok(signFont(230, name, code).startsWith(`bold 179px ${LANGUAGE_FACES[code]}, `), signFont(230, name, code));
+            assert.ok(roadFont(58, code).startsWith(`bold 58px ${LANGUAGE_FACES[code]}, `));
+            assert.ok(mapFaces(code).startsWith(`${LANGUAGE_FACES[code]}, `));
+        }
     });
 
     test("Japanese's own faces come first on a fingerpost and on the map, the page's display faces (styles.css)", async () => {

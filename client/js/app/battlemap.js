@@ -20,19 +20,21 @@ import { OPENS } from "../core/standing.js";
 import { COSTS, HOLDINGS } from "../core/war/war.js";
 import { FORTS } from "../core/war/forts.js";
 import { DEPOT } from "../core/war/supply.js";
-import { ADJECTIVES, COLOURS, worksNamed } from "../core/war/peoples.js";
+import { ADJECTIVES, COLOURS, resourceWord, worksNamed } from "../core/war/peoples.js";
 import { FORT_NAMES, peopleOf } from "../core/war/news.js";
-import { t, tr } from "../core/words.js";
+import { t, tr, worded } from "../core/words.js";
 
-// A people's adjective, as a sentence's first word: "Orcish", "Dark elven"
-const Adjective = (id) => {
-    const adjective = ADJECTIVES[id] ?? id;
+const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-    return `${adjective[0].toUpperCase()}${adjective.slice(1)}`;
-};
+// A people's adjective, as English has it here, with a capital: "Orcish", "Dark elven". Another
+// language has it wherever its sentence does, as it says it ("das Lager der Orks")
+const Adjective = (id) => (worded() ? (ADJECTIVES[id] ?? id) : capital(ADJECTIVES[id] ?? id));
 
 // What a town is, in words: "capital", "city", "town", "village"
 const KINDS = Object.freeze({ capital: t`capital`, city: t`city`, town: t`town`, village: t`village` });
+
+// A force's kind (core/war/war.js), in words: never the id as it's written
+const FORCES = Object.freeze({ army: t`army`, reserve: t`reserve`, reinforcement: t`reinforcements`, supply: t`supply wagon`, convoy: t`convoy`, envoy: t`envoy`, expedition: t`expedition` });
 
 // What something in the war is called, by its id: a town's name, "the Iron Hill mine", "the Orcish
 // camp", "the Human army"; or null
@@ -69,7 +71,7 @@ function nameOf(war, id) {
 
     const force = war.force(id);
 
-    return force ? t`the ${Adjective(force.realm)} ${force.kind}##a people's adjective, what's theirs` : null;
+    return force ? t`the ${Adjective(force.realm)} ${FORCES[force.kind]}##a people's adjective, what's theirs` : null;
 }
 
 // What an army or a reserve is about, in words: "attacking Grimhold", "at Calbury"
@@ -123,15 +125,15 @@ function forceText(war, force, own, full) {
         case "reserve":
             return own ? t`Our reserve, ${force.size} strong of ${full}: ${doing(war, force)}.` : t`The ${theirs} reserve, ${force.size} strong: ${doing(war, force)}.`;
         case "reinforcement": {
-            const joining = war.force(force.target)?.kind ?? "army";
+            const joining = FORCES[war.force(force.target)?.kind ?? "army"];
 
-            return own ? t`Reinforcements, ${force.size} strong, on their way to join our ${joining}.` : t`${theirs} reinforcements, ${force.size} strong, on their way to join their ${joining}.`;
+            return own ? t`Reinforcements, ${force.size} strong, on their way to join our ${joining}.` : capital(t`${theirs} reinforcements, ${force.size} strong, on their way to join their ${joining}.`);
         }
 
         case "supply":
             return wagonText(force, own);
         case "convoy": {
-            const carrying = Object.entries(force.cargo ?? {}).map(([resource, amount]) => t`${Math.floor(amount)} ${resource}##amount, resource`);
+            const carrying = Object.entries(force.cargo ?? {}).map(([resource, amount]) => t`${Math.floor(amount)} ${resourceWord(resource)}##amount, resource`);
 
             if (force.back || !carrying.length) {
                 return own ? t`Our convoy, ${force.size} guarding it, going back for more.` : t`The ${theirs} convoy, ${force.size} guarding it, going back for more.`;

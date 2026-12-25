@@ -28,7 +28,7 @@
 //
 // It only shows and hears: the game (game.js) says what's in each and what to do.
 
-import { t, tr } from "../core/words.js";
+import { lowerFirst, t, tr } from "../core/words.js";
 import { ICONS, useDefs } from "./icons.js";
 import { BARE_MS, Press } from "./press.js";
 import { actionOf, iconOf, offensive, QUICK, QUICK_SHOWN, whomFor } from "./wheel.js";
@@ -114,7 +114,7 @@ export function fillSlot(slot, key, count = 0) {
         shown.textContent = counted;
     }
 
-    const whom = whomFor(key).replace(/^./, (first) => first.toLowerCase());
+    const whom = lowerFirst(whomFor(key));
     const said = action ? (action.item ? t`${label}, ${whom}, ${count} left` : t`${label}, ${whom}##an action, whom it's for`) : t`Empty`;
 
     if (slot.getAttribute("aria-label") !== said) {

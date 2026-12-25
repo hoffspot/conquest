@@ -17,7 +17,7 @@ import { mightOf } from "../core/might.js";
 import { BOOSTS, gradeOf, ITEMS, priceOf, QUALITIES } from "../core/progress.js";
 import { UNIQUES } from "../core/rare.js";
 import { WEAPONS } from "../core/weapons.js";
-import { t, tr } from "../core/words.js";
+import { lower, t, tr } from "../core/words.js";
 import { number, percentSaid, secondsSaid } from "./numbers.js";
 
 /** Each make's name as shown (a common one, none), rarest last; and a unique's (core/rare.js). */
@@ -84,7 +84,7 @@ export function worded(stat, value) {
     const amount = share ? percentSaid(Math.round(value * 100)) : `${Math.round(value)}`;
 
     // (What's less the better shown less: a charm's "−8% fire's harm")
-    return stat === "armor" ? t`Armour: takes ${amount} more off each blow` : t`${value < 0 !== Boolean(less) ? "−" : "+"}${amount.replace("-", "")} ${label.toLowerCase()}`;
+    return stat === "armor" ? t`Armour: takes ${amount} more off each blow` : t`${value < 0 !== Boolean(less) ? "−" : "+"}${amount.replace("-", "")} ${lower(label)}`;
 }
 
 // What each of the new blows a crafted weapon strikes does besides its harm, as its card says, by
@@ -138,7 +138,7 @@ export function rangeWorded(stat, [least, most], { full = false } = {}) {
     const [from, to] = [Math.round(least * 100), Math.round(most * 100)];
     const amount = from === to ? percentSaid(from) : t`${from}–${to}%`;
 
-    return full ? BLOW_WORDS[stat](amount) : t`+${amount} ${ON_BLOW[stat].label.toLowerCase()}`;
+    return full ? BLOW_WORDS[stat](amount) : t`+${amount} ${lower(ON_BLOW[stat].label)}`;
 }
 
 /**
@@ -256,9 +256,9 @@ export function effectWords(effect, level = 1, weapon = null, grade = null) {
 function spanned(stat, least, most) {
     const { label, share, less } = STATS[stat];
     const [from, to] = share ? [Math.round(least * 100), Math.round(most * 100)] : [Math.round(least), Math.round(most)];
-    const amount = `${from}–${to}${share ? "%" : ""}`;
+    const amount = share ? t`${from}–${to}%` : `${from}–${to}`;
 
-    return stat === "armor" ? t`Armour: takes ${amount} more off each blow` : t`${less ? "−" : "+"}${amount} ${label.toLowerCase()}`;
+    return stat === "armor" ? t`Armour: takes ${amount} more off each blow` : t`${less ? "−" : "+"}${amount} ${lower(label)}`;
 }
 
 /** What kind of thing a piece of gear (core/gear.js) is, in words: "Ring", "One-handed weapon". */
@@ -551,14 +551,14 @@ function comparing(progress, { reason, before, after, off, weapon }, id, { unkno
     const was = progress.gear.mainHand?.id ?? null;
 
     if (GEAR[id]?.slot === "mainHand" && weapon !== was) {
-        changes.unshift({ text: t`Fights with a ${WEAPONS[weapon]?.label.toLowerCase() ?? weapon} instead`, tone: "note" });
+        changes.unshift({ text: t`Fights with a ${lower(WEAPONS[weapon]?.label) ?? weapon} instead`, tone: "note" });
     }
 
     const taken = off.filter((piece) => piece.id !== id || GEAR[piece.id]?.slot !== GEAR[id]?.slot);
 
     // (What else comes off, and why: the weapon's other hand not free for it)
     for (const piece of taken.slice(1)) {
-        changes.push({ text: t`${OFF_HANDS[offHandFits(id, piece.id)] ?? t`Takes both hands`}: the ${GEAR[piece.id]?.label.toLowerCase() ?? piece.id} comes off`, tone: "worse" });
+        changes.push({ text: t`${OFF_HANDS[offHandFits(id, piece.id)] ?? t`Takes both hands`}: the ${lower(GEAR[piece.id]?.label) ?? piece.id} comes off`, tone: "worse" });
     }
 
     if (!changes.length) {

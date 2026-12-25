@@ -1,12 +1,18 @@
 # The game in other languages
 
-Pellagos is written in English, and can be read in Spanish and Japanese. This is how that
+Pellagos is written in English, and can be read in Japanese, Spanish, Simplified Chinese, Korean,
+German and French. This is how that
 works, how to word new text so it can be said in every language, and how to add a language.
 
-**Where it's got to.** Both languages are offered: a flag for each language at the top of the
+**The rule: nothing new is English alone.** Whatever a player will read, new or changed, is worded
+as below and said in every one of `LANGUAGES` in the same pull request. `test/words.test.js`
+holds the game to it both ways: a worded sentence some language lacks fails, and so does English
+the page's code shows without wording it (`bareWords`, *Wording something new*).
+
+**Where it's got to.** Every language is offered: a flag for each language at the top of the
 title's card, and a choice of language in Game options (`client/js/app/language.js`
 `LANGUAGES_OFFERED`), kept with the settings on the device;
-`?lang=es` or `?lang=ja` reads one for this once. English stays what a new player's given: the
+`?lang=ja` (or `es`, `zh-Hans`, `ko`, `de`, `fr`) reads one for this once. English stays what a new player's given: the
 browser's language isn't followed. Everything a player reads is said in each: the page's own
 words (`client/index.html`), the privacy and rules pages, what the page's code words as it runs
 (`client/js/main.js`, `client/js/app`), what comes from the core (`client/js/core`: the names of
@@ -14,7 +20,7 @@ things and creatures, what's refused and why, the lore, talk, news and requests)
 drawn on signs and the map, and dates and numbers. Still English: names the world makes (places,
 people, taverns' own proper names), what players type, the `<noscript>` line and the installed
 app's description, the server's own page and the labs. The translations are the project's own and
-haven't been read through by a native speaker of either language: each language's `GLOSSARY.md`
+haven't been read through by a native speaker of any of them: each language's `GLOSSARY.md`
 is where its terms are settled.
 
 ## How it works
@@ -29,8 +35,12 @@ is where its terms are settled.
   more than it did. Choosing another language starts the page again in it (from the title; a game
   under way plays on in the language it began in).
 - **The title's flags** (`client/js/app/language.js` `flagLanguages`) are a button for each
-  language in `LANGUAGES`, in its order, in the top corner of the title's card, where they're seen
-  without scrolling on a phone either way up. Each is named by the language's own name, never
+  language in `LANGUAGES`, in its order from the left (English, what a new player's given, then
+  Japanese, Spanish and the rest), at the top of the title's card, where they're seen without
+  scrolling the card on a phone either way up. Where the card's too narrow for them all (a phone
+  under about 375 points across), the row runs past its right edge, faded there, and is dragged
+  along by a finger or a mouse (`client/js/app/carousel.js`, `.title-language`); a drag presses
+  nothing, and the one in use, and one the keyboard or a controller reaches, are brought into view. Each is named by the language's own name, never
   translated (its `aria-label`, and its `title`: what a mouse over it shows; a touch screen has no
   such thing, so the name's there for a screen reader), with its `lang`; the one in use is pressed
   (`aria-pressed`) and ringed. The flags are the game's own drawing, a few plain shapes each
@@ -79,12 +89,22 @@ is where its terms are settled.
     sets the case of something it's already said, it does so after `tr`, never before.
   - **What a language runs together once its slots are filled is run together** (`TIDIED`, by
     language): Spanish's "de el Foso" is "del Foso", "a el norte" is "al norte" (a name's own
-    article, "de El Salvador", is left). Only what `t`, `tr` and `listed` say: never English,
+    article, "de El Salvador", is left). French's "de le Royaume" is "du Royaume", "de Ashford"
+    "d’Ashford"; German's "in dem Schlund" is "im Schlund": these two only where a slot's own
+    words begin (`SEAMED`), since "essaie de le trouver" is right as it is. **Korean's particles
+    are chosen**: written both ways straight after a slot, `{0}을(를)`, `은(는)`, `이(가)`, `과(와)`,
+    `(으)로`, `(이)`, they're said by what the slot's words end in ("검을", "도끼를"; a number as
+    it's read; a name in Latin letters as it's most often written in Korean). Only what `t`, `tr` and `listed` say: never English,
     never what `w` makes.
   - `tr(text)` says a sentence made with `w`, or any whole sentence a language lists; a name, a
     number or words already said are left as they are.
+- **Small letters are the language's to give.** German's nouns keep their capitals inside a
+  sentence (`CAPITALS`), so the page's code never sets what it's said in small letters itself:
+  `lower(tr(name))`, and `lowerFirst(text)` for a sentence that follows a colon, not
+  `toLowerCase()`. (The core's own English may be: a slot's words are found whatever their
+  capitals, above, and German's left as they are.)
 - **Said of a woman** (`client/js/app/titles.js`). English has one word for a smith, whoever
-  they are; Spanish has two. What someone is (a title, a part, a hired adventurer's calling) has
+  they are; Spanish, French and German have two. What someone is (a title, a part, a hired adventurer's calling) has
   no slot, so the core can't tell a woman's from a man's (above), and doesn't say it anyway: the
   page does, and where it shows it of one person it knows who (`sex`, "f" or "m": the folk's,
   `core/insides.js` and `core/townsfolk.js`; a wayfarer's and a hired adventurer's,
@@ -92,8 +112,9 @@ is where its terms are settled.
   `Blacksmith##a woman`, for each title in `WOMANS`; anything else as `tr` says it. Only a title
   some language says otherwise of a woman need be in `WOMANS` (not "Sentry", "Centinela" of
   anyone; not one only a man or only a woman holds, "Barkeep", "Alewife"); a language that
-  doesn't, as Japanese, says each as it says it of anyone, and `test/words.test.js` holds Spanish
-  to saying each otherwise. Where the core words a title with a slot it tells it apart itself
+  doesn't, as Japanese, Chinese and Korean don't, says each as it says it of anyone.
+  `test/words.test.js` holds those three to that, and each title in `WOMANS` to being said
+  otherwise by one of the rest. Where the core words a title with a slot it tells it apart itself
   (``w`Governor of ${town}##a woman` ``; "Lady of", "Queen", "Moon-priestess" are words of their
   own). It's used where one person's title stands alone: who's being talked to, the party's and
   the journal's hired adventurers. A title inside a sentence the core made ("the blacksmith
@@ -106,11 +127,13 @@ is where its terms are settled.
   the same whatever language its player reads: nothing in `client/js/core` may use `t`
   (`test/words.test.js` checks). The core words things with `w`, and the page says them with
   `tr` where it shows them. Players in one world can each read it in their own language.
-- **Japanese** uses the device's own Japanese faces (`client/styles.css`, `html:lang(ja)`): the
-  game's lettering faces have no Japanese letters. What's painted on a canvas has no style sheet:
+- **Japanese, Chinese and Korean** use the device's own faces (`client/styles.css`,
+  `html:lang(ja)`, `html:lang(zh)`, `html:lang(ko)`; the privacy and rules pages',
+  `client/pages.css`): the game's lettering faces have none of their letters. Korean is broken
+  between words (`word-break: keep-all`). What's painted on a canvas has no style sheet:
   the world's signs and the map's names take the same faces from `client/js/world/faces.js`. A
   sign's name is lettered whole in one face: blackletter if it has every letter of the name
-  (Spanish's are all there), else a serif that has.
+  (Spanish's, German's and French's are all there), else a serif that has.
 - **A sign's words** are English where the sign's built and kept (`world/art/kits/signwords.js`
   `SIGNS`), and said only as they're painted (`signSaid`), each a key of its own,
   `Blacksmith##on a sign`. A player's name is never said otherwise: only a creature's or one of
@@ -195,11 +218,28 @@ with less to read:
   English: `<noscript>`, and the description in `client/manifest.webmanifest`. The page's own
   description (`<meta name="description">`) is said by `client/js/main.js`, from the same words
   (`test/numbers.test.js`).
-- Then say it in every language: `npm run words` lists what each lacks, and
+- **Say it in every language, in the same pull request**: `npm run words` lists what each lacks, and
   `npm run words -- --missing ja` gives the keys. Each language's `GLOSSARY.md`
   (`client/js/i18n/<code>/`) has the words already settled on; keep to them.
 - `test/words.test.js` fails while any language lacks a key the game has, says one with other
   slots or elements than the key's, or says one the game no longer has.
+- **English shown without being worded fails too.** `npm run words -- --bare` lists each string
+  the page's code puts before a player without `t`: a `textContent`, a `title`, an `aria-label`, a
+  message, a field a panel's handed (`label`, `hint`, `about`...: `SHOWN`, `scripts/words.js`).
+  What's English in every language is listed there with its reason (`ENGLISH_ONLY`: the debug
+  overlay and what its commands answer, a credit): add to it only what a player never meets in
+  play. A word put in a variable first isn't followed, nor the core's: `?lang=xx`, next, shows
+  those.
+- **What neither sees, playing it does.** A word the page shows out of a file that's made (the
+  manifest's: `client/js/app/loadwords.js`) or out of an id (a creature's attacks:
+  `client/js/app/attacknames.js`) has a table of its own words, held to the file or the ids by
+  `test/words.test.js`; and `e2e/language.spec.js` plays in Korean, whose letters aren't
+  English's, opens the pack, the spellbook, the journal and the options, and fails on anything
+  there left in English.
+- **Look at it on a phone in German and French**: their words are the longest. A label with
+  little room can have a key of its own, said short (`{0} gold##a purse's or a price's, where
+  there's little room`: "20 po"), or its style can allow for it (`html:is(:lang(es), :lang(de),
+  :lang(fr))`, `client/styles.css`).
 - **To find what isn't worded yet**, open the game with `?lang=xx`: everything said through
   `t`, `w` and `tr`, and the page's own words, is set in marks, ⟦so⟧. What's bare is still to do.
   Two things the marks can't show, so look for them otherwise. A table's words with no slot said
@@ -212,7 +252,8 @@ with less to read:
 
 ## Adding a language
 
-1. Its code and its own name in `LANGUAGES` (`client/js/core/words.js`).
+1. Its code (as the web names languages: `zh-Hans`, not `cn`) and its own name in `LANGUAGES`
+   (`client/js/core/words.js`), where it's to stand among the flags.
 2. A folder of its files, `client/js/i18n/<code>/`, each
    `Object.assign(globalThis.PELLAGOS_WORDS, { "English": "said", ... });`, and its
    `GLOSSARY.md`.
@@ -220,8 +261,11 @@ with less to read:
 4. Its flag in `client/js/app/flags.js` (`FLAGS`): a few shapes in a box 24 by 16, drawn here
    (`test/words.test.js` asks for one for every language). Nothing else: the title's flags are
    made from `LANGUAGES`.
-5. If its letters aren't in the device's Latin faces, its faces in `client/styles.css`
-   (`html:lang(...)`).
+5. If its letters aren't in the device's Latin faces, its faces in `client/styles.css` and
+   `client/pages.css` (`html:lang(...)`), and for the signs and the map in
+   `client/js/world/faces.js` (`LANGUAGE_FACES`).
+6. What it runs together or chooses round a slot (`TIDIED`, `SEAMED`), and whether its nouns
+   keep their capitals (`CAPITALS`), in `client/js/core/words.js`, with a test of each.
 
 ## Still to do
 
@@ -235,8 +279,14 @@ Found by the passes over the running game, and left: each wants a decision or a 
   woman's word is another thing or rare ("Caballerizo", whose "caballeriza" is the stable;
   "Heraldo", "Mercader", "Chamán", "Intendente", "Sastre"); a wisp's weapon, "Light", which is
   the spell's 灯り and "Luz"; and so many of a thing counted 個 whatever it is (a pelt is 枚, a
-  fang 本: `{1}{0}個`).
-- **A hero's ranks in Spanish** ("Caballero", "Señor", "Maestro", "Veterano", "Plebeyo") are
+  fang 本: `{1}{0}個`). In Simplified Chinese: the invented names (圣钟堡, 未闻钟者, 窥界镜, 饕鬼),
+  and 威力, 战力 and 法术强度 for power, Might and spell power. In Korean: 묘인족, 공격대, 귓속말,
+  전투력, and 숙련 against 기술; which speech each speaker's given. In German: Feldwarte,
+  Feldgarnison, Grabwicht, Kindersicherung, a people said as whose it is ("die Armee der Orks").
+  In French: Mode Nounou, "les sans-cloche", "po" for gold where there's little room. In all
+  four, the privacy and rules pages, and the handhelds' own menus in the controls' help, which
+  weren't checked against those makers' software.
+- **A hero's ranks in Spanish, French and German** ("Caballero", "Señor", "Maestro", "Veterano", "Plebeyo") are
   said of every hero. The game has a body for a hero, not a gender (above). To say "Señora" the
   character maker would have to ask how a hero's spoken of; `saidOf` and a `##a woman` key for
   each rank would do the rest.

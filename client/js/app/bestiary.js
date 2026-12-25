@@ -17,8 +17,9 @@ import { AFFLICTIONS } from "../core/afflictions.js";
 import { NATURAL, WEAPONS } from "../core/weapons.js";
 import { SPOILS } from "../core/spoils.js";
 import { gradeOf, itemLabel } from "../core/progress.js";
-import { listed, t, tr, worded } from "../core/words.js";
+import { listed, lower, t, tr, worded } from "../core/words.js";
 import { usedFor } from "./gearinfo.js";
+import { ATTACK_NAMES } from "./attacknames.js";
 import { percentSaid } from "./numbers.js";
 
 // Things told one after another with commas between, "a, b, c": the commas the language's own
@@ -156,7 +157,7 @@ export function guardsOf(kind) {
         counts.set(guard, (counts.get(guard) ?? 0) + count);
     }
 
-    return listed([...counts].map(([guard, count]) => many(count, CREATURES[guard]?.name.toLowerCase() ?? guard)));
+    return listed([...counts].map(([guard, count]) => many(count, lower(CREATURES[guard]?.name) ?? guard)));
 }
 
 /** The homes a kind keeps to, in words: the camps, the dens (core/dens.js) and the lairs it holds or guards. */
@@ -196,7 +197,7 @@ function waysOf(kind) {
     lines.push(guards ? t`Guarded by ${guards}.` : PLACES[kind] ? null : most <= 1 ? t`Goes alone.` : least === most ? t`Goes ${least} together.` : t`Goes ${least} to ${most} together.`);
 
     if (spec.band) {
-        lines.push(t`Among them, now and then: ${listed(Object.keys(spec.band).map((member) => CREATURES[member]?.name.toLowerCase() ?? member))}.`);
+        lines.push(t`Among them, now and then: ${listed(Object.keys(spec.band).map((member) => lower(CREATURES[member]?.name) ?? member))}.`);
     }
 
     if (spec.elite) {
@@ -217,10 +218,10 @@ function attackOf(attack) {
     }
 
     const [least, most] = attack.damage ?? [0, 0];
-    const name = capital(String(attack.id ?? attack.kind).replace(/([A-Z])/g, " $1").toLowerCase());
+    const name = ATTACK_NAMES[attack.id ?? attack.kind];
     const more = [
         attack.kind === "ranged" && attack.reach ? t`from up to ${attack.reach} m` : null,
-        attack.afflict ? t`${often(attack.afflict.chance ?? 1)} ${LEAVES[attack.afflict.kind] ?? AFFLICTIONS[attack.afflict.kind]?.label.toLowerCase() ?? attack.afflict.kind}##how often, what a blow leaves` : null,
+        attack.afflict ? t`${often(attack.afflict.chance ?? 1)} ${LEAVES[attack.afflict.kind] ?? lower(AFFLICTIONS[attack.afflict.kind]?.label) ?? attack.afflict.kind}##how often, what a blow leaves` : null,
         attack.knockdown ? t`knocks down` : null,
         attack.drain ? t`heals it` : null,
         attack.bomb ? t`bursts as a bomb` : null,
@@ -259,7 +260,7 @@ function fightOf(kind) {
     }
 
     if (spec.call) {
-        lines.push(t`Calls more of its kind to it as it fights: ${CREATURES[spec.call.kind]?.name.toLowerCase() ?? spec.call.kind}.`);
+        lines.push(t`Calls more of its kind to it as it fights: ${lower(CREATURES[spec.call.kind]?.name) ?? spec.call.kind}.`);
     }
 
     if (spec.burst) {

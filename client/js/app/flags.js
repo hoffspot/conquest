@@ -29,6 +29,31 @@ const FLAGS = Object.freeze({
         ["rect", { width: 24, height: 16, fill: "#fff" }],
         ["circle", { cx: 12, cy: 8, r: 4.8, fill: "#bc002d" }],
     ],
+    // Chinese, in simplified letters: China's five stars on red, each small one with a point to the great one
+    "zh-Hans": [
+        ["rect", { width: 24, height: 16, fill: "#ee1c25" }],
+        ["path", { d: "M4.00 1.60L4.54 3.26L6.28 3.26L4.87 4.28L5.41 5.94L4.00 4.92L2.59 5.94L3.13 4.28L1.72 3.26L3.46 3.26Z", fill: "#ffff00" }],
+        ["path", { d: "M7.25 2.05L7.67 1.57L7.34 1.02L7.92 1.27L8.34 0.79L8.29 1.43L8.88 1.68L8.25 1.82L8.20 2.46L7.87 1.91ZM8.73 3.32L9.30 3.04L9.21 2.41L9.66 2.87L10.23 2.59L9.93 3.15L10.38 3.61L9.75 3.50L9.45 4.07L9.36 3.43ZM8.75 5.36L9.39 5.34L9.57 4.72L9.79 5.32L10.43 5.30L9.92 5.69L10.14 6.29L9.61 5.94L9.11 6.33L9.28 5.72ZM7.31 6.65L7.91 6.88L8.31 6.38L8.28 7.02L8.88 7.24L8.26 7.41L8.23 8.05L7.88 7.51L7.26 7.68L7.66 7.18Z", fill: "#ffff00" }],
+    ],
+    // Korean: South Korea's circle, red over blue, and the bars at its corners
+    ko: [
+        ["rect", { width: 24, height: 16, fill: "#fff" }],
+        ["circle", { cx: 12, cy: 8, r: 4, fill: "#0047a0" }],
+        ["path", { d: "M8.67 5.78A4 4 0 0 1 15.33 10.22A2 2 0 0 0 12 8A2 2 0 0 1 8.67 5.78Z", fill: "#cd2e3a" }],
+        ["path", { d: "M6.54 1.95L4.32 5.28M7.37 2.51L5.15 5.84M8.20 3.06L5.98 6.39M15.80 3.06L16.80 4.56M17.02 4.89L18.02 6.39M16.63 2.51L18.85 5.84M17.46 1.95L18.46 3.45M18.68 3.78L19.68 5.28M4.32 10.72L6.54 14.05M5.15 10.16L6.15 11.66M6.37 11.99L7.37 13.49M5.98 9.61L8.20 12.94M18.02 9.61L17.02 11.11M16.80 11.44L15.80 12.94M18.85 10.16L17.85 11.66M17.63 11.99L16.63 13.49M19.68 10.72L18.68 12.22M18.46 12.55L17.46 14.05", stroke: "#000", "stroke-width": 0.68 }],
+    ],
+    // German: Germany's black, red and gold
+    de: [
+        ["rect", { width: 24, height: 16, fill: "#000" }],
+        ["rect", { y: 5.33, width: 24, height: 10.67, fill: "#d00" }],
+        ["rect", { y: 10.67, width: 24, height: 5.33, fill: "#ffce00" }],
+    ],
+    // French: France's blue, white and red
+    fr: [
+        ["rect", { width: 24, height: 16, fill: "#fff" }],
+        ["rect", { width: 8, height: 16, fill: "#000091" }],
+        ["rect", { x: 16, width: 8, height: 16, fill: "#e1000f" }],
+    ],
 });
 
 /** Whether a language has a flag drawn here. */
