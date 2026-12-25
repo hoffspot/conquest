@@ -688,9 +688,9 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
             }
         }
 
-        // (Those a language must tell apart: a smith's, a priest's, a merchant's)
+        // (Those each must tell apart; a merchant's, German and French: docs/LANGUAGES.md has why not Spanish)
         for (const code of ["es", "de", "fr"]) {
-            for (const title of ["Blacksmith", "Priest", "Merchant", "Villager", "warrior"]) {
+            for (const title of ["Blacksmith", "Priest", "Villager", "warrior", ...(code === "es" ? [] : ["Merchant"])]) {
                 assert.ok(apart(code, title), `${code} says "${title}" the same of a woman`);
             }
 
@@ -719,6 +719,14 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
             setWords(code, words);
 
             for (const said of Object.values(CALLING_WORDS)) {
+                // (French's word for a mage is English's: "mage", a man's or a woman's)
+                if (code === "fr" && said === "mage") {
+                    assert.equal(tr(said), "mage");
+                    assert.equal(t`Hired ${saidOf(said, "f")}`.includes("Hired"), false);
+
+                    continue;
+                }
+
                 assert.notEqual(tr(said), said, `${code} says a ${said} in English`);
                 assert.notEqual(saidOf(said, "f"), said);
                 // (In its sentence: the party's panel's, app/partypanel.js memberKind)
@@ -756,6 +764,24 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
             assert.notEqual(words["Black##a colour of hair"], words.Black);
             assert.notEqual(words["Rose##a colour of hair"], undefined);
         }
+
+        // (The loading screen's list: the manifest's groups, app/loadwords.js, English as it has them)
+        const { MANIFEST } = await import("../client/js/app/manifest.js");
+        const { GROUP_DETAILS, GROUP_LABELS } = await import("../client/js/app/loadwords.js");
+
+        assert.deepEqual(GROUP_LABELS, Object.fromEntries(MANIFEST.map(({ id, label }) => [id, label])));
+
+        for (const [id, detail] of Object.entries(GROUP_DETAILS)) {
+            assert.equal(detail, MANIFEST.find((group) => group.id === id)?.detail, id);
+        }
+
+        // (Each creature's attacks in the bestiary, app/attacknames.js)
+        const { CREATURES } = await import("../client/js/core/creatures.js");
+        const { NATURAL, WEAPONS } = await import("../client/js/core/weapons.js");
+        const { ATTACK_NAMES } = await import("../client/js/app/attacknames.js");
+        const attacks = Object.values(CREATURES).flatMap(({ weapon }) => (NATURAL[weapon] ?? WEAPONS[weapon])?.attacks ?? []).flatMap((attack) => attack.either ?? [attack]);
+
+        assert.deepEqual(Object.keys(ATTACK_NAMES).sort(), [...new Set(attacks.map(({ id, kind }) => id ?? kind))].sort());
 
         // (A force on the battle map, app/battlemap.js: every kind the war raises)
         const map = await readFile(new URL("../client/js/app/battlemap.js", import.meta.url), "utf8");

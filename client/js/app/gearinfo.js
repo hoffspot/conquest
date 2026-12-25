@@ -256,7 +256,7 @@ export function effectWords(effect, level = 1, weapon = null, grade = null) {
 function spanned(stat, least, most) {
     const { label, share, less } = STATS[stat];
     const [from, to] = share ? [Math.round(least * 100), Math.round(most * 100)] : [Math.round(least), Math.round(most)];
-    const amount = `${from}–${to}${share ? "%" : ""}`;
+    const amount = share ? t`${from}–${to}%` : `${from}–${to}`;
 
     return stat === "armor" ? t`Armour: takes ${amount} more off each blow` : t`${less ? "−" : "+"}${amount} ${lower(label)}`;
 }

@@ -230,6 +230,16 @@ with less to read:
   overlay and what its commands answer, a credit): add to it only what a player never meets in
   play. A word put in a variable first isn't followed, nor the core's: `?lang=xx`, next, shows
   those.
+- **What neither sees, playing it does.** A word the page shows out of a file that's made (the
+  manifest's: `client/js/app/loadwords.js`) or out of an id (a creature's attacks:
+  `client/js/app/attacknames.js`) has a table of its own words, held to the file or the ids by
+  `test/words.test.js`; and `e2e/language.spec.js` plays in Korean, whose letters aren't
+  English's, opens the pack, the spellbook, the journal and the options, and fails on anything
+  there left in English.
+- **Look at it on a phone in German and French**: their words are the longest. A label with
+  little room can have a key of its own, said short (`{0} gold##a purse's or a price's, where
+  there's little room`: "20 po"), or its style can allow for it (`html:is(:lang(es), :lang(de),
+  :lang(fr))`, `client/styles.css`).
 - **To find what isn't worded yet**, open the game with `?lang=xx`: everything said through
   `t`, `w` and `tr`, and the page's own words, is set in marks, ⟦so⟧. What's bare is still to do.
   Two things the marks can't show, so look for them otherwise. A table's words with no slot said
@@ -269,8 +279,14 @@ Found by the passes over the running game, and left: each wants a decision or a 
   woman's word is another thing or rare ("Caballerizo", whose "caballeriza" is the stable;
   "Heraldo", "Mercader", "Chamán", "Intendente", "Sastre"); a wisp's weapon, "Light", which is
   the spell's 灯り and "Luz"; and so many of a thing counted 個 whatever it is (a pelt is 枚, a
-  fang 本: `{1}{0}個`).
-- **A hero's ranks in Spanish** ("Caballero", "Señor", "Maestro", "Veterano", "Plebeyo") are
+  fang 本: `{1}{0}個`). In Simplified Chinese: the invented names (圣钟堡, 未闻钟者, 窥界镜, 饕鬼),
+  and 威力, 战力 and 法术强度 for power, Might and spell power. In Korean: 묘인족, 공격대, 귓속말,
+  전투력, and 숙련 against 기술; which speech each speaker's given. In German: Feldwarte,
+  Feldgarnison, Grabwicht, Kindersicherung, a people said as whose it is ("die Armee der Orks").
+  In French: Mode Nounou, "les sans-cloche", "po" for gold where there's little room. In all
+  four, the privacy and rules pages, and the handhelds' own menus in the controls' help, which
+  weren't checked against those makers' software.
+- **A hero's ranks in Spanish, French and German** ("Caballero", "Señor", "Maestro", "Veterano", "Plebeyo") are
   said of every hero. The game has a body for a hero, not a gender (above). To say "Señora" the
   character maker would have to ask how a hero's spoken of; `saidOf` and a `##a woman` key for
   each rank would do the rest.

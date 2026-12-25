@@ -18379,11 +18379,12 @@ export class Game {
 
                 if (event.met) {
                     const adjective = ADJECTIVES[event.people] ?? event.people;
-                    const Adjective = `${adjective[0].toUpperCase()}${adjective.slice(1)}`;
+                    // (English's capital; another language says it where its sentence has it)
+                    const Adjective = worded() ? adjective : capital(adjective);
                     const ours = event.people === this.self?.realm;
 
                     if (event.kind === "reinforcement" && !ours) {
-                        this.hud.message(t`${Adjective} reinforcements are on their way near you, ${event.ids.length} strong.`, 3);
+                        this.hud.message(capital(t`${Adjective} reinforcements are on their way near you, ${event.ids.length} strong.`), 3);
                     } else if (event.kind !== "reinforcement") {
                         this.hud.message(ours ? t`Our ${event.kind} is in the field near you, ${event.ids.length} strong.` : t`The ${Adjective} ${event.kind} is in the field near you, ${event.ids.length} strong.`, 3);
                     }
@@ -18403,7 +18404,7 @@ export class Game {
                 if (after && event.against && event.against === this.self?.realm) {
                     const adjective = ADJECTIVES[event.people] ?? event.people;
 
-                    this.hud.message(t`${`${adjective[0].toUpperCase()}${adjective.slice(1)}`} skirmishers are out after our ${after}!`, 3);
+                    this.hud.message(capital(t`${worded() ? adjective : capital(adjective)} skirmishers are out after our ${after}!`), 3);
                 }
 
                 break;

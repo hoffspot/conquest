@@ -22,14 +22,13 @@ import { FORTS } from "../core/war/forts.js";
 import { DEPOT } from "../core/war/supply.js";
 import { ADJECTIVES, COLOURS, resourceWord, worksNamed } from "../core/war/peoples.js";
 import { FORT_NAMES, peopleOf } from "../core/war/news.js";
-import { t, tr } from "../core/words.js";
+import { t, tr, worded } from "../core/words.js";
 
-// A people's adjective, as a sentence's first word: "Orcish", "Dark elven"
-const Adjective = (id) => {
-    const adjective = ADJECTIVES[id] ?? id;
+const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-    return `${adjective[0].toUpperCase()}${adjective.slice(1)}`;
-};
+// A people's adjective, as English has it here, with a capital: "Orcish", "Dark elven". Another
+// language has it wherever its sentence does, as it says it ("das Lager der Orks")
+const Adjective = (id) => (worded() ? (ADJECTIVES[id] ?? id) : capital(ADJECTIVES[id] ?? id));
 
 // What a town is, in words: "capital", "city", "town", "village"
 const KINDS = Object.freeze({ capital: t`capital`, city: t`city`, town: t`town`, village: t`village` });
@@ -128,7 +127,7 @@ function forceText(war, force, own, full) {
         case "reinforcement": {
             const joining = FORCES[war.force(force.target)?.kind ?? "army"];
 
-            return own ? t`Reinforcements, ${force.size} strong, on their way to join our ${joining}.` : t`${theirs} reinforcements, ${force.size} strong, on their way to join their ${joining}.`;
+            return own ? t`Reinforcements, ${force.size} strong, on their way to join our ${joining}.` : capital(t`${theirs} reinforcements, ${force.size} strong, on their way to join their ${joining}.`);
         }
 
         case "supply":

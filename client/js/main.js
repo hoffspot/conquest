@@ -35,6 +35,7 @@ import { FullScreen } from "./app/fullscreen.js";
 import { edgesNote, powerNote } from "./app/graphicsnotes.js";
 import { putOff, suggestHomeScreen } from "./app/homescreen.js";
 import { formatBytes, Loader } from "./app/loader.js";
+import { detailOf, labelOf } from "./app/loadwords.js";
 import { MANIFEST } from "./app/manifest.js";
 import { dateSaid, dateTimeSaid, kilometresSaid, metresSaid, number, secondsSaid } from "./app/numbers.js";
 import { linkReach, REACH_WORDS } from "./app/multiplayer.js";
@@ -240,8 +241,8 @@ function setProgress(share, status, amount = "") {
 function listGroups(loader) {
     const rows = loader.groups.map((group) => {
         const size = Object.assign(document.createElement("span"), { className: "size" });
-        const label = Object.assign(document.createElement("span"), { className: "label", textContent: tr(group.label) });
-        const detail = Object.assign(document.createElement("span"), { className: "detail", textContent: group.files.length === 1 ? t`${group.detail} · ${group.files.length} file` : t`${group.detail} · ${group.files.length} files` });
+        const label = Object.assign(document.createElement("span"), { className: "label", textContent: labelOf(group) });
+        const detail = Object.assign(document.createElement("span"), { className: "detail", textContent: group.files.length === 1 ? t`${detailOf(group)} · ${group.files.length} file` : t`${detailOf(group)} · ${group.files.length} files` });
         const bar = Object.assign(document.createElement("div"), { className: "progress" });
         const fill = Object.assign(document.createElement("div"), { className: "fill" });
         const row = document.createElement("li");

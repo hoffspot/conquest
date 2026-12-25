@@ -19,6 +19,7 @@ import { SPOILS } from "../core/spoils.js";
 import { gradeOf, itemLabel } from "../core/progress.js";
 import { listed, lower, t, tr, worded } from "../core/words.js";
 import { usedFor } from "./gearinfo.js";
+import { ATTACK_NAMES } from "./attacknames.js";
 import { percentSaid } from "./numbers.js";
 
 // Things told one after another with commas between, "a, b, c": the commas the language's own
@@ -217,7 +218,7 @@ function attackOf(attack) {
     }
 
     const [least, most] = attack.damage ?? [0, 0];
-    const name = capital(String(attack.id ?? attack.kind).replace(/([A-Z])/g, " $1").toLowerCase());
+    const name = ATTACK_NAMES[attack.id ?? attack.kind];
     const more = [
         attack.kind === "ranged" && attack.reach ? t`from up to ${attack.reach} m` : null,
         attack.afflict ? t`${often(attack.afflict.chance ?? 1)} ${LEAVES[attack.afflict.kind] ?? lower(AFFLICTIONS[attack.afflict.kind]?.label) ?? attack.afflict.kind}##how often, what a blow leaves` : null,

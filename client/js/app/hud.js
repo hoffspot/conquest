@@ -606,7 +606,7 @@ export class Hud {
         const coins = this.plate.querySelector(".coins");
 
         if (coins) {
-            coins.textContent = t`${gold} gold`;
+            coins.textContent = t`${gold} gold##a purse's or a price's, where there's little room`;
         }
     }
 

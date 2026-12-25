@@ -261,8 +261,10 @@ test("a game played in Spanish: what the game's code words as it runs is said in
     const gold = await page.evaluate(() => window.pellagos.game.progress.gold);
 
     // The HUD's purse: a template of the code's (app/hud.js), its slot filled
-    expect(words["{0} gold"]).not.toBe("{0} gold");
-    await expect(page.locator("#hud")).toContainText(words["{0} gold"].replace("{0}", String(gold)));
+    const purse = words["{0} gold##a purse's or a price's, where there's little room"];
+
+    expect(purse).not.toBe("{0} gold");
+    await expect(page.locator("#hud")).toContainText(purse.replace("{0}", String(gold)));
 
     // The pack (app/pack.js), opened by its button
     await page.locator("#packbutton").click();
@@ -391,4 +393,75 @@ test("the rules page read in each of the other languages by its address: its hea
     }
 
     expect(headings.size).toBe(CODES.length - 1);
+});
+
+test("a game loaded and played in Korean: the loading list, the pack, the spellbook, the journal and the options, each opened and pressed through, and nothing in them left in English", async ({ page }) => {
+    test.setTimeout(180_000);
+
+    // (English left: words in Latin letters with no Korean by them, but for the hero's own name;
+    // a town's or a king's, in Latin letters by design, is in a Korean sentence)
+    const left = (selector) =>
+        page.evaluate((within) => {
+            const found = [];
+            const name = globalThis.pellagos?.game?.save?.hero?.name ?? null;
+
+            for (const root of document.querySelectorAll(within)) {
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+
+                while (walker.nextNode()) {
+                    const { nodeValue, parentElement } = walker.currentNode;
+                    const text = nodeValue.trim();
+
+                    // (A language's own name in the list of them; a key's; the keys' and buttons' names)
+                    if (parentElement.checkVisibility() && !parentElement.closest("option, kbd, .bind-slot") && /[A-Za-z]{3,}/.test(text) && !/[\uac00-\ud7af]/.test(text) && text !== name) {
+                        found.push(text);
+                    }
+                }
+            }
+
+            return found;
+        }, selector);
+
+    await page.goto("/?play&seed=12&lang=ko");
+    await expect(page.locator("#loadlist .label").first()).toBeAttached();
+    expect(await page.locator("#loadlist .label").allInnerTexts()).toHaveLength(6);
+
+    for (const label of await page.locator("#loadlist .label").allTextContents()) {
+        expect(label).toMatch(/[\uac00-\ud7af]/);
+    }
+
+    await page.waitForFunction(() => globalThis.pellagos?.game?.running && !document.querySelector("#hud").hidden, null, { timeout: 120_000 });
+
+    for (const [opens, panel] of [["#packbutton", ".pack"], ["#spellbookbutton", ".spellbook"], ["#journalbutton", ".journal"]]) {
+        await page.evaluate((id) => document.querySelector(id).click(), opens);
+        await expect(page.locator(`${panel}:visible`).first()).toBeVisible();
+        expect(await left(panel), opens).toEqual([]);
+
+        // (Each of its tabs and parts pressed in turn: what's shown then)
+        for (let k = 0; k < 12; k++) {
+            const pressed = await page.evaluate(
+                ([within, at]) => {
+                    const button = [...document.querySelectorAll(`${within} button`)].filter((each) => each.checkVisibility() && !/close/.test(each.className))[at];
+
+                    button?.click();
+
+                    return Boolean(button);
+                },
+                [panel, k],
+            );
+
+            if (!pressed) {
+                break;
+            }
+
+            await page.waitForTimeout(60);
+            expect(await left(panel), `${opens}, its button ${k}`).toEqual([]);
+        }
+
+        await page.evaluate(() => [...document.querySelectorAll(".pack-close, .journal-close")].filter((each) => each.checkVisibility()).forEach((each) => each.click()));
+        await expect(page.locator(".pack:visible, .journal:visible")).toHaveCount(0);
+    }
+
+    await page.evaluate(() => document.querySelector("#optionsbutton").click());
+    expect(await left("#options")).toEqual([]);
 });
