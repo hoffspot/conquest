@@ -37,7 +37,7 @@ const reportOf = ({ failures = [] } = {}) => ({
     histograms: { step: { bounds: [0.005, 0.01, 0.025, 0.05], counts: [1000, 2000, 500, 90, 10], count: 3600, sum: 28.8 } },
     passes: { passes: { "battle.search": { seconds: 9, calls: 3600 }, fallen: { seconds: 3, calls: 3600 }, "flush.views": { seconds: 6, calls: 3600 }, idle: { seconds: 0, calls: 0 } }, work: { "views.frames": 144000, "views.oversize": 0 } },
     late: [
-        { when: 5, at: 120050, ms: 71.26, pass: "battle.search", passes: { "battle.search": 30.11, fallen: 12, "flush.views": 9, a: 3, b: 2 }, counts: {}, made: {} },
+        { when: 5, at: 120050, ms: 71.26, pass: "battle.search", passes: { "battle.search": 30.11, fallen: 12, "flush.views": 9, a: 3, b: 2 }, counts: { "battle.searches": 78, "battle.searchLooks": 332, "battle.idle": 0 }, made: { chunks: 2, tiles: 0 } },
         { when: 4, at: 90000, ms: 55, pass: "fallen", passes: { fallen: 40, "battle.search": 10 }, counts: {}, made: {} },
     ],
     views: { ms: 1.67, frames: 144000, bytes: 1e8, bytesASecond: 13888.9 },
@@ -126,7 +126,7 @@ describe("a run's statistics (server/performance.js statisticsOf)", () => {
         assert.deepEqual(stats.passes[0], { name: "battle.search", seconds: 9, calls: 3600, each: 2.5, share: 0.5 });
         assert.equal(stats.passes.at(-1).each, null, "one never called");
         assert.deepEqual(stats.work, { "views.frames": 144000 }, "what was counted, not what never was");
-        assert.deepEqual(stats.late[0], { at: 120050, ms: 71.3, pass: "battle.search", passes: [["battle.search", 30.1], ["fallen", 12], ["flush.views", 9], ["a", 3]] });
+        assert.deepEqual(stats.late[0], { at: 120050, ms: 71.3, pass: "battle.search", passes: [["battle.search", 30.1], ["fallen", 12], ["flush.views", 9], ["a", 3]], counts: [["battle.searchLooks", 332], ["battle.searches", 78]], made: { chunks: 2 } });
         assert.deepEqual(stats.lateBy, { "battle.search": 1, fallen: 1 });
         assert.equal(stats.judged.worstP99, 60);
         assert.ok(!("failures" in stats.judged) && !("failures" in stats.viewers), "its failures said once");
