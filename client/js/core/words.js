@@ -35,7 +35,7 @@
  * The languages the game can be read in, by code, each named in itself: in the order they're
  * offered (the title's flags, from the left; Game options' list). English first.
  */
-export const LANGUAGES = Object.freeze({ en: "English", ja: "日本語", es: "Español", "zh-Hans": "简体中文", ko: "한국어", de: "Deutsch", fr: "Français" });
+export const LANGUAGES = Object.freeze({ en: "English", ja: "日本語", es: "Español", "zh-Hans": "简体中文", ko: "한국어", de: "Deutsch", fr: "Français", "pt-BR": "Português (Brasil)", it: "Italiano", "zh-Hant": "繁體中文", id: "Bahasa Indonesia" });
 
 /**
  * A language for looking for what's not been worded yet: everything said through t, w or tr is
@@ -238,6 +238,16 @@ function particle(whole, word, between, form) {
     return `${word}${between}${end === "" || (end === "ㄹ" && form === "(으)로") ? open : closed}`;
 }
 
+// Italian's little words, each run into the article after it: di + il is "del", in + gli "negli"
+const ITALIAN = Object.freeze({ di: "de", a: "a", da: "da", in: "ne", su: "su" });
+const ARTICLES = Object.freeze({ il: "l ", lo: "llo ", la: "lla ", "l’": "ll’", i: "i ", gli: "gli ", le: "lle " });
+
+function articulated(whole, before, word, article) {
+    const joined = `${ITALIAN[word.toLowerCase()]}${ARTICLES[article.trimEnd().replace("'", "’")]}`;
+
+    return `${before}${word.charAt(0) === word.charAt(0).toUpperCase() ? `${joined.charAt(0).toUpperCase()}${joined.slice(1)}` : joined}`;
+}
+
 // How a word begins with a vowel, for French to run "de" and its like into it ("onze", "oui" and an h don't)
 const VOWEL = "(?!on[zc]e|oui)[aeiouàâäéèêëîïôöùûüœæ]";
 
@@ -246,7 +256,9 @@ const VOWEL = "(?!on[zc]e|oui)[aeiouàâäéèêëîïôöùûüœæ]";
  * and what's put for it. Spanish's "de el" is "del" and "a el" is "al" (a name that keeps its
  * own article, "de El Salvador", is left); French's "de le" is "du", and its "de", "le" and
  * their like lose their vowel before another; German's "in dem" is "im"; Korean's particles are
- * chosen. French and German do it only where a slot's own words begin (SEAMED), as "de le
+ * chosen; Portuguese's "de o" is "do" and its "a a" is "à"; Italian's "di il" is "del", its "gli"
+ * is "i" before most consonants, and its "a" and "e" are "ad" and "ed" before their own vowel.
+ * All but Spanish and Korean do it only where a slot's own words begin (SEAMED), as "de le
  * trouver" and "in dem Turm" may be meant. Never English's; never what w makes.
  */
 export const TIDIED = Object.freeze({
@@ -271,9 +283,25 @@ export const TIDIED = Object.freeze({
         [/(^|[^\p{L}\p{N}])À \uE000+le(s?) (?=\S)/gu, (whole, before, many) => `${before}Au${many ? "x" : ""} `],
         [new RegExp(`(^|[^\\p{L}\\p{N}])(?:(d|n|s|m|t|qu|jusqu|lorsqu|puisqu)e|(l)[ea]) \\uE000+(?=${VOWEL})`, "giu"), "$1$2$3’"],
     ]),
+    "pt-BR": Object.freeze([
+        [/(^|[^\p{L}\p{N}])([Dd])e \uE000+([oa]s?) (?=\S)/gu, "$1$2$3 "],
+        [/(^|[^\p{L}\p{N}])em \uE000+([oa]s?) (?=\S)/gu, "$1n$2 "],
+        [/(^|[^\p{L}\p{N}])Em \uE000+([oa]s?) (?=\S)/gu, "$1N$2 "],
+        [/(^|[^\p{L}\p{N}])([Pp])or \uE000+([oa]s?) (?=\S)/gu, "$1$2el$3 "],
+        [/(^|[^\p{L}\p{N}])([Aa]) \uE000+(os?) (?=\S)/gu, "$1$2$3 "],
+        [/(^|[^\p{L}\p{N}])a \uE000+a(s?) (?=\S)/gu, "$1à$2 "],
+        [/(^|[^\p{L}\p{N}])A \uE000+a(s?) (?=\S)/gu, "$1À$2 "],
+    ]),
+    it: Object.freeze([
+        // (Written "gli {0}", "degli {0}" for so many of anything: "i", "dei" before most consonants)
+        [/(^|[^\p{L}\p{N}])((?:de|a|da|ne|su)?g)li \uE000+(?!gn|ps|pn)(?=[bcdfglmpqrtv]|s[aeiou])/giu, (whole, before, word) => `${before}${word.length > 1 ? word.slice(0, -1) : ""}${word === "G" ? "I" : "i"} `],
+        [/(^|[^\p{L}\p{N}])([Dd]i|[Aa]|[Dd]a|[Ii]n|[Ss]u) \uE000+((?:il|lo|la|i|gli|le) (?=\S)|l[’'](?=\p{L}))/gu, articulated],
+        [/(^|[^\p{L}\p{N}])([Aa]) \uE000+(?=[aàá])/giu, "$1$2d "],
+        [/(^|[^\p{L}\p{N}])([Ee]) \uE000+(?=[eèé])/giu, "$1$2d "],
+    ]),
 });
 /** The languages whose words are joined only where a slot's begin. */
-const SEAMED = Object.freeze(["de", "fr"]);
+const SEAMED = Object.freeze(["de", "fr", "pt-BR", "it"]);
 
 function tidied(text) {
     const each = Object.hasOwn(TIDIED, language) ? TIDIED[language] : null;

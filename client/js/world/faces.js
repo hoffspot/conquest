@@ -19,6 +19,7 @@ export const SIGN_FONT = Object.freeze({ family: "UnifrakturMaguntia", url: "fon
 export const LANGUAGE_FACES = Object.freeze({
     ja: "\"Hiragino Mincho ProN\", \"Yu Mincho\", \"Noto Serif CJK JP\", \"Noto Serif JP\"",
     "zh-Hans": "\"Songti SC\", \"STSong\", \"SimSun\", \"Noto Serif CJK SC\", \"Noto Serif SC\"",
+    "zh-Hant": "\"Songti TC\", \"PMingLiU\", \"MingLiU\", \"Noto Serif CJK TC\", \"Noto Serif TC\"",
     ko: "\"AppleMyungjo\", \"Batang\", \"Noto Serif CJK KR\", \"Noto Serif KR\"",
 });
 

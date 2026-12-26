@@ -83,7 +83,8 @@ Critical Testing Data*, has the rules:
 ## Words: every language, every time
 
 The game's read in every language in `LANGUAGES` (`client/js/core/words.js`): English, Japanese,
-Spanish, Simplified Chinese, Korean, German and French (the owner's standing rule). Whenever a
+Spanish, Simplified Chinese, Korean, German, French, Brazilian Portuguese, Italian, Traditional
+Chinese and Indonesian (the owner's standing rule). Whenever a
 change adds or rewords anything a player reads (a button, a message, talk, lore, an item, a
 creature, a setting, a hint, a screen reader's label, the privacy and rules pages):
 

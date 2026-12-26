@@ -15,8 +15,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 // The title's choice of language: a flag for each, named in itself
-const NAMES = ["English", "日本語", "Español", "简体中文", "한국어", "Deutsch", "Français"];
-const CODES = ["en", "ja", "es", "zh-Hans", "ko", "de", "fr"];
+const NAMES = ["English", "日本語", "Español", "简体中文", "한국어", "Deutsch", "Français", "Português (Brasil)", "Italiano", "繁體中文", "Bahasa Indonesia"];
+const CODES = ["en", "ja", "es", "zh-Hans", "ko", "de", "fr", "pt-BR", "it", "zh-Hant", "id"];
 const flags = (page) => page.locator("#titlelanguage button");
 
 // The flags as the title shows them: each a button with its language's own name as what it's
@@ -49,20 +49,26 @@ test("in English nothing's read and nothing's changed: no language's words, the 
 });
 
 for (const [device, viewport] of [["a phone held upright", { width: 390, height: 844 }], ["a phone on its side", { width: 844, height: 390 }], ["a desktop", { width: 1280, height: 800 }]]) {
-    test(`the title's flags on ${device}: at the top of the title's card, seen at once without scrolling, each big enough to tap, none over another or over the title's words; the one in use ringed, and one reached by the keyboard ringed as it's reached`, async ({ page }) => {
+    test(`the title's flags on ${device}: at the top of the title's card, seen at once without scrolling, each big enough to tap, none over another or over the title's words (on a phone held upright, as many as its card has room for, from the left, the rest dragged to); the one in use ringed, and one reached by the keyboard ringed as it's reached`, async ({ page }) => {
         await page.setViewportSize(viewport);
         await title(page, "/");
         await flagsShown(page, "en");
 
-        // Nothing scrolled, and every flag wholly on the screen, in its top half, inside the card
+        // Every flag, but on a phone held upright: there the first seven at the least, in their order
+        const { whole } = await row(page);
+
+        expect(whole).toEqual(CODES.slice(0, whole.length));
+        expect(whole.length).toBeGreaterThanOrEqual(viewport.width < 500 ? 7 : CODES.length);
+
+        // Nothing scrolled, and each of those wholly on the screen, in its top half, inside the card
         expect(await page.evaluate(() => [window.scrollY, document.querySelector("#title .card").scrollTop])).toEqual([0, 0]);
 
         const card = await page.locator("#title .card").boundingBox();
-        const boxes = await flags(page).evaluateAll((buttons) => buttons.map((button) => {
+        const boxes = (await flags(page).evaluateAll((buttons) => buttons.map((button) => {
             const { x, y, width, height } = button.getBoundingClientRect();
 
             return { x, y, width, height };
-        }));
+        }))).slice(0, whole.length);
 
         for (const box of boxes) {
             await expect(flags(page).nth(boxes.indexOf(box))).toBeInViewport({ ratio: 1 });
@@ -86,7 +92,7 @@ for (const [device, viewport] of [["a phone held upright", { width: 390, height:
             const { x, y, width, height } = button.getBoundingClientRect();
 
             return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-        }))).toEqual(CODES.map(() => true));
+        }).slice(0, whole.length))).toEqual(whole.map(() => true));
 
         // The one in use ringed (its flag's shadow a ring, the others' a thin edge), and the
         // keyboard's focus shown: Tab from one flag reaches the next
@@ -131,7 +137,7 @@ test.describe("on a phone too narrow for every flag", () => {
         expect(start.at).toBe(0);
         expect(start.edges).toEqual(["more-after"]);
         expect(start.whole.slice(0, 3)).toEqual(["en", "ja", "es"]);
-        expect(start.whole).not.toContain("fr");
+        expect(start.whole).not.toContain("id");
         // (The page itself is no wider for them)
         expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.querySelector("#title .card").scrollWidth - document.querySelector("#title .card").clientWidth])).toEqual([320, 0]);
 
@@ -149,7 +155,7 @@ test.describe("on a phone too narrow for every flag", () => {
         await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         await expect.poll(async () => (await row(page)).at).toBe(start.most);
         expect((await row(page)).edges).toEqual(["more-before"]);
-        expect((await row(page)).whole).toContain("fr");
+        expect((await row(page)).whole).toContain("id");
 
         // A mouse's, back to the right: the row goes with it, and the flag it's let go over isn't pressed
         await page.mouse.move(middle.x, middle.y);
@@ -162,13 +168,13 @@ test.describe("on a phone too narrow for every flag", () => {
 
         // The keyboard's focus at the last brings it into view
         await flags(page).last().focus();
-        await expect.poll(async () => (await row(page)).whole).toContain("fr");
+        await expect.poll(async () => (await row(page)).whole).toContain("id");
 
         // The last pressed (a press with no drag chooses it): the page starts again with it in view, ringed
         await Promise.all([page.waitForNavigation(), flags(page).last().click()]);
         await expect(page.locator("#title")).toBeVisible({ timeout: 120000 });
-        await flagsShown(page, "fr");
-        await expect.poll(async () => (await row(page)).whole).toContain("fr");
+        await flagsShown(page, "id");
+        await expect.poll(async () => (await row(page)).whole).toContain("id");
     });
 });
 
@@ -387,7 +393,7 @@ test("the rules page read in each of the other languages by its address: its hea
         expect(lang).toBe(code);
         expect(Object.values(words)).toContain(heading);
         expect(words[heading] ?? "").not.toBe(heading);
-        expect(face.includes({ ja: "Hiragino Sans", "zh-Hans": "PingFang SC", ko: "Apple SD Gothic Neo" }[code] ?? "system-ui")).toBe(true);
+        expect(face.includes({ ja: "Hiragino Sans", "zh-Hans": "PingFang SC", "zh-Hant": "PingFang TC", ko: "Apple SD Gothic Neo" }[code] ?? "system-ui")).toBe(true);
         expect(await page.locator("a[href*='privacy.html']").first().getAttribute("href")).toBe(`privacy.html?lang=${code}`);
         headings.add(heading);
     }

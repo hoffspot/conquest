@@ -696,7 +696,8 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
      so play it through `sound.js` and don't keep its decoded copy anywhere else.
    - **Words a player reads are worded so every language can say them**
      (`docs/LANGUAGES.md`). The game's read in English,
-     Japanese, Spanish, Simplified Chinese, Korean, German and French, and **anything new or
+     Japanese, Spanish, Simplified Chinese, Korean, German, French, Brazilian Portuguese,
+     Italian, Traditional Chinese and Indonesian, and **anything new or
      changed that a player reads is said in all of them in the same pull request**. In the page's
      code (`client/js/app`, `main.js`) word them with ``t`...` `` (`client/js/core/words.js`); in
      the core with ``w`...` ``, shown by the page through `tr()`: nothing in `client/js/core`

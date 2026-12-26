@@ -65,6 +65,10 @@ describe("A sign's words (world/art/kits/signwords.js)", () => {
         assert.equal(signDistance(3.46, "de"), "3,5 km");
         assert.equal(signDistance(3.46, "fr"), "3,5 km");
         assert.equal(signDistance(3.46, "zh-Hans"), "3.5 km");
+        assert.equal(signDistance(3.46, "pt-BR"), "3,5 km");
+        assert.equal(signDistance(3.46, "it"), "3,5 km");
+        assert.equal(signDistance(3.46, "id"), "3,5 km");
+        assert.equal(signDistance(3.46, "zh-Hant"), "3.5 km");
         assert.equal(signDistance(3.46, "ko"), "3.5 km");
         assert.equal(signDistance(3.46, "xx"), "3.5 km");
     });
@@ -87,8 +91,8 @@ describe("The faces words are drawn in on a canvas (world/faces.js)", () => {
         }
     });
 
-    test("and German's and French's, so they are too", () => {
-        for (const [code, name] of [["de", "Zum weißen Bären"], ["de", "Rüstkammer der Königin"], ["de", "ÄÖÜ äöüß"], ["fr", "L’Épée et la Chope"], ["fr", "Forge du Maître Œuvrier"], ["fr", "ÀÂÇÉÈÊËÎÏÔŒÙÛÜŸ àâçéèêëîïôœùûüÿ"]]) {
+    test("and German's, French's, Portuguese's, Italian's and Indonesian's, so they are too", () => {
+        for (const [code, name] of [["de", "Zum weißen Bären"], ["de", "Rüstkammer der Königin"], ["de", "ÄÖÜ äöüß"], ["fr", "L’Épée et la Chope"], ["fr", "Forge du Maître Œuvrier"], ["fr", "ÀÂÇÉÈÊËÎÏÔŒÙÛÜŸ àâçéèêëîïôœùûüÿ"], ["pt-BR", "ÁÂÃÀÇÉÊÍÓÔÕÚ áâãàçéêíóôõú"], ["it", "L’Osteria di Città: ÀÈÉÌÒÙ àèéìòù"], ["id", "Pandai Besi"]]) {
             assert.equal(blackletterHas(name), true, name);
             assert.equal(signFont(230, name, code), BLACK, name);
         }
@@ -114,7 +118,7 @@ describe("The faces words are drawn in on a canvas (world/faces.js)", () => {
     test("Chinese's and Korean's names are lettered in their own faces, on a sign, a fingerpost and the map, the page's display faces (styles.css)", async () => {
         const styles = await readFile(new URL("../client/styles.css", import.meta.url), "utf8");
 
-        for (const [code, tag, name] of [["zh-Hans", "zh", "铁匠铺"], ["ko", "ko", "대장간"]]) {
+        for (const [code, tag, name] of [["zh-Hans", "zh", "铁匠铺"], ["zh-Hant", "zh-Hant", "鐵匠鋪"], ["ko", "ko", "대장간"]]) {
             const display = new RegExp(`html:lang\\(${tag}\\) \\{[^}]*--font-display: ([^;]+);`).exec(styles)[1];
 
             assert.ok(display.startsWith(`${LANGUAGE_FACES[code]}, `), `the style sheet's faces for ${code}, in its order`);
