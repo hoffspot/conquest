@@ -119,7 +119,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "They're on you!": "他们扑上来了！",
     "out there": "外面某处",
     "Drums, somewhere off to the {0}. They're coming this way.": "鼓声，从{0}某处传来。他们正往这边来。",
-    "A {0} calls, somewhere off to the {1}, and others answer.": "{0}某处传来{1}的叫声，别的也跟着应和。",
+    "A {0} calls, somewhere off to the {1}, and others answer.": "{1}某处传来{0}的叫声，别的也跟着应和。",
     "{0} tells you of {1} near {2}. It's in your journal, and on your map.": "{0}告诉你{2}附近有{1}。已记入日志，并标在地图上。",
     "somewhere": "某个地方",
     "In their hand, a note: it tells of {0} near {1}. It's in your journal, and on your map.": "对方手里有张字条：上面说{1}附近有{0}。已记入日志，并标在地图上。",

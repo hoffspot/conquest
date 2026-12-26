@@ -833,6 +833,18 @@ select:focus-visible,
     cursor: pointer;
 }
 
+/* (Closer together where the card's at its widest: all eleven are seen at once there) */
+@media (min-width: 500px) {
+    .title-language {
+        gap: 0;
+        margin-inline: -24px;
+    }
+
+    .language-flag {
+        width: 40px;
+    }
+}
+
 /* A flag: a thin edge round it, so a white field shows on a light ground as on a dark one */
 .flag {
     display: block;
@@ -886,6 +898,13 @@ html:lang(zh) {
     --font-display: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", "Palatino Linotype", Palatino, Georgia, serif;
     --font-ui: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "PingFang SC", "Microsoft YaHei", "Noto Sans Mono CJK SC", "Noto Sans CJK SC", monospace;
+}
+
+/* (Traditional, after what's any Chinese's) */
+html:lang(zh-Hant) {
+    --font-display: "Songti TC", "PMingLiU", "MingLiU", "Noto Serif CJK TC", "Noto Serif TC", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-ui: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "PingFang TC", "Microsoft JhengHei", "Noto Sans Mono CJK TC", "Noto Sans CJK TC", monospace;
 }
 
 html:lang(ko) {
@@ -5263,8 +5282,8 @@ body[data-screen="hud"][data-minimap="on"] #debug {
     pointer-events: none;
 }
 
-/* (Spanish, German and French have longer words for them than a slot has room for in capitals) */
-html:is(:lang(es), :lang(de), :lang(fr)) .pack-where {
+/* (Spanish, German, French, Portuguese, Italian and Indonesian have longer words for them than a slot has room for in capitals) */
+html:is(:lang(es), :lang(de), :lang(fr), :lang(pt), :lang(it), :lang(id)) .pack-where {
     left: 3px;
     letter-spacing: 0;
     text-transform: none;
@@ -5334,7 +5353,7 @@ html:is(:lang(es), :lang(de), :lang(fr)) .pack-where {
 
 /* (And say each total at more length: one to a line where two would leave each a word wide) */
 @media (max-width: 700px) {
-    html:is(:lang(es), :lang(de), :lang(fr)) .doll-stats {
+    html:is(:lang(es), :lang(de), :lang(fr), :lang(pt), :lang(it), :lang(id)) .doll-stats {
         grid-template-columns: auto 1fr;
     }
 }
@@ -5674,15 +5693,15 @@ html:is(:lang(es), :lang(de), :lang(fr)) .pack-where {
     border-color: var(--panel-border);
 }
 
-/* (Their names in Spanish, German and French, with the title and the gold, are wider than a phone
+/* (Their names in those languages, with the title and the gold, are wider than a phone
    held upright: a row of their own, under them) */
 @media (max-width: 480px) {
-    html:is(:lang(es), :lang(de), :lang(fr)) .pack-header {
+    html:is(:lang(es), :lang(de), :lang(fr), :lang(pt), :lang(it), :lang(id)) .pack-header {
         flex-wrap: wrap;
         row-gap: 6px;
     }
 
-    html:is(:lang(es), :lang(de), :lang(fr)) .pack-tabs {
+    html:is(:lang(es), :lang(de), :lang(fr), :lang(pt), :lang(it), :lang(id)) .pack-tabs {
         order: 1;
         flex-basis: 100%;
     }

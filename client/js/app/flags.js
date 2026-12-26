@@ -54,6 +54,32 @@ const FLAGS = Object.freeze({
         ["rect", { width: 8, height: 16, fill: "#000091" }],
         ["rect", { x: 16, width: 8, height: 16, fill: "#e1000f" }],
     ],
+    // Brazil's Portuguese: Brazil's gold lozenge on green, and its blue globe with the white band across it
+    "pt-BR": [
+        ["rect", { width: 24, height: 16, fill: "#009739" }],
+        ["path", { d: "M12 1.4L22.2 8L12 14.6L1.8 8Z", fill: "#fedd00" }],
+        ["circle", { cx: 12, cy: 8, r: 3.9, fill: "#012169" }],
+        ["path", { d: "M8.27 6.86A11.5 11.5 0 0 1 15.64 9.4", stroke: "#fff", "stroke-width": 0.9, fill: "none" }],
+    ],
+    // Italian: Italy's green, white and red
+    it: [
+        ["rect", { width: 24, height: 16, fill: "#f4f5f0" }],
+        ["rect", { width: 8, height: 16, fill: "#008c45" }],
+        ["rect", { x: 16, width: 8, height: 16, fill: "#cd212a" }],
+    ],
+    // Chinese, in traditional letters and as Taiwan says it: Taiwan's white sun of twelve rays on
+    // blue, in the corner of red
+    "zh-Hant": [
+        ["rect", { width: 24, height: 16, fill: "#fe0000" }],
+        ["rect", { width: 12, height: 8, fill: "#000095" }],
+        ["path", { d: "M6.00 1.00L6.45 2.31L7.50 1.40L7.24 2.76L8.60 2.50L7.69 3.55L9.00 4.00L7.69 4.45L8.60 5.50L7.24 5.24L7.50 6.60L6.45 5.69L6.00 7.00L5.55 5.69L4.50 6.60L4.76 5.24L3.40 5.50L4.31 4.45L3.00 4.00L4.31 3.55L3.40 2.50L4.76 2.76L4.50 1.40L5.55 2.31Z", fill: "#fff" }],
+        ["circle", { cx: 6, cy: 4, r: 1.7, fill: "#fff", stroke: "#000095", "stroke-width": 0.3 }],
+    ],
+    // Indonesian: Indonesia's red over white
+    id: [
+        ["rect", { width: 24, height: 16, fill: "#fff" }],
+        ["rect", { width: 24, height: 8, fill: "#ce1126" }],
+    ],
 });
 
 /** Whether a language has a flag drawn here. */

@@ -150,7 +150,7 @@ describe("A sentence said (core/words.js)", () => {
     });
 
     test("what a language runs together once its slots are filled is run together: Spanish's \"de el\" and \"a el\"; never English's, nor what w makes, nor a name's own article", () => {
-        assert.deepEqual(Object.keys(TIDIED), ["es", "ko", "de", "fr"], "a table by language: another adds its own");
+        assert.deepEqual(Object.keys(TIDIED), ["es", "ko", "de", "fr", "pt-BR", "it"], "a table by language: another adds its own");
         assert.equal(t`Head to ${"the north"} of ${"the Pit"}`, "Head to the north of the Pit");
 
         setWords("es", {
@@ -221,6 +221,95 @@ describe("A sentence said (core/words.js)", () => {
         assert.equal(t`Her ${"épée"}`, "Sa épée", "only what loses its vowel");
         assert.equal(tr(w`Seat of ${w`The gates of ${"the Realm"}`}`), "Siège de Les portes du Royaume", "a sentence in a sentence");
         assert.equal(listed(["the Realm", t`The gates of ${"Ashford"}`]), "le Royaume et Les portes d’Ashford");
+        assert.ok(!/[\uE000-\uF8FF]/.test(t`The gates of ${"Calbury"}`), "no mark of the slot's is left");
+    });
+
+    test("Portuguese runs its little words into the article a slot's words begin with, and only there: \"do\", \"na\", \"aos\", \"à\", \"pelo\"", () => {
+        setWords("pt-BR", {
+            "The gates of {0}": "Os portões de {0}",
+            "In {0}": "Em {0}",
+            "in {0}": "fica em {0}",
+            "To {0}": "A {0}",
+            "go to {0}": "vá a {0}",
+            "through {0}": "passe por {0}",
+            "It has {0} and what's {1}": "Tem {0} e o que é de o {1}",
+            "the Realm": "o Reino",
+            "the Forge": "a Forja",
+            "the Packs": "as Matilhas",
+            "the Orcs": "os Orcs",
+        });
+
+        assert.equal(t`The gates of ${"the Realm"}`, "Os portões do Reino");
+        assert.equal(t`The gates of ${"the Packs"}`, "Os portões das Matilhas");
+        assert.equal(t`The gates of ${"Ashford"}`, "Os portões de Ashford", "a name has no article");
+        assert.equal(t`The gates of ${"Oakham"}`, "Os portões de Oakham", "nor one that only begins so");
+        assert.equal(t`In ${"the Forge"}`, "Na Forja");
+        assert.equal(t`in ${"the Orcs"}`, "fica nos Orcs");
+        assert.equal(t`To ${"the Realm"}`, "Ao Reino");
+        assert.equal(t`To ${"the Forge"}`, "À Forja");
+        assert.equal(t`go to ${"the Packs"}`, "vá às Matilhas");
+        assert.equal(t`go to ${"the Orcs"}`, "vá aos Orcs");
+        assert.equal(t`through ${"the Realm"}`, "passe pelo Reino");
+        assert.equal(t`through ${"the Packs"}`, "passe pelas Matilhas");
+        assert.equal(t`It has ${"Ada"} and what's ${"Bo"}`, "Tem Ada e o que é de o Bo", "its own is left as it's written");
+        assert.ok(!/[\uE000-\uF8FF]/.test(t`The gates of ${"Calbury"}`), "no mark of the slot's is left");
+    });
+
+    test("Italian runs its little words into the article a slot's words begin with, and only there: \"del\", \"negli\", \"all’\"; and says \"ad\" and \"ed\" before their own vowel", () => {
+        setWords("it", {
+            "The gates of {0}": "Le porte di {0}",
+            "To {0}": "A {0}",
+            "go to {0}": "va’ a {0}",
+            "In {0}": "In {0}",
+            "from {0}": "viene da {0}",
+            "on {0}": "è su {0}",
+            "{0} and {1}##two": "{0} e {1}",
+            "the Realm": "il Regno",
+            "the Gnomes": "gli Gnomi",
+            "the Packs": "le Mute",
+            "the Orcs": "i Bruti",
+            "the Forge": "la Forgia",
+            "the Abyss": "l’Abisso",
+            "the Rock": "lo Scoglio",
+            "The {0} march": "Gli {0} marciano",
+            "a band of {0}": "una banda degli {0}",
+            "all the {0}##a people": "gli {0}",
+            "{0}% of it": "il {0}% del totale",
+            "up by {0}": "su del {0}",
+        });
+
+        assert.equal(t`${7}% of it`, "il 7% del totale");
+        assert.equal(t`${8}% of it`, "l’8% del totale", "l’otto");
+        assert.equal(t`up by ${"85%"}`, "su dell’85%");
+        assert.equal(t`up by ${"11%"}`, "su dell’11%");
+        assert.equal(t`up by ${"1%"}`, "su dell’1%");
+        assert.equal(t`up by ${"1,5%"}`, "su dell’1,5%");
+        assert.equal(t`up by ${"110%"}`, "su del 110%", "il centodieci");
+        assert.equal(t`up by ${"1.000"}`, "su del 1.000", "il mille");
+
+        assert.equal(t`The ${"felini"} march`, "I felini marciano");
+        assert.equal(t`The ${"orchi"} march`, "Gli orchi marciano");
+        assert.equal(t`a band of ${"briganti"}`, "una banda dei briganti");
+        assert.equal(t`a band of ${"sauri"}`, "una banda dei sauri");
+        assert.equal(t`a band of ${"scheletri"}`, "una banda degli scheletri");
+        assert.equal(t`a band of ${"gnomi"}`, "una banda degli gnomi");
+        assert.equal(tr(w`The gates of ${w`all the ${"felini"}##a people`}`), "Le porte dei felini", "one inside another");
+
+        assert.equal(t`The gates of ${"the Realm"}`, "Le porte del Regno");
+        assert.equal(t`The gates of ${"the Abyss"}`, "Le porte dell’Abisso");
+        assert.equal(t`The gates of ${"the Orcs"}`, "Le porte dei Bruti");
+        assert.equal(t`The gates of ${"Ashford"}`, "Le porte di Ashford", "a name has no article");
+        assert.equal(t`The gates of ${"Ilford"}`, "Le porte di Ilford", "nor one that only begins so");
+        assert.equal(t`To ${"the Realm"}`, "Al Regno");
+        assert.equal(t`go to ${"the Rock"}`, "va’ allo Scoglio");
+        assert.equal(t`In ${"the Gnomes"}`, "Negli Gnomi");
+        assert.equal(t`In ${"the Abyss"}`, "Nell’Abisso");
+        assert.equal(t`from ${"the Packs"}`, "viene dalle Mute");
+        assert.equal(t`on ${"the Forge"}`, "è sulla Forgia");
+        assert.equal(t`go to ${"Ashford"}`, "va’ ad Ashford");
+        assert.equal(t`go to ${"Elmham"}`, "va’ a Elmham", "another vowel's left");
+        assert.equal(t`${"Ada"} and ${"Edda"}##two`, "Ada ed Edda");
+        assert.equal(t`${"Ada"} and ${"Olaf"}##two`, "Ada e Olaf");
         assert.ok(!/[\uE000-\uF8FF]/.test(t`The gates of ${"Calbury"}`), "no mark of the slot's is left");
     });
 
@@ -494,7 +583,7 @@ describe("Every language (client/js/i18n)", () => {
         const files = await languageFiles();
         const page = await readFile(new URL("../client/index.html", import.meta.url), "utf8");
 
-        assert.deepEqual(Object.keys(LANGUAGES), ["en", "ja", "es", "zh-Hans", "ko", "de", "fr"], "in the order they're offered, from the left");
+        assert.deepEqual(Object.keys(LANGUAGES), ["en", "ja", "es", "zh-Hans", "ko", "de", "fr", "pt-BR", "it", "zh-Hant", "id"], "in the order they're offered, from the left");
         assert.deepEqual(Object.keys(files), [...others].sort(), "a folder of files for each but English");
         assert.ok(Object.values(files).every((each) => each.length > 0));
         assert.ok(page.includes(await languagesLine()), "npm run build:manifest");
@@ -669,7 +758,7 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
         assert.equal(saidOf("Blacksmith", "f"), `${MARKS[0]}Blacksmith${MARKS[1]}`);
     });
 
-    test("every title said otherwise of a woman is one the game has, keyed as it with `##a woman`; some language says each otherwise than a man's, and Japanese, Chinese and Korean say it as they do of anyone", async () => {
+    test("every title said otherwise of a woman is one the game has, keyed as it with `##a woman`; some language says each otherwise than a man's, and Japanese, Chinese, Korean and Indonesian say it as they do of anyone", async () => {
         const { WOMANS } = await import("../client/js/app/titles.js");
         const keys = new Set(Object.values(await gameKeys()).flat());
         const said = Object.fromEntries(await Promise.all(others.map(async (code) => [code, await wordsOf(code)])));
@@ -681,16 +770,16 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
             assert.ok(keys.has(title), `"${title}" isn't a title the game has`);
             assert.ok(keys.has(`${title}##a woman`), `"${title}" has no key of a woman's`);
             assert.equal(womans(), title);
-            assert.ok(["es", "de", "fr"].some((code) => apart(code, title)), `every language says "${title}" the same of a woman: it needn't be in WOMANS`);
+            assert.ok(["es", "de", "fr", "pt-BR", "it"].some((code) => apart(code, title)), `every language says "${title}" the same of a woman: it needn't be in WOMANS`);
 
-            for (const code of ["ja", "zh-Hans", "ko"]) {
+            for (const code of ["ja", "zh-Hans", "ko", "zh-Hant", "id"]) {
                 assert.ok(!apart(code, title), `${code} says "${title}" otherwise of a woman`);
             }
         }
 
-        // (Those each must tell apart; a merchant's, German and French: docs/LANGUAGES.md has why not Spanish)
-        for (const code of ["es", "de", "fr"]) {
-            for (const title of ["Blacksmith", "Priest", "Villager", "warrior", ...(code === "es" ? [] : ["Merchant"])]) {
+        // (Those each must tell apart; a merchant's, German, French and Portuguese: docs/LANGUAGES.md has why not Spanish, and Italian's "mercante" is either)
+        for (const code of ["es", "de", "fr", "pt-BR", "it"]) {
+            for (const title of ["Blacksmith", "Priest", "Villager", "warrior", ...(["es", "it"].includes(code) ? [] : ["Merchant"])]) {
                 assert.ok(apart(code, title), `${code} says "${title}" the same of a woman`);
             }
 

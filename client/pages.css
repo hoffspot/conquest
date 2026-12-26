@@ -43,6 +43,15 @@ html:lang(zh) h2 {
     font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", Georgia, "Times New Roman", serif;
 }
 
+html:lang(zh-Hant) body {
+    font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", sans-serif;
+}
+
+html:lang(zh-Hant) h1,
+html:lang(zh-Hant) h2 {
+    font-family: "Songti TC", "PMingLiU", "MingLiU", "Noto Serif CJK TC", "Noto Serif TC", Georgia, "Times New Roman", serif;
+}
+
 html:lang(ko) body {
     font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
     word-break: keep-all;

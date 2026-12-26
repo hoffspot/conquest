@@ -377,7 +377,7 @@ export const MANIFEST = Object.freeze([
             ["js/world/dungeons3d.js", 34244, "b1021726a4"],
             ["js/world/effects.js", 68304, "357e5e174d"],
             ["js/world/environment.js", 5675, "c97f06487c"],
-            ["js/world/faces.js", 3451, "2b84eeb1de"],
+            ["js/world/faces.js", 3552, "0fb59cbfe4"],
             ["js/world/falls.js", 12180, "ca63a754b9"],
             ["js/world/far/far-worker.js", 1140, "7fd16af628"],
             ["js/world/far/far.js", 6226, "438767fb8a"],
