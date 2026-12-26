@@ -177,7 +177,8 @@ describe("a result's numbers and its verdict (devicetests.js numbersOf, verdictO
     it("makes a result of a run: the test, when, the device's kind, the numbers and the verdict; small", () => {
         const result = resultOf(deviceTest("crowd-100"), report(), { against: { "solo-low": { calls: 90 } }, at: new Date("2026-12-03T10:00:00Z"), id: "abcd-1234" });
 
-        assert.deepEqual({ ...result, numbers: null, checks: null }, { format: 1, id: "abcd-1234", test: "crowd-100", at: "2026-12-03T10:00:00.000Z", device: "iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)", quality: "low", code: "abc1234567", build: "b1", numbers: null, verdict: "pass", checks: null });
+        assert.deepEqual({ ...result, numbers: null, checks: null }, { format: 1, id: "abcd-1234", test: "crowd-100", at: "2026-12-03T10:00:00.000Z", device: "iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)", topology: topologyOf(IPHONE), quality: "low", code: "abc1234567", build: "b1", numbers: null, verdict: "pass", checks: null });
+        assert.deepEqual([result.topology.system, result.topology.browser, result.topology.screen, result.topology.ratio, result.topology.gpu], ["iOS", "Safari 18", "393x852", 3, null]);
         assert.equal(result.checks.length, deviceTest("crowd-100").checks.length);
         assert.ok(JSON.stringify(result).length < 2500, `${JSON.stringify(result).length} bytes`);
         assert.match(resultOf(deviceTest("solo-low"), report()).id, /^[\w-]{4,40}$/);
@@ -565,7 +566,7 @@ describe("the phone checkpoints as runs a device plays itself (devicetests.js DE
         assert.match(main, /results\.add\(result\);\n\s+measureAsked = null;\n\s+window\.pellagos\.tested = result;\n\s+testAsksEnd\(\);/);
         assert.match(main, /state\.game\?\.remote\?\.shadowing\(false\);/);
         // (The next begun a moment after one ends)
-        assert.match(main, /setTimeout\(\(\) => testHere\(following\), DEVICE_TESTING\.pause\);/);
+        assert.match(main, /setTimeout\(\(\) => testHere\(following\)\.then\(\(began\) => \(criticalLeft = began \? criticalLeft : null\)\), DEVICE_TESTING\.pause\);/);
         // (A measured run says its link over the run, and the game its device's topology)
         assert.match(source("app/measuring.js"), /net = netOver\(this\.#net, this\.game\?\.netAbout\?\.\(\) \?\? null,/);
         assert.match(source("app/game.js"), /netcode: this\.viewed \? "replicated" : "lockstep",/);

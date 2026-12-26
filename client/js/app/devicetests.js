@@ -129,7 +129,7 @@ export const DEVICE_TESTS = Object.freeze([
         here: true,
         needs: "lockstep",
         asks: "mirror",
-        doing: "Stay near other players or creatures, and watch how they move.",
+        doing: "Walk about near other players or creatures, and watch how they move.",
         checks: Object.freeze([
             ...FRAMES,
             Object.freeze({ key: "mirrored", label: "Looked ahead from the mirror", of: (s) => s.forecastMirrored, least: 1, unit: "" }),

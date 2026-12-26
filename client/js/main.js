@@ -1396,7 +1396,7 @@ async function testDone(report) {
             const following = criticalLeft.shift();
 
             if (following) {
-                setTimeout(() => testHere(following), DEVICE_TESTING.pause);
+                setTimeout(() => testHere(following).then((began) => (criticalLeft = began ? criticalLeft : null)), DEVICE_TESTING.pause);
             } else {
                 const ran = criticalRan;
 

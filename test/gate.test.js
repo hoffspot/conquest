@@ -26,7 +26,7 @@ const one = (gate, id) => gate.conditions.find((condition) => condition.id === i
 const SAID = GATE_A_CONDITIONS.filter(({ kind }) => kind === "said").map(({ id }) => id);
 
 describe("gate (a)'s conditions (server/access/gate.js GATE_A_CONDITIONS)", () => {
-    it("are the plan's, each of a kind: read from a test the server has, held by a test that's there, or the keeper's to say", () => {
+    it("are the plan's, each of a kind: read from a test the server has, held by a test that's there, the keeper's to say, or waived by the owner", () => {
         assert.deepEqual(GATE_A_CONDITIONS.map(({ id }) => id), ["stage1", "shadow", "feed-cost", "shadow-reports", "welcome", "forecast", "browser", "refusal", "far-door", "nights", "kill-switch", "rollback-mac", "rollback-linux", "p2", "p3", "p4", "p5"]);
         assert.deepEqual(GATE_A, { viewsMs: 0.5, viewsBytes: 20480, nights: 7, botHours: 100, reportDays: 7 });
 
@@ -41,12 +41,18 @@ describe("gate (a)'s conditions (server/access/gate.js GATE_A_CONDITIONS)", () =
                 assert.ok(serverTest(condition.test), `${condition.test} is one of the server's tests`);
             }
 
-            if (condition.kind === "said") {
+            if (condition.kind === "said" || condition.kind === "waived") {
                 assert.ok(condition.how, `${condition.id} says how it's done`);
             }
+
+            assert.equal(condition.kind === "waived", condition.waived === GATE_A_WAIVED, `${condition.id}: one waived says whose ruling`);
         }
 
-        assert.equal(conditionOf("a", "p4").kind, "said");
+        assert.equal(GATE_A_WAIVED, "Waived by the owner, 26 December 2026");
+
+        assert.equal(conditionOf("a", "nights").kind, "said");
+        // (Waived by the owner, 26 December 2026: still a condition, under its own id, and says how it was to be done)
+        assert.equal(conditionOf("a", "p4").kind, "waived");
         assert.equal(conditionOf("a", "nothing"), null);
         assert.equal(conditionOf("b", "p4"), null, "(a gate's conditions are its own)");
         assert.equal(conditionOf("c", "p4"), null);

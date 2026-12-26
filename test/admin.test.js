@@ -1217,7 +1217,7 @@ describe("the management page's gate (a) (server/access/gate.js; docs/SERVER.md,
 
         const first = (await call("GET", "/server/gates")).json.a;
 
-        assert.deepEqual([first.ready, first.met, first.of], [false, 6, 17]);
+        assert.deepEqual([first.ready, first.met, first.of], [false, 13, 17]);
         assert.deepEqual([first.replication, first.newWorlds, first.replicated], ["off", "lockstep", 0]);
         assert.equal(first.conditions.find(({ id }) => id === "shadow-reports").met, true);
 
