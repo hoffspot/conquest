@@ -5709,7 +5709,9 @@ each frame the player alone (their character and the lights on a layer of their 
 is drawn into the paperdoll's box, from in front of them, framed on the whole box (as much of it
 as isn't scrolled out of sight: a scissor, and the camera's view offset), without redrawing the
 shadows. So what they wear shows at once as it goes on, walking on the spot, and dragging across
-them turns them round. The panel's clear there, its ground drawn round the box.
+them turns them round. The panel's clear there, its ground drawn round the box, so what else lies
+under it is hidden while it shows: the minimap, the party's column, the tip a game starts with, and,
+on a phone held upright, the names and numbers over creatures (`client/styles.css` `.pack-dolled`).
 
 ### Effects (world/effects.js)
 

@@ -5176,8 +5176,17 @@ body[data-screen="hud"][data-minimap="on"] #debug {
 }
 
 .pack-dolled #minimap,
-.pack-dolled #party {
+.pack-dolled #party,
+.pack-dolled #hint {
     visibility: hidden;
+}
+
+/* (As wide as the pack, a phone held upright has nothing of the land left to name, or to number
+   the blows of, but through the paperdoll's box) */
+@media (max-width: 640px) {
+    .pack-dolled #floaters {
+        visibility: hidden;
+    }
 }
 
 /* (The stash open: the party's column and the minimap, which it's as wide as and as near the top

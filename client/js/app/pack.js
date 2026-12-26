@@ -579,7 +579,7 @@ export class PackPanel {
     }
 
     // The paperdoll showing (or not): the panel clear round it, and what's under the panel (the
-    // minimap) out of sight through it
+    // minimap, the tip a game starts with) out of sight through it
     #dolled(on) {
         this.panel.classList.toggle("dolled", on);
         this.panel.parentElement?.classList.toggle("pack-dolled", on);

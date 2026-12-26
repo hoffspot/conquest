@@ -50,6 +50,8 @@ test("in English nothing's read and nothing's changed: no language's words, the 
 
 for (const [device, viewport] of [["a phone held upright", { width: 390, height: 844 }], ["a phone on its side", { width: 844, height: 390 }], ["a desktop", { width: 1280, height: 800 }]]) {
     test(`the title's flags on ${device}: at the top of the title's card, seen at once without scrolling, each big enough to tap, none over another or over the title's words (on a phone held upright, as many as its card has room for, from the left, the rest dragged to); the one in use ringed, and one reached by the keyboard ringed as it's reached`, async ({ page }) => {
+        // (Measured with the row still: it slides to show there's more of it, tested below)
+        await page.emulateMedia({ reducedMotion: "reduce" });
         await page.setViewportSize(viewport);
         await title(page, "/");
         await flagsShown(page, "en");
@@ -125,6 +127,7 @@ test.describe("on a phone too narrow for every flag", () => {
     test.use({ viewport: { width: 320, height: 640 }, hasTouch: true });
 
     test("the flags run off the right edge, English first: dragged along by a finger and by a mouse, a drag choosing nothing, the edge with more past it faded; a flag reached by the keyboard comes into view, and so does the one in use", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
         await title(page, "/");
         await flagsShown(page, "en");
         await page.evaluate(() => {
@@ -189,6 +192,58 @@ test.describe("on a phone too narrow for every flag", () => {
         await expect(page.locator("#title")).toBeVisible({ timeout: 120000 });
         await flagsShown(page, "id");
         await expect.poll(async () => (await row(page)).whole).toContain("id");
+    });
+
+    // Each slide of the row: which way its first flag's sent, and when
+    const slides = (page) => page.evaluate(() => window.slides);
+    const watched = (page) => page.addInitScript(() => {
+        const { animate } = Element.prototype;
+
+        window.slides = [];
+        Element.prototype.animate = function (frames, timing) {
+            if (this.matches(".language-flag:first-child")) {
+                window.slides.push(Math.sign(parseFloat(/translateX\((.+)px/.exec(frames[1].transform)[1])));
+            }
+
+            return animate.call(this, frames, timing);
+        };
+    });
+
+    test("the row shows there's more of it: a moment after the title's seen it slides towards the rest and back, twice and no more, where it stands and what's chosen unchanged; from its end, the other way", async ({ page }) => {
+        await watched(page);
+        await title(page, "/");
+
+        // (Seen on its way, the first flag moved over with the rest)
+        await page.waitForFunction(() => new DOMMatrix(getComputedStyle(document.querySelector(".language-flag")).transform).e < -8, null, { polling: "raf" });
+        await expect.poll(() => slides(page), { timeout: 12_000 }).toEqual([-1, -1]);
+        await page.waitForTimeout(6500);
+        expect(await slides(page)).toEqual([-1, -1]);
+        expect(await flags(page).first().evaluate((button) => getComputedStyle(button).transform)).toBe("none");
+        expect((await row(page)).at).toBe(0);
+        await flagsShown(page, "en");
+
+        await title(page, "/?lang=id");
+        await expect.poll(async () => (await slides(page))[0]).toBe(1);
+    });
+
+    test("the row touched, it slides no more; nor ever for a player who's asked for less motion, nor where every flag fits", async ({ page }) => {
+        await watched(page);
+        await title(page, "/");
+        await expect.poll(async () => (await slides(page)).length).toBe(1);
+        await flags(page).first().click();
+        await page.waitForTimeout(6000);
+        expect(await slides(page)).toEqual([-1]);
+
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await title(page, "/");
+        await page.waitForTimeout(2500);
+        expect(await slides(page)).toEqual([]);
+
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.setViewportSize({ width: 844, height: 390 });
+        await title(page, "/");
+        await page.waitForTimeout(2500);
+        expect(await slides(page)).toEqual([]);
     });
 });
 
