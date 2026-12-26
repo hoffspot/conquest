@@ -749,6 +749,16 @@ export const BODY = 0.3;
 // How far a character walks at a time, at most (metres), checking it's clear
 const STRIDE = 0.2;
 
+/**
+ * How many strides a character takes in one step, at most: what's left of its step's walking is
+ * let go. A step's walking is a stride or two (a gallop's, six), but a stride's as short as it is
+ * to the next corner of its way, and stepping aside from a corner it couldn't stand on, a hair's
+ * breadth off, one of the folk took 23,358 strides in a step and asked the mesh after each (99 ms
+ * of a 50 ms step; the scaling plan's change 182). Those stopped so are counted
+ * (`battle.strideStops`, core/probe.js).
+ */
+export const STRIDES_MOST = 32;
+
 // How near (metres, middle to middle) a character closes on whoever it's after with a blow up
 // close before it stops to strike
 const MELEE_SPACING = 1.2;
@@ -1056,7 +1066,7 @@ export class Battle {
 
     // The step's work as it's done, tallied for whoever measures it (core/probe.js COUNTERS;
     // #counted): read by nothing else, and begun again from nothing each step
-    #work = { routine: 0, patrol: 0, wild: 0, follow: 0, other: 0, fallen: 0, idle: 0, held: 0, walkers: 0, strides: 0, searches: 0, looks: 0, fightAsks: 0, playerAsks: 0, nears: 0, nearFound: 0, sights: 0, meshAsks: 0, meshKept: 0, playerPairs: 0 };
+    #work = { routine: 0, patrol: 0, wild: 0, follow: 0, other: 0, fallen: 0, idle: 0, held: 0, walkers: 0, strides: 0, strideStops: 0, searches: 0, looks: 0, fightAsks: 0, playerAsks: 0, nears: 0, nearFound: 0, sights: 0, meshAsks: 0, meshKept: 0, playerPairs: 0 };
 
     /**
      * @param {object} world - From generateWorld (world.js): its blocked squares and spawns.
@@ -3479,6 +3489,7 @@ export class Battle {
         count("battle.held", work.held);
         count("battle.walkers", work.walkers);
         count("battle.strides", work.strides);
+        count("battle.strideStops", work.strideStops);
         count("battle.searches", work.searches);
         count("battle.searchLooks", work.looks);
         count("battle.fightAsks", work.fightAsks);
@@ -8041,7 +8052,16 @@ export class Battle {
         // colossal's, on till it's there, #colossus saying when to stop)
         const target = actor.backing || actor.wild?.colossus ? null : this.#aim(actor);
 
+        let strides = 0;
+
         while (budget > 1e-9 && actor.path.length) {
+            // (No more than so many in a step: STRIDES_MOST)
+            if (strides === STRIDES_MOST) {
+                this.#work.strideStops++;
+                break;
+            }
+
+            strides++;
             this.#work.strides++;
 
             const [tx, ty] = actor.path[0];
@@ -8137,7 +8157,16 @@ export class Battle {
         const start = budget;
         const target = actor.backing || actor.wild?.colossus ? null : this.#aim(actor);
 
+        let strides = 0;
+
         while (budget > 1e-9 && actor.path.length) {
+            // (No more than so many in a step: STRIDES_MOST)
+            if (strides === STRIDES_MOST) {
+                this.#work.strideStops++;
+                break;
+            }
+
+            strides++;
             this.#work.strides++;
 
             const corner = actor.path[0];
