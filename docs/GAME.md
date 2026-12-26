@@ -1441,7 +1441,9 @@ whoever's harmed it most, and can be taunted off them (docs/WILDS.md *Whom they 
   stop, each in turn or, alternating, one of another group at random (the bar, then a table),
   waiting at each (seconds, from and to), facing its way, and doing its act there (serving,
   pouring: an `act` event). Someone standing on a stop, they stop next to it; unable to get to
-  one for 8 seconds, they go on to the next. Their comings and goings use their own random
+  one for 8 seconds, they go on to the next. Their ways are found four a step (`ROUTINE_WAYS`:
+  the rest ask again the next step), so a town waking doesn't look for every one's way in
+  the same step. Their comings and goings use their own random
   numbers, so they don't change how the fighting goes.
 - **The folk in danger** (`#afraid`, `FLEE`). Every 0.4 seconds each of the folk looks about them
   (each in its own step of the eight, not all in the same one: `turnOf`) for whoever frightens

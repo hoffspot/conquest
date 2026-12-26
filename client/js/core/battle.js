@@ -609,6 +609,14 @@ const LINK_REACH = 1;
 // One of the folk that can't get to where it's going for this long (ms) goes somewhere else
 const ROUTINE_GIVE_UP_MS = 8000;
 
+/**
+ * How many of the folk going about their day are found a way in one step; the rest ask again the
+ * next. A world waking, or a town with its first player near, had every one of them ask in the
+ * same step: 38 ways and 38 to 66 ms of a 50 ms step, 250 ms into every soak (the scaling plan's
+ * change 181). At four a step they've all set off within half a second.
+ */
+export const ROUTINE_WAYS = 4;
+
 // The folk don't rest until this long (ms) after doing something at a stop (pouring, serving),
 // nor straight away when the player first sees them (a while between these, ms)
 const REST_AFTER_ACT_MS = 3500;
@@ -4016,19 +4024,38 @@ export class Battle {
             return;
         }
 
-        // Done here (or can't get there for a long while): on to the next
+        // Done here (or can't get there for a long while): on to the next (its way asked for
+        // below, the next step, if this step's found all it finds: ROUTINE_WAYS)
         if ((there && this.time >= actor.waitUntil) || (!actor.arrived && this.time - actor.stopSince > ROUTINE_GIVE_UP_MS)) {
             actor.stop = this.#nextStop(actor);
             actor.arrived = false;
             actor.stopSince = this.time;
-            this.#pathTo(actor, routine.stops[actor.stop].square);
+
+            if (this.#routineWay()) {
+                this.#pathTo(actor, routine.stops[actor.stop].square);
+            }
 
             return;
         }
 
-        if (!there && (!same(actor.pathGoal, stop.square) || this.time - actor.lastPathAt >= REPATH_MS)) {
+        if (!there && (!same(actor.pathGoal, stop.square) || this.time - actor.lastPathAt >= REPATH_MS) && this.#routineWay()) {
             this.#pathTo(actor, stop.square);
         }
+    }
+
+    // Whether another of the folk's ways is found this step (ROUTINE_WAYS a step): counted if so
+    #routineWay() {
+        if (this.#routineWays.at !== this.time) {
+            this.#routineWays = { at: this.time, found: 0 };
+        }
+
+        if (this.#routineWays.found >= ROUTINE_WAYS) {
+            return false;
+        }
+
+        this.#routineWays.found += 1;
+
+        return true;
     }
 
     /**
@@ -7671,6 +7698,8 @@ export class Battle {
      */
     // (Whether the way just found, #route, waits for its tiles: farWaits)
     #routeWaits = false;
+    // (How many of the folk's ways this step's found: #routineWay)
+    #routineWays = { at: -1, found: 0 };
 
     #route(actor, find, navigation = null) {
         let way = this.replay ? this.#replayed(actor) : null;
