@@ -1060,7 +1060,11 @@ exactly. It's built up in layers:
     the water out to the land, but never rise up out of a lake or the sea the river runs into.
   - `waterAt` says where water stands, and how high.
 - **How steep.** `slopeClass` sorts a square by slope: walked freely below 30°, slowly to 38°, not
-  at all past that. On seed 1, about nine in ten squares of the plains are open, and fewer than
+  at all past that. Slowly, going up it: a walker heading up a steep square (gaining 0.3 m or
+  more in the next metre of their way) goes at 0.6 of their speed, walking or running, on foot
+  or ridden (`core/battle.js` `CLIMB`; the map's `steepAt`: not a road, a bridge or built
+  ground). Down it or along it, as ever; and one who's levitating (the spell Levitate, while it
+  lasts) isn't slowed. On seed 1, about nine in ten squares of the plains are open, and fewer than
   one in three in the mountains.
 
 A chunk's heights take about 6 ms to work out (65 by 65 points). `waters.js` also keeps the
@@ -1438,16 +1442,17 @@ world):
 - **Heights.** The mesh's own height is within 0.55 m of the ground's on the steepest blocks
   (0.13 m on the flat). No one's drawn or stood by it: walkers take the ground's height.
 
-What's left, and isn't the mesh's to mend:
+What's left, and what else it found:
 
 - **Slivers and shelves.** A strip of open squares one across between cliffs has no mesh (a
   walker's margin each side closes it), and a shelf ringed by cliffs has mesh no way leads to:
   32 squares and 212 of seed 7's 48,769. The squares call both open, so what's placed by the
   squares alone (`nearestFree`) can be put there. Placing by the mesh is the fix, where it
   matters.
-- **Steep ground costs a way twice over but slows no one.** *How steep* above says ground from
-  30° is walked slowly; nothing in a walker's step does that. Ways go round steep ground that
-  would be as quick to cross.
+- **Steep ground slowed no one,** though a way over it cost twice as much, so ways went
+  round ground as quick to cross. The owner's ruling (25 December 2026): going up it is slow
+  (*How steep*, above), and Levitate lifts that. A way's cost over it is as it was: Recast's
+  costs are the same both ways, and up it is now 1.7 times as long in the walking.
 
 
 ## Tests
