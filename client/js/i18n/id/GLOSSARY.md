@@ -157,6 +157,53 @@ Quotes “ ”.
 | Bindings / key, button | Pengaturan tombol / tombol | |
 | Rumble / dead zone / Battle cam | Getaran / zona mati / Kamera tempur | |
 
+## Peoples, war and places (more)
+
+| English | Indonesia | Note |
+| --- | --- | --- |
+| Kingdom / Court / Dominion / Prides / Covenant / Horde | Kerajaan / Istana / Dominion / Kawanan / Perjanjian / Gerombolan |  |
+| King, High Lord, Archon, Khan, Khatun, High Speaker, Warchief | Raja, Penguasa Agung, Arkon, Khan, Khatun, Penutur Agung, Kepala Perang | before the name |
+| war band / war camp / marches | gerombolan perang / kemah perang / tanah perbatasan |  |
+| Pit, Breach, Halls of Bone, River of Fire, Hellforge | Jurang, Rekahan, Balairung Tulang, Sungai Api, Tempa Neraka |  |
+| Sundered Ring / Tower of Sar Mordal | Lingkaran Terbelah / Menara Sar Mordal |  |
+| Thawmonth, Seedmonth, Highsun | Bulan Cair, Bulan Tabur, Bulan Surya |  |
+| Lantern Company / Magpies / Iron Crown | Kompi Lentera / Kawanan Murai / Mahkota Besi |  |
+| Order of the Bell: unrung, unclean, cleanse, Voice of the Bell | kaum sunyi, najis, menyucikan, Suara Lonceng |  |
+| restless dead / wraith / riftling / Rift Warden | mayat gentayangan / arwah kelam / anak Celah / Penjaga Celah |  |
+| manor / abbey / keep / moor / barrow | griya bangsawan / biara / puri / padang gambut / makam kuno |  |
+| household guard / guardsmen / forward garrison | pengawal pribadi / prajurit jaga / garnisun depan |  |
+| bounty / brimstone / spellward | sayembara / belerang / tameng mantra |  |
+| bend the knee / rise / stir (a people) | bertekuk lutut / bangkit / bergerak |  |
+| our (a people, its army) / theirs | kita / mereka | the war map speaks as one of the people |
+
+## Spells and actions
+
+| English | Indonesia | Note |
+| --- | --- | --- |
+| Vigor / Close Wounds / Renewal / Astral Healing | Daya Segar / Tutup Luka / Pembaruan / Penyembuhan Astral |  |
+| Fireball / Hellfire / Disintegrate / Absolute Zero / Ionize | Bola Api / Api Neraka / Hancur Lebur / Nol Mutlak / Ionisasi |  |
+| Stun / Hold / Fear / Pacify / Surge | Pingsankan / Kekang / Rasa Takut / Tenangkan / Amuk |  |
+| Word of Recall / Wizard's Walk / Summon / Zombify | Sabda Pulang / Langkah Penyihir / Panggil / Jadikan Zombi |  |
+| Prismatic sigil / piece / chain / Prismatic Destruction | segel prismatik / keping / rantai / Kehancuran Prismatik |  |
+| Cure / Buff all / Taunt / War cry | Obati / Kuatkan semua / Pancing / Pekik perang |  |
+| Power strike / Aimed shot / Shield bash / Slip away | Serangan kuat / Tembakan jitu / Hantaman perisai / Menyelinap |  |
+| Hold fire / At will / Cover me / Fall back | Tahan tembakan / Sesuka hati / Jadi tamengku / Mundur |  |
+| your own wheel / wheel one / wheel two | roda dirimu / roda pertama / roda kedua |  |
+| hexes | teluh |  |
+
+## Devices and pages
+
+| English | Indonesia | Note |
+| --- | --- | --- |
+| browser / keyboard / mouse / zoom | browser / keyboard / mouse / zoom | as Indonesians say them |
+| default server / management page | server bawaan / halaman pengelolaan |  |
+| listed / unlisted / up / offline | tercantum / tidak tercantum / hidup / luring |  |
+| preset / handheld / seed / backup | prasetel / perangkat genggam / benih / cadangan |  |
+| ring of panels / Swap Bar | cincin panel / Tukar bilah |  |
+| player code / player id / age range | kode pemain / id pemain / rentang usia |  |
+| crash report / whoever runs the server | laporan kerusakan / pengelola server |  |
+| Accept duels / Hear shouts / quick phrases / area channel | Terima duel / Dengar teriakan / frasa cepat / saluran area |  |
+
 ## Slots: how words that fill sentences are said
 
 - A people, with "the" or without, its adjective and its possessive are all the bare name in small
