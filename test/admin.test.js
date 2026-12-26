@@ -1229,18 +1229,20 @@ describe("the management page's gate (a) (server/access/gate.js; docs/SERVER.md,
         const read = (await call("GET", "/server/gates")).json.a;
 
         assert.deepEqual(["shadow", "feed-cost"].map((id) => read.conditions.find((one) => one.id === id).met), [true, true]);
-        assert.equal(read.met, 8);
+        // (With the seven the owner waived on 26 December 2026, each met and saying so)
+        assert.equal(read.met, 15);
+        assert.equal(read.conditions.find(({ id }) => id === "kill-switch").why, "Waived by the owner, 26 December 2026.");
 
-        // (One of its keeper's said done, and taken back; one the server reads isn't for saying)
-        const said = await call("POST", "/server/gates/a", { id: "kill-switch", done: true });
+        // (The one left to its keeper said done, and taken back; one the server reads isn't for saying, nor one waived)
+        const said = await call("POST", "/server/gates/a", { id: "nights", done: true });
 
         assert.equal(said.status, 200);
-        assert.equal(said.json.a.met, 9);
-        assert.match(said.json.a.conditions.find(({ id }) => id === "kill-switch").why, /^Said done by .*admin/);
-        assert.ok(JSON.parse(await readFile(path.join(server.root, GATES_FILE), "utf8")).a["kill-switch"].when);
-        assert.deepEqual([(await call("POST", "/server/gates/a", { id: "stage1", done: true })).json.error, (await call("POST", "/server/gates/a", { id: "nothing", done: true })).json.error], ["bad-request", "bad-request"]);
-        assert.equal((await call("POST", "/server/gates/a", { id: "kill-switch", done: false })).json.a.met, 8);
-        assert.match((await call("GET", "/server/journal")).text ?? JSON.stringify((await call("GET", "/server/journal")).json), /Gate \(a\), .*kill switch.*no longer said done/i);
+        assert.equal(said.json.a.met, 16);
+        assert.match(said.json.a.conditions.find(({ id }) => id === "nights").why, /^Said done by .*admin/);
+        assert.ok(JSON.parse(await readFile(path.join(server.root, GATES_FILE), "utf8")).a.nights.when);
+        assert.deepEqual([(await call("POST", "/server/gates/a", { id: "stage1", done: true })).json.error, (await call("POST", "/server/gates/a", { id: "nothing", done: true })).json.error, (await call("POST", "/server/gates/a", { id: "kill-switch", done: true })).json.error, (await call("POST", "/server/gates/a", { id: "p2", done: true })).json.error], ["bad-request", "bad-request", "bad-request", "bad-request"]);
+        assert.equal((await call("POST", "/server/gates/a", { id: "nights", done: false })).json.a.met, 15);
+        assert.match((await call("GET", "/server/journal")).text ?? JSON.stringify((await call("GET", "/server/journal")).json), /Gate \(a\), .*nights running.*no longer said done/i);
 
         // (Gate (b), the cap past 8: read from how the server's set and kept; its keeper's own said the same way, and its own)
         const second = (await call("GET", "/server/gates")).json.b;
@@ -1255,7 +1257,7 @@ describe("the management page's gate (a) (server/access/gate.js; docs/SERVER.md,
 
         assert.equal(of(told.b, "legal").met, true);
         assert.equal(told.b.met, second.met + 1);
-        assert.equal(told.a.met, 8, "(gate (a)'s are its own)");
+        assert.equal(told.a.met, 15, "(gate (a)'s are its own)");
         assert.deepEqual([(await call("POST", "/server/gates/b", { id: "kill-switch", done: true })).json.error, (await call("POST", "/server/gates/a", { id: "legal", done: true })).json.error, (await call("POST", "/server/gates/c", { id: "legal", done: true })).status], ["bad-request", "bad-request", 404]);
         assert.ok(JSON.parse(await readFile(path.join(server.root, GATES_FILE), "utf8")).b.legal.when);
         // (And no cap's raised by any of it)
@@ -1265,9 +1267,10 @@ describe("the management page's gate (a) (server/access/gate.js; docs/SERVER.md,
         const report = (await call("GET", "/server/report")).json.text;
 
         assert.match(report, /^Pellagos server report/);
-        assert.match(report, /Gate \(a\), the first replicated world: 8 of 17 conditions met/);
+        assert.match(report, /Gate \(a\), the first replicated world: 15 of 17 conditions met/);
         assert.match(report, /\[met\] shadow \(read by the server\): /);
-        assert.match(report, /\[NOT YET\] kill-switch \(the keeper's to say\): .*Yours to do/);
+        assert.match(report, /\[met\] kill-switch \(waived by the owner\): .*Waived by the owner, 26 December 2026\./);
+        assert.match(report, /\[NOT YET\] nights \(the keeper's to say\): .*Yours to do/);
         assert.match(report, /\[met\] legal \(the keeper's to say\): .*Said done by/);
         assert.match(report, /The most a world here may take now: 8/);
         assert.match(report, /The canary's count: 0\.00 player-hours in replicated worlds; 0 view\(s\) sent again/);

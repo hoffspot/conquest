@@ -18,7 +18,7 @@
 
 import { BANDS, BEHEMOTH } from "../core/invasions.js";
 import { RARE_CARDS } from "../core/rare.js";
-import { DEVICE_PACK, DEVICE_TESTS, deviceTest } from "./devicetests.js";
+import { DEVICE_CRITICAL, DEVICE_PACK, DEVICE_TESTS, deviceTest } from "./devicetests.js";
 import { formatBytes } from "./loader.js";
 
 // How often the numbers are updated (ms)
@@ -406,6 +406,15 @@ export class Debug {
         const run = element("button", { type: "button", id: "debugtestrun", onclick: () => this.tests?.run(tests.value) }, "Run");
         const pack = element("button", { type: "button", id: "debugtestpack", title: `Every test from the quick start in turn, unattended: ${DEVICE_PACK.length} tests, ${packMinutes} minutes`, onclick: () => this.tests?.pack() }, `Run the pack (${packMinutes} min)`);
         const send = element("button", { type: "button", id: "debugtestsend", onclick: () => this.tests?.send() }, "Send results");
+        // (Capture Critical Testing Data, a device's side: every run development's waiting on from
+        // real devices (DEVICE_CRITICAL), played in turn in the world the player's in and sent
+        // to its server; the server's own is its admin page's Run Critical Tests)
+        const criticalMinutes = DEVICE_CRITICAL.reduce((sum, entry) => sum + (deviceTest(entry.test)?.minutes ?? 0), 0);
+        const critical = element(
+            "button",
+            { type: "button", id: "debugcritical", disabled: DEVICE_CRITICAL.length === 0, title: DEVICE_CRITICAL.length ? `${DEVICE_CRITICAL.length} runs waited on, ${criticalMinutes} minutes if this world can play them all: ${DEVICE_CRITICAL.map((entry) => deviceTest(entry.test)?.label ?? entry.test).join("; ")}` : "Nothing's waited on from this device just now.", onclick: () => this.tests?.critical() },
+            "Run Critical Tests",
+        );
         // (This device's results as text, to take off it by hand: shown here, selectable, with
         // Copy beside them. Read first and copied at the tap itself: a browser lets a page copy
         // only as it's tapped, not a moment after)
@@ -469,6 +478,7 @@ export class Debug {
             element("label", { class: "check" }, navigation, "Navigation mesh"),
             element("label", { class: "field" }, "Field battle", armies, muster),
             element("label", { class: "field" }, "Crowd of heroes", heroes, gather, ungather),
+            element("label", { class: "field" }, "Capture Critical Testing Data", critical),
             element("label", { class: "field" }, "Device tests", tests, run, pack),
             element("label", { class: "field" }, "Their results", show, copy, send, this.testsSaid),
             shown,

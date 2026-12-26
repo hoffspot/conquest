@@ -56,7 +56,7 @@ export const MANIFEST = Object.freeze([
             ["js/app/fate.js", 4723, "1002c37469"],
             ["js/app/fight.js", 3705, "b35ab3d88c"],
             ["js/app/forecast.js", 22596, "f6fc2209f0"],
-            ["js/app/game.js", 1089578, "8dca901487"],
+            ["js/app/game.js", 1092767, "06c11225ab"],
             ["js/app/gathering.js", 9469, "8a2a0a1e16"],
             ["js/app/gearinfo.js", 35283, "b344d552ac"],
             ["js/app/governor.js", 11381, "3ad846f3f9"],

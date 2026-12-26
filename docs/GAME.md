@@ -8800,6 +8800,10 @@ it's judged by. They're run from the debug overlay (Debug mode, on the title scr
 | `crowd-100-casting` | The hundred, each casting a heal every few seconds (`&casting=1`, app/gathering.js `cast`; Phone C9) | 6 |
 | `soak-crowd` | 30 minutes among fifty heroes, left to the game to draw | 30 |
 | `here` | The world as it is, measured where the player stands: a real crowd on a world server, a battle | 12 |
+| `p2-shadow` | Phone checkpoint P2, in a lockstep world on a world server: this game's frames asked for and held to its copy (`needs: "lockstep"`, `asks: "shadow"`) | 5 |
+| `p3-mirror` | P3, in a lockstep world: everyone else drawn from those frames, not from the copy (`asks: "mirror"`) | 4 |
+| `p4-forecast` | P4, in a replicated world: walking, sprinting and fighting, the forecast's corrections counted (`needs: "replicated"`) | 5 |
+| `p5-session` | P5, in a replicated world with a second device: a dungeon, a party, the page put away and brought back | 10 |
 
 **What each is judged by** (its `checks`; a result's verdict is its worst check's):
 
@@ -8813,14 +8817,50 @@ it's judged by. They're run from the debug overlay (Debug mode, on the title scr
 - *`crowd-100-casting`:* their spells adding 40 draw calls or fewer over this device's `crowd-100`.
 - *`soak-crowd`:* memory at the end no more than 1.15 times memory at the start; the memory guard
   at rest.
-- A check with nothing to judge (no heat on a short run; no baseline on this device yet) is
-  **noted**, not failed: run the baseline and it's judged from then on.
+- *The checkpoints* (the scaling plan's P2 to P5): `p2-shadow`, at least one frame held to the
+  copy and no difference from it; `p3-mirror`, the hero looked ahead from the mirror at least
+  once, and its frames' 95th percentile within 3 ms of this device's `p2-shadow` (amber over
+  it); `p4-forecast`, the hero commanded at least once; `p5-session`, the page put away and
+  brought back and the view taken again, at least once each (amber otherwise). What's heard from
+  the server is held to 20 KB a second, gate (a)'s line for a client (amber over it). The
+  forecast's corrections and the round trip are reported, not judged: the plan gives them no
+  line but "no worse than lockstep".
+- A check with nothing to judge (no heat on a short run; no baseline on this device yet; no
+  shadow frames from a server that sends none) is **noted**, not failed: run the baseline and
+  it's judged from then on.
+
+**What a result says of the link and of the device.** A run in a world joined keeps what its
+link was over the run (`netOver`, from `Game.netAbout` as the run begins and ends; a measured
+run's report has it as `net`): how the world's played (`netcode`), the round trip as it ended
+and the worst of its last trips, how late the world's words came, KB a second heard, the
+shadow's frames compared and differences, how often the forecast looked ahead and put the hero
+right (by half a metre to two, by more, at once) and by how much at the most, how often the
+world or view was taken again, and how often the page was put away. A run alone keeps none of
+these. Every result keeps its device's **topology** (`topologyOf`, from `Game.deviceAbout`):
+system, browser and its version, the graphics card as the browser names it, the screen, the
+page's size and the size it's drawn at, pixel ratio, cores and memory as told, touch, the
+largest texture, the connection as the browser tells it (its kind, `4g` and the like, Mbit/s,
+round trip, data saving), and whether the game's installed to the home screen. It's the kind of
+device, never which one: the browser's agent itself isn't kept.
+
+**Capture Critical Testing Data** (the overlay's **Run Critical Tests**; `DEVICE_CRITICAL`,
+`criticalFor`; main.js `debug.tests.critical`, `testHere`). The device's side of the server's
+feature of the same name (docs/SERVER.md): the list of runs development is waiting on from real
+devices, each one of the tests measured where the player is. One tap in a world on a world
+server plays every one that world can, in turn, four seconds apart, and each is sent to that
+server as it ends: in a lockstep world `p2-shadow` then `p3-mirror` (9 minutes), in a replicated
+one `p4-forecast` then `p5-session` (15). What a test asks for is switched on as it begins and
+off as it ends (unless the page's own link, `?shadow` or `?mirror`, asked for it), and the
+overlay says what to do meanwhile and which runs this world can't play. The list is managed as
+the server's is (contribution.md, section 2): an entry's added when a real device's numbers are
+wanted, and taken out once they've come back and been read.
 
 **Running them** (app/debug.js; main.js `debug.tests`):
 
 - **Run** runs the test chosen. One from the quick start loads the page again as its link says
   (`testLink`: `?play&seed=1&...&measure=<id>&minutes=<n>&test=<id>`), so a game under way is left;
-  `here` begins at once where the player is.
+  `here` and the checkpoints begin at once where the player is (a checkpoint only in a world on
+  a world server played as it needs).
 - **Run the pack** runs every test from the quick start in turn, unattended (96 minutes): each
   ends, its result's kept, and four seconds later the next begins by itself (`&pack=` carries the
   rest). When the last ends the page goes back to where the pack was begun.
@@ -8838,7 +8878,8 @@ it's judged by. They're run from the debug overlay (Debug mode, on the title scr
 - **Send results** sends those not yet sent to the world server the player's on. They're also
   sent by themselves as a test ends in a world on a server, and on next coming into a world
   there, if the server's said it takes this player's (docs/SERVER.md *Device tests*).
-- `&quick=<minutes>` beside a pack's link measures each for that long instead (the browser test).
+- `&quick=<minutes>` beside a pack's link, or on the page a test's run from where the player
+  is, measures each for that long instead (the browser tests).
 
 ## A crowd of heroes
 

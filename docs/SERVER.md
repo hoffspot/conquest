@@ -158,8 +158,8 @@ answered from the internet. Its tabs:
   steps and memory, and the server's, now and charted over the last day or week).
 - **Device tests** (what players' devices made of the tests run from the game: *Device tests*,
   below), **Server tests** (the server's own suites, run on its computer: *Server tests*,
-  below) and **Performance** (the soak run as you ask for it, and its statistics after:
-  *Performance testing*, below).
+  below) and **Performance** (the soak run as you ask for it, and its statistics after; and what
+  players' devices have sent of their own test runs, by device: *Performance testing*, below).
 
 ## Worlds and who comes in
 
@@ -874,7 +874,7 @@ networks.json            networks a ban has closed to newcomers (kept 7 days), a
 blocked-words.txt        your own words for the public worlds' filter, one a line (optional)
 chat/<world>/            what's said in its public worlds, a file a day (kept 30 days)
 history.json.gz          how it's been running, for Health's charts (the last day and week)
-device-tests.json        the device tests' results players' games have sent (the newest 500: Device tests, below)
+device-tests.json        the device tests' results players' games have sent, plain JSON (the newest 500, till they're cleared: Device tests, below)
 server-tests.json        the results of the server's own tests, run from the management page (the newest 40: Server tests, below)
 performance-runs.json    the performance tests' runs, each with its statistics (the newest 12: Performance testing, below)
 gates.json               what you've said is done of the plan's gates (a) and (b), with who and when (The first replicated world, below)
@@ -2335,6 +2335,13 @@ on a player's device with a verdict against the scaling plan's targets. Their re
   "Mac, Safari": never anything that tells one person's device from another's of its kind), the
   quality, the game's code and build,
   some two dozen numbers (frame times, draw calls, memory, heat) and each check with its verdict.
+  A run in a world joined also keeps what its link was (how the world's played, the round trip,
+  KB a second heard, the shadow's frames compared and differences, the forecast's corrections,
+  how often the view was taken again and the page put away). And each keeps its device's
+  **topology**: system, browser and version, the graphics card as the browser names it, the
+  screen, the page's size and the size it's drawn at, cores and memory as told, touch, the
+  largest texture, and the connection as the browser tells it (its kind, Mbit/s, data saving).
+  That's still the kind of device and never which one; the browser's agent isn't kept.
   Of whoever sent it: their id and name in the world, their part in it, the world, and whether
   they came from home or the internet, as a measured run keeps.
 - **Its verdict is worked out here**, from its numbers, not taken from the game: a result can't
@@ -2345,9 +2352,15 @@ on a player's device with a verdict against the scaling plan's targets. Their re
   and the worst of frame time's 95th percentile, draw calls, memory and heat. **Checks** shows
   the last run's checks, each with what it came to and what it's held to. **Copy** and **Copy
   all** give the results as JSON; **Clear** lets them all go.
+- **The runs waited on from real devices** (the game's **Run Critical Tests**, docs/GAME.md
+  *Capture Critical Testing Data*): the phone checkpoints P2 to P5, each a run the device plays
+  itself in a world here and sends as it ends. The **Performance** tab's **Client test runs**
+  panel has them with every other result, by device (*Performance testing*, below). They stay
+  till they're cleared, there or here: both clear the same file.
 - **Sending them:** `POST /api/v1/worlds/:id/tests {results}` with a session in that world: up
-  to 20 at once, 48 KB, six sendings a minute from one address; one sent twice is kept once. The
-  admin's are `GET` and `DELETE /api/v1/server/tests`.
+  to 20 at once, 96 KB, six sendings a minute from one address; one sent twice is kept once. The
+  admin's are `GET` and `DELETE /api/v1/server/tests`, and `GET /api/v1/server/tests/file` (all
+  of them as a JSON file to save).
 
 ### Measuring a phone
 
@@ -2517,6 +2530,20 @@ goes: a server test's soak answers pass or fail with a few numbers; this keeps t
   reads it or into a spreadsheet.
 - **Runs** are kept in `performance-runs.json` in the server's folder, the newest 12, across
   restarts; **Clear** lets them all go.
+- **Client test runs**, the panel under them, is the other side of it: what players' own
+  devices measured and sent here (*Device tests*, above; the game's Run Critical Tests and
+  Device tests). In all: results and devices, frame time's 95th percentile, the round trip and
+  KB a second heard (the median and the worst), the shadow's frames compared and differences.
+  **The runs waited on**: each run development wants from a real device
+  (`client/js/app/devicetests.js` `DEVICE_CRITICAL`), since when, how many have come in from
+  how many devices, and the last one's verdict. **By device**: what it is (system and browser;
+  graphics card, cores, memory, largest texture; screen, page and drawn sizes, touch,
+  installed), how it was joined (the connection's kind, Mbit/s, how the worlds were played),
+  its runs and how they went, and the same three numbers. **Copy client runs** and a device's
+  **Copy** give them as JSON; **Download client runs** saves them as a file
+  (`pellagos-client-test-runs.json`); **Clear client runs** lets them all go, asked first.
+  They're kept in `device-tests.json` in the server's folder (the panel says where), plain
+  JSON, across restarts and until cleared: read it there with anything that reads JSON.
 
 Its numbers are this computer's, with whatever else it was doing: compare runs made the same
 way on the same machine, and run it with nobody in. The routes are the admin's alone: `GET
@@ -2527,7 +2554,9 @@ fights, oneTown, feedThread, feedPace}}` (with players in, only with `confirmed:
 /api/v1/server/performance/going` (stop), `GET /api/v1/server/performance/:id` (a run whole:
 its statistics, what it said, and it all as text; 404 `no-run`) and `DELETE
 /api/v1/server/performance` (clear). `test/performance.test.js`, `test/admin.test.js` and
-`e2e/admin.spec.js` hold it.
+`e2e/admin.spec.js` hold it; the client test runs, `test/devicetests.test.js`, `e2e/admin.spec.js`
+and `e2e/replicated.spec.js` (Run Critical Tests played in a replicated world, and what the
+server keeps of it).
 
 ### The first replicated world: gate (a)
 
@@ -2536,7 +2565,7 @@ world of 8, entered by key (generated/multiplayer_scaling_plan.md, *The four gat
 The Server tests tab has them as a list, each **Met** or **Not yet** with why, and how many are
 met (`server/access/gate.js` `gateA`, as `publicReady` is for public worlds). It opens nothing:
 a replicated world is opened by hand, with the server's Replication setting and a world's
-netcode. Each condition is one of three kinds:
+netcode. Each condition is one of four kinds:
 
 - **Read by the server**, from the latest result of one of its own tests (one stopped or that
   couldn't be played isn't a run), with **Run its test** beside it:
@@ -2558,10 +2587,15 @@ netcode. Each condition is one of three kinds:
 - **Yours to say**: seven nights of shadow with nothing differing and 100 bot-hours (the nightly
   Scale workflow on GitHub plays it, 8 shadows for 110 minutes, and its run's summary says how
   many nights running nothing has differed and their bot-hours: `scripts/shadow-nights.js`;
-  soaks on the Mac count too); the kill switch rehearsed here; a release's
-  rollback rehearsed on the Mac and on Linux; and the phone checkpoints P2 to P5. Each says how
-  it's done. **Say it's done** marks one, with who said so and when; **Take it back** unmarks
-  it. Both are journalled. They're kept in `gates.json` in the server's folder.
+  soaks on the Mac count too). It says how it's done. **Say it's done** marks it, with who said
+  so and when; **Take it back** unmarks it. Both are journalled. It's kept in `gates.json` in
+  the server's folder.
+- **Waived by the owner** (26 December 2026): the kill switch rehearsed here, a release's
+  rollback rehearsed on the Mac and on Linux, and the phone checkpoints P2 to P5. Each stays in
+  the list under its own id, **Met**, saying it was waived, with nothing to say of it (the
+  route refuses). The checkpoints' numbers are read from real devices all the same, by the runs
+  a device plays itself: the game's Run Critical Tests, and this page's Client test runs
+  (*Performance testing*, above).
 
 **Gate (b), more than 8 in a public world,** is listed under it the same way (`gateB`): what
 the plan asks before a public, replicated world takes 16. Meeting it raises nothing: the cap's

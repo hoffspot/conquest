@@ -41,6 +41,9 @@ const GATE = Object.freeze([
     Object.freeze({ key: "bodiesWorst", label: "The bodies' phase, at the worst", of: (s) => s.bodiesWorst, most: 50, unit: "ms" }),
 ]);
 
+// What a run in a world heard from its server, a client's line at gate (a) (the plan's table of gates)
+const HEARD = Object.freeze({ key: "heard", label: "Heard from the server", of: (s) => s.kbIn, most: 20, soft: true, unit: "KB/s" });
+
 /**
  * The tests, in the order the pack runs them. Each:
  * - `id`: its name, for good (a result's `test`, a measured run's name: never used again for another).
@@ -53,6 +56,11 @@ const GATE = Object.freeze([
  * - `checks`: what it's judged by: each { key, label, of (its number, from the result's numbers
  *   and, `against` another test, this device's last result of that), most or least (passed
  *   within it), amber (reported, not failed, up to it), soft (amber at the worst), unit }.
+ * - `needs`: for one measured where the player is, how its world must be played ("lockstep" or
+ *   "replicated": core/netplay.js, core/viewing.js), on a world server; none, any world.
+ * - `asks`: what's switched on for its run and off after it: "shadow" (the player's frames held
+ *   to this game's copy: core/shadow.js) or "mirror" (others drawn from those frames: core/drawn.js).
+ * - `doing`: what the player's to do while it's measured, said as it begins.
  */
 export const DEVICE_TESTS = Object.freeze([
     Object.freeze({ id: "solo-low", group: "Baseline", label: "Solo, Low", about: "The quick start alone on Low: what every other number on this device is set against.", minutes: 12, link: Object.freeze({ quality: "low" }), checks: FRAMES }),
@@ -91,7 +99,119 @@ export const DEVICE_TESTS = Object.freeze([
         ]),
     }),
     Object.freeze({ id: "here", group: "Here", label: "This world, as it is", about: "Measured where the player stands, with whoever's about: a real crowd on a world server, a battle, a town. Not part of the pack.", minutes: 12, link: null, here: true, checks: FRAMES }),
+    // The phone checkpoints (the scaling plan's P2 to P5): each a run in a world on a world server,
+    // begun from the device itself, its numbers the checkpoint's own
+    Object.freeze({
+        id: "p2-shadow",
+        group: "Checkpoint",
+        label: "P2: shadow in a lockstep world",
+        about: "Five minutes in a lockstep world on a world server with this game's frames held to its copy: nothing differing, what it hears a second, its frames (the plan's P2).",
+        minutes: 5,
+        link: null,
+        here: true,
+        needs: "lockstep",
+        asks: "shadow",
+        doing: "Walk about, and fight if there's a fight to be had.",
+        checks: Object.freeze([
+            ...FRAMES,
+            Object.freeze({ key: "held", label: "Frames held to this game's copy", of: (s) => s.shadowCompared, least: 1, unit: "" }),
+            Object.freeze({ key: "differs", label: "Differences from the copy", of: (s) => s.shadowDiffers, most: 0, unit: "" }),
+            HEARD,
+        ]),
+    }),
+    Object.freeze({
+        id: "p3-mirror",
+        group: "Checkpoint",
+        label: "P3: others drawn from the mirror",
+        about: "Four minutes in a lockstep world with everyone else drawn from this game's frames and not from its copy: its frames no worse than the shadow run's (the plan's P3).",
+        minutes: 4,
+        link: null,
+        here: true,
+        needs: "lockstep",
+        asks: "mirror",
+        doing: "Stay near other players or creatures, and watch how they move.",
+        checks: Object.freeze([
+            ...FRAMES,
+            Object.freeze({ key: "mirrored", label: "Looked ahead from the mirror", of: (s) => s.forecastMirrored, least: 1, unit: "" }),
+            Object.freeze({ key: "copy", label: "Frame time, 95th percentile, over this device's shadow run", against: "p2-shadow", of: (s, base) => (base && Number.isFinite(s.p95) && Number.isFinite(base.p95) ? s.p95 - base.p95 : null), most: 3, soft: true, unit: "ms" }),
+        ]),
+    }),
+    Object.freeze({
+        id: "p4-forecast",
+        group: "Checkpoint",
+        label: "P4: the forecast in a replicated world",
+        about: "Five minutes walking, sprinting and fighting in a replicated world: how often the hero was put right and by how much, the round trip, what it hears a second (the plan's P4).",
+        minutes: 5,
+        link: null,
+        here: true,
+        needs: "replicated",
+        asks: null,
+        doing: "Walk, sprint and fight in a town the whole time.",
+        checks: Object.freeze([...FRAMES, Object.freeze({ key: "moved", label: "Looked ahead afresh (the hero commanded)", of: (s) => s.forecastLooks, least: 1, unit: "" }), HEARD]),
+    }),
+    Object.freeze({
+        id: "p5-session",
+        group: "Checkpoint",
+        label: "P5: a session in a replicated world",
+        about: "Ten minutes of a session in a replicated world with a second device: a dungeon, a party, the page put away and brought back, the view taken again each time (the plan's P5).",
+        minutes: 10,
+        link: null,
+        here: true,
+        needs: "replicated",
+        asks: null,
+        doing: "With a second device in your party: go into a dungeon, and put this page away and bring it back at least once.",
+        checks: Object.freeze([
+            ...FRAMES,
+            Object.freeze({ key: "away", label: "The page put away and brought back", of: (s) => s.hidden, least: 1, soft: true, unit: "" }),
+            Object.freeze({ key: "again", label: "The view taken again", of: (s) => s.resyncs, least: 1, soft: true, unit: "" }),
+            HEARD,
+        ]),
+    }),
 ]);
+
+/**
+ * Capture Critical Testing Data, a device's side (the debug overlay's Run Critical Tests; the
+ * server's is server/criticaltests.js): the runs development is waiting on from real devices,
+ * each played in turn in the world the player's in and sent to its server. Each: `id` (its own,
+ * for good), `test` (one of DEVICE_TESTS measured where the player is), `wanted`, `why`, `since`
+ * (the day it was asked for). One whose data's come back and been read is taken out; one nobody's
+ * waiting on is never left in (contribution.md, section 2, Capture Critical Testing Data).
+ */
+export const DEVICE_CRITICAL = Object.freeze(
+    [
+        { id: "phone-p2", test: "p2-shadow", wanted: "A phone in a lockstep world on the owner's server with shadow on, at home and on mobile data: differences, bytes a second, frame times.", why: "Gate (a)'s phone checkpoint P2, waived as a thing said by hand on 26 December 2026: its numbers are read from this run in its place.", since: "2026-12-26" },
+        { id: "phone-p3", test: "p3-mirror", wanted: "The same phone with others drawn from the mirror: its frames set against the shadow run's.", why: "Phone checkpoint P3, as P2.", since: "2026-12-26" },
+        { id: "phone-p4", test: "p4-forecast", wanted: "A phone walking, sprinting and fighting in a town of the replicated canary, on Wi-Fi and on mobile data: corrections, round trip, bytes a second.", why: "Phone checkpoint P4, as P2.", since: "2026-12-26" },
+        { id: "phone-p5", test: "p5-session", wanted: "A phone through a session on the replicated canary with a second device: a dungeon, a party, the page put away and brought back.", why: "Phone checkpoint P5, as P2.", since: "2026-12-26" },
+    ].map(Object.freeze),
+);
+
+/**
+ * Which of the critical runs a world can play (`netcode`: how it's played, null where the game
+ * isn't in a world on a world server): { run: [tests], left: [{ test, why }] }.
+ */
+export function criticalFor(netcode, entries = DEVICE_CRITICAL) {
+    const run = [];
+    const left = [];
+
+    for (const entry of entries) {
+        const test = DEVICE_TESTS.find(({ id }) => id === entry.test);
+
+        if (!test?.here) {
+            continue;
+        }
+
+        if (!netcode) {
+            left.push({ test, why: "only in a world on a world server" });
+        } else if (test.needs && test.needs !== netcode) {
+            left.push({ test, why: `it needs a ${test.needs} world, and this one's ${netcode}` });
+        } else {
+            run.push(test);
+        }
+    }
+
+    return { run, left };
+}
 
 /** A test by its id, or null. */
 export const deviceTest = (id) => DEVICE_TESTS.find((test) => test.id === id) ?? null;
@@ -139,6 +259,7 @@ export function packOf(params) {
         .filter((id) => deviceTest(id)?.link);
 }
 
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const rounded = (value, places = 1) => (Number.isFinite(value) ? Math.round(value * 10 ** places) / 10 ** places : null);
 const mean = (values) => (values.length ? values.reduce((sum, each) => sum + each, 0) / values.length : null);
 
@@ -181,7 +302,112 @@ export function numbersOf(report) {
         players: report?.world?.players ?? null,
         gathered: report?.world?.gathered ?? null,
         together: report?.world?.together ?? null,
+        // (In a world joined, what the link was over the run, netOver: kept of such a run alone)
+        ...(isObject(report?.net)
+            ? {
+                netcode: typeof report.net.netcode === "string" ? report.net.netcode : null,
+                rtt: rounded(report.net.rtt),
+                rttWorst: rounded(report.net.rttWorst),
+                late: rounded(report.net.late),
+                kbIn: rounded(report.net.kbIn, 2),
+                shadowCompared: rounded(report.net.shadow?.compared, 0),
+                shadowDiffers: rounded(report.net.shadow?.differences, 0),
+                forecastLooks: rounded(report.net.forecast?.looks, 0),
+                forecastMirrored: rounded(report.net.forecast?.mirrored, 0),
+                forecastSmall: rounded(report.net.forecast?.small, 0),
+                forecastBig: rounded(report.net.forecast?.big, 0),
+                forecastSnaps: rounded(report.net.forecast?.snaps, 0),
+                forecastMost: rounded(report.net.forecast?.most, 2),
+                resyncs: rounded(report.net.resyncs, 0),
+                astray: rounded(report.net.astray, 0),
+                dropped: rounded(report.net.dropped, 0),
+                hidden: rounded(report.net.hidden, 0),
+              }
+            : {}),
     };
+}
+
+// What's counted up as a game goes on, of what a game says of its link (game.netAbout)
+const NET_COUNTED = Object.freeze(["heard", "resyncs", "astray", "dropped", "hidden"]);
+const FORECAST_COUNTED = Object.freeze(["looks", "mirrored", "small", "big", "snaps", "timed"]);
+
+/**
+ * What a game's link was over a run, from what the game said of it as the run began and as it
+ * ended (app/game.js netAbout: null where it's in no world played with others) over `seconds`:
+ * { netcode, rtt and late (ms, as it ended), rttWorst (the worst of its last trips), kbIn (KB a
+ * second heard), resyncs, astray, dropped, hidden (how many more of each), forecast (how many
+ * more looks and corrections, and the most one was by), shadow ({ compared, differences }: its
+ * own count, begun with the run where the run asked for it) }, or null.
+ */
+export function netOver(began, ended, seconds) {
+    if (!isObject(ended)) {
+        return null;
+    }
+
+    const more = (now, then) => (Number.isFinite(now) ? Math.max(0, now - (Number.isFinite(then) ? then : 0)) : null);
+    const from = isObject(began) ? began : {};
+    const trips = Array.isArray(ended.trips) ? ended.trips.filter(Number.isFinite) : [];
+
+    return {
+        netcode: typeof ended.netcode === "string" ? ended.netcode : null,
+        rtt: Number.isFinite(ended.rtt) ? ended.rtt : null,
+        rttWorst: trips.length ? Math.max(...trips) : null,
+        late: Number.isFinite(ended.late) ? ended.late : null,
+        kbIn: seconds > 0 && Number.isFinite(ended.heard) ? more(ended.heard, from.heard) / 1024 / seconds : null,
+        ...Object.fromEntries(NET_COUNTED.slice(1).map((key) => [key, more(ended[key], from[key])])),
+        forecast: isObject(ended.forecast) ? { ...Object.fromEntries(FORECAST_COUNTED.map((key) => [key, more(ended.forecast[key], from.forecast?.[key])])), most: Number.isFinite(ended.forecast.most) ? ended.forecast.most : null } : null,
+        shadow: isObject(ended.shadow) ? { compared: Number.isFinite(ended.shadow.compared) ? ended.shadow.compared : null, differences: Number.isFinite(ended.shadow.differences) ? ended.shadow.differences : null } : null,
+    };
+}
+
+// A browser and its version, a system, from the agent ("Chrome 131", "iOS"): no more of it kept
+function browserOf(agent) {
+    const found = /Edg\/(\d+)/.exec(agent) ?? /Firefox\/(\d+)/.exec(agent) ?? /(?:Chrome|CriOS)\/(\d+)/.exec(agent) ?? /Version\/(\d+).*Safari/.exec(agent);
+    const name = /Edg\//.test(agent) ? "Edge" : /Firefox\//.test(agent) ? "Firefox" : /Chrome\/|CriOS\//.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : null;
+
+    return name ? `${name}${found ? ` ${found[1]}` : ""}` : null;
+}
+
+const systemOf = (agent) => (/iPhone|iPad/.test(agent) ? "iOS" : /Android/.test(agent) ? "Android" : /Macintosh|Mac OS X/.test(agent) ? "macOS" : /Windows/.test(agent) ? "Windows" : /CrOS/.test(agent) ? "ChromeOS" : /Linux/.test(agent) ? "Linux" : null);
+
+// What a result keeps of the device it ran on, each a word or a number: the kind of thing it is, never which one
+const TOPOLOGY = Object.freeze({
+    words: Object.freeze(["system", "browser", "gpu", "screen", "view", "buffer", "connection", "link"]),
+    numbers: Object.freeze(["ratio", "cores", "memoryGB", "touch", "texture", "downlink", "linkRtt"]),
+    flags: Object.freeze(["saveData", "installed"]),
+});
+
+/**
+ * The device a run was measured on, as a result keeps it (its topology), from what the report
+ * says of it (game.deviceAbout): its system and browser (from the agent, which isn't kept), its
+ * graphics card as the browser names it, its screen, the page's size and the size it's drawn at,
+ * its pixel ratio, cores and memory as it tells them, how many fingers its screen takes, the
+ * largest texture it draws, and its connection as the browser tells it (`connection`: wifi,
+ * cellular...; `link`: 4g, 3g...; `downlink` Mbit/s; `linkRtt` ms; `saveData`), and whether the
+ * game's installed to its home screen. Null with nothing told.
+ */
+export function topologyOf(device) {
+    if (!isObject(device)) {
+        return null;
+    }
+
+    const agent = String(device.agent ?? "");
+    const given = { ...device, system: device.system ?? systemOf(agent), browser: device.browser ?? browserOf(agent) };
+    const kept = {};
+
+    for (const key of TOPOLOGY.words) {
+        kept[key] = typeof given[key] === "string" && given[key] ? given[key].slice(0, 80) : null;
+    }
+
+    for (const key of TOPOLOGY.numbers) {
+        kept[key] = Number.isFinite(given[key]) ? Math.round(given[key] * 100) / 100 : null;
+    }
+
+    for (const key of TOPOLOGY.flags) {
+        kept[key] = typeof given[key] === "boolean" ? given[key] : null;
+    }
+
+    return Object.values(kept).some((value) => value !== null) ? kept : null;
 }
 
 // What a check comes to for a number: within it, passed; within its amber, amber; a soft one,
@@ -279,7 +505,8 @@ export function deviceName(device) {
 
 /**
  * A test's result, to keep and to send: { format, id (its own), test, at (when it ended, ISO),
- * device (deviceName), quality, code, build, numbers, verdict, checks }, from the run's report.
+ * device (deviceName), topology (topologyOf), quality, code, build, numbers, verdict, checks },
+ * from the run's report.
  */
 export function resultOf(test, report, { against = {}, id = null, at = new Date() } = {}) {
     const numbers = numbersOf(report);
@@ -291,6 +518,7 @@ export function resultOf(test, report, { against = {}, id = null, at = new Date(
         test: test.id,
         at: at.toISOString(),
         device: deviceName(report?.device),
+        topology: topologyOf(report?.device),
         quality: numbers.quality,
         code: typeof report?.code === "string" ? report.code.slice(0, 64) : null,
         build: typeof report?.build === "string" ? report.build.slice(0, 64) : null,
@@ -300,10 +528,8 @@ export function resultOf(test, report, { against = {}, id = null, at = new Date(
     };
 }
 
-const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-
 // A result's numbers that are words
-const WORDS = new Set(["quality", "together"]);
+const WORDS = new Set(["quality", "together", "netcode"]);
 
 /**
  * A result as it was sent or kept (`given`), checked: itself with only what a result has, its
@@ -319,17 +545,23 @@ export function resultChecked(given, { against = {} } = {}) {
     }
 
     const word = (value) => (typeof value === "string" && value ? value.slice(0, 64) : null);
+    const plain = numbersOf({});
     const numbers = {};
 
-    for (const [key, value] of Object.entries(numbersOf({}))) {
+    for (const [key, value] of Object.entries(numbersOf({ net: {} }))) {
         const told = given.numbers[key];
+
+        // (What's kept of a run in a world joined, of such a run alone)
+        if (!Object.hasOwn(plain, key) && !Object.hasOwn(given.numbers, key)) {
+            continue;
+        }
 
         // (`done` is so or not; how it was drawn and with whom are words; whether the graphics
         // card was the limit, so or not or unknown; the rest are numbers)
         numbers[key] = typeof value === "boolean" ? told === true : WORDS.has(key) ? (typeof told === "string" ? told.slice(0, 16) : null) : key === "gpuBound" ? (typeof told === "boolean" ? told : null) : typeof told === "number" && Number.isFinite(told) ? told : null;
     }
 
-    return { format: DEVICE_TESTING.format, id: given.id, test: test.id, at: at.toISOString(), device: word(given.device)?.slice(0, 60) ?? "A device", quality: word(given.quality), code: word(given.code), build: word(given.build), numbers, ...verdictOf(test, numbers, against) };
+    return { format: DEVICE_TESTING.format, id: given.id, test: test.id, at: at.toISOString(), device: word(given.device)?.slice(0, 60) ?? "A device", topology: topologyOf(given.topology), quality: word(given.quality), code: word(given.code), build: word(given.build), numbers, ...verdictOf(test, numbers, against) };
 }
 
 /**
@@ -439,4 +671,53 @@ export function resultsTable(results) {
 
         return { test: test.id, label: test.label, group: test.group, about: test.about, devices };
     }).filter(({ devices }) => devices.length);
+}
+
+/**
+ * Results by the device that sent them, for reading what devices are out there and how the
+ * game runs on each (the management page's Performance tab, Client test runs): { devices:
+ * [{ device, topology (its newest result's), runs, last (when its newest was), connections (the
+ * kinds its runs were over), netcodes, pass, noted, amber, fail, p95, rtt, kbIn ({ median, worst }
+ * of its runs'), differences (its shadow runs' in all, null with none) }], the newest first;
+ * statistics: { results, devices, p95, rtt, kbIn (over every run), differences, compared };
+ * critical: [{ id, test, label, wanted, since, runs, devices, last (the newest result's verdict) }],
+ * what's come in for each run waited on (DEVICE_CRITICAL) }.
+ */
+export function clientRuns(results, entries = DEVICE_CRITICAL) {
+    const finite = (values) => values.filter(Number.isFinite).sort((a, b) => a - b);
+    const spread = (values) => {
+        const sorted = finite(values);
+
+        return { median: sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null, worst: sorted.length ? sorted[sorted.length - 1] : null };
+    };
+    const sum = (values) => (finite(values).length ? finite(values).reduce((total, each) => total + each, 0) : null);
+    const all = results.filter(isObject).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const each = (runs, key) => runs.map((run) => run.numbers?.[key]);
+    const devices = [...new Set(all.map((run) => run.device))].map((device) => {
+        const runs = all.filter((run) => run.device === device);
+
+        return {
+            device,
+            topology: runs.find((run) => run.topology)?.topology ?? null,
+            runs: runs.length,
+            last: runs[0].at,
+            connections: [...new Set(runs.map((run) => run.topology?.connection ?? run.topology?.link).filter(Boolean))],
+            netcodes: [...new Set(each(runs, "netcode").filter(Boolean))],
+            ...Object.fromEntries(VERDICTS.map((verdict) => [verdict, runs.filter((run) => run.verdict === verdict).length])),
+            p95: spread(each(runs, "p95")),
+            rtt: spread(each(runs, "rtt")),
+            kbIn: spread(each(runs, "kbIn")),
+            differences: sum(each(runs, "shadowDiffers")),
+        };
+    });
+
+    return {
+        devices,
+        statistics: { results: all.length, devices: devices.length, p95: spread(each(all, "p95")), rtt: spread(each(all, "rtt")), kbIn: spread(each(all, "kbIn")), differences: sum(each(all, "shadowDiffers")), compared: sum(each(all, "shadowCompared")) },
+        critical: entries.map((entry) => {
+            const runs = all.filter((run) => run.test === entry.test);
+
+            return { id: entry.id, test: entry.test, label: deviceTest(entry.test)?.label ?? entry.test, wanted: entry.wanted, since: entry.since, runs: runs.length, devices: new Set(runs.map((run) => run.device)).size, last: runs[0]?.verdict ?? null };
+        }),
+    };
 }

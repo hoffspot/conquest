@@ -1380,6 +1380,7 @@ async function testDone(report) {
         results.add(result);
         measureAsked = null;
         window.pellagos.tested = result;
+        testAsksEnd();
 
         const sent = state.onServer ? await sendTests(state.onServer.client, state.onServer.entered, { asked: true }) : null;
         const rest = packOf(params);
@@ -1388,6 +1389,21 @@ async function testDone(report) {
 
         measured?.say(`${test.label}: ${words}${failed.length ? ` (${failed.map(({ label, value, limit }) => `${label}: ${value}, held to ${limit}`).join("; ")})` : ""}. ${sent ? "Sent to the server." : "Kept on this device, to send from a world server."}${next ? ` Next: ${next.label}.` : ""}`);
         debug.testsTold(testsSummary(results));
+
+        // (Run Critical Tests: the next of them begun in a moment, where the player is; or, the
+        // last done, what they came to)
+        if (criticalLeft) {
+            const following = criticalLeft.shift();
+
+            if (following) {
+                setTimeout(() => testHere(following), DEVICE_TESTING.pause);
+            } else {
+                const ran = criticalRan;
+
+                criticalLeft = null;
+                debug.testsTold(`Critical tests done: ${ran.map((id) => `${id}, ${results.last(id)?.verdict ?? "not kept"}`).join("; ")}. ${sent ? "Sent to the server." : "Kept on this device: Send results, from a world on a server."}`);
+            }
+        }
 
         if (next) {
             const link = testLink(next, location.href, { pack: rest.slice(1), ...(quick ? { minutes: quick } : {}) });
@@ -1456,6 +1472,78 @@ async function sendTests(client, entered, { asked = false } = {}) {
     }
 }
 
+// How the world the player's in is played, in one on a world server ("lockstep" or "replicated");
+// null anywhere else
+const worldNetcode = () => (state.onServer && state.game?.remote ? (state.game.viewed ? "replicated" : "lockstep") : null);
+
+// Run Critical Tests (the debug overlay's; app/devicetests.js DEVICE_CRITICAL): the tests still
+// to run after the one under way (null with none begun so), and all that were to run
+let criticalLeft = null;
+let criticalRan = [];
+
+// What a test under way had switched on for it ("shadow", "mirror": a test's `asks`), to switch
+// off as it ends; null with nothing, or with the page's own link asking for it already
+let testAsks = null;
+
+function testAsksEnd() {
+    const asked = testAsks;
+
+    testAsks = null;
+
+    try {
+        if (asked === "mirror") {
+            state.game?.remote?.drawing(false);
+        }
+
+        if (asked) {
+            state.game?.remote?.shadowing(false);
+        }
+    } catch {
+        // (The world left meanwhile: nothing's left on)
+    }
+}
+
+// A device test measured where the player is, begun: what it needs of the world looked to, what
+// it asks switched on, and the run measured from now. Whether it began
+async function testHere(test) {
+    if (!state.game || measureAsked || (measured && !measured.done)) {
+        debug.testsTold(state.game ? "A run's being measured already." : "Only in a game: go into a world first.");
+
+        return false;
+    }
+
+    const netcode = worldNetcode();
+
+    if (test.needs && test.needs !== netcode) {
+        debug.testsTold(netcode ? `${test.label}: it needs a ${test.needs} world, and this one's ${netcode}.` : `${test.label}: only in a world on a world server.`);
+
+        return false;
+    }
+
+    // (`?quick=<minutes>`: shorter, for trying it and for the browser tests, as the pack's)
+    const minutes = Number(params.get("quick")) > 0 ? Number(params.get("quick")) : test.minutes;
+
+    if (test.asks && !params.has(test.asks) && !(test.asks === "shadow" && params.has("mirror"))) {
+        // (The mirror's drawn from a shadow's frames, and asks for them itself: core/netplay.js drawing)
+        if (test.asks === "mirror") {
+            state.game.remote.drawing(true);
+        } else {
+            state.game.remote.shadowing(true);
+        }
+
+        testAsks = test.asks;
+    }
+
+    measured = null;
+    measureAsked = { name: test.id, minutes, test: test.id };
+    $("#measurecopy").hidden = true;
+    $("#measureclose").hidden = true;
+    debug.testsTold(`${test.label}: measuring for ${minutes} minutes.${test.doing ? ` ${test.doing}` : ""}`);
+    await measure(state.game);
+
+    return true;
+}
+
 // The debug overlay's Device tests (app/debug.js): one run, the pack run, the results sent or
 // copied. A test from the quick start loads the page again as its link says (a game under way
 // is left, as any link leaves it); one measured where the player is begins at once
@@ -1469,18 +1557,9 @@ debug.tests = {
         }
 
         if (test.here) {
-            if (!state.game || measureAsked || (measured && !measured.done)) {
-                debug.testsTold(state.game ? "A run's being measured already." : "Only in a game: go into a world first.");
-
-                return;
-            }
-
-            measured = null;
-            measureAsked = { name: test.id, minutes: test.minutes, test: test.id };
-            $("#measurecopy").hidden = true;
-            $("#measureclose").hidden = true;
-            debug.testsTold(`${test.label}: measuring for ${test.minutes} minutes.`);
-            await measure(state.game);
+            // (One asked for by itself: no others wait on it)
+            criticalLeft = null;
+            await testHere(test);
 
             return;
         }
@@ -1490,6 +1569,33 @@ debug.tests = {
         }
 
         location.href = testLink(test, location.href, { pack });
+    },
+    // (Run Critical Tests: every run waited on from real devices that this world can play, in turn)
+    async critical() {
+        const { criticalFor } = await import("./app/devicetests.js");
+        const { run, left } = criticalFor(worldNetcode());
+        const not = left.length ? ` Not run here: ${left.map(({ test, why }) => `${test.label} (${why})`).join("; ")}.` : "";
+
+        if (!run.length) {
+            debug.testsTold(left.length ? `None of the critical tests can be run here.${not}` : "Nothing's waited on from this device just now.");
+
+            return;
+        }
+
+        if (!state.game || measureAsked || (measured && !measured.done)) {
+            debug.testsTold(state.game ? "A run's being measured already." : "Only in a game: go into a world first.");
+
+            return;
+        }
+
+        criticalLeft = run.slice(1);
+        criticalRan = run.map(({ id }) => id);
+
+        if (await testHere(run[0])) {
+            debug.testsTold(`${debug.testsSaid?.textContent ?? ""} ${run.length} critical tests, ${run.reduce((sum, test) => sum + test.minutes, 0)} minutes in all.${not}`);
+        } else {
+            criticalLeft = null;
+        }
     },
     async pack() {
         const { DEVICE_PACK } = await import("./app/devicetests.js");
@@ -7545,6 +7651,11 @@ document.addEventListener("visibilitychange", () => {
     state.together?.joining?.away(document.hidden);
 
     if (document.hidden) {
+        // (Counted, for a measured run's word of its session: app/game.js netAbout)
+        if (state.game) {
+            state.game.aways += 1;
+        }
+
         pause();
         telemetry.closed();
     } else {

@@ -25,13 +25,24 @@ export const GATE_A = Object.freeze({ viewsMs: 0.5, viewsBytes: 20 * KB, nights:
 /** The server tests gate (a) reads (servertests.js SERVER_TESTS' ids). */
 export const GATE_A_TESTS = Object.freeze({ stage1: "load-gate", shadow: "soak-shadow", feed: "view-budget" });
 
+/**
+ * The owner's ruling of 26 December 2026: gate (a) goes without the kill switch's rehearsal, a
+ * release's rollback rehearsed (on the Mac and on Linux) and the phone checkpoints P2 to P5. Each
+ * stays listed under its own id, counted as met and saying it was waived; what a player's game
+ * measures of itself is what's read of real devices in the checkpoints' place: the debug
+ * overlay's Run Critical Tests, sent to the server it's played on (client/js/app/devicetests.js
+ * DEVICE_CRITICAL; storage/devicetests.js; the admin page's Performance tab, Client test runs).
+ */
+export const GATE_A_WAIVED = "Waived by the owner, 26 December 2026";
+
 /** The kinds of condition. */
-export const GATE_KINDS = Object.freeze(["read", "build", "said"]);
+export const GATE_KINDS = Object.freeze(["read", "build", "said", "waived"]);
 
 /**
  * Gate (a)'s conditions, in the order the page lists them: each its id (never used again for
  * another), its kind, what must be true (`what`), and for one held by the build the test that
- * holds it (`held`), for one read which test gives it (`test`), for one said how it's done (`how`).
+ * holds it (`held`), for one read which test gives it (`test`), for one said how it's done (`how`),
+ * and for one the owner's ruled the gate goes without, the ruling (`waived`).
  */
 export const GATE_A_CONDITIONS = Object.freeze(
     [
@@ -49,13 +60,13 @@ export const GATE_A_CONDITIONS = Object.freeze(
         { id: "refusal", kind: "build", held: "test/netcode.test.js", what: "The refusal's words for a world played another way shipped a release before" },
         { id: "far-door", kind: "build", held: "test/farway.test.js", what: "The far door's limit is in (the plan's 1-25)" },
         { id: "nights", kind: "said", what: `${GATE_A.nights} nights running of shadow with nothing differing, ${GATE_A.botHours} bot-hours at the least`, how: "The nightly Scale workflow on GitHub plays it (its shadow job), and its run's summary says how many nights running nothing has differed and their bot-hours. Shadow soaks on the Mac count too." },
-        { id: "kill-switch", kind: "said", what: "The kill switch rehearsed on this server", how: "With someone in a replicated world, set Replication to off under Settings: they're sent out with its words, and let back in when it's on again." },
-        { id: "rollback-mac", kind: "said", what: "A release's rollback rehearsed on the Mac", how: "An update that fails goes back to the version before with every world as it was (docs/SERVER.md, Updating): made to fail once on purpose, and seen to." },
-        { id: "rollback-linux", kind: "said", what: "A release's rollback rehearsed on Linux", how: "The same on a Linux server." },
-        { id: "p2", kind: "said", what: "Phone checkpoint P2: the live server joined with shadow on, at home and on mobile data, nothing differing", how: "The game's address with ?shadow; bandwidth and frame time noted (a measured run: docs/GAME.md, Measuring a device)." },
-        { id: "p3", kind: "said", what: "Phone checkpoint P3: others drawn from the mirror in a lockstep world, no worse than the copy", how: "The game's address with ?mirror, side by side with one without." },
-        { id: "p4", kind: "said", what: "Phone checkpoint P4: walking, sprinting and fighting in a town of the replicated canary, on Wi-Fi and mobile data, no worse than lockstep", how: "Forecast error and the delay from a tap to a move, against P0's." },
-        { id: "p5", kind: "said", what: "Phone checkpoint P5: a whole session with a second device: a dungeon, an invasion, a party, the page put away and brought back", how: "On the replicated canary, the two in a party." },
+        { id: "kill-switch", kind: "waived", waived: GATE_A_WAIVED, what: "The kill switch rehearsed on this server", how: "With someone in a replicated world, set Replication to off under Settings: they're sent out with its words, and let back in when it's on again." },
+        { id: "rollback-mac", kind: "waived", waived: GATE_A_WAIVED, what: "A release's rollback rehearsed on the Mac", how: "An update that fails goes back to the version before with every world as it was (docs/SERVER.md, Updating): made to fail once on purpose, and seen to." },
+        { id: "rollback-linux", kind: "waived", waived: GATE_A_WAIVED, what: "A release's rollback rehearsed on Linux", how: "The same on a Linux server." },
+        { id: "p2", kind: "waived", waived: GATE_A_WAIVED, what: "Phone checkpoint P2: the live server joined with shadow on, at home and on mobile data, nothing differing", how: "The game's address with ?shadow; bandwidth and frame time noted (a measured run: docs/GAME.md, Measuring a device)." },
+        { id: "p3", kind: "waived", waived: GATE_A_WAIVED, what: "Phone checkpoint P3: others drawn from the mirror in a lockstep world, no worse than the copy", how: "The game's address with ?mirror, side by side with one without." },
+        { id: "p4", kind: "waived", waived: GATE_A_WAIVED, what: "Phone checkpoint P4: walking, sprinting and fighting in a town of the replicated canary, on Wi-Fi and mobile data, no worse than lockstep", how: "Forecast error and the delay from a tap to a move, against P0's." },
+        { id: "p5", kind: "waived", waived: GATE_A_WAIVED, what: "Phone checkpoint P5: a whole session with a second device: a dungeon, an invasion, a party, the page put away and brought back", how: "On the replicated canary, the two in a party." },
     ].map(Object.freeze),
 );
 
@@ -156,6 +167,11 @@ function judged(all, said, read) {
     const conditions = all.map((condition) => {
         if (condition.kind === "build") {
             return { ...condition, met: true, why: `Held by ${condition.held}, which every release has passed.` };
+        }
+
+        // (One the owner's ruled the gate goes without: met, and says so; not for saying)
+        if (condition.kind === "waived") {
+            return { ...condition, met: true, why: `${condition.waived}.` };
         }
 
         if (condition.kind === "said") {

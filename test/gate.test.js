@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { conditionOf, GATE_A, GATE_A_CONDITIONS, GATE_A_TESTS, GATE_B, GATE_B_CONDITIONS, GATE_B_TESTS, GATE_KINDS, gateA, gateB, KB, onMac } from "../server/access/gate.js";
+import { conditionOf, GATE_A, GATE_A_CONDITIONS, GATE_A_TESTS, GATE_A_WAIVED, GATE_B, GATE_B_CONDITIONS, GATE_B_TESTS, GATE_KINDS, gateA, gateB, KB, onMac } from "../server/access/gate.js";
 import { publicReady } from "../server/access/cap.js";
 import { OFFSITE } from "../server/offsite.js";
 import { RESTORE_DRILLS } from "../server/restoredrills.js";
@@ -73,10 +73,13 @@ describe("gate (a), told (server/access/gate.js gateA)", () => {
         const gate = gateA({ shadowReports: 0 });
 
         assert.equal(gate.ready, false);
-        assert.deepEqual(gate.conditions.filter(({ met }) => met).map(({ id }) => id), ["shadow-reports", "welcome", "forecast", "browser", "refusal", "far-door"]);
-        assert.deepEqual([gate.met, gate.of], [6, 17]);
+        assert.deepEqual(gate.conditions.filter(({ met }) => met).map(({ id }) => id), ["shadow-reports", "welcome", "forecast", "browser", "refusal", "far-door", "kill-switch", "rollback-mac", "rollback-linux", "p2", "p3", "p4", "p5"]);
+        assert.deepEqual([gate.met, gate.of], [13, 17]);
+        // (The owner's ruling of 26 December 2026: the rehearsals and the phone checkpoints waived, each saying so; the nights are still the keeper's to say)
+        assert.deepEqual(GATE_A_CONDITIONS.filter(({ kind }) => kind === "waived").map(({ id }) => id), ["kill-switch", "rollback-mac", "rollback-linux", "p2", "p3", "p4", "p5"]);
+        assert.equal(one(gate, "p2").why, `${GATE_A_WAIVED}.`);
         assert.match(one(gate, "stage1").why, /Not run here yet/);
-        assert.match(one(gate, "p2").why, /Yours to do/);
+        assert.match(one(gate, "nights").why, /Yours to do/);
         assert.match(one(gate, "forecast").why, /test\/forecast\.test\.js/);
         // (Not looked at is not none)
         assert.equal(one(gateA(), "shadow-reports").met, false);
@@ -149,12 +152,17 @@ describe("gate (a), told (server/access/gate.js gateA)", () => {
         const results = [result("load-gate", [["The gate", "met"]]), shadowed(0, 90000, 0.43, 5123), result(GATE_A_TESTS.feed, [["Views, a step, flat out", "0.091 ms"], ["Views sent to each player", "3302 bytes a second"]], { verdict: "noted" })];
         const gate = gateA({ results, shadowReports: 0, said });
 
+        // (The nights are all that's left for the keeper to say, since the owner's ruling of 26 December 2026)
+        assert.deepEqual(SAID, ["nights"]);
         assert.deepEqual([gate.ready, gate.met, gate.of], [true, 17, 17]);
-        assert.deepEqual(one(gate, "p5").said, { by: "the server's admin", when: "2026-12-20T10:00:00.000Z" });
-        assert.match(one(gate, "p5").why, /Said done by the server's admin, 2026-12-20/);
+        assert.deepEqual(one(gate, "nights").said, { by: "the server's admin", when: "2026-12-20T10:00:00.000Z" });
+        assert.match(one(gate, "nights").why, /Said done by the server's admin, 2026-12-20/);
         // (One taken back, or one that isn't a saying, and it isn't)
-        assert.equal(gateA({ results, shadowReports: 0, said: { ...said, p3: undefined } }).ready, false);
-        assert.equal(gateA({ results, shadowReports: 0, said: { ...said, p3: true } }).ready, false);
+        assert.equal(gateA({ results, shadowReports: 0, said: { ...said, nights: undefined } }).ready, false);
+        assert.equal(gateA({ results, shadowReports: 0, said: { ...said, nights: true } }).ready, false);
+        // (One waived is met whatever's said of it, and carries no saying)
+        assert.deepEqual([one(gate, "p5").met, one(gate, "p5").said, one(gate, "p5").why], [true, undefined, `${GATE_A_WAIVED}.`]);
+        assert.equal(one(gateA({ said: { p5: { by: "x", when: "2026-12-20T10:00:00.000Z" } } }), "p5").why, `${GATE_A_WAIVED}.`);
         // (And saying so of one the server reads changes nothing)
         assert.equal(one(gateA({ said: { stage1: { by: "x", when: "2026-12-20T10:00:00.000Z" } } }), "stage1").met, false);
     });

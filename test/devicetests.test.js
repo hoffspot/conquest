@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { DEVICE_PACK, DEVICE_TESTING, DEVICE_TESTS, DeviceResults, deviceName, IPHONE_SCREENS, deviceTest, numbersOf, packOf, resultChecked, resultOf, resultsTable, testLink, verdictOf, VERDICTS } from "../client/js/app/devicetests.js";
+import { clientRuns, criticalFor, DEVICE_CRITICAL, DEVICE_PACK, DEVICE_TESTING, DEVICE_TESTS, DeviceResults, deviceName, IPHONE_SCREENS, deviceTest, netOver, numbersOf, packOf, resultChecked, resultOf, resultsTable, testLink, topologyOf, verdictOf, VERDICTS } from "../client/js/app/devicetests.js";
 import { GATHERING, Gathering } from "../client/js/app/gathering.js";
 import { MEASURE } from "../client/js/app/measure.js";
 import { measureOf } from "../client/js/app/measuring.js";
@@ -50,8 +50,8 @@ const report = (given = {}) => ({
 
 describe("the tests there are (devicetests.js DEVICE_TESTS)", () => {
     it("are the baselines, the plan's crowd checkpoints, a soak, and the world as it is: each a preset with its checks", () => {
-        assert.deepEqual(DEVICE_TESTS.map(({ id }) => id), ["solo-low", "solo-medium", "solo-high", "crowd-25-full", "crowd-100", "crowd-100-casting", "soak-crowd", "here"]);
-        assert.deepEqual([...new Set(DEVICE_TESTS.map(({ group }) => group))], ["Baseline", "Crowd", "Soak", "Here"]);
+        assert.deepEqual(DEVICE_TESTS.map(({ id }) => id), ["solo-low", "solo-medium", "solo-high", "crowd-25-full", "crowd-100", "crowd-100-casting", "soak-crowd", "here", "p2-shadow", "p3-mirror", "p4-forecast", "p5-session"]);
+        assert.deepEqual([...new Set(DEVICE_TESTS.map(({ group }) => group))], ["Baseline", "Crowd", "Soak", "Here", "Checkpoint"]);
 
         for (const test of DEVICE_TESTS) {
             assert.match(test.id, /^[a-z0-9-]{3,40}$/, "a measured run's name too");
@@ -64,7 +64,8 @@ describe("the tests there are (devicetests.js DEVICE_TESTS)", () => {
 
             for (const check of test.checks) {
                 assert.ok(Number.isFinite(check.most ?? check.least), `${test.id} ${check.key}`);
-                assert.ok(!check.against || deviceTest(check.against)?.link, `${test.id} ${check.key}`);
+                // (Set against a test that can be run: one of the pack's, or one measured where the player is)
+                assert.ok(!check.against || deviceTest(check.against)?.link || deviceTest(check.against)?.here, `${test.id} ${check.key}`);
             }
         }
 
@@ -394,6 +395,12 @@ describe("the results a server keeps (server/storage/devicetests.js)", () => {
             assert.equal((await tests.add(many)).kept, DEVICE_TESTING.sent);
             assert.ok(DEVICE_RESULTS.kept >= 200);
             assert.ok(JSON.stringify(many.slice(0, DEVICE_TESTING.sent)).length < DEVICE_RESULTS.bytes, "a full sending fits");
+
+            // (And of the longest there are: a checkpoint's, with the link's numbers and all a device tells of itself, every word as long as it may be)
+            const long = "x".repeat(80);
+            const full = resultOf(deviceTest("p2-shadow"), report({ net: LINK, device: { ...PHONE, gpu: long, connection: long, link: long, view: long, buffer: long } }));
+
+            assert.ok(JSON.stringify(Array.from({ length: DEVICE_TESTING.sent }, () => full)).length < DEVICE_RESULTS.bytes, "and a full sending of the longest");
         } finally {
             await rm(folder, { recursive: true, force: true });
         }
@@ -414,6 +421,155 @@ describe("the results a server keeps (server/storage/devicetests.js)", () => {
         assert.equal(maySendTests("everyone", { kind: "anyone" }), false);
         assert.equal(maySendTests("everyone", { kind: "player", world: "w1", player: null, role: "player" }), false);
         assert.equal(maySendTests("staff", null), false);
+    });
+});
+
+// A phone as the game tells of it (game.deviceAbout), and a link over a run (netOver's)
+const PHONE = { ...IPHONE, gpu: "Apple GPU", view: "393x659", buffer: "1179x1977", cores: 6, memoryGB: null, touch: 5, texture: 16384, connection: "cellular", link: "4g", downlink: 9.5, linkRtt: 50, saveData: false, installed: true };
+const LINK = { netcode: "lockstep", rtt: 48.12, rttWorst: 90, late: 12.4, kbIn: 9.766, resyncs: 0, astray: 0, dropped: 0, hidden: 1, forecast: { looks: 120, mirrored: 0, small: 3, big: 1, snaps: 0, timed: 5, most: 1.234 }, shadow: { compared: 5900, differences: 0 } };
+
+describe("the phone checkpoints as runs a device plays itself (devicetests.js DEVICE_CRITICAL, criticalFor, netOver, topologyOf, clientRuns)", () => {
+    it("lists the runs waited on from real devices, each one of the tests measured where the player is, with what's wanted, why and since when", () => {
+        assert.deepEqual(DEVICE_CRITICAL.map(({ id, test }) => [id, test]), [["phone-p2", "p2-shadow"], ["phone-p3", "p3-mirror"], ["phone-p4", "p4-forecast"], ["phone-p5", "p5-session"]]);
+        assert.equal(new Set(DEVICE_CRITICAL.map(({ id }) => id)).size, DEVICE_CRITICAL.length);
+
+        for (const entry of DEVICE_CRITICAL) {
+            const test = deviceTest(entry.test);
+
+            assert.ok(test?.here && test.link === null, `${entry.id}: measured where the player is`);
+            assert.ok(entry.wanted.length > 20 && entry.why.length > 10, entry.id);
+            assert.match(entry.since, /^\d{4}-\d{2}-\d{2}$/);
+            assert.ok(!Number.isNaN(Date.parse(entry.since)), entry.id);
+            assert.ok(Object.isFrozen(entry));
+        }
+
+        // (None of them is of the pack: the pack's are from the quick start, alone)
+        assert.ok(DEVICE_PACK.every((id) => !DEVICE_CRITICAL.some(({ test }) => test === id)));
+        assert.equal(DEVICE_PACK.length, 7);
+    });
+
+    it("a checkpoint says how its world must be played, what it asks switched on, and what the player's to do", () => {
+        const told = (id) => [deviceTest(id).needs, deviceTest(id).asks, deviceTest(id).minutes];
+
+        assert.deepEqual(["p2-shadow", "p3-mirror", "p4-forecast", "p5-session"].map(told), [["lockstep", "shadow", 5], ["lockstep", "mirror", 4], ["replicated", null, 5], ["replicated", null, 10]]);
+
+        for (const test of DEVICE_TESTS.filter(({ group }) => group === "Checkpoint")) {
+            assert.ok(test.doing.length > 20, test.id);
+        }
+
+        // (The world as it is asks nothing of it)
+        assert.deepEqual([deviceTest("here").needs, deviceTest("here").asks], [undefined, undefined]);
+    });
+
+    it("plays in a world those it can, and says why of the rest: nothing where the game isn't on a world server", () => {
+        const ids = (of) => of.map((each) => (each.test ?? each).id);
+
+        assert.deepEqual([ids(criticalFor("lockstep").run), ids(criticalFor("lockstep").left)], [["p2-shadow", "p3-mirror"], ["p4-forecast", "p5-session"]]);
+        assert.deepEqual([ids(criticalFor("replicated").run), ids(criticalFor("replicated").left)], [["p4-forecast", "p5-session"], ["p2-shadow", "p3-mirror"]]);
+        assert.match(criticalFor("lockstep").left[0].why, /needs a replicated world, and this one's lockstep/);
+        assert.deepEqual([criticalFor(null).run, criticalFor(null).left.length], [[], 4]);
+        assert.match(criticalFor(null).left[0].why, /only in a world on a world server/);
+        // (One whose test isn't measured where the player is, or isn't a test, is no run)
+        assert.deepEqual(criticalFor("lockstep", [{ id: "x", test: "solo-low" }, { id: "y", test: "nothing" }]), { run: [], left: [] });
+        assert.deepEqual(criticalFor("lockstep", []), { run: [], left: [] });
+    });
+
+    it("reckons a link over a run from the game's word of it as it began and as it ended", () => {
+        const began = { netcode: "replicated", rtt: 60, trips: [60], late: 4, heard: 100000, resyncs: 1, astray: 0, dropped: 2, hidden: 3, forecast: { looks: 10, mirrored: 0, small: 1, big: 0, snaps: 0, timed: 2, most: 0.8 }, shadow: null };
+        const ended = { netcode: "replicated", rtt: 48, trips: [40, 90, 45], late: 12, heard: 100000 + 300 * 2048, resyncs: 3, astray: 0, dropped: 7, hidden: 4, forecast: { looks: 130, mirrored: 0, small: 4, big: 1, snaps: 0, timed: 9, most: 1.5 }, shadow: null };
+
+        assert.deepEqual(netOver(began, ended, 300), { netcode: "replicated", rtt: 48, rttWorst: 90, late: 12, kbIn: 2, resyncs: 2, astray: 0, dropped: 5, hidden: 1, forecast: { looks: 120, mirrored: 0, small: 3, big: 1, snaps: 0, timed: 7, most: 1.5 }, shadow: null });
+        // (A shadow's count is its own, begun with the run)
+        assert.deepEqual(netOver(null, { ...ended, shadow: { compared: 5900, differences: 2 } }, 300).shadow, { compared: 5900, differences: 2 });
+        // (In a world of its own there's no link; with nothing told as it began, all of it counts; no time, no rate)
+        assert.equal(netOver(began, null, 300), null);
+        assert.equal(netOver(null, ended, 300).resyncs, 3);
+        assert.equal(netOver(began, ended, 0).kbIn, null);
+        assert.equal(netOver(began, { netcode: 7, heard: "x" }, 300).netcode, null);
+    });
+
+    it("keeps the link's numbers in a result of a run in a world joined, and judges a checkpoint by them", () => {
+        const numbers = numbersOf(report({ net: LINK }));
+
+        assert.deepEqual(
+            Object.fromEntries(Object.entries(numbers).filter(([key]) => !Object.hasOwn(numbersOf(report()), key))),
+            { netcode: "lockstep", rtt: 48.1, rttWorst: 90, late: 12.4, kbIn: 9.77, shadowCompared: 5900, shadowDiffers: 0, forecastLooks: 120, forecastMirrored: 0, forecastSmall: 3, forecastBig: 1, forecastSnaps: 0, forecastMost: 1.23, resyncs: 0, astray: 0, dropped: 0, hidden: 1 },
+        );
+
+        const of = (id, net) => Object.fromEntries(verdictOf(deviceTest(id), numbersOf(report({ minutes: deviceTest(id).minutes, net: { ...LINK, ...net } })), { "p2-shadow": { p95: 20 } }).checks.map(({ key, verdict }) => [key, verdict]));
+
+        assert.deepEqual([of("p2-shadow").held, of("p2-shadow").differs, of("p2-shadow").heard], ["pass", "pass", "pass"]);
+        assert.equal(of("p2-shadow", { shadow: { compared: 5900, differences: 1 } }).differs, "fail");
+        assert.equal(of("p2-shadow", { shadow: { compared: 0, differences: 0 } }).held, "fail");
+        // (No shadow kept, the server sending none: not judged, and so not passed)
+        assert.equal(of("p2-shadow", { shadow: null }).held, "noted");
+        // (Over the line a client's held to at gate (a): told, amber at the worst)
+        assert.equal(of("p2-shadow", { kbIn: 26 }).heard, "amber");
+        assert.deepEqual([of("p3-mirror").mirrored, of("p3-mirror", { forecast: { ...LINK.forecast, mirrored: 40 } }).mirrored], ["fail", "pass"]);
+        assert.deepEqual([of("p3-mirror").copy, verdictOf(deviceTest("p3-mirror"), numbersOf(report({ net: LINK })), {}).checks.find(({ key }) => key === "copy").verdict], ["pass", "noted"]);
+        assert.deepEqual([of("p4-forecast").moved, of("p4-forecast", { forecast: { ...LINK.forecast, looks: 0 } }).moved], ["pass", "fail"]);
+        assert.deepEqual([of("p5-session").away, of("p5-session").again, of("p5-session", { resyncs: 2 }).again], ["pass", "amber", "pass"]);
+    });
+
+    it("keeps of a device what kind it is, never which one: its system, browser, graphics card, screen and connection", () => {
+        const kept = topologyOf(PHONE);
+
+        assert.deepEqual(kept, { system: "iOS", browser: "Safari 18", gpu: "Apple GPU", screen: "393x852", view: "393x659", buffer: "1179x1977", connection: "cellular", link: "4g", ratio: 3, cores: 6, memoryGB: null, touch: 5, texture: 16384, downlink: 9.5, linkRtt: 50, saveData: false, installed: true });
+        // (The agent itself isn't kept, nor anything else it's given)
+        assert.ok(!JSON.stringify(topologyOf({ ...PHONE, name: "Tess's phone", address: "10.0.0.7" })).match(/Mozilla|Tess|10\.0/));
+        assert.deepEqual([topologyOf(MAC).system, topologyOf(MAC).browser], ["macOS", "Safari 18"]);
+        assert.equal(topologyOf({ agent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36" }).browser, "Chrome 131");
+        // (Checked as it's kept: a word no longer than 80, a number, so or not; and what's kept is kept the same again)
+        assert.deepEqual(topologyOf({ gpu: "x".repeat(200), cores: "many", saveData: "yes", touch: 5 }), { ...Object.fromEntries(Object.keys(kept).map((key) => [key, null])), gpu: "x".repeat(80), touch: 5 });
+        assert.deepEqual(topologyOf(kept), kept);
+        assert.equal(topologyOf(null), null);
+        assert.equal(topologyOf({}), null);
+
+        // (A result has it, and a result checked keeps it and the link's numbers; one of a run alone has no link's numbers)
+        const result = resultOf(deviceTest("p2-shadow"), report({ net: LINK, device: PHONE }));
+        const checked = resultChecked(JSON.parse(JSON.stringify(result)));
+
+        assert.deepEqual(result.topology, kept);
+        assert.deepEqual(checked, JSON.parse(JSON.stringify(result)));
+        assert.equal(resultChecked({ ...JSON.parse(JSON.stringify(result)), topology: { gpu: 7, agent: "x" } }).topology, null);
+        assert.ok(!Object.hasOwn(resultChecked(JSON.parse(JSON.stringify(resultOf(deviceTest("solo-low"), report())))).numbers, "rtt"));
+    });
+
+    it("tells what's come in by device and in all, and for each run waited on", () => {
+        const at = (minute) => new Date(Date.UTC(2026, 11, 26, 10, minute));
+        const one = (id, minute, given = {}, device = PHONE) => resultOf(deviceTest(id), report({ minutes: deviceTest(id).minutes, net: { ...LINK, ...given }, device }), { at: at(minute), id: `r${minute}-${id}` });
+        const told = clientRuns([one("p2-shadow", 1), one("p2-shadow", 9, { rtt: 80, kbIn: 14, shadow: { compared: 100, differences: 2 } }), one("p4-forecast", 5, { netcode: "replicated" }, { ...MAC, gpu: "Apple M2", connection: "wifi" })]);
+
+        assert.deepEqual(told.devices.map(({ device, runs }) => [device, runs]), [["iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)", 2], ["Mac, Safari", 1]]);
+        assert.deepEqual([told.devices[0].topology.gpu, told.devices[0].connections, told.devices[0].netcodes, told.devices[0].differences], ["Apple GPU", ["cellular"], ["lockstep"], 2]);
+        assert.deepEqual([told.devices[0].rtt, told.devices[0].kbIn], [{ median: 48.1, worst: 80 }, { median: 9.77, worst: 14 }]);
+        assert.deepEqual([told.devices[0].last, told.devices[0].fail], [at(9).toISOString(), 1]);
+        assert.deepEqual([told.devices[1].netcodes, told.devices[1].connections], [["replicated"], ["wifi"]]);
+        assert.deepEqual([told.statistics.results, told.statistics.devices, told.statistics.differences, told.statistics.compared, told.statistics.rtt.worst], [3, 2, 2, 11900, 80]);
+        assert.deepEqual(told.critical.map(({ id, runs, devices, last }) => [id, runs, devices, last]), [["phone-p2", 2, 1, "fail"], ["phone-p3", 0, 0, null], ["phone-p4", 1, 1, told.critical[2].last], ["phone-p5", 0, 0, null]]);
+        assert.ok(told.critical.every(({ label, wanted, since }) => label && wanted && since));
+        // (Of nothing: nothing, and every run still waited on)
+        assert.deepEqual([clientRuns([]).devices, clientRuns([]).statistics.results, clientRuns([]).critical.length], [[], 0, 4]);
+    });
+
+    it("the overlay has Capture Critical Testing Data with Run Critical Tests, and the page plays them in turn where the player is", () => {
+        const main = source("main.js");
+        const debug = source("app/debug.js");
+
+        assert.match(debug, /id: "debugcritical", disabled: DEVICE_CRITICAL\.length === 0,[^\n]*onclick: \(\) => this\.tests\?\.critical\(\) \},\n\s+"Run Critical Tests",/);
+        assert.match(debug, /element\("label", \{ class: "field" \}, "Capture Critical Testing Data", critical\)/);
+        assert.match(main, /const \{ run, left \} = criticalFor\(worldNetcode\(\)\);/);
+        assert.match(main, /const worldNetcode = \(\) => \(state\.onServer && state\.game\?\.remote \? \(state\.game\.viewed \? "replicated" : "lockstep"\) : null\);/);
+        // (What a test asks is switched on as it begins and off as it ends, unless the page's own link asked for it)
+        assert.match(main, /if \(test\.asks && !params\.has\(test\.asks\)[^\n]*\{\n[^\n]*\n\s+if \(test\.asks === "mirror"\) \{\n\s+state\.game\.remote\.drawing\(true\);\n\s+\} else \{\n\s+state\.game\.remote\.shadowing\(true\);/);
+        assert.match(main, /results\.add\(result\);\n\s+measureAsked = null;\n\s+window\.pellagos\.tested = result;\n\s+testAsksEnd\(\);/);
+        assert.match(main, /state\.game\?\.remote\?\.shadowing\(false\);/);
+        // (The next begun a moment after one ends)
+        assert.match(main, /setTimeout\(\(\) => testHere\(following\), DEVICE_TESTING\.pause\);/);
+        // (A measured run says its link over the run, and the game its device's topology)
+        assert.match(source("app/measuring.js"), /net = netOver\(this\.#net, this\.game\?\.netAbout\?\.\(\) \?\? null,/);
+        assert.match(source("app/game.js"), /netcode: this\.viewed \? "replicated" : "lockstep",/);
+        assert.match(main, /state\.game\.aways \+= 1;/);
     });
 });
 
@@ -449,7 +605,8 @@ describe("how the page and the debug overlay run them (main.js, app/debug.js)", 
     it("results waiting are sent on coming into a world on a server that's said it takes this player's; one measured here starts at once", () => {
         assert.match(main, /if \(entered\.deviceTests === true\) \{\n\s+sendTests\(client, entered\);/);
         assert.match(main, /client\.reportTests\(\{ world: entered\.world, session: entered\.session, results: unsent\.map\(/);
-        assert.match(main, /measureAsked = \{ name: test\.id, minutes: test\.minutes, test: test\.id \};/);
+        assert.match(main, /measureAsked = \{ name: test\.id, minutes, test: test\.id \};/);
+        assert.match(main, /const minutes = Number\(params\.get\("quick"\)\) > 0 \? Number\(params\.get\("quick"\)\) : test\.minutes;/);
         assert.match(main, /if \(!params\.has\("measure"\) && !measureAsked\) \{\n\s+return;/);
         assert.match(main, /game\.gather\(asked, \{ casting: params\.has\("casting"\) \}\);/);
         assert.match(source("app/servers.js"), /this\.#call\("POST", `\/worlds\/\$\{world\}\/tests`, \{ session, body: \{ results \} \}\)/);
