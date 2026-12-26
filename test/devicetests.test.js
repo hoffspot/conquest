@@ -560,7 +560,7 @@ describe("the phone checkpoints as runs a device plays itself (devicetests.js DE
         assert.match(debug, /id: "debugcritical", disabled: DEVICE_CRITICAL\.length === 0,[^\n]*onclick: \(\) => this\.tests\?\.critical\(\) \},\n\s+"Run Critical Tests",/);
         assert.match(debug, /element\("label", \{ class: "field" \}, "Capture Critical Testing Data", critical\)/);
         assert.match(main, /const \{ run, left \} = criticalFor\(worldNetcode\(\)\);/);
-        assert.match(main, /const worldNetcode = \(\) => \(state\.onServer && state\.game\?\.remote \? \(state\.game\.viewed \? "replicated" : "lockstep"\) : null\);/);
+        assert.match(main, /const worldNetcode = \(\) => \(state\.onServer && state\.game\?\.remote \? state\.game\.remote\.counts\.netcode : null\);/);
         // (What a test asks is switched on as it begins and off as it ends, unless the page's own link asked for it)
         assert.match(main, /if \(test\.asks && !params\.has\(test\.asks\)[^\n]*\{\n[^\n]*\n\s+if \(test\.asks === "mirror"\) \{\n\s+state\.game\.remote\.drawing\(true\);\n\s+\} else \{\n\s+state\.game\.remote\.shadowing\(true\);/);
         assert.match(main, /results\.add\(result\);\n\s+measureAsked = null;\n\s+window\.pellagos\.tested = result;\n\s+testAsksEnd\(\);/);
@@ -569,7 +569,10 @@ describe("the phone checkpoints as runs a device plays itself (devicetests.js DE
         assert.match(main, /setTimeout\(\(\) => testHere\(following\)\.then\(\(began\) => \(criticalLeft = began \? criticalLeft : null\)\), DEVICE_TESTING\.pause\);/);
         // (A measured run says its link over the run, and the game its device's topology)
         assert.match(source("app/measuring.js"), /net = netOver\(this\.#net, this\.game\?\.netAbout\?\.\(\) \?\? null,/);
-        assert.match(source("app/game.js"), /netcode: this\.viewed \? "replicated" : "lockstep",/);
+        // (The link's own numbers through the seam, core/remote.js `counts`: each link says how it's played)
+        assert.match(source("app/game.js"), /\.\.\.remote\.counts,/);
+        assert.match(source("core/netplay.js"), /get counts\(\) \{\s+return \{\s+netcode: "lockstep",/);
+        assert.match(source("core/viewing.js"), /return \{ \.\.\.super\.counts, netcode: "replicated" \};/);
         assert.match(main, /state\.game\.aways \+= 1;/);
     });
 });

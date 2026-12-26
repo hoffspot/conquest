@@ -1474,7 +1474,7 @@ async function sendTests(client, entered, { asked = false } = {}) {
 
 // How the world the player's in is played, in one on a world server ("lockstep" or "replicated");
 // null anywhere else
-const worldNetcode = () => (state.onServer && state.game?.remote ? (state.game.viewed ? "replicated" : "lockstep") : null);
+const worldNetcode = () => (state.onServer && state.game?.remote ? state.game.remote.counts.netcode : null);
 
 // Run Critical Tests (the debug overlay's; app/devicetests.js DEVICE_CRITICAL): the tests still
 // to run after the one under way (null with none begun so), and all that were to run

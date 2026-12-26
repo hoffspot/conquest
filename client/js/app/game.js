@@ -2400,17 +2400,10 @@ export class Game {
         }
 
         return {
-            netcode: this.viewed ? "replicated" : "lockstep",
-            rtt: remote.rtt ?? null,
-            trips: [...(remote.trips ?? [])].slice(-32),
-            late: remote.jitter ?? null,
+            ...remote.counts,
             heard: Object.values(remote.received ?? {}).reduce((sum, each) => sum + (Number.isFinite(each) ? each : 0), 0),
-            resyncs: remote.resyncs ?? 0,
-            astray: remote.desyncs ?? 0,
-            dropped: remote.dropped ?? 0,
             hidden: this.aways,
             forecast: this.forecast ? { ...this.forecast.corrections } : null,
-            shadow: remote.shadow ? { compared: remote.shadow.counts.compared, differences: remote.shadow.differences } : null,
         };
     }
 

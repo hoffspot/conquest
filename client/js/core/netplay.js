@@ -3098,6 +3098,25 @@ export class Joining {
     }
 
     /**
+     * The link's own numbers, as a measured run reads them at its start and its end (the seam's
+     * `counts`; app/game.js netAbout): how it's played, a word there and back (smoothed, and the
+     * latest few), how late steps come, how often the world was taken again or the copy went
+     * astray, what was dropped, and what a shadow's held its frames to.
+     */
+    get counts() {
+        return {
+            netcode: "lockstep",
+            rtt: this.rtt ?? null,
+            trips: [...(this.trips ?? [])].slice(-32),
+            late: this.jitter ?? null,
+            resyncs: this.resyncs ?? 0,
+            astray: this.desyncs ?? 0,
+            dropped: this.dropped ?? 0,
+            shadow: this.shadow ? { compared: this.shadow.counts.compared, differences: this.shadow.differences } : null,
+        };
+    }
+
+    /**
      * How long a word to the host and back's taken lately (ms), as the HUD's orb shows it: the
      * middle of the latest LATELY round trips (of an even few, the quicker), or null till one's
      * timed. (Not `rtt`, which is smoothed over many, and so slow to forget the first, often held
