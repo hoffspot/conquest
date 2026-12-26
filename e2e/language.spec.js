@@ -88,11 +88,11 @@ for (const [device, viewport] of [["a phone held upright", { width: 390, height:
         expect((await page.locator("#newbutton").boundingBox()).y).toBeGreaterThan(below.y);
 
         // What's topmost at each flag's middle is the flag's own button: nothing lies over it
-        expect(await flags(page).evaluateAll((buttons) => buttons.map((button) => {
+        expect((await flags(page).evaluateAll((buttons) => buttons.map((button) => {
             const { x, y, width, height } = button.getBoundingClientRect();
 
             return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-        }).slice(0, whole.length))).toEqual(whole.map(() => true));
+        }))).slice(0, whole.length)).toEqual(whole.map(() => true));
 
         // The one in use ringed (its flag's shadow a ring, the others' a thin edge), and the
         // keyboard's focus shown: Tab from one flag reaches the next
@@ -141,19 +141,24 @@ test.describe("on a phone too narrow for every flag", () => {
         // (The page itself is no wider for them)
         expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.querySelector("#title .card").scrollWidth - document.querySelector("#title .card").clientWidth])).toEqual([320, 0]);
 
-        // A finger's drag to the left, as the browser takes one
+        // A finger's drags to the left, as the browser takes them: the row goes along with each, to its end
         const box = await page.locator("#titlelanguage").boundingBox();
         const middle = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
         const client = await page.context().newCDPSession(page);
 
-        await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [middle] });
+        for (let drags = 0, at = 0; at < start.most; drags++) {
+            expect(drags).toBeLessThan(6);
+            await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [middle] });
 
-        for (let by = 8; by <= 96; by += 8) {
-            await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: middle.x - by, y: middle.y }] });
+            for (let by = 8; by <= 96; by += 8) {
+                await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: middle.x - by, y: middle.y }] });
+            }
+
+            await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+            await expect.poll(async () => (await row(page)).at).toBeGreaterThan(Math.min(at + 60, start.most - 1));
+            ({ at } = await row(page));
         }
 
-        await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-        await expect.poll(async () => (await row(page)).at).toBe(start.most);
         expect((await row(page)).edges).toEqual(["more-before"]);
         expect((await row(page)).whole).toContain("id");
 
@@ -162,6 +167,15 @@ test.describe("on a phone too narrow for every flag", () => {
         await page.mouse.down();
         await page.mouse.move(middle.x + 60, middle.y, { steps: 4 });
         await page.mouse.move(middle.x + 100, middle.y, { steps: 4 });
+        expect((await row(page)).at).toBe(start.most - 100);
+        // (Held on to past the row's own edge)
+        await page.mouse.move(middle.x + start.most + 10, middle.y, { steps: 6 });
+        expect((await row(page)).at).toBe(0);
+        await page.mouse.move(middle.x + 100, middle.y);
+        await page.mouse.up();
+        await page.mouse.move(middle.x, middle.y);
+        await page.mouse.down();
+        await page.mouse.move(middle.x + start.most + 10, middle.y, { steps: 6 });
         await page.mouse.up();
         expect((await row(page)).at).toBe(0);
         expect(await page.evaluate(() => [window.stayed, JSON.parse(localStorage.getItem("pellagos.settings") ?? "{}").language ?? ""])).toEqual([true, ""]);
