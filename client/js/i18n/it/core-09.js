@@ -109,7 +109,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Serpent-priest": "Sacerdote del serpente",
     "Serpent-priestess": "Sacerdotessa del serpente",
     "Shaman": "Sciamano",
-    "Villager": "Abitante del villaggio",
+    "Villager": "Paesano",
     "Townswoman": "Cittadina",
     "Townsman": "Cittadino",
     "a bandits' camp": "un accampamento di banditi",

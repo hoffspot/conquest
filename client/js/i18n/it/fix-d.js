@@ -77,7 +77,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Sweeper##a woman": "Spazzina",
     "Servant##a woman": "Servitrice",
     "Groom##a woman": "Palafreniera",
-    "Villager##a woman": "Abitante del villaggio",
+    "Villager##a woman": "Paesana",
     "Townsfolk##a woman": "Gente del posto",
     "Patron##a woman": "Avventrice",
     "Pedlar##a woman": "Venditrice ambulante",

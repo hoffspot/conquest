@@ -107,7 +107,7 @@ know are worded the same way. `##a woman`: feminine.
 | English | Italiano | Note |
 | --- | --- | --- |
 | the wilds | le terre selvagge | |
-| capital, seat / city / town, market town / village | capitale / città / borgo, borgo mercantile / villaggio | |
+| capital, seat / city / town, market town / village | capitale / città / borgo, borgo mercantile / villaggio | a villager: paesano, paesana |
 | folk | gente (f.) | |
 | adventurers' guild / branch | gilda degli avventurieri / sede della gilda | |
 | standing / merit / card | reputazione (f.) / merito (m.) / tessera (f.) | |

@@ -203,7 +203,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "the {adj} Delve": "Galian {adj}",
     "Weeping": "Meratap",
     "Echoing": "Bergema",
-    "Black": "Hitam",
+    "Black": "Kelam",
     "Dripping": "Menetes",
     "Hollow": "Hampa",
     "Gnawed": "Tergerogoti",

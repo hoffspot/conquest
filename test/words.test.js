@@ -777,9 +777,9 @@ describe("What someone is, said of a woman (app/titles.js), and ids that have wo
             }
         }
 
-        // (Those each must tell apart; a merchant's, German and French: docs/LANGUAGES.md has why not Spanish)
+        // (Those each must tell apart; a merchant's, German, French and Portuguese: docs/LANGUAGES.md has why not Spanish, and Italian's "mercante" is either)
         for (const code of ["es", "de", "fr", "pt-BR", "it"]) {
-            for (const title of ["Blacksmith", "Priest", "Villager", "warrior", ...(code === "es" ? [] : ["Merchant"])]) {
+            for (const title of ["Blacksmith", "Priest", "Villager", "warrior", ...(["es", "it"].includes(code) ? [] : ["Merchant"])]) {
                 assert.ok(apart(code, title), `${code} says "${title}" the same of a woman`);
             }
 
