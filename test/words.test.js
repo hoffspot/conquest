@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { filled, known, LANGUAGES, languageOf, listed, listOf, lower, lowerFirst, MARKED, MARKS, REMEMBERED, setWords, t, TIDIED, tr, w, worded } from "../client/js/core/words.js";
 import { ATTRIBUTES, INLINE, numbered, pageKeys, pageUnits, plain, readSentence } from "../client/js/app/pagewords.js";
-import { beyond } from "../client/js/app/carousel.js";
+import { beyond, NUDGE, nudgeOf } from "../client/js/app/carousel.js";
 import { addressWithout, languageFor, languageLink, WORDED_PAGES } from "../client/js/app/language.js";
 import { FLAG_SIZE, flagOf, hasFlag } from "../client/js/app/flags.js";
 import { MANIFEST } from "../client/js/app/manifest.js";
@@ -633,6 +633,12 @@ describe("Every language (client/js/i18n)", () => {
         assert.deepEqual(beyond({ scrollLeft: 20, scrollWidth: 320, clientWidth: 270 }), { before: true, after: true });
         assert.deepEqual(beyond({ scrollLeft: 49.4, scrollWidth: 320, clientWidth: 270 }), { before: true, after: false });
         assert.deepEqual(beyond({ scrollLeft: 0, scrollWidth: 320, clientWidth: 320 }), { before: false, after: false });
+
+        // It slides towards what's after it to show there's more, or before it at its end; not at all with neither
+        assert.equal(nudgeOf({ before: false, after: true }), -NUDGE.by);
+        assert.equal(nudgeOf({ before: true, after: true }), -NUDGE.by);
+        assert.equal(nudgeOf({ before: true, after: false }), NUDGE.by);
+        assert.equal(nudgeOf({ before: false, after: false }), 0);
     });
 
     test("the game's keys are found in its page and its code, and not in what a player never reads", async () => {

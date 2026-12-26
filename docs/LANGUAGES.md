@@ -38,8 +38,10 @@ is where its terms are settled.
   language in `LANGUAGES`, in its order from the left (English, what a new player's given, then
   Japanese, Spanish and the rest), at the top of the title's card, where they're seen without
   scrolling the card on a phone either way up. Where the card's too narrow for them all (a phone
-  under about 375 points across), the row runs past its right edge, faded there, and is dragged
-  along by a finger or a mouse (`client/js/app/carousel.js`, `.title-language`); a drag presses
+  held upright), the row runs past its right edge, faded there, and is dragged
+  along by a finger or a mouse (`client/js/app/carousel.js`, `.title-language`). To show there's
+  more, it slides a little towards the rest and bounces back a moment after the title's seen, and
+  once again if it's not been touched (`NUDGE`; never with less motion asked for). A drag presses
   nothing, and the one in use, and one the keyboard or a controller reaches, are brought into view. Each is named by the language's own name, never
   translated (its `aria-label`, and its `title`: what a mouse over it shows; a touch screen has no
   such thing, so the name's there for a screen reader), with its `lang`; the one in use is pressed

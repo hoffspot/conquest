@@ -9846,6 +9846,38 @@ test("tapping someone walks the player up to talk: their name and what they are,
     await page.keyboard.press("Escape");
 });
 
+test("the pack open on a phone: the tip a game starts with, and the names over creatures, aren't seen through the paperdoll's box; its Skills open, or the pack shut, they're back", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/?play&seed=12&lang=id");
+    await playing(page);
+
+    // (The tip kept from fading, however long the game's taken; Indonesian's as tall as any)
+    await page.addStyleTag({ content: "#hud .hint { animation: none !important; }" });
+
+    const seen = () => page.evaluate(() => ["#hint", "#floaters"].map((id) => document.querySelector(id).checkVisibility({ visibilityProperty: true })));
+
+    expect(await seen()).toEqual([true, true]);
+    await page.locator("#packbutton").click();
+
+    // (It does lie under the box, and would be seen there)
+    const [tip, box] = await Promise.all(["#hint", ".pack .doll-view"].map((id) => page.locator(id).evaluate((element) => {
+        const { top, bottom } = element.getBoundingClientRect();
+
+        return { top, bottom };
+    })));
+
+    expect(tip.top).toBeLessThan(box.bottom);
+    expect(tip.bottom).toBeGreaterThan(box.top);
+    expect(await seen()).toEqual([false, false]);
+
+    await page.locator(".pack-tab").nth(1).click();
+    expect(await seen()).toEqual([true, true]);
+    await page.locator(".pack-tab").nth(0).click();
+    expect(await seen()).toEqual([false, false]);
+    await page.locator(".pack-close").click();
+    expect(await seen()).toEqual([true, true]);
+});
+
 test("the pack's paperdoll: the player drawn among their gear; tapped, a piece says what it does; held, it goes on or comes off; a two-handed weapon greys out the other hand", async ({ page }) => {
     // A saved game whose hero carries a sword, a fine kite shield and an orc's helm, their staff in hand
     await page.addInitScript((save) => {
