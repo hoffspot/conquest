@@ -126,7 +126,7 @@ describe("the critical tests' runner (server/criticaltests.js CriticalRunner)", 
         const first = critical.start({ by: "the keeper" });
 
         assert.deepEqual([first.going, first.minutes, first.now.at, first.now.of, first.now.entry, first.now.by], [true, serverTest("step-budget").minutes + 31 + serverTest("view-budget").minutes, 1, 3, "a-test", "the keeper"]);
-        assert.deepEqual(first.entries.map(({ id, kind, title }) => [id, kind, title]), [["a-test", "test", "The step budget"], ["a-soak", "performance", "25 players from views alone for 30 minutes, starting fights"], ["another", "test", "The view feed, flat out"]]);
+        assert.deepEqual(first.entries.map(({ id, kind, title }) => [id, kind, title]), [["a-test", "test", "The step budget"], ["a-soak", "performance", "25 players from views alone for 30 minutes, starting fights, the summary and arrivals paced by the second"], ["another", "test", "The view feed, flat out"]]);
         assert.throws(() => critical.start(), /going already/);
 
         await going(serverTests);

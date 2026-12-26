@@ -19,11 +19,11 @@
 /** A KB, as the soaks count one (scripts/view-soak.js VIEW_SOAK.bytes): 1,024 bytes, so a run's said the same here as in its own report. */
 export const KB = 1024;
 
-/** Gate (a)'s numbers: the dark views' cost at 8 players (ms a step on the mean, bytes a second each player), the nights of shadow asked for and their bot-hours, the days a player's shadow report counts against it. */
+/** Gate (a)'s numbers: the view feed's cost at 8 players, flat out (ms a step on the mean, bytes a second each player), the nights of shadow asked for and their bot-hours, the days a player's shadow report counts against it. */
 export const GATE_A = Object.freeze({ viewsMs: 0.5, viewsBytes: 20 * KB, nights: 7, botHours: 100, reportDays: 7 });
 
 /** The server tests gate (a) reads (servertests.js SERVER_TESTS' ids). */
-export const GATE_A_TESTS = Object.freeze({ stage1: "load-gate", shadow: "soak-shadow" });
+export const GATE_A_TESTS = Object.freeze({ stage1: "load-gate", shadow: "soak-shadow", feed: "view-budget" });
 
 /** The kinds of condition. */
 export const GATE_KINDS = Object.freeze(["read", "build", "said"]);
@@ -37,7 +37,11 @@ export const GATE_A_CONDITIONS = Object.freeze(
     [
         { id: "stage1", kind: "read", test: GATE_A_TESTS.stage1, what: "Stage 1's gate passed on the Mac (the plan's 1-14)" },
         { id: "shadow", kind: "read", test: GATE_A_TESTS.shadow, what: "A shadow soak with nothing differing: every frame held to a lockstep copy, no one missing or misplaced, no event that must be heard left out" },
-        { id: "dark-cost", kind: "read", test: GATE_A_TESTS.shadow, what: `Dark views cost no more than ${GATE_A.viewsMs} ms of a step on the mean at 8 players, and ${GATE_A.viewsBytes / KB} KB a second each player` },
+        // (In `dark-cost`'s place, an id not to be used again: that read the shadow soak's views,
+        // which a computer that runs a mostly idle thread slowly says dearer than the work is: the
+        // Mac's soak 0.77 ms, its feed flat out 0.091. The owner's ruling, 25 December 2026: the
+        // flat-out measure is the one read)
+        { id: "feed-cost", kind: "read", test: GATE_A_TESTS.feed, what: `The view feed costs no more than ${GATE_A.viewsMs} ms of a step on the mean at 8 players, measured flat out, and ${GATE_A.viewsBytes / KB} KB a second each player` },
         { id: "shadow-reports", kind: "read", what: `No player's game has reported its shadow differing in the last ${GATE_A.reportDays} days` },
         { id: "welcome", kind: "build", held: "test/viewwelcome.test.js", what: "The welcome of a game sent views is no more than 64 KB, built in no more than 5 ms" },
         { id: "forecast", kind: "build", held: "test/forecast.test.js", what: "The forecast's limits hold over the mirror at 150 and 300 ms" },
@@ -104,18 +108,18 @@ const READ = Object.freeze({
 
         return { met: true, why: `Nothing differed in ${compared} frames held (${hadOf(result)}).` };
     },
-    "dark-cost"(result) {
+    "feed-cost"(result) {
         if (!result) {
-            return { met: false, why: "Not run here yet: Server tests, Shadow soak." };
+            return { met: false, why: "Not run here yet: Server tests, The view feed, flat out." };
         }
 
-        const [ms, bytes] = [numberOf(result, "Views, a step"), numberOf(result, "Views sent to each player")];
+        const [ms, bytes] = [numberOf(result, "Views, a step, flat out"), numberOf(result, "Views sent to each player")];
 
         if (!Number.isFinite(ms) || !Number.isFinite(bytes)) {
-            return { met: false, why: `Its latest run (${hadOf(result)}) didn't say what the views cost.` };
+            return { met: false, why: `Its latest run (${hadOf(result)}) didn't say what the feed costs.` };
         }
 
-        return { met: ms <= GATE_A.viewsMs && bytes <= GATE_A.viewsBytes, why: `${ms} ms a step and ${(bytes / KB).toFixed(1)} KB a second each (${hadOf(result)}).` };
+        return { met: ms <= GATE_A.viewsMs && bytes <= GATE_A.viewsBytes, why: `${ms} ms a step flat out and ${(bytes / KB).toFixed(1)} KB a second each (${hadOf(result)}).` };
     },
 });
 

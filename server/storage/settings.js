@@ -51,7 +51,8 @@ export const FEED_THREADS = Object.freeze(["world", "own"]);
 /**
  * How a world's view feed paces what it tells of the world at large and of who's come (the
  * `feedPace` setting; core/viewfeed.js PACE): a frame's worth whenever a frame may carry some,
- * as it ever did; or held to so many bytes a second for each player.
+ * as it ever did; or held to so many bytes a second for each player, as it ships since
+ * 25 December 2026 (the owner's ruling on the Mac's paced soak: the plan's change 179).
  */
 export const FEED_PACES = Object.freeze(["frame", "second"]);
 
@@ -158,7 +159,7 @@ export const SETTINGS = Object.freeze({
         kind: "choice",
         of: FEED_PACES,
         words: { frame: "As fast as each player's link takes it", second: "No more than 8 KB a second for each player" },
-        default: "frame",
+        default: "second",
         about: "How fast a replicated world tells its players of the world at large and of who's come into view (generated/multiplayer_scaling_plan.md, gate (b)'s worst second). A war's turn and an invasion's coming are 40 KB told a player within a second, where their mean is 5. Held to 8 KB a second, the war map's news and a crowd's faces come over two or three seconds, and how anyone stands and what they do aren't slowed. A world takes it when it's next started",
     },
     updateHour: { kind: "integer", min: 0, max: 23, default: 3, about: "The hour it installs new versions by itself from, and takes the restart below, this computer's time (3 is 3 in the morning)" },

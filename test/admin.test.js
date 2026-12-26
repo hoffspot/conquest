@@ -1223,10 +1223,12 @@ describe("the management page's gate (a) (server/access/gate.js; docs/SERVER.md,
 
         // (A shadow soak's result kept: read at once)
         await server.serverTestResults.add({ id: "x-soak-shadow", test: "soak-shadow", verdict: "pass", started: "2026-12-14T01:00:00.000Z", version: "2.0.1", machine: "linux x64", numbers: [["Views, a step", "0.40 ms"], ["Views sent to each player", "5000 bytes a second"], ["Frames held to a copy", "1000"], ["Shadow differences", "0"]] });
+        // (And the feed measured flat out: what its cost is read from, never the soak's own figure)
+        await server.serverTestResults.add({ id: "x-view-budget", test: "view-budget", verdict: "noted", started: "2026-12-14T02:00:00.000Z", version: "2.0.1", machine: "linux x64", numbers: [["Views, a step, flat out", "0.091 ms"], ["Views sent to each player", "3302 bytes a second"]] });
 
         const read = (await call("GET", "/server/gates")).json.a;
 
-        assert.deepEqual(["shadow", "dark-cost"].map((id) => read.conditions.find((one) => one.id === id).met), [true, true]);
+        assert.deepEqual(["shadow", "feed-cost"].map((id) => read.conditions.find((one) => one.id === id).met), [true, true]);
         assert.equal(read.met, 8);
 
         // (One of its keeper's said done, and taken back; one the server reads isn't for saying)
@@ -1315,9 +1317,9 @@ describe("the management page's Performance (server/performance.js; docs/SERVER.
         const begun = (await call("POST", "/server/performance", { options: { players: 30, minutes: 1, fights: true, feedThread: "own" }, confirmed: true })).json;
 
         assert.equal(begun.going, true);
-        assert.equal(begun.now.title, "30 players from views alone for 1 minute, starting fights, their views made on a thread of their own");
+        assert.equal(begun.now.title, "30 players from views alone for 1 minute, starting fights, their views made on a thread of their own, the summary and arrivals paced by the second");
         await until(() => release, "the run to begin");
-        assert.deepEqual(asked, ["view-soak.js", "--players", "30", "--minutes", "1", "--fights", "--feed-thread", "own", "--report-bytes"]);
+        assert.deepEqual(asked, ["view-soak.js", "--players", "30", "--minutes", "1", "--fights", "--feed-thread", "own", "--feed-pace", "second", "--report-bytes"]);
         assert.deepEqual((await call("GET", "/server/performance")).json.now.lines, ["World made, replicated"]);
 
         // (One test of either kind at a time)

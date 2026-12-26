@@ -47,7 +47,7 @@ const SWITCHES = Object.freeze({
     "server saveEvery": "2027-12-05",
     // (Where a world's views are made: on its own thread as it ships, or a thread of their own. 4-12)
     "server feedThread": "2027-12-08",
-    // (How a world's summary and arrivals are paced: a frame's worth a frame as it ships, or so many bytes a second. Gate (b)'s worst second)
+    // (How a world's summary and arrivals are paced: so many bytes a second as it ships since 25 December 2026, the owner's ruling, or a frame's worth a frame. Gate (b)'s worst second)
     "server feedPace": "2027-12-23",
 });
 

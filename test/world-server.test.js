@@ -2461,26 +2461,26 @@ describe("where a world's views are made (the server's feedThread setting; the s
 });
 
 describe("how a world's summary and arrivals are paced (the server's feedPace setting; core/viewfeed.js PACE)", () => {
-    it("is a frame's worth a frame as it ships; set to the second, a world started after takes it, and one going already is as it was", async () => {
+    it("is held to the second as it ships (the owner's ruling, 25 December 2026); set to a frame's worth a frame, a world started after takes it, and one going already is as it was", async () => {
         const server = await serve();
 
-        assert.equal(server.settings.get("feedPace"), "frame");
+        assert.equal(server.settings.get("feedPace"), "second");
 
         const first = await server.createWorld({ name: "Onewick", race: "human", seed: 3 });
 
         await server.manage.start(first.world);
         await until(() => server.registry.lifeOf(first.world).state?.feedPace, "its thread to say how it's paced");
-        assert.equal(server.registry.lifeOf(first.world).state.feedPace, "frame");
+        assert.equal(server.registry.lifeOf(first.world).state.feedPace, "second");
 
         assert.equal((await server.settings.change({ feedPace: "minute" })).ok, false, "(only what it knows of)");
-        assert.equal((await server.settings.change({ feedPace: "second" })).ok, true);
+        assert.equal((await server.settings.change({ feedPace: "frame" })).ok, true);
 
         const second = await server.createWorld({ name: "Twowick", race: "human", seed: 4 });
 
         await server.manage.start(second.world);
         await until(() => server.registry.lifeOf(second.world).state?.feedPace, "its thread to say how it's paced");
-        assert.equal(server.registry.lifeOf(second.world).state.feedPace, "second");
-        assert.equal(server.registry.lifeOf(first.world).state.feedPace, "frame", "(one going already is as it was till it's next started)");
+        assert.equal(server.registry.lifeOf(second.world).state.feedPace, "frame");
+        assert.equal(server.registry.lifeOf(first.world).state.feedPace, "second", "(one going already is as it was till it's next started)");
     });
 });
 

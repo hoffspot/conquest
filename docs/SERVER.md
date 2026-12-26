@@ -1355,6 +1355,20 @@ Nothing of the world's steps changes, and no version: it's what's asked for ahea
 The same load: no step over 50 ms but the one the battle of 400 begins in (81 ms), where
 there were five.
 
+**An invasion's ground, asked for before it comes** (change 180). An invasion's two lines are
+stood up in the step it comes due, and each soldier's way to where they meet is looked for as
+they are, over navigation tiles out past the town's edge: a city's raiders form up 150 m from
+its middle, further than the 160 m baked round a player at its far side, and with many players
+spread through a world less than that is kept round each. Unasked, that step baked the lot: 130
+ms of one step on the owner's Mac in Stage 1's mixed run (100 players), 300 ms on a
+container. The host knows an invasion's coming seconds ahead, by its players' time in towns:
+from 8 seconds before one's due (`SOON.invasion`) it says where the tiles are wanted
+(`Host.soon`'s `ways`: points down the way it will come, `#invasionSoon`), and the server has
+them baked between steps (`server/ahead.js`). The step it comes in then bakes none. Nothing in
+the world changes by it. One called up by the debug overlay's Invasion has no warning, and
+bakes them in its step as before: so does the mixed run of `npm run load`, which calls its
+invasion up that way.
+
 A player carried somewhere at once (a recall, a way opened, a scroll read, a ring's road) gives
 no such warning, and would cost the same step if they came to a town no one's near. Not seen in
 any run here; if it is, the cure is in how the world plays (what they've come to coming out a
@@ -1402,20 +1416,23 @@ world, as every world runs today, nothing changes: the feed's frames are the sam
 byte.
 
 **The pace, and its setting** (change 174). What a frame carries beside how those near stand
-is the world's summary (the war's map, who's in, the news) and who's newly come into view. As
-it ships (**feedPace** `frame`) each is told a frame's worth whenever a frame may carry some:
+is the world's summary (the war's map, who's in, the news) and who's newly come into view.
+Until 25 December 2026 it shipped as **feedPace** `frame`, which the setting still offers:
+each is told a frame's worth whenever a frame may carry some:
 6 KB of the summary a frame as fast as the game says it's seen the last, 1 KB of who's come
 every frame. A war's turn changes every force and many works at once, and an invasion's
 coming brings its soldiers into view together: a soak's worst second for one player was 47 KB
 on the container and 64 KB on the owner's Mac, where the mean is 5 to 9 and the scaling
-plan's gate (b) allows 30. Set to `second`, a world started after holds the two together to
+plan's gate (b) allows 30. As it ships now (`second`: the owner's ruling on the Mac's paced
+2-hour soak, whose worst second was 25.7 KB; the plan's change 179), a world holds the two together to
 8 KB a second for each player (`core/viewfeed.js` `PACE`: what a step brings, two steps'
 worth saved at the most, and one thing told while any's left, so nothing is ever too long to
 tell). The news of a turn and a crowd's faces then come over two or three seconds. How
 anyone stands, what they do, what's the player's own (their record, their trades and
 invitations) and the events are told as before. A link that's behind has half the pace, and
-half again, as it has of everything (`LAG`). The view soak plays it with `--feed-pace
-second`, and says of its worst second when it fell, whose it was, and what its bytes were
+half again, as it has of everything (`LAG`). A world takes a change to the setting when it's
+next started. The view soak plays the server's own pace unless it's given `--feed-pace
+frame` or `second`, and says of its worst second when it fell, whose it was, and what its bytes were
 (by section, and the summary by its parts).
 
 **The thread, and its setting** (change 155). The server's **feedThread** setting is `world`
@@ -2471,9 +2488,9 @@ goes: a server test's soak answers pass or fail with a few numbers; this keeps t
   judged), whether the players start fights (field battles among them, on as the page opens),
   whether they're all in one town, and where the views are made (the world's thread, as
   shipped, or a thread of their own: the `feedThread` setting's two values, for that run only;
-  the server's own setting isn't changed), and how the war's news and who's come are paced (as
-  fast as each link takes them, as shipped, or 8 KB a second each: the `feedPace` setting's
-  two values, the same way).
+  the server's own setting isn't changed), and how the war's news and who's come are paced (8 KB
+  a second each, as shipped, or as fast as each link takes them: the `feedPace` setting's
+  two values, the same way; a run always says which, so it never takes another).
 - **How it runs**: as a server test does, in a process of its own on the server's computer: a
   second, throwaway server in a folder of its own with pretend players, each sent views of one
   world. Nothing of this server's worlds is touched, but it takes the processors they're
@@ -2527,8 +2544,11 @@ netcode. Each condition is one of three kinds:
     on another computer, it says so, and isn't: the gate's run is the Mac's.
   - *A shadow soak with nothing differing*: the **Shadow soak** passed, with no differences in
     frames that were held to a copy (none held proves nothing).
-  - *Dark views within their cost*: the same soak's views at no more than 0.5 ms of a step on
-    the mean and 20 KB a second each player.
+  - *The view feed within its cost*: the Server test **The view feed, flat out** at no more
+    than 0.5 ms of a step on the mean and 20 KB a second each player. (Until 25 December 2026
+    this read the Shadow soak's own figure, as `dark-cost`: a computer that runs a mostly
+    idle thread slowly says that dearer than the work is, the Mac 0.77 ms where its feed
+    flat out is 0.091. The owner's ruling: the flat-out measure is the one read.)
   - *No player's game has reported its shadow differing in the last 7 days*: a game opened with
     `?shadow` that finds a difference sends it as a crash report is sent; those kept by any
     world here count against it.
