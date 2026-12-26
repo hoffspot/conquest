@@ -257,9 +257,10 @@ const VOWEL = "(?!on[zc]e|oui)[aeiouàâäéèêëîïôöùûüœæ]";
  * own article, "de El Salvador", is left); French's "de le" is "du", and its "de", "le" and
  * their like lose their vowel before another; German's "in dem" is "im"; Korean's particles are
  * chosen; Portuguese's "de o" is "do" and its "a a" is "à"; Italian's "di il" is "del", its "gli"
- * is "i" before most consonants, and its "a" and "e" are "ad" and "ed" before their own vowel.
- * All but Spanish and Korean do it only where a slot's own words begin (SEAMED), as "de le
- * trouver" and "in dem Turm" may be meant. Never English's; never what w makes.
+ * is "i" before most consonants and its "il" "l’" before an 8 or an 11, and its "a" and "e" are
+ * "ad" and "ed" before their own vowel. All but Spanish and Korean do it only where a slot's own
+ * words begin (SEAMED), as "de le trouver" and "in dem Turm" may be meant. Never English's;
+ * never what w makes.
  */
 export const TIDIED = Object.freeze({
     es: Object.freeze([
@@ -296,6 +297,8 @@ export const TIDIED = Object.freeze({
         // (Written "gli {0}", "degli {0}" for so many of anything: "i", "dei" before most consonants)
         [/(^|[^\p{L}\p{N}])((?:de|a|da|ne|su)?g)li \uE000+(?!gn|ps|pn)(?=[bcdfglmpqrtv]|s[aeiou])/giu, (whole, before, word) => `${before}${word.length > 1 ? word.slice(0, -1) : ""}${word === "G" ? "I" : "i"} `],
         [/(^|[^\p{L}\p{N}])([Dd]i|[Aa]|[Dd]a|[Ii]n|[Ss]u) \uE000+((?:il|lo|la|i|gli|le) (?=\S)|l[’'](?=\p{L}))/gu, articulated],
+        // (A number that's said with a vowel first: uno, otto and all that begin so, undici)
+        [/(^|[^\p{L}\p{N}])(i|de|a|da|ne|su)l \uE000+(?=8|11(?!\d)|1(?![\d.]))/giu, (whole, before, word) => `${before}${/^i$/i.test(word) ? (word === "I" ? "L’" : "l’") : `${word}ll’`}`],
         [/(^|[^\p{L}\p{N}])([Aa]) \uE000+(?=[aàá])/giu, "$1$2d "],
         [/(^|[^\p{L}\p{N}])([Ee]) \uE000+(?=[eèé])/giu, "$1$2d "],
     ]),

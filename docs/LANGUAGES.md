@@ -93,7 +93,8 @@ is where its terms are settled.
     "d’Ashford"; German's "in dem Schlund" is "im Schlund"; Portuguese's "de o Reino" is "do Reino" and "a a
     Forja" "à Forja"; Italian's "di il Regno" is "del Regno", "a l’Abisso" "all’Abisso", and "a
     Ashford" "ad Ashford", and so many of anything, written "gli {0}", is "i felini" or "gli
-    orchi" as its consonant asks. All but Spanish's only where a slot's own
+    orchi" as its consonant asks, and "il {0}%" "l’8%" where the number's said with a vowel
+    first. All but Spanish's only where a slot's own
     words begin (`SEAMED`), since "essaie de le trouver" is right as it is. **Korean's particles
     are chosen**: written both ways straight after a slot, `{0}을(를)`, `은(는)`, `이(가)`, `과(와)`,
     `(으)로`, `(이)`, they're said by what the slot's words end in ("검을", "도끼를"; a number as
@@ -286,8 +287,15 @@ Found by the passes over the running game, and left: each wants a decision or a 
   and 威力, 战力 and 法术强度 for power, Might and spell power. In Korean: 묘인족, 공격대, 귓속말,
   전투력, and 숙련 against 기술; which speech each speaker's given. In German: Feldwarte,
   Feldgarnison, Grabwicht, Kindersicherung, a people said as whose it is ("die Armee der Orks").
-  In French: Mode Nounou, "les sans-cloche", "po" for gold where there's little room. In all
-  four, the privacy and rules pages, and the handhelds' own menus in the controls' help, which
+  In French: Mode Nounou, "les sans-cloche", "po" for gold where there's little room.
+  In Brazilian Portuguese: "o Oco" and "o Lar" for the Hollow One and the Hearth, "Remediar" for
+  Cure against "Curar" for healing, "alcaide" for a reeve. In Italian: "felini" and "sauri" for the
+  cat and lizard folk, "Tempra", "Sganciamento", "Modalità tata". In Traditional Chinese (made from
+  the Simplified, each line read again against the English for Taiwan): 牠 for living beasts and 它
+  for the dead and golems, 停權, 封鎖 and 檢舉 for ban, block and report, 看護模式. In Indonesian:
+  "Gerombolan" for the orcs' Horde, which may belittle, "Keperkasaan" for Might, "Teluh" for a hex,
+  and who's said "Anda" rather than "kamu". In all
+  of them, the privacy and rules pages, and the handhelds' own menus in the controls' help, which
   weren't checked against those makers' software.
 - **A hero's ranks in Spanish, French and German** ("Caballero", "Señor", "Maestro", "Veterano", "Plebeyo") are
   said of every hero. The game has a body for a hero, not a gender (above). To say "Señora" the

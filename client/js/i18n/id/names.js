@@ -19,7 +19,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "The Tower of Sar Mordal": "Menara Sar Mordal",
     "expedition": "ekspedisi",
     "{0} gold##a purse's or a price's, where there's little room": "{0} emas",
-    "Off hand##on its slot, short": "Tangan kedua",
+    "Off hand##on its slot, short": "Sekunder",
     "3D engine": "Mesin 3D",
     "Ways over the world": "Jalan di seluruh dunia",
     "Game code": "Kode permainan",

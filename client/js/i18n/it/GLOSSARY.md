@@ -186,3 +186,53 @@ know are worded the same way. `##a woman`: feminine.
 | gear: word before / after | noun, "{1} di {0}" / "dell’Orso" | |
 | a make and a thing | "{0}: {1}" ("Pregevole: spada di ferro") | |
 | the war's age | pace inquieta, guerre di confine, guerra, conquista; no article | "giorni di {age}" |
+
+## Screens, buttons and settings quoted elsewhere (say them exactly so)
+
+| English | Italiano | Note |
+| --- | --- | --- |
+| Game options / Action Wheel and Bar | Opzioni di gioco / Ruota e barra delle azioni | |
+| Graphics / Sound / Controls / Camera | Grafica / Suono / Comandi / Telecamera | |
+| Chat and players / Bindings / Handheld presets | Chat e giocatori / Tasti e pulsanti / Preimpostazioni per portatili | |
+| Auto-snag / Always show / Classic | Raccolta automatica / Mostra sempre / Classica | |
+| Accept duels / Hear shouts / Resist all summons | Accetta duelli / Ascolta le grida / Resisti a ogni richiamo | |
+| Send crash reports / Nanny Mode | Invia segnalazioni di arresti anomali / Modalità tata | |
+| Join a World on another Device / Hosted on a Server | Entra in un mondo su un altro dispositivo / ospitato su un server | |
+| Host on this Device / on a Server | Ospita su questo dispositivo / su un server | |
+| Known Servers / My servers and tickets | Server conosciuti / I miei server e biglietti | |
+| Invite others / Invite link / Make a short code / Enter a short code | Invita altri / Link d’invito / Crea un codice breve / Inserisci un codice breve | |
+| Who's here / Change who comes / Take one home | Chi c’è / Cambia chi viene / Portane uno a casa | |
+| You hold a key to it / You own it | Hai una chiave / È tuo | |
+| Show my code / Use my code from another device / Make a new code | Mostra il mio codice / Usa il mio codice di un altro dispositivo / Crea un nuovo codice | |
+| See / Delete what servers keep of me | Vedi / Elimina ciò che i server conservano su di me | |
+| Report / Block / Unblock / Dismiss (a report) | Segnala / Blocca / Sblocca / Archivia | |
+| Public worlds / listed / open to anyone | Mondi pubblici / in elenco / aperto a tutti | |
+| Sell / Break down all junk | Vendi / Smonta tutte le cianfrusaglie | |
+
+## Skills, spells, orders
+
+| English | Italiano | Note |
+| --- | --- | --- |
+| Blade, Marksman, Endurance, Evasion, Command | Lama, Mira, Tempra, Elusione, Comando | |
+| Cure (the action) / Heals | Guarigione / Cure | |
+| Vigor / Hold / Summon / Zombify | Vigore / Immobilizzazione / Evocazione / Zombificazione | a player's summoning of another: "richiamo" |
+| Prismatic sigil / Destruction | sigillo prismatico / Distruzione prismatica | |
+| Power strike / Aimed shot / Shield bash / Taunt / War cry / Slip away | Colpo potente / Tiro mirato / Colpo di scudo / Provocazione / Grido di guerra / Sganciamento | |
+| Follow me / Wait here / Hold fire / At will / Fall back | Seguimi / Aspetta qui / Non attaccare / A volontà / Ripiega | |
+| Poisoned, venom, sick, withering, burning, bleeding, slowed, fear | Avvelenamento, Veleno di vedova, Malattia, Avvizzimento, In fiamme, Emorragia, Rallentamento, Paura | |
+
+## Places, people and creatures
+
+| English | Italiano | Note |
+| --- | --- | --- |
+| Orc King / Goblin King / Dreadthorn / Drake | Re degli orchi / Re dei goblin / Spinatetra (m., invariable) / Draco | |
+| Moonfang / Ashmaw | Zannaluna / Faucicenere | |
+| clans Ashtusk, Ironjaw, Bloodtusk, Gravemaw | Zannacenere, Ferromorso, Zannasangue, Faucitomba | |
+| the Hearth, the Six, the Hollow, the Hollow Choir | il Focolare, i Sei, il Vuoto, il Coro del Vuoto | |
+| the Breach, the Halls of Bone, the Rift, the hells | la Breccia, le Sale d’Ossa, la Faglia, gli inferi | |
+| the Order of the Bell, the Rule | l’Ordine della Campana, la Regola | |
+| the Sundered Ring | il Cerchio Spezzato | |
+| bestiary: Seen, Known, Studied, Mastered | Avvistata, Conosciuta, Studiata, Padroneggiata | agrees with "creatura" |
+| swordsmith, armorer, bowyer, leatherworker | spadaio, armaiolo, arcaio, pellaio | women: Spadaia, Armaiola, Arcaia, Pellaia |
+| ranks of standing | Gente del popolo, Possidente, Vassallo, Cavaliere, Signore, Consigliere | |
+| compass on wheels | N, NE, E, SE, S, SO, O, NO | |

@@ -274,7 +274,18 @@ describe("A sentence said (core/words.js)", () => {
             "The {0} march": "Gli {0} marciano",
             "a band of {0}": "una banda degli {0}",
             "all the {0}##a people": "gli {0}",
+            "{0}% of it": "il {0}% del totale",
+            "up by {0}": "su del {0}",
         });
+
+        assert.equal(t`${7}% of it`, "il 7% del totale");
+        assert.equal(t`${8}% of it`, "l’8% del totale", "l’otto");
+        assert.equal(t`up by ${"85%"}`, "su dell’85%");
+        assert.equal(t`up by ${"11%"}`, "su dell’11%");
+        assert.equal(t`up by ${"1%"}`, "su dell’1%");
+        assert.equal(t`up by ${"1,5%"}`, "su dell’1,5%");
+        assert.equal(t`up by ${"110%"}`, "su del 110%", "il centodieci");
+        assert.equal(t`up by ${"1.000"}`, "su del 1.000", "il mille");
 
         assert.equal(t`The ${"felini"} march`, "I felini marciano");
         assert.equal(t`The ${"orchi"} march`, "Gli orchi marciano");
