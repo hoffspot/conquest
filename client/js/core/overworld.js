@@ -1111,6 +1111,22 @@ export class Overworld {
     }
 
     /**
+     * Whether a square's ground is steep (30 degrees or more, by its slope as a whole:
+     * terrain/height.js slopeClass), and none of it a road, a bridge or built on, which are
+     * levelled or graded. Going up it is slow (battle.js CLIMB).
+     */
+    steepAt(x, y) {
+        if (!inside(x, y)) {
+            return false;
+        }
+
+        const chunk = this.chunkAt(x, y);
+        const k = (y - chunk.y0) * CHUNK + (x - chunk.x0);
+
+        return chunk.slopes[k] !== SLOPE_CLASS.open && !chunk.built[k] && !chunk.bridge[k] && chunk.ground[k] !== GROUND.road;
+    }
+
+    /**
      * Whether water this deep (metres) at a point (metres) can be waded: shallow enough, and
      * (in a river) slow enough (waters.js wadeable). A river is waded only where it can be waded
      * across (a ford: not its shallows along a deep one's banks); a mountain stream is narrow

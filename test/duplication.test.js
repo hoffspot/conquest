@@ -100,6 +100,25 @@ class Rig {
             },
         });
 
+        // (What a row's kept, its heroes' files are written after, in turn (`mirrored`). A world
+        // stopped dead after a row's kept writes nothing more; this one, stopped by a throw, would
+        // go on writing behind the world opened after it, and now and then, on a busy machine, its
+        // file landed last, over the one put back. So each is waited for before the next opening)
+        const { store } = this.stored;
+        const waited = (act) => (...given) => {
+            const done = act(...given);
+
+            if (done?.mirrored) {
+                this.pending.push(done.mirrored);
+            }
+
+            return done;
+        };
+
+        Object.defineProperty(this.ledgering, "store", {
+            value: Object.create(store, { ledger: { value: Object.create(store.ledger, { commit: { value: waited(store.ledger.commit) }, undo: { value: waited(store.ledger.undo) } }) } }),
+        });
+
         // (Those the save has in it: out of it, and kept as it has them)
         const inWorld = Object.entries(this.state.players).map(([player, gold]) => ({ player, slot: 1, character: characterOf(player, gold) }));
 

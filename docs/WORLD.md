@@ -1060,7 +1060,11 @@ exactly. It's built up in layers:
     the water out to the land, but never rise up out of a lake or the sea the river runs into.
   - `waterAt` says where water stands, and how high.
 - **How steep.** `slopeClass` sorts a square by slope: walked freely below 30°, slowly to 38°, not
-  at all past that. On seed 1, about nine in ten squares of the plains are open, and fewer than
+  at all past that. Slowly, going up it: a walker heading up a steep square (gaining 0.3 m or
+  more in the next metre of their way) goes at 0.6 of their speed, walking or running, on foot
+  or ridden (`core/battle.js` `CLIMB`; the map's `steepAt`: not a road, a bridge or built
+  ground). Down it or along it, as ever; and one who's levitating (the spell Levitate, while it
+  lasts) isn't slowed. On seed 1, about nine in ten squares of the plains are open, and fewer than
   one in three in the mountains.
 
 A chunk's heights take about 6 ms to work out (65 by 65 points). `waters.js` also keeps the
@@ -1246,8 +1250,9 @@ found the same 2,012 ways over them to the last bit).
   over it would keep it half a metre off), 2 m tall, who steps up 0.75 m; islands of mesh under
   4 m² not joined to a tile's side let go; polygons of up to six sides, each keeping its ground's
   kind (`AREA`), which costs a way through it: roads and decks ¾ of a metre each, steep ground 2,
-  fords 3. How steep the ground walked can be is its triangles' (steep from 30°, a cliff from
-  38°), not the step's. (In half-metre voxels a walker was kept half a metre off, and as much
+  fords 3. How steep the ground walked can be is its squares' (steep from 30°, a cliff from
+  38°: `slopeClass`, as the squares' own `blocked` has it; *The navigation check*, below), not
+  the step's. (In half-metre voxels a walker was kept half a metre off, and as much
   again was lost to the voxel at each edge, so a 3.2 m deck had 1.55 m of mesh: now 2.65 m, a
   body's width from each edge. The step was what kept walkers off ground over 37°: in half-metre
   voxels Recast took ground rising more than it from one voxel to the next but one for a ledge.)
@@ -1413,6 +1418,42 @@ found the same 2,012 ways over them to the last bit).
   floor's each time it was walked again.) And a tile's data is kept once, in the mesh: the
   second copy JavaScript kept beside it, which nothing read, was 10 KB a tile in a town, 10 MB
   of an overworld's 1,024 tiles.
+
+### The navigation check
+
+`npm run check:navigation` (`scripts/navcheck.js`; contribution.md, *The navigation check*)
+bakes the mesh over blocks of hillside and measures it against the squares. What it found on
+26 December 2026, over sixteen hilly blocks each of seeds 1 and 7 (about 50,000 open squares a
+world):
+
+- **Hillsides were holed.** The mesh took each half of a square by its own slope, where the
+  squares take a square's as a whole (`slopeClass`: the mean of its four corners). Near the
+  steepest walked, a square was often open with one half over 38°: 3.0% and 4.1% of the open
+  squares from 30° to 38° had no mesh under their middles, each a hole a square across with
+  nothing standing in it, which those walking the hillside turned aside for and a held walk
+  slid along. The mesh now takes the square's slope as the squares do (and a road's, a
+  bridge's and built ground's whatever their slope, as they do): 0.07% and 0.3%. A real step
+  in a square is still left out, by Recast's own climb. Open squares over 2 m from any mesh
+  (a click with no way) went from 16 and 36 to none and 32. `NET_VERSION` 270.
+- **Tiles join.** Of 3,292 places where two tiles meet with walkable ground either side, none
+  couldn't be walked straight across, on slopes or off them.
+- **Ways are found and direct.** Of 757 ways of 12 to 40 m between points of a block's main
+  part, none was lost or stopped short; the longest was 1.4 times the squares' own shortest.
+- **Heights.** The mesh's own height is within 0.55 m of the ground's on the steepest blocks
+  (0.13 m on the flat). No one's drawn or stood by it: walkers take the ground's height.
+
+What's left, and what else it found:
+
+- **Slivers and shelves.** A strip of open squares one across between cliffs has no mesh (a
+  walker's margin each side closes it), and a shelf ringed by cliffs has mesh no way leads to:
+  32 squares and 212 of seed 7's 48,769. The squares call both open, so what's placed by the
+  squares alone (`nearestFree`) can be put there. Placing by the mesh is the fix, where it
+  matters.
+- **Steep ground slowed no one,** though a way over it cost twice as much, so ways went
+  round ground as quick to cross. The owner's ruling (25 December 2026): going up it is slow
+  (*How steep*, above), and Levitate lifts that. A way's cost over it is as it was: Recast's
+  costs are the same both ways, and up it is now 1.7 times as long in the walking.
+
 
 ## Tests
 

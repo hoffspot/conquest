@@ -18,6 +18,7 @@
     "lint": "eslint . --cache --cache-strategy content",
     "check": "npm run lint && npm test",
     "check:motion": "node scripts/motion-check.js",
+    "check:navigation": "node scripts/navcheck.js",
     "balance": "node scripts/balance.js",
     "step-budget": "node scripts/step-budget.js",
     "view-budget": "node scripts/view-budget.js",

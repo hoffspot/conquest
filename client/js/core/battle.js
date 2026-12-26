@@ -404,6 +404,14 @@ const FORGET_FEW = 8;
 export const ACCELERATION = 6;
 const BRAKING = 7;
 
+/**
+ * Going up steep ground (a square of 30 degrees or more: the map's steepAt): a walker heading
+ * up it, gaining `rise` metres or more in the next metre of their way, goes at `pace` of their
+ * speed, walking or running, on foot or ridden. Down it or along it, as ever. Not one who's
+ * levitating (the spell Levitate, while it lasts): they're off the ground.
+ */
+export const CLIMB = Object.freeze({ pace: 0.6, rise: 0.3 });
+
 // An enemy that hasn't seen its target for this long goes back to its patrol (ms)
 const GIVE_UP_MS = 3000;
 
@@ -7864,6 +7872,26 @@ export class Battle {
         this.#emit("cross", { id: actor.id, link: link.id, kind: link.kind, from, to: there.map, square, facing: there.facing });
     }
 
+    // How much of their speed a walker keeps for the ground they're going up (CLIMB): all of it,
+    // but heading up steep ground
+    #climbing(actor) {
+        const corner = actor.path[0];
+        const map = this.maps[actor.map];
+
+        if (!corner || !map?.steepAt?.(Math.floor(actor.x), Math.floor(actor.y))) {
+            return 1;
+        }
+
+        const [dx, dy] = [corner[0] - actor.x, corner[1] - actor.y];
+        const distance = hypot(dx, dy);
+
+        if (distance < 1e-6 || map.heightAt(actor.x + dx / distance, actor.y + dy / distance) - map.heightAt(actor.x, actor.y) < CLIMB.rise) {
+            return 1;
+        }
+
+        return this.buffOf(actor, "levitate") ? 1 : CLIMB.pace;
+    }
+
     #move(actor) {
         if (actor.dead) {
             return;
@@ -7898,7 +7926,7 @@ export class Battle {
         // them the faster, at a trot walking and a gallop running: core/mounts.js carried)
         const held = this.time < actor.staggeredUntil || this.time < actor.stunnedUntil || actor.attack || actor.casting || this.#rising(actor) || actor.lurking || actor.hidden || actor.lying || this.time < (actor.snaredUntil ?? 0) || holds(actor.mount);
         const sparing = Battle.sparing;
-        const budget = held ? 0 : actor.pace * seconds * this.#share(actor, "speed") * (riding ? carried(actor.pace, walk, actor.speed * SPRINT) : 1);
+        const budget = held ? 0 : actor.pace * seconds * this.#share(actor, "speed") * (riding ? carried(actor.pace, walk, actor.speed * SPRINT) : 1) * this.#climbing(actor);
         const travelled = held ? 0 : sparing ? this.#walked(actor, budget) : this.#travel(actor, budget);
 
         // (Stopped, having gone through another player or one of theirs: not inside them)

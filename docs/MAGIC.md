@@ -295,7 +295,7 @@ tomes, above, are the guild's to sell, never found or given.)
 | Word of Recall | uncommon | oneself | 2000 ms | 60 s | to the door of the nearest temple (a grimoire) |
 | Wizard's Walk | rare | a place | 1200 ms | 5 min | anywhere on the map you've uncovered, in a step (a wand) |
 | Summon | common | a creature, or a player | 1500 ms | 60 s | one of the creatures of these parts at your side, as strong as you are, an hour, as many at once as its level, 1 to 5; or another player, if they'll come |
-| Levitate | common | oneself | 600 ms | 20 s | float above the ground, five minutes: nothing on it touches you |
+| Levitate | common | oneself | 600 ms | 20 s | float above the ground, five minutes: nothing on it touches you, and steep ground going up doesn't slow you (docs/WORLD.md, *How steep*) |
 | Fear | uncommon | an enemy | 500 ms | 8 s | it runs blindly away, ten seconds |
 | Polymorph | rare | an enemy | 900 ms | 20 s | a creature turned into another of the world's, at any of its tiers, whole |
 | Explosion | rare | an enemy | 1400 ms | 20 s | a blast round them (*Explosion*, below): every foe within 4 m hurt, 20–32 at its heart and half that at its edge, and thrown |

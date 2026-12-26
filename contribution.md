@@ -326,6 +326,7 @@ container has neither a running systemd nor a Docker daemon.
 | `npm run check` | Lint and the unit tests together: run it before every push |
 | `npm run test:e2e` | Changes to the game in the browser: the screens, controls, HUD, drawing, multiplayer |
 | `npm run check:motion` | Changes to how characters move or what they're built from: the body, bones, joints, walking, attacks, rests, items, clothes (below). About 13 minutes on four threads (7½ to 14½ on CI's runners) |
+| `npm run check:navigation` | Changes to the land's heights, to what's walked (the squares' `blocked`, the mesh's tiles, Recast's settings) or to how ways are found: the check of the navigation mesh over the hills (below). About 40 seconds; `test/navcheck.test.js` runs a smaller one with the unit tests |
 | `npm run balance` | Changes to how the wild answers the players' side, to whom it goes for (its enmity: docs/WILDS.md *Whom they go for*), or to how strong players, hirelings or creatures are: the balance runner (docs/WILDS.md, *Tuning it*), each side's fights at tiers 2, 5 and 8 (camped first, a player who falls out of that fight), with each side's share of what one alone loses beside its aim, and what its allies bore of the wild's blows (`borne`, `drawn`). A few minutes; `-- --tiers 5 --sides solo,four` for less. Sides of 8, 16 and 25 alike, answered as a shared world answers a crowd, run only when named (`-- --sides eight,sixteen,twentyfive`): they're slow. A fight goes one way or another by what's about, so a retune takes many: `-- --seeds 2,3,4,5,6,7,8,9 --fights 8` is 64 a side (each world's dice the same every run, so two settings are told apart on the very same fights) |
 | `npm run record:view` | After bumping `VIEW_VERSION`, or a change that's meant to alter what a game makes of a replicated world's frames (generated/multiplayer_scaling_plan.md 3-32): a session in a replicated world recorded again as `test/fixtures/views/1.json.gz` (`scripts/record-view.js`: a world hosted in the script, a player coming in, walking, going through a door and back, fighting, their page hidden and shown; everything their link took and their game did, with its clock: `client/js/core/recording.js`). `test/recording.test.js` plays it again with no server and holds the link to what the recording came to: it fails if the same bytes now come to another world, and says to run this if the frames' version has moved. Read its difference before recording again: if you didn't mean to change what a game makes of those bytes, it's found a fault. `-- --out <file> --seed <n>` records another elsewhere |
 | `npm run snapshot-fixture` | After bumping `SNAPSHOT_VERSION` (section 4): a snapshot of a world as the new version keeps it, `test/fixtures/snapshots/<version>.json.gz`, for `test/snapshots.test.js` to bring forward and play on. A few seconds |
@@ -449,6 +450,31 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium E2E_PORT=8096 \
 - To time some locally instead (for a new test before it's been on CI; a machine of your own
   can be quicker or slower than CI's, so a CI run's times are better): `PLAYWRIGHT_JSON_OUTPUT_NAME=report.json npx playwright test --workers=1
   --reporter=json`, then `npm run e2e:durations -- report.json`.
+
+### The navigation check
+
+`scripts/navcheck.js` bakes the navigation mesh over blocks of the world where the land's
+steepest (hillsides broken by cliffs), where it rolls, and where it's flat (to compare), and
+measures what a player meets there:
+
+- **Squares**: open squares (where a click lands and folk are stood) that the mesh doesn't
+  reach, by how steep they are, and those over 2 m from any of it (a click there has no way).
+- **Seams**: places where two tiles meet, walkable either side, that can't be walked across.
+- **Islands**: walkable ground cut off from the rest.
+- **Heights**: how far the mesh's own height is from the ground's.
+- **Ways**: ways between points that aren't found, stop short, or are much longer than the
+  squares' own shortest.
+
+```bash
+npm run check:navigation                         # seed 1, four blocks of each kind
+npm run check:navigation -- --seed 7 --blocks 8  # another world, more of it
+npm run check:navigation -- --json report.json   # what it measured, block by block
+```
+
+It fails over its limits (`NAV_LIMITS`), and names the places (in metres, to go to with debug
+mode's *Navigation mesh* on). Towns are left to their own tests: what's off the mesh there is
+beside the houses. A change that moves a limit says why in docs/WORLD.md (*The navigation
+check*).
 
 ### The motion check
 
@@ -963,6 +989,7 @@ Run these and fix everything they find:
 npm run build:manifest   # if anything under client/ changed
 npm run check            # lint + unit tests, as CI's test job runs them
 npm run check:motion     # if characters' motions, bodies or what they hold changed
+npm run check:navigation # if the land's heights, what's walked or how ways are found changed
 npx playwright test ...  # the browser tests your change touches (above)
 # if anything under utilities/blenderpipeline/ changed, its own checks there (section 2)
 git status               # only the files you meant to change
