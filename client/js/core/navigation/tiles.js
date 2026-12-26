@@ -30,6 +30,7 @@
 import { hypot } from "../exact.js";
 import { RAISED, WET } from "../overworld.js";
 import { GROUND } from "../setpieces/pieces.js";
+import { SLOPE_CLASS, slopeClass } from "../terrain/height.js";
 import { CHUNK, CHUNKS, WORLD_SIZE } from "../worldplan/plan.js";
 import { AREA, BORDER, CELL, FORD, TILE } from "./settings.js";
 
@@ -37,10 +38,6 @@ export { AGENT, AREA, BORDER, CELL, CELL_HEIGHT, COSTS, FORD, TILE } from "./set
 
 /** The ground walked as a road: roads, and a town's or a castle's streets, yards and planks. */
 const PAVED = new Set([GROUND.road, GROUND.cobbles, GROUND.courtyard, GROUND.planks]);
-
-/** How steep the ground can be: steep from 30°, too steep to climb from 38° (their cosines). */
-const STEEP_COS = 0.8660254037844387;
-const CLIFF_COS = 0.788010753606722;
 
 /** How high a building, wall or feature is taken to stand over the ground under it (metres). */
 const OBSTACLE = 3;
@@ -122,10 +119,24 @@ export function tileInput(world, tx, ty) {
                 kind = (world.wades ? world.wades(sx + 0.5, sy + 0.5, depth) : depth <= FORD) ? AREA.ford : 0;
             }
 
+            // (How steep: the square's as a whole, as the squares themselves have it (overworld.js
+            // `blocked`: too steep to climb but for a road, a bridge and what's built on), so a
+            // square that's open is on the mesh, and one that's shut for its slope isn't.
+            // Taken a half at a time, a hillside near the steepest walked was holed wherever
+            // one half of a square was over it and the square wasn't. A real step in it is
+            // still left out, by Recast's own climb)
+            const slope = slopeClass(heights[a], heights[b], heights[c], heights[d]);
+
+            if (kind && slope === SLOPE_CLASS.cliff && !chunk.built?.[k] && !chunk.bridge?.[k] && chunk.ground[k] !== GROUND.road) {
+                kind = 0;
+            } else if (kind === AREA.ground && slope !== SLOPE_CLASS.open) {
+                kind = AREA.steep;
+            }
+
             // (Split from its north-west corner to its south-east, as the ground's drawn and
             // stood on: terrain/ground.js between)
-            triangle(a, c, d, kind && slopeArea(positions, a, c, d, kind));
-            triangle(a, d, b, kind && slopeArea(positions, a, d, b, kind));
+            triangle(a, c, d, kind);
+            triangle(a, d, b, kind);
         }
     }
 
@@ -256,22 +267,6 @@ function grown(corners, grow) {
 
         return [corner[0] + (p[0] + q[0]) * mitre, corner[1] + (p[1] + q[1]) * mitre];
     });
-}
-
-// A ground triangle's area by its slope: as it is, steep, or none if too steep to climb (its
-// normal's upward part over its length, the cosine of its slope)
-function slopeArea(positions, a, b, c, kind) {
-    const [ax, ay, az] = [positions[a * 3], positions[a * 3 + 1], positions[a * 3 + 2]];
-    const [ux, uy, uz] = [positions[b * 3] - ax, positions[b * 3 + 1] - ay, positions[b * 3 + 2] - az];
-    const [vx, vy, vz] = [positions[c * 3] - ax, positions[c * 3 + 1] - ay, positions[c * 3 + 2] - az];
-    const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    const up = ny / Math.sqrt(nx * nx + ny * ny + nz * nz);
-
-    if (up <= CLIFF_COS) {
-        return 0;
-    }
-
-    return up <= STEEP_COS && kind === AREA.ground ? AREA.steep : kind;
 }
 
 // The solid squares in a tile's box, merged into rectangles ([x0, y0, x1, y1], metres): runs
