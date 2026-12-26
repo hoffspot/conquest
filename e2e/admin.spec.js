@@ -615,7 +615,7 @@ test("Server tests: the server's own suites listed by group; a quick look played
     await page.evaluate(() => Object.defineProperty(navigator.clipboard, "writeText", { value: async (text) => (window.copied = text), configurable: true }));
     await tab.locator("#copyreport").click();
     await expect(tab.locator('p.warning[role="status"]').first()).toHaveText("Copied the whole report: paste it to whoever reads it.");
-    expect(await page.evaluate(() => window.copied)).toMatch(/^Pellagos server report[\s\S]*Gate \(a\), the first replicated world: 6 of 17 conditions met[\s\S]*Gate \(b\), more than 8 in a public world: \d+ of 27 conditions met[\s\S]*Server tests: the latest result of each/);
+    expect(await page.evaluate(() => window.copied)).toMatch(/^Pellagos server report[\s\S]*Gate \(a\), the first replicated world: 13 of 17 conditions met[\s\S]*Gate \(b\), more than 8 in a public world: \d+ of 27 conditions met[\s\S]*Server tests: the latest result of each/);
 
     // Begun: said to be going, with a way to stop it, and no other to be begun meanwhile; ended, its result
     await tab.locator('tr[data-test="load-quick"]').getByRole("button", { name: "Run" }).click();
@@ -1371,7 +1371,7 @@ test("Device tests: what players' devices made of the tests, by test and device,
     await server.deviceTests.add([checkpoint, result("solo-low", mac, 9, 80, 7)], { world: "w1", player: "p1", name: "Ada", role: "owner", from: "home" });
     await page.locator('[data-tab="performance"]').click();
 
-    const client = page.locator("#performance .panel", { hasText: "Client test runs" });
+    const client = page.locator("#performance .panel", { has: page.getByRole("heading", { name: "Client test runs" }) });
 
     await expect(client).toContainText("Debug mode's overlay has Run Critical Tests (Capture Critical Testing Data)");
     await expect(client.locator("code")).toHaveText(server.deviceTests.file);
