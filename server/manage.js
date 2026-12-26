@@ -1264,7 +1264,7 @@ export class Management {
         const condition = conditionOf(gate, id);
 
         if (condition?.kind !== "said") {
-            throw new Refused(400, "bad-request", condition ? "That one's read by the server itself: it isn't for saying." : "There's no such condition of the gate.");
+            throw new Refused(400, "bad-request", condition?.kind === "waived" ? "That one's been waived by the owner: it isn't for saying." : condition ? "That one's read by the server itself: it isn't for saying." : "There's no such condition of the gate.");
         }
 
         await this.server.gatesSaid.say(gate, id, done === true, { by });

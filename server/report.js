@@ -9,7 +9,7 @@ import { serverTest } from "./servertests.js";
 /** How many of the newest performance runs a report carries whole. */
 export const REPORT = Object.freeze({ runs: 2 });
 
-const KINDS = Object.freeze({ read: "read by the server", build: "held by the build", said: "the keeper's to say" });
+const KINDS = Object.freeze({ read: "read by the server", build: "held by the build", said: "the keeper's to say", waived: "waived by the owner" });
 
 const gateLines = (title, gate) => [
     `${title}: ${gate.ready ? `all ${gate.of} conditions met` : `${gate.met} of ${gate.of} conditions met`}`,

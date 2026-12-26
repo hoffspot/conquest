@@ -637,6 +637,11 @@ export class Viewing extends Joining {
         return this.#frames.length;
     }
 
+    /** The link's own numbers (the seam's `counts`), of a world played from its views. */
+    get counts() {
+        return { ...super.counts, netcode: "replicated" };
+    }
+
     /**
      * Play the next of the world's steps that's come: its frame taken by the mirror, the
      * world's time moved on to it, the player's own record and trade kept up, and the events

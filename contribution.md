@@ -523,6 +523,12 @@ testing pack runs it, its result is kept on the device and sent to a world serve
 it by test and device (docs/SERVER.md, *Device tests*). A test's `id` is never used again for
 another; a new number a check needs goes in `numbersOf`. `test/devicetests.test.js` holds every
 test to the plan's phone thresholds, and `e2e/devicetests.spec.js` runs a short pack in a browser.
+One that needs a world on a world server (the phone checkpoints, `p2-shadow` to `p5-session`) is
+measured where the player is: it says how its world must be played (`needs`), what's switched on
+for it (`asks`) and what the player's to do (`doing`); what it reads of the link goes in
+`netOver` (from `Game.netAbout`), and of the device in `topologyOf` (from `Game.deviceAbout`:
+the kind of device only, never anything that tells one person's from another's).
+`e2e/replicated.spec.js` plays two of them in a replicated world on a real server.
 
 No check here says how the game keeps up on a phone: CI draws in software, and a rack of charging
 phones says nothing of heat. That's measured by hand, with a link. `measure=<name>&minutes=12` in
@@ -574,6 +580,20 @@ Keep the list to what's outstanding:
 
 `test/criticaltests.test.js` checks each entry plays something there is and says what's wanted
 and why; the API and the page are tested in `test/admin.test.js` and `e2e/admin.spec.js`.
+
+**A device has the same feature**, for numbers that can only come from a real phone or other
+client: the game's debug overlay (Debug mode, on the title screen), **Capture Critical Testing
+Data**, **Run Critical Tests** (docs/GAME.md, *Device tests*). Its list is `DEVICE_CRITICAL` in
+`client/js/app/devicetests.js`: each entry an `id`, a `test` (one of `DEVICE_TESTS` measured
+where the player is), what's `wanted`, `why` and `since`. One tap in a world on a world server
+plays every one that world can, in turn, and sends each to that server, where it's kept in
+`device-tests.json` until it's cleared and read on the admin page's **Performance** tab,
+**Client test runs** (docs/SERVER.md, *Performance testing*). The same rules hold: add an entry
+(and the device test it plays, if there's none) in the pull request that needs a real device's
+numbers, and tell the owner; take it out once they've come back and been read; never ask the
+owner to do by hand on a phone what could be an entry. `test/devicetests.test.js` checks the
+list. (The phone checkpoints P2 to P5 are its entries since 26 December 2026, when the owner
+waived them as things said by hand at gate (a).)
 
 ### The tools in `utilities/`
 

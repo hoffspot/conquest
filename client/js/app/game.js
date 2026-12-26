@@ -1520,6 +1520,9 @@ export class Game {
          */
         this.viewed = Boolean(viewed && remote);
 
+        /** How many times its page has been put away (the page says: main.js). */
+        this.aways = 0;
+
         // The Action Bar's blows pressed and not yet in the player's record: ability -> when
         // it'll be ready again, as the look ahead has it (#cooldowns)
         this.pressed = new Map();
@@ -2337,11 +2340,71 @@ export class Game {
         };
     }
 
-    /** The device, as the debug log and a measured run's report say it: its browser, screen and what it tells of itself. */
+    /**
+     * The device, as the debug log and a measured run's report say it: its browser, screen and what
+     * it tells of itself; its graphics card as the browser names it, the page's size, how many
+     * fingers its screen takes, the largest texture it draws, its connection as the browser tells
+     * it, and whether the game's installed to its home screen (what a device test's result keeps
+     * of it: app/devicetests.js topologyOf).
+     */
     deviceAbout() {
         const canvas = this.view.renderer.domElement;
+        const told = globalThis.navigator ?? {};
+        const link = told.connection ?? null;
 
-        return { agent: globalThis.navigator?.userAgent ?? "", ratio: globalThis.devicePixelRatio ?? 1, screen: `${globalThis.screen?.width ?? 0}x${globalThis.screen?.height ?? 0}`, buffer: `${canvas.width}x${canvas.height}`, cores: globalThis.navigator?.hardwareConcurrency ?? null, memoryGB: globalThis.navigator?.deviceMemory ?? null };
+        if (this.gpuTold === undefined) {
+            this.gpuTold = { gpu: null, texture: null };
+
+            try {
+                const gl = this.view.renderer.getContext();
+                const info = gl.getExtension("WEBGL_debug_renderer_info");
+
+                this.gpuTold = { gpu: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 80), texture: gl.getParameter(gl.MAX_TEXTURE_SIZE) };
+            } catch {
+                // (No word of it: a context lost, or a renderer that isn't WebGL's)
+            }
+        }
+
+        return {
+            agent: told.userAgent ?? "",
+            ratio: globalThis.devicePixelRatio ?? 1,
+            screen: `${globalThis.screen?.width ?? 0}x${globalThis.screen?.height ?? 0}`,
+            buffer: `${canvas.width}x${canvas.height}`,
+            cores: told.hardwareConcurrency ?? null,
+            memoryGB: told.deviceMemory ?? null,
+            ...this.gpuTold,
+            view: `${globalThis.innerWidth ?? 0}x${globalThis.innerHeight ?? 0}`,
+            touch: told.maxTouchPoints ?? null,
+            connection: typeof link?.type === "string" ? link.type : null,
+            link: typeof link?.effectiveType === "string" ? link.effectiveType : null,
+            downlink: Number.isFinite(link?.downlink) ? link.downlink : null,
+            linkRtt: Number.isFinite(link?.rtt) ? link.rtt : null,
+            saveData: typeof link?.saveData === "boolean" ? link.saveData : null,
+            installed: globalThis.matchMedia?.("(display-mode: standalone)")?.matches === true || told.standalone === true,
+        };
+    }
+
+    /**
+     * The game's link to its world as it stands, in a world it's joined (null in one of its own):
+     * how it's played, the round trip (ms, and its last trips), how late the world's words come,
+     * how much it's heard in all (characters), how often it's taken the world again, been found
+     * astray and let frames go, how often its page has been put away, what its forecast's put
+     * right, and its shadow's count if it's keeping one. What a measured run sets its beginning
+     * against its end by (app/devicetests.js netOver).
+     */
+    netAbout() {
+        const remote = this.remote;
+
+        if (!remote) {
+            return null;
+        }
+
+        return {
+            ...remote.counts,
+            heard: Object.values(remote.received ?? {}).reduce((sum, each) => sum + (Number.isFinite(each) ? each : 0), 0),
+            hidden: this.aways,
+            forecast: this.forecast ? { ...this.forecast.corrections } : null,
+        };
     }
 
     /**

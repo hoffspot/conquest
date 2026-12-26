@@ -505,3 +505,79 @@ test("a game reloaded in a replicated world: straight back in as the same charac
     await expect.poll(async () => Math.abs((await has(page)).at[0] - back.at[0]), { timeout: 60000 }).toBeGreaterThan(3);
     await page.context().close();
 });
+
+test("Run Critical Tests in a replicated world: the debug overlay plays the phone checkpoints this world can (the forecast, a session) where the player stands, each sent to the server with what the device is and what its link was", async ({ ownBrowser: browser }) => {
+    const una = await player(browser, "Una");
+    const made = await world("Checkmere");
+
+    // (The overlay shown; the server taking any player's results; each run six seconds long)
+    await una.addInitScript(() => localStorage.setItem("pellagos.settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("pellagos.settings")), debug: true })));
+    await server.settings.change({ deviceTests: "everyone" });
+    await server.deviceTests.clear();
+
+    try {
+        await una.goto(`${base}/?quick=0.1`);
+
+        const row = una.locator(`#titleserver li[data-world="${made.world}"]`);
+
+        await expect(row).toContainText("Checkmere", { timeout: 30000 });
+        await row.getByRole("button").click();
+        await una.locator("#worldask").getByRole("button", { name: /^Una/ }).click({ timeout: 60000 });
+        await playing(una, null, LONGER);
+
+        const began = await has(una);
+
+        await una.locator("#debugcritical").click();
+        await expect(una.locator("#debugtestsaid")).toContainText("P4: the forecast in a replicated world: measuring for 0.1 minutes.");
+        await expect(una.locator("#debugtestsaid")).toContainText("2 critical tests");
+        await expect(una.locator("#debugtestsaid")).toContainText("Not run here: P2: shadow in a lockstep world (it needs a lockstep world, and this one's replicated)");
+
+        // (Her hero sent somewhere meanwhile, for the forecast to look ahead)
+        expect((await command(una, { type: "move", to: [Math.floor(began.at[0]) - 4, Math.floor(began.at[1]) + 2], run: true })).ok).toBe(true);
+
+        // The first sent as it ends, and the second begun a moment after: the page put away and brought back in it
+        await expect.poll(async () => (await server.deviceTests.list()).map(({ test: id }) => id), { timeout: 90000, intervals: [1000] }).toEqual(["p4-forecast"]);
+        await expect(una.locator("#debugtestsaid")).toContainText("P5: a session in a replicated world: measuring for 0.1 minutes.", { timeout: 30000 });
+
+        const hide = (hidden) => {
+            Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+            document.dispatchEvent(new Event("visibilitychange"));
+        };
+
+        await una.evaluate(hide, true);
+        await una.waitForTimeout(500);
+        await una.evaluate(hide, false);
+        await expect.poll(async () => (await server.deviceTests.list()).map(({ test: id }) => id), { timeout: 90000, intervals: [1000] }).toEqual(["p5-session", "p4-forecast"]);
+        await expect(una.locator("#debugtestsaid")).toContainText("Critical tests done: p4-forecast, ");
+        await expect(una.locator("#debugtestsaid")).toContainText("Sent to the server.");
+
+        // What the server keeps of each: the kind of device, its link, and who sent it
+        const [session, forecast] = await server.deviceTests.list();
+
+        for (const result of [session, forecast]) {
+            expect(result.numbers.netcode).toBe("replicated");
+            expect(result.numbers.together).toBe("joined");
+            expect(result.numbers.kbIn).toBeGreaterThan(0);
+            expect(result.numbers.frames).toBeGreaterThan(0);
+            expect(result.topology.browser).toMatch(/^Chrome \d+$/);
+            expect(result.topology.screen).toMatch(/^\d+x\d+$/);
+            expect(result.topology.view).toMatch(/^\d+x\d+$/);
+            expect(typeof result.topology.gpu).toBe("string");
+            expect(result.topology.agent).toBeUndefined();
+            expect([result.name, result.world, result.role]).toEqual(["Una", made.world, "player"]);
+        }
+
+        expect(forecast.numbers.forecastLooks).toBeGreaterThanOrEqual(1);
+        expect(forecast.checks.find(({ key }) => key === "moved").verdict).toBe("pass");
+        expect(session.numbers.hidden).toBe(1);
+        expect(session.numbers.resyncs).toBeGreaterThanOrEqual(1);
+        expect(session.checks.find(({ key }) => key === "away").verdict).toBe("pass");
+        // (No shadow's kept in a replicated world: none of its numbers)
+        expect(session.numbers.shadowCompared).toBe(null);
+        sound(await has(una));
+    } finally {
+        await server.settings.change({ deviceTests: "staff" });
+        await server.deviceTests.clear();
+        await una.context().close();
+    }
+});

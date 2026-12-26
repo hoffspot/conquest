@@ -27,6 +27,8 @@ export const REMOTE = Object.freeze({
         report: "A player told of to whoever runs the world (about, why): { ok } or { ok: false, reason }",
         block: "A player blocked, or no longer, told to whoever runs the world to keep (who, on)",
         clock: "The time (ms), as the link times things by it",
+        shadowing: "The world's frames asked for beside its steps and held to the game's own copy, or no longer (on): a device test's, or the page's address's",
+        drawing: "Others drawn from those frames, or no longer (on); asks for the frames too",
     }),
     /** Read by the game. */
     tells: Object.freeze({
@@ -41,6 +43,7 @@ export const REMOTE = Object.freeze({
         received: "How many bytes it's heard, by kind (for the debug overlay)",
         members: "How many times who's in its world has changed with no event to say so (a link that keeps no copy; 0 for one whose copy plays their coming and going)",
         drawn: "Where to draw others from the world's frames ({ ready, of(id, now), battle }: core/drawn.js), or null where they're drawn from the copy",
+        counts: "The link's own numbers, for a measured run (app/measuring.js): { netcode, rtt, trips, late, resyncs, astray, dropped, shadow: { compared, differences } or null }",
         ask: "What a talk or a shop needs of the world, asked of its server (ask(asked): a promise of the answer, core/worldview.js), or null where the game reads its copy",
     }),
     /** Set by the game, to be told. */

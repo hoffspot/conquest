@@ -2946,7 +2946,7 @@ async function renderServerTests() {
 function gatePanel(which, gate, { again, going, run }) {
     const status = h("p", { class: "warning", role: "status" });
     const say = async (id, done) => (await doing(() => call("POST", `/server/gates/${which}`, { id, done }), { status })) && again();
-    const KINDS = { read: "Read by the server", build: "Held by the build", said: "Yours to say" };
+    const KINDS = { read: "Read by the server", build: "Held by the build", said: "Yours to say", waived: "Waived by the owner" };
     const first = which === "a";
 
     return panel(
@@ -3132,10 +3132,120 @@ function performanceRun(run, { copy }) {
     );
 }
 
+// What players' devices have sent of the game's own test runs (the debug overlay's Run Critical
+// Tests and Device tests: app/devicetests.js; the server's storage/devicetests.js), by device
+// with what each is (its topology) and what the runs came to; kept till they're cleared here
+function clientRunsPanel({ results, devices, statistics, critical, file }, { copy, status }) {
+    const number = (value, unit = "") => (Number.isFinite(value) ? `${Math.round(value * 100) / 100}${unit}` : "—");
+    const spread = (of, unit = "") => (Number.isFinite(of?.median) ? `${number(of.median, unit)} (worst ${number(of.worst, unit)})` : "—");
+    const built = (topology) => [topology?.gpu, topology?.cores ? `${topology.cores} cores` : null, topology?.memoryGB ? `${topology.memoryGB} GB` : null, topology?.texture ? `textures to ${topology.texture}` : null].filter(Boolean).join(", ") || "—";
+    const seen = (topology) => [topology?.screen ? `screen ${topology.screen}${topology.ratio ? ` @${topology.ratio}` : ""}` : null, topology?.view ? `page ${topology.view}` : null, topology?.buffer ? `drawn ${topology.buffer}` : null, topology?.touch ? "touch" : null, topology?.installed ? "installed" : null].filter(Boolean).join(", ") || "—";
+    const linked = (device) => [...device.connections, device.topology?.downlink ? `${device.topology.downlink} Mbit/s` : null, device.topology?.saveData ? "saving data" : null, ...device.netcodes].filter(Boolean).join(", ") || "—";
+
+    return panel(
+        "Client test runs",
+        h(
+            "p",
+            { class: "muted small" },
+            "What players' own devices measured and sent here: in the game, Debug mode's overlay has Run Critical Tests (Capture Critical Testing Data), which plays every run waited on from a real device in the world the player's in, and Device tests. Each result says what the device is (its system, browser, graphics card, screen and connection: the kind of device, never which one) and what the run came to. They're kept till they're cleared here",
+            file ? [", as plain JSON in ", h("code", {}, file), "."] : ".",
+        ),
+        facts([
+            ["Results kept", String(statistics.results)],
+            ["Devices", String(statistics.devices)],
+            ["Frame time, 95th percentile (ms)", spread(statistics.p95)],
+            ["Round trip (ms)", spread(statistics.rtt)],
+            ["Heard from the server (KB/s)", spread(statistics.kbIn)],
+            ["Shadow: frames held to a copy", number(statistics.compared)],
+            ["Shadow: differences", number(statistics.differences)],
+        ]),
+        critical.length
+            ? h(
+                  "div",
+                  { class: "table", id: "clientcritical" },
+                  h(
+                      "table",
+                      {},
+                      h("thead", {}, h("tr", {}, ["Run waited on", "Since", "Come in", "Last"].map((head) => h("th", {}, head)))),
+                      h(
+                          "tbody",
+                          {},
+                          critical.map((entry) =>
+                              h(
+                                  "tr",
+                                  { dataset: { critical: entry.id } },
+                                  h("td", {}, entry.label, h("div", { class: "muted small" }, entry.wanted)),
+                                  h("td", {}, entry.since),
+                                  h("td", { class: entry.runs ? "good" : "muted" }, entry.runs ? `${entry.runs} from ${entry.devices} ${entry.devices === 1 ? "device" : "devices"}` : "None yet"),
+                                  h("td", { class: VERDICT_CLASS[entry.last] ?? "" }, VERDICT_WORDS[entry.last] ?? "—"),
+                              ),
+                          ),
+                      ),
+                  ),
+              )
+            : h("p", { class: "muted" }, "No run's waited on from a device just now."),
+        devices.length
+            ? h(
+                  "div",
+                  { class: "table", id: "clientdevices" },
+                  h(
+                      "table",
+                      {},
+                      h("thead", {}, h("tr", {}, ["Device", "Built", "Seen", "Joined by", "Runs", "Frame p95 (ms)", "Round trip (ms)", "Heard (KB/s)", "Differences", ""].map((head) => h("th", {}, head)))),
+                      h(
+                          "tbody",
+                          {},
+                          devices.map((device) =>
+                              h(
+                                  "tr",
+                                  { dataset: { device: device.device } },
+                                  h("td", {}, device.device, h("div", { class: "muted small" }, [device.topology?.system, device.topology?.browser].filter(Boolean).join(", "))),
+                                  h("td", {}, built(device.topology)),
+                                  h("td", {}, seen(device.topology)),
+                                  h("td", {}, linked(device)),
+                                  h("td", {}, String(device.runs), h("div", { class: "muted small" }, [device.pass ? `${device.pass} passed` : null, device.noted ? `${device.noted} noted` : null, device.amber ? `${device.amber} amber` : null, device.fail ? `${device.fail} failed` : null].filter(Boolean).join(", "), h("br", {}), when(device.last))),
+                                  h("td", {}, spread(device.p95)),
+                                  h("td", {}, spread(device.rtt)),
+                                  h("td", {}, spread(device.kbIn)),
+                                  h("td", { class: device.differences ? "warning" : "" }, number(device.differences)),
+                                  h("td", { class: "actions" }, button("Copy", () => copy(JSON.stringify(results.filter((each) => each.device === device.device), null, 2), "Copied that device's runs."))),
+                              ),
+                          ),
+                      ),
+                  ),
+              )
+            : h("p", { class: "muted" }, "None yet: no device has sent a run."),
+        h(
+            "div",
+            { class: "row" },
+            h("button", { type: "button", id: "clientcopy", disabled: !results.length, onClick: () => copy(JSON.stringify({ results }, null, 2), `Copied ${results.length === 1 ? "the result" : `all ${results.length} results`}.`) }, "Copy client runs"),
+            h("button", { type: "button", id: "clientdownload", disabled: !results.length, onClick: () => doing(() => download("/server/tests/file"), { status, done: "Saved as a file." }) }, "Download client runs"),
+            h(
+                "button",
+                {
+                    type: "button",
+                    id: "clientclear",
+                    class: "danger",
+                    disabled: !results.length,
+                    onClick: async () => {
+                        if (await confirmIt({ title: "Clear the client test runs", note: "Every result devices have sent is gone from the server for good (the Device tests tab's too: they're the same results). Copy or download them first if they're wanted.", go: "Clear them" })) {
+                            if (await doing(() => call("DELETE", "/server/tests"), { status, done: "Cleared the client test runs." })) {
+                                await renderPerformance();
+                            }
+                        }
+                    },
+                },
+                "Clear client runs",
+            ),
+        ),
+    );
+}
+
 async function renderPerformance() {
     clearTimeout(PERF.timer);
 
     const { limits, going, now, playersIn, testing, runs, kept } = await call("GET", "/server/performance");
+    const client = await call("GET", "/server/tests");
     const status = h("p", { class: "warning", role: "status" });
     const out = h("div", {});
     const copy = async (text, done) => {
@@ -3281,6 +3391,7 @@ async function renderPerformance() {
                 : [h("p", { class: "muted" }, "None yet: no run has ended here."), out],
         ),
         ...(open ? [performanceRun(open, { copy })] : []),
+        clientRunsPanel(client, { copy, status }),
     );
 
     // (One going: followed, while this tab's the one shown; and the run that's just ended, shown)

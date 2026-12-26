@@ -10,10 +10,15 @@
 // `deviceTests` setting (storage/settings.js): nobody, its admins, owners and moderators (as it
 // ships), or everyone (maySendTests). Of whoever sent one it keeps what a measured run does
 // (measures.js): their id in the world, the name they go by there, their part in it, and whether
-// they came from home or the internet. A device is told by its kind and screen alone.
+// they came from home or the internet. A device is told by its kind and screen, and by what a
+// result keeps of how it's built and joined (its topology: its system and browser, its graphics
+// card as the browser names it, the page's size, cores and memory, the kind of connection it was
+// on): the kind of device it is, never which one. They stay till the admin clears them (the
+// management page's Device tests, or its Performance tab's Client test runs), and the file's
+// plain JSON, to read where the server is.
 
 import { rm } from "node:fs/promises";
-import { DEVICE_TESTING, resultChecked, resultsTable } from "../../client/js/app/devicetests.js";
+import { clientRuns, DEVICE_TESTING, resultChecked, resultsTable } from "../../client/js/app/devicetests.js";
 import { exists, readJSON, writeJSON } from "./files.js";
 
 /**
@@ -21,7 +26,7 @@ import { exists, readJSON, writeJSON } from "./files.js";
  * - `bytes`: the most a sending of them may be (JSON).
  * - `minute`: how many sendings an address may make a minute.
  */
-export const DEVICE_RESULTS = Object.freeze({ kept: 500, bytes: 48 * 1024, minute: 6 });
+export const DEVICE_RESULTS = Object.freeze({ kept: 500, bytes: 96 * 1024, minute: 6 });
 
 /** The file they're kept in, in the server's folder. */
 export const DEVICE_TESTS_FILE = "device-tests.json";
@@ -132,11 +137,23 @@ export class DeviceTests {
         });
     }
 
-    /** The results kept, and the table of them by test and device (devicetests.js resultsTable). */
+    /**
+     * The results kept, the table of them by test and device (devicetests.js resultsTable), what
+     * they come to by device and in all with what's come in for each critical run (clientRuns),
+     * and the file they're in.
+     */
     async read() {
         const results = await this.list();
 
-        return { results, table: resultsTable(results), kept: DEVICE_RESULTS.kept };
+        return { results, table: resultsTable(results), kept: DEVICE_RESULTS.kept, file: this.file, ...clientRuns(results) };
+    }
+
+    /**
+     * Everything kept, as a file to take off the server (the management page's Performance tab,
+     * Download): the results as the server's own file has them, with when it was made.
+     */
+    async asFile() {
+        return JSON.stringify({ made: new Date().toISOString(), results: await this.list() }, null, 2);
     }
 
     /** Every result let go of. Returns how many there were. */

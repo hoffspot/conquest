@@ -408,9 +408,14 @@ describe("`?mirror` (client/js/main.js, app/game.js)", () => {
         const main = await readFile(new URL("../client/js/main.js", import.meta.url), "utf8");
         const game = await readFile(new URL("../client/js/app/game.js", import.meta.url), "utf8");
 
-        assert.equal(main.match(/params\.has\("mirror"\)/g)?.length, 1);
+        // (Asked in one place; read once more where a device test that wants a shadow's frames finds them asked for already)
+        assert.equal(main.match(/params\.has\("mirror"\)/g)?.length, 2);
+        assert.match(main, /!\(test\.asks === "shadow" && params\.has\("mirror"\)\)/);
         assert.match(main, /if \(params\.has\("mirror"\)\) \{\s+joined\.joining\.drawing\(true\);/);
-        assert.equal(main.match(/\.drawing\(/g).length, 1, "and nowhere without it");
+        // (And by the device test that asks for it, P3's, for its minutes: on in testHere, off in testAsksEnd)
+        assert.match(main, /if \(test\.asks === "mirror"\) \{\s+state\.game\.remote\.drawing\(true\);/);
+        assert.match(main, /if \(asked === "mirror"\) \{\s+state\.game\?\.remote\?\.drawing\(false\);/);
+        assert.equal(main.match(/\.drawing\(/g).length, 3, "and nowhere without one or the other");
         assert.equal(game.match(/remote\.drawn\.of\(/g)?.length, 1, "drawn from in one place");
         assert.match(game, /this\.remote\?\.drawn\?\.ready && actor !== mine/, "others only, and only once there are frames");
 

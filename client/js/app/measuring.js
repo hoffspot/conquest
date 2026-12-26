@@ -19,6 +19,7 @@
 //
 // Without the parameter none of this is made: measureOf answers null, and nothing here runs.
 
+import { netOver } from "./devicetests.js";
 import { MEASURE, Meter } from "./measure.js";
 
 /**
@@ -113,6 +114,7 @@ export class MeasuredRun {
     #lock = null;
     #keptAt = -Infinity;
     #began = null;
+    #net = null;
     #finished = false;
 
     /**
@@ -176,6 +178,13 @@ export class MeasuredRun {
 
         this.#began = this.#clock();
 
+        // (Its link as the run begins, in a world played with others: what its end's set against)
+        try {
+            this.#net = game.netAbout?.() ?? null;
+        } catch {
+            this.#net = null;
+        }
+
         try {
             if (where) {
                 this.#storage?.setItem(MEASURING.waiting, JSON.stringify({ server: where.server, world: where.world, began: new Date(this.#began).toISOString() }));
@@ -233,18 +242,22 @@ export class MeasuredRun {
     /**
      * The run as measured so far (Meter.report), with what it was a run of: its name, when it
      * began, this copy of the game, and what the game says of how it's drawn, where it is and
-     * the device (app/game.js measureAbout).
+     * the device (app/game.js measureAbout), and, in a world played with others, its link over
+     * the run (`net`).
      */
     report() {
         let game = {};
+        let net = null;
 
         try {
             game = this.game?.measureAbout?.() ?? {};
+            // (In a world played with others: what its link was over the run, app/devicetests.js netOver)
+            net = netOver(this.#net, this.game?.netAbout?.() ?? null, this.#began === null ? 0 : (this.#clock() - this.#began) / 1000);
         } catch {
             // (A game half taken down: the frames it had are still the report)
         }
 
-        return this.meter.report({ name: this.name, began: this.#began === null ? null : new Date(this.#began).toISOString(), ...this.about, ...game });
+        return this.meter.report({ name: this.name, began: this.#began === null ? null : new Date(this.#began).toISOString(), ...this.about, ...game, ...(net ? { net } : {}) });
     }
 
     /** The report kept on the device as it stands. Returns it. */

@@ -79,6 +79,10 @@ Critical Testing Data*, has the rules:
   been processed, keep what's still owed.
 - Never leave a run listed that nobody's waiting on, and never ask the owner to run a test by
   hand that could be an entry.
+- A real phone's or other client's numbers have the same button in the game's debug overlay
+  (**Capture Critical Testing Data**, **Run Critical Tests**). Its list is `DEVICE_CRITICAL`
+  (`client/js/app/devicetests.js`), kept by the same rules; what devices send is read on the
+  admin page's **Performance** tab, **Client test runs**.
 
 ## Words: every language, every time
 

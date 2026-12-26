@@ -66,7 +66,8 @@ test("a pack of device tests runs itself from a link: each measured, judged and 
     // The debug overlay's Device tests: every test to choose, the pack, and the results
     const debug = page.locator("#debug");
 
-    await expect(debug.locator("#debugtest option")).toHaveCount(8);
+    await expect(debug.locator("#debugtest option")).toHaveCount(12);
+    await expect(debug.locator("#debugtest")).toContainText("Checkpoint: P4: the forecast in a replicated world (5 min)");
     await expect(debug.locator("#debugtest")).toContainText("Crowd: 100 players in their crowds (12 min)");
     await expect(debug.locator("#debugtestpack")).toContainText("Run the pack (96 min)");
     await expect(debug.locator("#debugtestsaid")).toContainText("2 kept");
@@ -86,6 +87,17 @@ test("a pack of device tests runs itself from a link: each measured, judged and 
     await expect(debug.locator("#debugtestsaid")).toContainText("Copied");
     await debug.locator("#debugtestshow").click();
     await expect(debug.locator("#debugtestout")).toBeHidden();
+
+    // Capture Critical Testing Data: Run Critical Tests plays the runs waited on from real
+    // devices in a world on a world server; here, alone, it says why none can be run
+    await expect(debug.locator("label.field", { hasText: "Capture Critical Testing Data" }).locator("#debugcritical")).toHaveText("Run Critical Tests");
+    await debug.locator("#debugcritical").click();
+    await expect(debug.locator("#debugtestsaid")).toContainText("None of the critical tests can be run here.");
+    await expect(debug.locator("#debugtestsaid")).toContainText("P2: shadow in a lockstep world (only in a world on a world server)");
+    // (And one of them asked for by itself says the same)
+    await debug.locator("#debugtest").selectOption("p4-forecast");
+    await debug.locator("#debugtestrun").click();
+    await expect(debug.locator("#debugtestsaid")).toContainText("P4: the forecast in a replicated world: only in a world on a world server.");
 
     // Send results, with no server: said so
     await debug.locator("#debugtestsend").click();

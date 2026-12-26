@@ -571,22 +571,29 @@ test("Server tests: the server's own suites listed by group; a quick look played
     await expect(top).toContainText("Nobody's in: a good time to run them.");
     await expect(tab).toContainText("None yet: no test has been run here.");
 
-    // The plan's gate (a), as this server can tell it: what the build holds met, the rest not yet;
-    // one of its keeper's own said done here, and taken back; a test it reads run from its line
+    // The plan's gate (a), as this server can tell it: what the build holds met, and the seven
+    // the owner waived on 26 December 2026 (each saying so, with nothing to say of it), the rest
+    // not yet; the one left to its keeper said done here, and taken back; a test it reads run from its line
     const gate = tab.locator(".panel", { hasText: "The first replicated world: gate (a)" });
 
-    await expect(gate.locator("#gatea")).toHaveText("6 of 17 conditions are met.");
+    await expect(gate.locator("#gatea")).toHaveText("13 of 17 conditions are met.");
     await expect(gate.locator("dl.facts")).toContainText("ReplicationOff: every world's played in lockstep");
     await expect(gate.locator('tr[data-gate="forecast"]')).toContainText("Met");
     await expect(gate.locator('tr[data-gate="forecast"]')).toContainText("Held by test/forecast.test.js");
     await expect(gate.locator('tr[data-gate="shadow"]')).toContainText("Not run here yet: Server tests, Shadow soak.");
     await expect(gate.locator('tr[data-gate="shadow"]').getByRole("button", { name: "Run its test" })).toBeEnabled();
-    await expect(gate.locator('tr[data-gate="kill-switch"]')).toContainText("set Replication to off under Settings");
-    await gate.locator('tr[data-gate="kill-switch"]').getByRole("button", { name: "Say it's done" }).click();
-    await expect(tab.locator("#gatea")).toHaveText("7 of 17 conditions are met.");
-    await expect(tab.locator('tr[data-gate="kill-switch"]')).toContainText(/Said done by .+, \d{4}-\d\d-\d\d\./);
-    await tab.locator('tr[data-gate="kill-switch"]').getByRole("button", { name: "Take it back" }).click();
-    await expect(tab.locator("#gatea")).toHaveText("6 of 17 conditions are met.");
+    for (const waived of ["kill-switch", "rollback-mac", "rollback-linux", "p2", "p3", "p4", "p5"]) {
+        await expect(gate.locator(`tr[data-gate="${waived}"]`)).toContainText("Met");
+        await expect(gate.locator(`tr[data-gate="${waived}"]`)).toContainText("Waived by the owner, 26 December 2026.");
+        await expect(gate.locator(`tr[data-gate="${waived}"]`).getByRole("button")).toHaveCount(0);
+    }
+
+    await expect(gate.locator('tr[data-gate="nights"]')).toContainText("The nightly Scale workflow on GitHub plays it");
+    await gate.locator('tr[data-gate="nights"]').getByRole("button", { name: "Say it's done" }).click();
+    await expect(tab.locator("#gatea")).toHaveText("14 of 17 conditions are met.");
+    await expect(tab.locator('tr[data-gate="nights"]')).toContainText(/Said done by .+, \d{4}-\d\d-\d\d\./);
+    await tab.locator('tr[data-gate="nights"]').getByRole("button", { name: "Take it back" }).click();
+    await expect(tab.locator("#gatea")).toHaveText("13 of 17 conditions are met.");
     await expect(tab.locator('tr[data-test="soak-shadow"]')).toContainText("Shadow soak, 10 minutes");
 
     // And gate (b), the cap past 8: read from how the server's set and kept, and saying so raises nothing
@@ -608,7 +615,7 @@ test("Server tests: the server's own suites listed by group; a quick look played
     await page.evaluate(() => Object.defineProperty(navigator.clipboard, "writeText", { value: async (text) => (window.copied = text), configurable: true }));
     await tab.locator("#copyreport").click();
     await expect(tab.locator('p.warning[role="status"]').first()).toHaveText("Copied the whole report: paste it to whoever reads it.");
-    expect(await page.evaluate(() => window.copied)).toMatch(/^Pellagos server report[\s\S]*Gate \(a\), the first replicated world: 6 of 17 conditions met[\s\S]*Gate \(b\), more than 8 in a public world: \d+ of 27 conditions met[\s\S]*Server tests: the latest result of each/);
+    expect(await page.evaluate(() => window.copied)).toMatch(/^Pellagos server report[\s\S]*Gate \(a\), the first replicated world: 13 of 17 conditions met[\s\S]*Gate \(b\), more than 8 in a public world: \d+ of 27 conditions met[\s\S]*Server tests: the latest result of each/);
 
     // Begun: said to be going, with a way to stop it, and no other to be begun meanwhile; ended, its result
     await tab.locator('tr[data-test="load-quick"]').getByRole("button", { name: "Run" }).click();
@@ -876,7 +883,7 @@ test("Performance: the soak asked for on the page (its players, minutes and the 
     const tab = page.locator("#performance");
     const form = tab.locator("#performanceform");
 
-    await expect(tab.locator(".panel h2")).toHaveText(["Performance testing", "Runs"]);
+    await expect(tab.locator(".panel h2")).toHaveText(["Performance testing", "Runs", "Client test runs"]);
     await expect(tab).toContainText("Nobody's in: a good time to run it.");
     await expect(tab).toContainText("None yet: no run has ended here.");
     await expect(form.locator('[name="players"]')).toHaveValue("25");
@@ -903,7 +910,7 @@ test("Performance: the soak asked for on the page (its players, minutes and the 
 
     await expect(row).toContainText("Failed", { timeout: 20000 });
     await expect(row).toContainText("worst minute 66 ms");
-    await expect(tab.locator(".panel h2")).toHaveText(["Performance testing", "Runs", "The run"]);
+    await expect(tab.locator(".panel h2")).toHaveText(["Performance testing", "Runs", "The run", "Client test runs"]);
 
     const run = tab.locator(".panel", { has: page.locator("h2", { hasText: /^The run$/ }) });
 
@@ -974,10 +981,11 @@ test("Performance: the soak asked for on the page (its players, minutes and the 
     // The earlier one shown again; and cleared
     await tab.locator("#performanceruns tbody tr").nth(1).getByRole("button", { name: "Show" }).click();
     await expect(tab.locator("#performanceverdict")).toContainText("Failed.");
-    await tab.getByRole("button", { name: "Clear" }).click();
+    // (The runs' own Clear: the client test runs have theirs, Clear client runs)
+    await tab.getByRole("button", { name: "Clear", exact: true }).click();
     await page.locator("#confirmgo").click();
     await expect(tab).toContainText("None yet: no run has ended here.");
-    await expect(tab.locator(".panel h2")).toHaveText(["Performance testing", "Runs"]);
+    await expect(tab.locator(".panel h2")).toHaveText(["Performance testing", "Runs", "Client test runs"]);
     expect(errors).toEqual([]);
 });
 
@@ -1351,6 +1359,54 @@ test("Device tests: what players' devices made of the tests, by test and device,
     await tests.getByRole("button", { name: "Clear" }).click();
     await page.getByRole("button", { name: "Clear them" }).click();
     await expect(tests).toContainText("None yet: no device has sent a test's result.");
+    expect(await server.deviceTests.list()).toEqual([]);
+
+    // The same results on the Performance tab, Client test runs: what each device is (its
+    // topology) and what its runs came to, what's come in for each run waited on from a real
+    // device, the file they're kept in; and cleared there by its own command
+    const link = { netcode: "lockstep", rtt: 48.12, rttWorst: 90, late: 12.4, kbIn: 9.766, resyncs: 0, astray: 0, dropped: 0, hidden: 1, forecast: { looks: 120, mirrored: 0, small: 3, big: 1, snaps: 0, timed: 5, most: 1.2 }, shadow: { compared: 5900, differences: 0 } };
+    const built = { ...phone, gpu: "Apple GPU", view: "393x659", buffer: "1179x1977", cores: 6, touch: 5, texture: 16384, connection: "cellular", link: "4g", downlink: 9.5, saveData: false, installed: true };
+    const checkpoint = JSON.parse(JSON.stringify(resultOf(deviceTest("p2-shadow"), { ...run(built, 19, 90), minutes: 5, seconds: 300, net: link }, { id: "e2e-p2", at: new Date(Date.UTC(2026, 11, 26, 9, 0)) })));
+
+    await server.deviceTests.add([checkpoint, result("solo-low", mac, 9, 80, 7)], { world: "w1", player: "p1", name: "Ada", role: "owner", from: "home" });
+    await page.locator('[data-tab="performance"]').click();
+
+    const client = page.locator("#performance .panel", { has: page.getByRole("heading", { name: "Client test runs" }) });
+
+    await expect(client).toContainText("Debug mode's overlay has Run Critical Tests (Capture Critical Testing Data)");
+    await expect(client.locator("code")).toHaveText(server.deviceTests.file);
+    await expect(client.locator("dl.facts")).toContainText("Results kept2");
+    await expect(client.locator("dl.facts")).toContainText("Devices2");
+    await expect(client.locator("dl.facts")).toContainText("Round trip (ms)48.1 (worst 48.1)");
+    await expect(client.locator("dl.facts")).toContainText("Shadow: frames held to a copy5900");
+    await expect(client.locator("dl.facts")).toContainText("Shadow: differences0");
+    await expect(client.locator('#clientcritical tr[data-critical="phone-p2"]')).toContainText("P2: shadow in a lockstep world");
+    await expect(client.locator('#clientcritical tr[data-critical="phone-p2"]')).toContainText("1 from 1 device");
+    await expect(client.locator('#clientcritical tr[data-critical="phone-p2"]')).toContainText("Passed");
+    await expect(client.locator('#clientcritical tr[data-critical="phone-p4"]')).toContainText("None yet");
+    await expect(client.locator("#clientdevices tbody tr")).toHaveCount(2);
+
+    const device = client.locator('#clientdevices tr[data-device="iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)"]');
+
+    await expect(device.locator("td").nth(0)).toContainText("iOS, Safari");
+    await expect(device.locator("td").nth(1)).toContainText("Apple GPU, 6 cores, textures to 16384");
+    await expect(device.locator("td").nth(2)).toContainText("screen 393x852 @3, page 393x659, drawn 1179x1977, touch, installed");
+    await expect(device.locator("td").nth(3)).toContainText("cellular, 9.5 Mbit/s, lockstep");
+    await expect(device.locator("td").nth(4)).toContainText("1 passed");
+    await expect(device.locator("td").nth(7)).toContainText("9.77");
+    await expect(device.locator("td").nth(8)).toHaveText("0");
+
+    // (The file, as the page would save it: every result as kept)
+    const file = await page.evaluate(async () => (await fetch("/api/v1/server/tests/file", { headers: { "x-pellagos": "manage" } })).json());
+
+    expect(file.results.map(({ id }) => id).sort()).toEqual(["e2e-7", "e2e-p2"]);
+    expect(file.results.find(({ id }) => id === "e2e-p2").topology.gpu).toBe("Apple GPU");
+
+    await client.getByRole("button", { name: "Clear client runs" }).click();
+    await expect(page.locator("#confirm")).toContainText("Clear the client test runs");
+    await page.getByRole("button", { name: "Clear them" }).click();
+    await expect(client).toContainText("None yet: no device has sent a run.");
+    await expect(client.getByRole("button", { name: "Clear client runs" })).toBeDisabled();
     expect(await server.deviceTests.list()).toEqual([]);
 });
 

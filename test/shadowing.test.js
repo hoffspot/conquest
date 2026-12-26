@@ -108,7 +108,10 @@ describe("a game's shadow, watched (app/shadowing.js)", () => {
 
         assert.equal(main.match(/params\.has\("shadow"\)/g)?.length, 1, "asked for in one place, by the page's address");
         assert.match(main, /if \(params\.has\("shadow"\)\) \{\s+joined\.joining\.shadowing\(true\);/);
-        assert.equal(main.match(/\.shadowing\(/g).length, 1, "and nowhere without it");
+        // (And by a device test that asks for it, P2's, for its minutes: on in testHere, off in testAsksEnd)
+        assert.match(main, /\} else \{\s+state\.game\.remote\.shadowing\(true\);/);
+        assert.match(main, /if \(asked\) \{\s+state\.game\?\.remote\?\.shadowing\(false\);/);
+        assert.equal(main.match(/\.shadowing\(/g).length, 3, "and nowhere without one or the other");
 
         // (Off unless it's asked for, as every switch of the two netcodes is; gone, or argued for, by)
         unexpired("the game's ?shadow", "2027-11-12");

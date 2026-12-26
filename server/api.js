@@ -91,7 +91,9 @@
 //   GET    /server/retention                when the retention job last ran, and what went (retention.js)
 //   GET    /server/worlds                   every world, as GET /worlds/:id
 //   GET, DELETE /server/tests               the device tests' results kept (storage/devicetests.js), their table by test
-//                                           and device, and who may send them; all let go of
+//                                           and device, what they come to by device (its topology) and in all, what's
+//                                           come in for each critical run, and who may send them; all let go of
+//   GET    /server/tests/file               all of them as a JSON file to keep
 //   GET    /server/clients                  how the game runs for players, from their games' beacons (server/beacons.js), and
 //                                           every world's crash reports together, counted by build
 //   GET, DELETE /server/worlds/:id/crashes   the crash reports a world keeps (its last CRASHES.kept), and cleared
@@ -1232,6 +1234,12 @@ export function apiHandler(server, { mac = false } = {}) {
             admin(request);
 
             return { ...(await server.deviceTests.read()), senders: server.settings.get("deviceTests") };
+        }],
+        // (Everything devices have sent, as a file to keep: the Performance tab's Download)
+        ["GET", /^\/server\/tests\/file$/, { server: true }, async (request) => {
+            admin(request);
+
+            return new Download("pellagos-client-test-runs.json", Buffer.from(await server.deviceTests.asFile()), "application/json");
         }],
         ["DELETE", /^\/server\/tests$/, { server: true }, async (request) => {
             admin(request);
