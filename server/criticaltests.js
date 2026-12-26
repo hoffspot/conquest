@@ -26,11 +26,18 @@ import { serverTest } from "./servertests.js";
  * own, for the page and the record), what it plays (`test` or `performance`), the data `wanted`
  * of it, `why` (what waits on it), and `since` (the day it was added, ISO).
  */
-// (Nothing's waiting as of 25 December 2026. The three listed from the 23rd came back from the
-// Mac on the 25th and are recorded in the plan's change 178: the view feed flat out, Stage 1's
-// gate and its baseline, the 2-hour soak paced by the second.)
+// (The three listed from 23 December came back from the Mac on the 25th and are recorded in the
+// plan's change 178: the view feed flat out, Stage 1's gate and its baseline, the 2-hour soak
+// paced by the second.)
 export const CRITICAL_TESTS = Object.freeze(
     [
+        {
+            id: "late-steps-told",
+            performance: { players: 25, minutes: 120, fights: true, feedPace: "second" },
+            wanted: "The 2-hour soak's late steps, each now with what was counted in it and the ground it made (the run's late steps, in Copy the critical data).",
+            why: "The Mac's last 2-hour soak had four late steps. Three have been put right since (battle.paths twice, battle.mesh once: the plan's changes 181 and 182) and this run says whether they're gone there. The fourth, 80.3 ms in the wilds 46 minutes in, has never come on the development machine, and nothing was kept of it but its length: its counts say what the wilds were doing (the plan's change 183).",
+            since: "2026-12-26",
+        },
     ].map((entry) => Object.freeze({ ...entry, ...(entry.performance ? { performance: Object.freeze({ ...entry.performance }) } : {}) })),
 );
 

@@ -38,6 +38,7 @@ export const PERFORMANCE = Object.freeze({
     lines: 12,
     said: 20000,
     late: 32,
+    lateCounts: 16,
     passes: 24,
     sample: 15000,
 });
@@ -109,7 +110,8 @@ function under(histogram, share) {
  * for over them all), count }] }), passes (where a step's time went, the dearest first: { name,
  * seconds, calls, each (ms a call), share (of all the passes' time) }), work (what was counted:
  * { name: how many }), late (the steps over the budget kept, the latest first: { at (the battle's
- * time, ms), ms, pass, passes: [[name, ms]] }), lateBy ({ pass: how many of those it was the
+ * time, ms), ms, pass, passes: [[name, ms]], counts: [[name, how many]] (what was counted in it, the
+ * most first, PERFORMANCE.lateCounts of them), made: { what: how many } (the ground it made for itself) }), lateBy ({ pass: how many of those it was the
  * longest in }), views, viewers, loop, failures }. Null for what isn't a report.
  */
 export function statisticsOf(report) {
@@ -162,7 +164,15 @@ export function statisticsOf(report) {
         },
         passes: passes.slice(0, PERFORMANCE.passes).map(({ name, seconds, calls }) => ({ name, seconds: round(seconds, 3), calls, each: calls ? round((seconds / calls) * 1000, 3) : null, share: spent ? round(seconds / spent, 4) : 0 })),
         work: Object.fromEntries(Object.entries(report.passes?.work ?? {}).filter(([, much]) => Number.isFinite(much) && much > 0)),
-        late: late.map(({ at, ms, pass, passes: its }) => ({ at: finite(at), ms: round(ms, 1), pass, passes: Object.entries(its ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, took]) => [name, round(took, 1)]) })),
+        late: late.map(({ at, ms, pass, passes: its, counts, made }) => ({
+            at: finite(at),
+            ms: round(ms, 1),
+            pass,
+            passes: Object.entries(its ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, took]) => [name, round(took, 1)]),
+            // (What was counted in it, the most first, and the ground it made for itself: what says why it was late)
+            counts: Object.entries(counts ?? {}).filter(([, much]) => Number.isFinite(much) && much > 0).sort((a, b) => b[1] - a[1]).slice(0, PERFORMANCE.lateCounts),
+            made: Object.fromEntries(Object.entries(made ?? {}).filter(([, much]) => Number.isFinite(much) && much > 0)),
+        })),
         lateBy,
         views: report.views ?? null,
         viewers: report.viewers ? viewers : null,
@@ -202,8 +212,16 @@ export function performanceText(result) {
             "pass\tseconds\tcalls\tms a call\tshare",
             ...stats.passes.map((one) => [one.name, one.seconds, one.calls, one.each ?? "", percent(one.share, 1)].join("\t")),
             "",
-            stats.late.length ? "late step at (battle ms)\tms\tslowest passes" : "No step came late.",
-            ...stats.late.map((one) => [one.at ?? "", one.ms ?? "", one.passes.map(([name, took]) => `${name} ${took}`).join(", ")].join("\t")),
+            stats.late.length ? "late step at (battle ms)\tms\tslowest passes\tcounted in it\tmade in it" : "No step came late.",
+            ...stats.late.map((one) =>
+                [
+                    one.at ?? "",
+                    one.ms ?? "",
+                    one.passes.map(([name, took]) => `${name} ${took}`).join(", "),
+                    (one.counts ?? []).map(([name, much]) => `${name} ${much}`).join(", "),
+                    Object.entries(one.made ?? {}).map(([name, much]) => `${name} ${much}`).join(", "),
+                ].join("\t"),
+            ),
             "",
             stats.failures.length ? `Failed:\n${stats.failures.map((why) => `  ${why}`).join("\n")}` : "Nothing failed.",
         );
