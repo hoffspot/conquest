@@ -26,29 +26,11 @@ import { serverTest } from "./servertests.js";
  * own, for the page and the record), what it plays (`test` or `performance`), the data `wanted`
  * of it, `why` (what waits on it), and `since` (the day it was added, ISO).
  */
+// (Nothing's waiting as of 25 December 2026. The three listed from the 23rd came back from the
+// Mac on the 25th and are recorded in the plan's change 178: the view feed flat out, Stage 1's
+// gate and its baseline, the 2-hour soak paced by the second.)
 export const CRITICAL_TESTS = Object.freeze(
     [
-        {
-            id: "views-flat-out",
-            test: "view-budget",
-            wanted: "What the view feed costs a step with the processor kept busy (Views, a step, flat out), on the Mac.",
-            why: "The Mac's soak said dark views cost 0.77 ms a step, 0.5 the line of gate (a). The flat-out measure says whether that's the feed's real cost or a soak's idle processor being slow to wake: which decides whether there's work to do or only which measure the gate reads (the plan's change 173).",
-            since: "2026-12-23",
-        },
-        {
-            id: "gate-baseline",
-            test: "load-gate",
-            wanted: "Stage 1's gate on the Mac, its six runs and verdict. The first run that misses no line is kept as the Mac's baseline.",
-            why: "Gate (a)'s first condition. No report from the Mac from before the scaling work exists, so by the owner's ruling the first gate run there is the baseline (the plan's change 175).",
-            since: "2026-12-23",
-        },
-        {
-            id: "worst-second-paced",
-            performance: { players: 25, minutes: 120, fights: true, feedPace: "second" },
-            wanted: "A client's worst second over two hours with the summary and arrivals paced by the second, and the soak's own line saying when that second fell and what was in it.",
-            why: "Gate (b) holds a client's worst second to 30 KB. Unpaced the Mac's was 63.8 KB; paced, the container's is 22 KB. The Mac's figure decides whether the pace ships on (the plan's change 174). It also says whether the server's memory still grows in the second hour.",
-            since: "2026-12-23",
-        },
     ].map((entry) => Object.freeze({ ...entry, ...(entry.performance ? { performance: Object.freeze({ ...entry.performance }) } : {}) })),
 );
 
