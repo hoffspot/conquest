@@ -589,7 +589,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Pride of the Sun": "Orgulho do Sol",
     "Covenant Scales": "Escamas do Pacto",
     "Horde Ironhide": "Couro de Ferro da Horda",
-    "{0} {1}##a people's, a piece of gear": "{1} “{0}”",
+    "{0} {1}##a people's, a piece of gear": "{1} {0}",
     "{0} {1} {2}##gear: a word before it, what it is, a word after": "{1} de {0} {2}",
     "{0} {1}##gear: a word before it, what it is": "{1} de {0}",
     "{0} {1}##gear: what it is, a word after": "{0} {1}",
