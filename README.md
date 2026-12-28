@@ -836,6 +836,7 @@ client/                 The game (static files served to the browser)
                         patch round them), with everyone on it, and how far round to turn the
                         compass it folds into; mapicons.js the buildings' icons
     worldmap.js         The world map: the whole world, under a fog where the player hasn't been
+    mappatches.js       Its patches: each chunk explored as the minimap paints it, painted once and kept while in view
     debug.js            Debug mode's overlay
     telemetry.js        The debug log: the last freezes, slowdowns, errors, crashes and memory
                         passing its marks, with what was going on (Game options: Debug log)

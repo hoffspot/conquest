@@ -33,6 +33,7 @@ import { mapFaces } from "../world/faces.js";
 import { drawBuildingIcon, drawMarker, drawMissionMark, drawPartyPin, drawPing, drawSearch, drawTracked, drawWarMark, FORT_ICONS, ICON_NAMES, MARKER_COLOURS } from "./mapicons.js";
 import { FORD_MARK, grassOf, paintPatch, WATER_COLOURS } from "./minimap.js";
 import { kilometresSaid, metresSaid, number } from "./numbers.js";
+import { MapPatches, patchSize } from "./mappatches.js";
 import { HOLD_MS } from "./press.js";
 
 // The land's picture: pixels to a cell of the plan (32 metres)
@@ -53,16 +54,9 @@ const RIFT_COLOUR = "232, 52, 28";
 const HEARD_COLOURS = Object.freeze({ told: "236, 214, 150", hell: "190, 140, 255" });
 
 // A chunk the player has been in is shown as the minimap paints it from this near (metres to a
-// pixel, at most), at this many pixels to the metre, painting at most this many a frame, keeping
-// at most this many
+// pixel, at most): how big each is kept, how many are painted a frame and how many kept are
+// app/mappatches.js's
 const DETAIL_FROM = 4;
-const DETAIL = 2;
-const DETAIL_BUDGET = 6;
-const DETAIL_KEEP = 240;
-
-// Closed, it keeps this many of them (the latest drawn): the rest, and its other pictures, are
-// painted again in a frame or two when it's opened
-const DETAIL_RESTING = 48;
 
 // The settlements' names from this near (metres to a pixel, at most), and the icons over the
 // buildings gone into from this near, this big (pixels); and who found a place for the player
@@ -157,6 +151,17 @@ const CLOUDS = 256;
 // A canvas that isn't on the page
 function offscreen(width, height) {
     return globalThis.OffscreenCanvas ? new OffscreenCanvas(width, height) : Object.assign(document.createElement("canvas"), { width, height });
+}
+
+// A square picture, `size` pixels across
+function scaled(image, size) {
+    const copy = offscreen(size, size);
+    const context = copy.getContext("2d");
+
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, 0, size, size);
+
+    return copy;
 }
 
 /**
@@ -304,9 +309,9 @@ export class WorldMap {
         this.clouds = null;
         this.layer = null;
 
-        // Chunks painted in detail (by index: most recently drawn last), and the town's picture
-        // (painted once, for every chunk it's in)
-        this.details = new Map();
+        // Chunks painted in detail (by index), and the town's picture (painted once, for every
+        // chunk it's in)
+        this.details = new MapPatches({ paint: (key, size) => this.#detail(key, size), scale: scaled });
         this.town = null;
 
         // What's shown: metres to a pixel of the screen, and the world's point at the middle
@@ -647,36 +652,36 @@ export class WorldMap {
         if (view.scale <= DETAIL_FROM) {
             const [c0, r0] = [Math.max(0, Math.floor(left / CHUNK)), Math.max(0, Math.floor(top / CHUNK))];
             const [c1, r1] = [Math.min(CHUNKS - 1, Math.floor((left + width * view.scale) / CHUNK)), Math.min(CHUNKS - 1, Math.floor((top + height * view.scale) / CHUNK))];
-            let budget = DETAIL_BUDGET;
-            let missing = false;
+            const [mx, my] = [view.x / CHUNK - 0.5, view.z / CHUNK - 0.5];
 
             for (let cy = r0; cy <= r1; cy++) {
                 for (let cx = c0; cx <= c1; cx++) {
-                    if (!this.explored.isVisited(cx, cy)) {
-                        continue;
+                    if (this.explored.isVisited(cx, cy)) {
+                        chunks.push({ key: cy * CHUNKS + cx, cx, cy, off: (cx - mx) ** 2 + (cy - my) ** 2 });
                     }
+                }
+            }
 
-                    let detail = this.#detail(cx, cy, budget > 0);
+            // (Painted from the middle out: what's looked at first)
+            chunks.sort((a, b) => a.off - b.off);
 
-                    if (detail === undefined) {
-                        missing = true;
-                        continue;
-                    }
+            const more = this.details.view(chunks.map(({ key }) => key), patchSize((CHUNK / view.scale) * ratio));
+            // (To whole pixels of the screen, each up to the next: no line of the land between two)
+            const whole = (pixels) => Math.round(pixels * ratio) / ratio;
 
-                    if (detail.fresh) {
-                        budget--;
-                        detail = detail.image;
-                    }
+            for (const { key, cx, cy } of chunks) {
+                const image = this.details.get(key);
 
-                    const [x, y] = at(cx * CHUNK, cy * CHUNK);
+                if (image) {
+                    const [x0, y0] = at(cx * CHUNK, cy * CHUNK).map(whole);
+                    const [x1, y1] = at((cx + 1) * CHUNK, (cy + 1) * CHUNK).map(whole);
 
-                    context.drawImage(detail, x, y, CHUNK / view.scale, CHUNK / view.scale);
-                    chunks.push(cy * CHUNKS + cx);
+                    context.drawImage(image, x0, y0, x1 - x0, y1 - y0);
                 }
             }
 
             // (The rest next frame)
-            if (missing) {
+            if (more) {
                 this.redraw();
             }
         }
@@ -1083,7 +1088,7 @@ export class WorldMap {
         // (The newest drawn over the rest: found first)
         this.spots = spots.reverse();
         this.#placeTip();
-        this.drawn = { chunks, fogged: CHUNKS * CHUNKS - this.explored.chunksVisited, names, icons, finders, tracked, pings: pings.length, party: party.map(({ id }) => id), markers: markers.length, marks: (this.marks ?? []).length, heard: (this.heard ?? []).length, pin: Boolean(this.pin), way: this.pin && this.way ? this.way.length : 0, distance: this.pin ? this.pinDistance : null, scale: view.scale, branches: (this.travel ?? []).length, plans: (this.build?.plans ?? []).length, forts: (this.build?.forts ?? []).length, war, rift: this.rift ? (this.rift.known ? "known" : "unknown") : null };
+        this.drawn = { chunks: chunks.map(({ key }) => key).filter((key) => this.details.get(key)), fogged: CHUNKS * CHUNKS - this.explored.chunksVisited, names, icons, finders, tracked, pings: pings.length, party: party.map(({ id }) => id), markers: markers.length, marks: (this.marks ?? []).length, heard: (this.heard ?? []).length, pin: Boolean(this.pin), way: this.pin && this.way ? this.way.length : 0, distance: this.pin ? this.pinDistance : null, scale: view.scale, branches: (this.travel ?? []).length, plans: (this.build?.plans ?? []).length, forts: (this.build?.forts ?? []).length, war, rift: this.rift ? (this.rift.known ? "known" : "unknown") : null };
     }
 
     // The war table's map: a shade over all but what its people see now (draw's)
@@ -1348,7 +1353,7 @@ export class WorldMap {
 
     /**
      * Closed: let go of what's quickly painted again, rather than keep it the whole game (25 to 30
-     * MB of pictures): its fog's layer, all but the latest chunks painted in detail, and its own
+     * MB of pictures): its fog's layer, most of the chunks painted in detail, and its own
      * pixels (the canvas's made the screen's size again when it's next drawn).
      */
     rest() {
@@ -1360,9 +1365,7 @@ export class WorldMap {
         this.layer = null;
         this.shroud = null;
 
-        for (const key of [...this.details.keys()].slice(0, Math.max(0, this.details.size - DETAIL_RESTING))) {
-            this.details.delete(key);
-        }
+        this.details.rest();
 
         this.canvas.width = this.canvas.height = 1;
     }
@@ -1545,38 +1548,13 @@ export class WorldMap {
         context.stroke();
     }
 
-    // A chunk's picture, every square as the minimap paints it: painted if it hasn't been (if
-    // `paint`: { fresh, image }), or undefined for one to paint later
-    #detail(cx, cy, paint) {
-        const key = cy * CHUNKS + cx;
-        const kept = this.details.get(key);
-
-        if (kept) {
-            this.details.delete(key);
-            this.details.set(key, kept);
-
-            return kept;
-        }
-
-        if (!paint) {
-            return undefined;
-        }
-
-        const patch = paintPatch(this.world, cx * CHUNK, cy * CHUNK, CHUNK, this.town);
-        const image = offscreen(CHUNK * DETAIL, CHUNK * DETAIL);
-        const context = image.getContext("2d");
+    // A chunk's picture, every square as the minimap paints it, `size` pixels across
+    #detail(key, size) {
+        const patch = paintPatch(this.world, (key % CHUNKS) * CHUNK, Math.floor(key / CHUNKS) * CHUNK, CHUNK, this.town);
 
         this.town = patch.town;
-        context.imageSmoothingQuality = "high";
-        context.drawImage(patch, 0, 0, CHUNK * DETAIL, CHUNK * DETAIL);
 
-        if (this.details.size >= DETAIL_KEEP) {
-            this.details.delete(this.details.keys().next().value);
-        }
-
-        this.details.set(key, image);
-
-        return { fresh: true, image };
+        return scaled(patch, size);
     }
 
     // Keep the view on the world: no nearer than NEAREST, no further than the whole of it, and

@@ -103,3 +103,59 @@ test("the world map shows what's been explored since the game was sent the world
     expect(open.visited).toBe(again.visited + 1);
     expect(open.fogged).toBe(128 * 128 - open.visited);
 });
+
+test("the world map paints every chunk in view once and keeps them, however many have been explored: it doesn't let go of some to paint others for as long as it's open", async ({ page }) => {
+    test.setTimeout(240000);
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await playing(page, "/?play&seed=1&quality=low");
+
+    // More of the world explored, all about them, than there was room to keep painted (240 chunks)
+    await page.evaluate(() => {
+        const { game } = window.pellagos;
+        const me = game.battle.actor(game.me);
+
+        for (let dy = -7; dy <= 7; dy++) {
+            for (let dx = -10; dx <= 10; dx++) {
+                game.explored.visit(me.x + dx * 64, me.y + dy * 64);
+            }
+        }
+    });
+    await openMap(page);
+
+    const all = await page.evaluate(() => {
+        const { game, worldMap } = window.pellagos;
+
+        Object.assign(worldMap.view, { scale: 2.2 });
+        worldMap.redraw();
+
+        return game.explored.chunksVisited;
+    });
+
+    expect(all).toBeGreaterThanOrEqual(315);
+    // (Every one drawn at once, in time)
+    await page.waitForFunction((count) => window.pellagos.worldMap.drawn.chunks.length === count, all, { polling: 250, timeout: 120000 });
+
+    const again = await page.evaluate(() => {
+        const { worldMap } = window.pellagos;
+
+        // (Those just painted in the frame it was seen in may leave some to be painted bigger)
+        for (let k = 0; k < 100; k++) {
+            worldMap.draw();
+        }
+
+        const keys = worldMap.drawn.chunks;
+        const before = keys.map((key) => worldMap.details.get(key));
+
+        for (let k = 0; k < 10; k++) {
+            worldMap.draw();
+        }
+
+        return { drawn: worldMap.drawn.chunks.length, same: keys.filter((key, k) => worldMap.details.get(key) === before[k]).length };
+    });
+
+    expect(again).toEqual({ drawn: all, same: all });
+    await closeMap(page);
+
+    // Closed, it keeps no more than it has room for at rest
+    expect(await page.evaluate(() => window.pellagos.worldMap.details.pixels)).toBeLessThanOrEqual(48 * 128 * 128);
+});

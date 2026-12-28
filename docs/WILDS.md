@@ -2858,7 +2858,12 @@ what's downloaded before the game starts.
   place's creatures are read as they were, and everything is on a computer.
 - **Its stand-in meanwhile:** until it's read, its look (`beasts/looks.js`, a greater, darker
   drake) is drawn. Once it's read, a stand-in out of view, and not attacking, falling or coming
-  down out of the sky, is let go of and drawn again from the model.
+  down out of the sky, is let go of and drawn again from the model. One at a player's side
+  (called, raised or tamed: docs/MAGIC.md) is drawn again in view, one a frame, in the one frame:
+  it's hardly ever out of view, and those with a player as their game loaded, before any model
+  was read, stayed their stand-ins till they were let go (a player's werewolves, 2026-12-28).
+  Put into the battle, it's also waited on for its model, a second at most, on any screen. And a
+  kind in the battle whose model couldn't be read is asked for again (`RETRY`, a minute after).
 - **Let go of when none is drawn from it**, as a look's body is (*Let go of when none is drawn*,
   above): each drawn from it holds it (`holdModel`, as `BeastAvatar` is made; `releaseModel`, its
   `dispose`), and three minutes after the last is let go of (`MODEL_LINGER`), it's let go of too

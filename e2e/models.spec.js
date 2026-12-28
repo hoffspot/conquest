@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "./fixtures.js";
+import { expect, playing, playUntil, test } from "./fixtures.js";
 import { LEFT_OUT, licensedModelsHere } from "../scripts/licensed-models.js";
 
 // The models the game reads (world/art/engine/models.js) in a real browser: one made for phones by
@@ -960,5 +960,79 @@ test.describe("its model missing", () => {
         });
 
         expect(drawn).toEqual({ got: null, read: null, model: false });
+    });
+});
+
+test.describe("a creature at the player's side", () => {
+    test.use({ serviceWorkers: "block" });
+
+    test("called and there as the game loads, before its model's read, is drawn again from it in view: it's hardly ever out of it", async ({ page }) => {
+        test.skip(!licensedModelsHere(), LEFT_OUT);
+        test.setTimeout(240000);
+
+        // (Its model held till it's been drawn as its stand-in)
+        let release;
+        const held = new Promise((resolve) => (release = resolve));
+
+        await page.route(/\/models\/beasts\/werewolf-2\.bin/, async (route) => {
+            await held;
+            await route.continue();
+        });
+        await playing(page, "/?play&seed=1");
+        await page.evaluate(() => {
+            const { game } = window.pellagos;
+            const me = game.battle.actor(game.me);
+            const creature = "werewolf";
+
+            game.stop();
+            Object.assign(game.battle.actor("orc"), { dead: true, respawnAt: Infinity });
+            game.host.companions.set("called", { leader: me.id, creature, tier: 8, until: null, risen: false });
+            game.battle.add({
+                id: "called",
+                kind: "beast",
+                name: "Werewolf",
+                weapon: "bite",
+                team: me.team,
+                square: [me.square[0] + 2, me.square[1] - 2],
+                map: me.map,
+                ai: "follow",
+                leader: me.id,
+                hp: 200,
+                speed: 2,
+                chase: 5,
+                wild: { creature, tier: 8, temper: "aggressive", guard: 0, roam: 0, leash: 0, pack: "called", leader: null, menace: false, unique: false, companion: "called" },
+            });
+            game.enlisting.push("called");
+        });
+
+        const wolf = () =>
+            page.evaluate(() => {
+                const { avatars } = window.pellagos.game;
+                const avatar = avatars.get("called");
+
+                return { model: Boolean(avatar.model), seen: avatar.seen };
+            });
+
+        await playUntil(page, () => window.pellagos.game.avatars.has("called"), { seconds: 60 });
+        await page.evaluate(() => window.pellagos.game.advance(0.1));
+        expect(await wolf()).toEqual({ model: false, seen: true });
+
+        release();
+        await expect
+            .poll(
+                () =>
+                    page.evaluate(() => {
+                        const { game } = window.pellagos;
+
+                        game.advance(0.5);
+
+                        // (Never gone from their side meanwhile)
+                        return game.avatars.has("called") ? Boolean(game.avatars.get("called").model) : "gone";
+                    }),
+                { timeout: 120000, intervals: [500] },
+            )
+            .toBe(true);
+        await page.evaluate(() => window.pellagos.game.advance(0.1));
+        expect(await wolf()).toEqual({ model: true, seen: true });
     });
 });
