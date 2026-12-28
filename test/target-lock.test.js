@@ -192,3 +192,67 @@ describe("locked on an enemy, by the host (host.js command)", () => {
         assert.deepEqual(SNAPSHOT_STEPS[39](kept), { version: 40, players: [], battle: { actors: [{ lock: null, id: "a" }, { id: "b", lock: "a" }] } });
     });
 });
+
+describe("the next target chosen for a player as the last falls (Auto Target: an engage's onward, battle.js)", () => {
+    const next = (battle, more = {}) => battle.command("player", { type: "engage", target: "far", stand: true, lock: true, onward: true, ...more });
+    const fell = (actor) => Object.assign(actor, { hp: 0, dead: true, respawnAt: Infinity });
+
+    it("standing, sets them on it where they stand, as a tap on it does", () => {
+        const { battle, player, near } = field();
+
+        battle.command("player", { type: "engage", target: "near", stand: true, lock: true });
+        fell(near);
+        next(battle);
+
+        assert.equal(player.lock, "far");
+        assert.deepEqual(player.order, { type: "engage", target: "far", run: false, stand: true });
+        assert.deepEqual(shotAt(run(battle, 4000)), new Set(["far"]));
+        assert.deepEqual(player.square, [2, 2], "where they stood");
+    });
+
+    it("walking somewhere, locks them on it, and they walk on", () => {
+        const { battle, player, near } = field();
+
+        battle.command("player", { type: "engage", target: "near", stand: true, lock: true });
+        battle.command("player", { type: "move", to: [2, 4] });
+        fell(near);
+        run(battle, STEP_MS);
+        next(battle);
+
+        assert.equal(player.lock, "far");
+        assert.equal(player.order.type, "move");
+        run(battle, 3000);
+        assert.deepEqual(player.square, [2, 4], "got there");
+        assert.equal(player.lock, "far");
+    });
+
+    it("unseen, only locks them on it: a blow they didn't ask for would show them", () => {
+        const { battle, player, near } = field();
+
+        battle.command("player", { type: "engage", target: "near", stand: true, lock: true });
+        fell(near);
+        player.buffs = [...(player.buffs ?? []), { kind: "invisibility", until: Infinity }];
+        assert.ok(battle.buffOf(player, "invisibility"));
+        next(battle);
+
+        assert.equal(player.lock, "far");
+        assert.notEqual(player.order?.target, "far");
+    });
+
+    it("leaves whoever they've set on themselves since, and is nothing at one already fallen", () => {
+        const { battle, player, near, far } = field();
+
+        battle.command("player", { type: "engage", target: "near", stand: true, lock: true });
+        next(battle);
+        assert.equal(player.lock, "near");
+        assert.equal(player.order.target, "near");
+
+        battle.command("player", { type: "move", to: [2, 4] });
+        fell(near);
+        run(battle, STEP_MS);
+        fell(far);
+        next(battle);
+        assert.equal(player.lock, null);
+        assert.equal(player.order.type, "move", "walking on");
+    });
+});

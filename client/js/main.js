@@ -1045,6 +1045,7 @@ function showPlaySettings() {
     showNanny();
     $("#snagswitch").checked = settings.autoSnag;
     $("#lockswitch").checked = settings.autoLock;
+    $("#autotargetswitch").checked = settings.autoTarget;
     $("#snagbutton").hidden = !settings.autoSnag;
     $("#followswitch").checked = settings.cameraFollows;
     $("#battlecamswitch").checked = settings.battleCam;
@@ -1840,6 +1841,7 @@ async function playing(save, { world, place, war }) {
     game.keys = keysOf(settings.keyBindings);
     game.snagFilter = snagChoiceOf();
     game.autoLock = settings.autoLock;
+    game.autoTarget = settings.autoTarget;
     game.quickAlways = settings.quickAlways;
     game.chatter = settings.chatter;
     game.tapToMove = settings.tapToMove;
@@ -2004,7 +2006,7 @@ function resume() {
 
 // The menu's pages: the main one; Game options, and a page for each group of them (Action Wheel
 // and Bar the first); and under those, Action wheels and the Action Bar (Action Wheel and Bar),
-// Auto-snag (Gameplay), Blocked players (Chat and players), and the Debug log. Each
+// Auto-snag and Mercenaries (Gameplay), Blocked players (Chat and players), and the Debug log. Each
 // with its title, what's focused on it, the page Back goes to (`up`), and the button there that
 // opened it (`from`), focused again on the way back
 const MENU_PAGES = {
@@ -2021,6 +2023,7 @@ const MENU_PAGES = {
     camera: { page: "#menucamera", title: "cameratitle", focus: "#followswitch", up: "options", from: "#camerabutton" },
     gameplay: { page: "#menugameplay", title: "gameplaytitle", focus: "#snagswitch", up: "options", from: "#gameplaybutton" },
     snag: { page: "#menusnag", title: "snagtitle", focus: "#snaggrades input", up: "gameplay", from: "#snagbutton" },
+    mercs: { page: "#menumercs", title: "mercstitle", focus: "#chatterswitch", up: "gameplay", from: "#mercsbutton" },
     chat: { page: "#menuchat", title: "chattitle", focus: "#chatfeedswitch", up: "options", from: "#chatbutton" },
     blocked: { page: "#menublocked", title: "blockedtitle", focus: "#blockedback", up: "chat", from: "#blockedbutton" },
     nanny: { page: "#menunanny", title: "nannytitle", focus: "#nannyswitch", up: "chat", from: "#nannybutton" },
@@ -2051,6 +2054,7 @@ function menuPage(page, focus = MENU_PAGES[page].focus) {
     // (What auto-snag takes, told under its switch; the players blocked, under theirs and on their page)
     if (page === "gameplay") {
         showSnag(settings.autoSnag);
+    } else if (page === "mercs") {
         showMortal();
     } else if (page === "chat" || page === "blocked" || page === "nanny") {
         // (Nanny Mode's page come to afresh: no code being asked for)
@@ -3785,6 +3789,7 @@ async function playingJoined(save, welcome, joining, { server = false, kept = fa
     game.keys = keysOf(settings.keyBindings);
     game.snagFilter = snagChoiceOf();
     game.autoLock = settings.autoLock;
+    game.autoTarget = settings.autoTarget;
     game.quickAlways = settings.quickAlways;
     game.chatter = settings.chatter;
     game.tapToMove = settings.tapToMove;
@@ -6924,7 +6929,9 @@ $("#blockedbutton").addEventListener("click", () => menuPage("blocked"));
 $("#nannybutton").addEventListener("click", () => menuPage("nanny"));
 $("#snagswitch").addEventListener("change", (event) => applySetting("autoSnag", event.target.checked));
 $("#lockswitch").addEventListener("change", (event) => applySetting("autoLock", event.target.checked));
+$("#autotargetswitch").addEventListener("change", (event) => applySetting("autoTarget", event.target.checked));
 $("#snagbutton").addEventListener("click", openSnag);
+$("#mercsbutton").addEventListener("click", () => menuPage("mercs"));
 $("#snagall").addEventListener("click", () => snagChanged({ all: true }));
 $("#snaggrades").addEventListener("change", () => snagChanged());
 $("#snagkinds").addEventListener("change", () => snagChanged());
@@ -7737,7 +7744,7 @@ function applySetting(key, value) {
             tellPlaySettings();
             showBlocked();
         }
-    } else if (key === "messengers" || key === "resistSummons" || key === "refuseInvites" || key === "acceptDuels" || key === "autoSnag" || key === "autoLock" || key === "quickAlways" || key === "chatter" || key === "showEnmity") {
+    } else if (key === "messengers" || key === "resistSummons" || key === "refuseInvites" || key === "acceptDuels" || key === "autoSnag" || key === "autoLock" || key === "autoTarget" || key === "quickAlways" || key === "chatter" || key === "showEnmity") {
         if (state.game) {
             state.game[key] = value;
         }

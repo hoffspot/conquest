@@ -2553,7 +2553,8 @@ export class Host {
      * Do what a player asks, if it can be done. A command is one of:
      *  - { type: "move", to: [x, y] }, { type: "ahead", facing, reach? }, { type: "engage", target }
      *    (stand: true, set on them where they stand; lock: true, locked on them, their target
-     *    wherever they go till they fall or are far off), { type: "approach", target },
+     *    wherever they go till they fall or are far off; onward: true, their next target chosen
+     *    for them as the last fell, what they're doing kept), { type: "approach", target },
      *    { type: "enter", link } (from within ENTER_REACH of it), { type: "stop" },
      *    { type: "unlock" } (let go of whoever they're locked on): orders for their character in
      *    the battle (battle.js command), with run: true to run;
@@ -2696,7 +2697,7 @@ export class Host {
 
                 // (Locked on it: their target wherever they go, till it falls or is far off: battle.js
                 // #keepLock)
-                return this.#order(actor, { type: command.type, target: target.id, run, ...(command.type === "engage" && command.stand ? { stand: true } : {}), ...(command.type === "engage" && command.lock ? { lock: true } : {}) });
+                return this.#order(actor, { type: command.type, target: target.id, run, ...(command.type === "engage" && command.stand ? { stand: true } : {}), ...(command.type === "engage" && command.lock ? { lock: true } : {}), ...(command.type === "engage" && command.onward ? { onward: true } : {}) });
             }
             case "enter": {
                 const link = this.battle.links.find(({ id }) => id === command.link);

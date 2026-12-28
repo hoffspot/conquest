@@ -2564,6 +2564,18 @@ lull: game.js `#kept`, `FIGHT_VIEW`):
   target lock off, the player's set on whoever they choose as before, unlocked, but an enemy's
   icon **held** locks on it, walking up to it. What's shared (`NET_VERSION` 176) and kept (each
   actor's `lock`: `SNAPSHOT_VERSION` 40, none in a world kept before) changed.
+- **Auto Target** (Game options, Gameplay, on to start with; game.js `autoTarget`,
+  `#nextTarget`): the player's target fallen, whoever struck it down, the nearest foe they can
+  see is set on at once, so spells and blows can be chained from one to the next. It's the nearest
+  of those Tab steps through (`#enemiesSeen`: seen, within 40 metres), always, whether or not it's
+  after them or has noticed them (the owner's ruling, 2026-12-28), so it can bring others into a
+  fight. It's set on as a tap on its icon sets it (where they stand, locked on with Auto target
+  lock, or if the last was), and struck only if it's in reach. What they're doing is kept (the
+  `engage` order's `onward`; battle.js; `NET_VERSION` 273): walking somewhere, they walk on,
+  locked on it; unseen (Invisibility), they're only locked on it, not shown by a blow they didn't
+  ask for; and whoever they've set on themselves meanwhile stays theirs. Nothing if they let go of
+  the last themselves, if it got away, or if there's no foe in sight. Followers told to attack
+  the player's target go on to it with them.
 - **The party** (game.js `#partyIcons`; hud.js `party`; core/host.js `partyOf`) is those with the
   player: their hired adventurers (docs/WAR.md *Followers*), then the creatures they've called
   to their side, then the dead they've raised (docs/MAGIC.md), each with an icon down the left
@@ -8236,12 +8248,13 @@ the Bindings page till one's chosen.
      turning, Camera tilting and Invert tilt (*The camera's settings*, above).
    - **Gameplay:** the Auto-snag switch (off to start with) and under it, while it's on, what it
      takes (its own page: docs/WILDS.md *What they leave*); Auto target lock (on to start with:
-     *Locked on*, under *Those attacking the player*); Show whom foes are on (on to start with:
-     the rings, dots, counts and taunt marks, *Whom each foe is on*); Mercenaries' chatter (on to start with:
-     their words over their heads, docs/WAR.md *Mercenaries that grow*); Mercenaries can die (off
-     to start with: the world's rule, `RULES` `mortal`, shown only to the world's host's player
-     or an owner, who alone can change it: main.js `showMortal`, game.js `mayRule`, `setMortal`);
-     Resist all summons; Refuse party invites.
+     *Locked on*, under *Those attacking the player*); Auto Target (on to start with: the same
+     place); Show whom foes are on (on to start with:
+     the rings, dots, counts and taunt marks, *Whom each foe is on*); Resist all summons;
+     and Mercenaries, a page of its own: Mercenaries' chatter (on to start with: their words over
+     their heads, docs/WAR.md *Mercenaries that grow*) and Mercenaries can die (off to start
+     with: the world's rule, `RULES` `mortal`, which only the world's host's player or an owner
+     can change: main.js `showMortal`, game.js `mayRule`, `setMortal`).
    - **Debug log** (below).
 
    Each page under the main one has an arrow back (‹) at the left of its heading and Back at its
