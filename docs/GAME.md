@@ -6233,10 +6233,16 @@ same button holds the war's key.
 - **Nearer in** (4 metres to a pixel or closer), each chunk the player has been in is shown as
   the minimap paints it, every square of it: the ground, water and bridges, the town and the
   settlements' buildings, props, trees and the land's features, at two pixels to the metre.
-  They're painted as they come into view, six a frame (the rest next frame), and the last 240
-  kept while it's open. Closed, it lets go of what's painted again in a frame or two (`rest`):
-  all but the last 48 of them, the fog's layer and its own pixels, 25 to 30 MB it used to keep
-  the whole game.
+  They're painted as they come into view (app/mappatches.js), from the middle out, a few a frame
+  (`PATCH_BUDGET`: twelve at most, for 10 ms; the rest next frame), each kept about as big as
+  it's shown (`PATCH_SIZES`: 32, 64 or 128 pixels across), and every one in view is kept while
+  it is, however many there are. Those out of view are made small, then let go of, to keep to
+  15.7 MB (`PATCH_PIXELS`). They were all kept 128 pixels across, and only the last 240: with
+  more than that in view (far out, much of it explored), each frame painted six more and let go
+  of the six drawn first, the top row's, so it never finished, and a band of missing chunks
+  rolled down the map over and over (a player's, 2026-12-28). Closed, it lets go of what's
+  quickly painted again (`rest`): all but 3 MB of them, the latest seen, made small first; the
+  fog's layer and its own pixels, 25 to 30 MB it used to keep the whole game.
 - **The fog** lies over every chunk the player hasn't set foot in: opaque, cloudy (a tiling
   tile of soft noise in the fog's colours, moving with the map as it's dragged), with the chunks'
   square edges. Nothing of the land shows through it; it lifts off a chunk the moment the player

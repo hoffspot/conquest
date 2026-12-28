@@ -3584,10 +3584,12 @@ export class Game {
         // drawn till it is, #modelling. On a touch screen, where a kind only predicted has its
         // model fetched and kept, not read, till one's put into the battle (SPARING_MODELS), its
         // reading's waited for first, a second at most: read from what's kept it's a moment, and
-        // its stand-in would be a whole body built to be let go of, drawn till it's out of view)
+        // its stand-in would be a whole body built to be let go of, drawn till it's out of view. So
+        // is one at a player's side's, on any screen: with them as the game's loaded, before any
+        // model's read, it'd be seen to change)
         const reading = wantModel(actor.wild.creature, "now");
 
-        if (reading && this.memoryGuard.touch && !modelOf(actor.wild.creature)) {
+        if (reading && (this.memoryGuard.touch || actor.wild.companion) && !modelOf(actor.wild.creature)) {
             const until = performance.now() + SPARING_MODELS.patience;
             let read = false;
 
@@ -7112,9 +7114,9 @@ export class Game {
     // it's met (looked at every MODELLING seconds); on a touch screen, only fetched till the
     // player's close to the lair or one of its kind's in the battle (SPARING_MODELS, modelsAhead);
     // and one drawn with its stand-in, its model read
-    // since, drawn again from the model once it's out of view (the colossal, at once) and not
-    // attacking, falling or coming down out of the sky (let go of, and put back on the list to be
-    // drawn)
+    // since, drawn again from the model once it's out of view (the colossal, and one at a player's
+    // side, at once) and not attacking, falling or coming down out of the sky (let go of, and put
+    // back on the list to be drawn)
     #modelling(dt) {
         const me = this.avatars.get(this.me)?.object.position;
 
@@ -7129,6 +7131,14 @@ export class Game {
 
             for (const kind of ahead.read) {
                 wantModel(kind);
+            }
+
+            // (Those in the battle, asked for as each was drawn, #addingBeast: again, should one
+            // not have been had then, beasts/model.js RETRY)
+            for (const kind of this.#modelsMet()) {
+                if (!modelOf(kind)) {
+                    wantModel(kind, "now");
+                }
             }
 
             // (The colossal about, wherever it is: read now, it's met at once)
@@ -7166,18 +7176,43 @@ export class Game {
             }
         }
 
+        let again = null;
+
         for (const [id, avatar] of this.avatars) {
+            // (One at a player's side, called, raised or tamed, is hardly ever out of view: those
+            // with a player as the game loaded stayed their stand-ins till they were let go. Drawn
+            // again below, in the one frame, so it's never gone from there)
+            const beside = Boolean(this.battle.actor(id)?.wild?.companion);
             // (The colossal, too big to be out of view for long: drawn again from its model as
             // soon as it's read, seen or not)
             const colossal = Boolean(this.battle.actor(id)?.wild?.colossus);
 
-            if (avatar instanceof BeastAvatar && !avatar.model && MODELS[avatar.id] && modelOf(avatar.id) && (!avatar.seen || colossal) && !avatar.doing.attack && !avatar.doing.dead && !avatar.arriving && !this.battle.actor(id)?.aloft) {
-                this.#undress(id);
-                this.enlisting.push(id);
+            if (avatar instanceof BeastAvatar && !avatar.model && MODELS[avatar.id] && modelOf(avatar.id) && (!avatar.seen || colossal || beside) && !avatar.doing.attack && !avatar.doing.dead && !avatar.arriving && !this.battle.actor(id)?.aloft) {
+                if (beside) {
+                    again ??= id;
+                } else {
+                    this.#undress(id);
+                    this.enlisting.push(id);
+                }
             } else if (!(avatar instanceof BeastAvatar) && this.#modelSince(id, avatar)) {
-                this.#undress(id);
-                this.enlisting.push(id);
+                if (beside) {
+                    again ??= id;
+                } else {
+                    this.#undress(id);
+                    this.enlisting.push(id);
+                }
             }
+        }
+
+        // (One a frame: a body made from a model that's read)
+        if (again) {
+            const actor = this.battle.actor(again);
+            const me = this.battle.actor(this.me);
+
+            this.#undress(again);
+            this.#dress(actor);
+            this.#place(actor);
+            this.hud.track(again, { ...actor, hostile: Boolean(me) && this.battle.hostile(actor, me) });
         }
     }
 
@@ -7194,7 +7229,8 @@ export class Game {
 
     // Whether one of the wild's people-shaped creatures drawn as its stand-in (a character: a
     // hell's lord) has had its model read since, and may be drawn again from it: out of view (a
-    // world's boss, the Stone Golem, seen or not), not attacking or fallen
+    // world's boss, the Stone Golem, and one at a player's side, seen or not), not attacking or
+    // fallen
     #modelSince(id, avatar) {
         const actor = this.battle.actor(id);
         const kind = actor?.kind === "beast" ? actor.wild?.creature : null;
@@ -7203,12 +7239,12 @@ export class Game {
             return false;
         }
 
-        return Boolean(actor.wild?.worldBoss) || this.view.heightOnScreen(avatar.object.position, avatar.character.height, this.view.pixelsPerMetre()) <= 0;
+        return Boolean(actor.wild?.worldBoss || actor.wild?.companion) || this.view.heightOnScreen(avatar.object.position, avatar.character.height, this.view.pixelsPerMetre()) <= 0;
     }
 
     // The kinds drawn from a model of the wild's creatures in the battle now, alive (put into it
-    // about the player): on a touch screen, what's only fetched till then is read (#modelling),
-    // and kept while they are (#forgetting)
+    // about the player): read if they aren't yet (#modelling: on a touch screen, what's only
+    // fetched till then), and there kept while they are (#forgetting)
     #modelsMet() {
         const kinds = new Set();
 
