@@ -19,6 +19,7 @@ import { wadeable, watersOf } from "./terrain/waters.js";
 import { heightAt, stillLevelAt } from "./terrain/height.js";
 import { placedOf, SCENES, toWorld } from "./terrain/scenes.js";
 import { atan2, cos, hypot, sin } from "./exact.js";
+import { count } from "./probe.js";
 import { layoutNeutral, neutralSize } from "./setpieces/neutral.js";
 import { LAIR_KINDS } from "./places.js";
 import { PLOT } from "./setpieces/pieces.js";
@@ -179,6 +180,11 @@ export class Trails {
      */
     find(trail) {
         if (trail.points === null) {
+            // (Found here and now, not ahead: counted, so a step it's done in says so)
+            if (trail.given === null) {
+                count("trails.found");
+            }
+
             trail.points = trail.given ?? routeTrail(this.plan, trail, this.keepOut) ?? false;
             trail.given = null;
         }

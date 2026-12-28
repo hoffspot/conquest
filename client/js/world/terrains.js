@@ -3,6 +3,11 @@
 // give) to take when the chunks are first made, rather than worked out then: each takes a few
 // milliseconds, more on a phone, which adds up to a stall as the player walks into new land. The
 // heights are the same either way, so wherever they were worked out, everyone's world agrees.
+// The trails up into the hills are found the same way: those near the player first, then every
+// other in the world, one at a time. There are some seventy, two thirds of a second's work in all,
+// but one alone can take 150 ms, and it isn't only where a player walks that they're wanted: a
+// hell rift torn open two kilometres off asks how near the roads are there (core/host.js
+// #riftGround), and found the trail in the middle of the world's step.
 // Where there are no workers (or one fails), they're worked out when they're wanted, as ever.
 
 import { CHUNK, CHUNKS } from "../core/overworld.js";
@@ -23,6 +28,8 @@ export class Terrains {
         this.trails = trails;
         this.asked = new Set();
         this.routing = new Set();
+        // (The trail being found of those near no one, by its id: #rest)
+        this.resting = null;
         this.worker = null;
 
         if (typeof Worker === "undefined") {
@@ -38,6 +45,11 @@ export class Terrains {
         this.worker.onmessage = ({ data: { cx, cy, heights, trail, points } }) => {
             if (trail) {
                 this.trails?.give(trail, points);
+
+                if (trail === this.resting) {
+                    this.resting = null;
+                    this.#rest();
+                }
             } else {
                 this.ground.give(cx, cy, heights);
             }
@@ -89,6 +101,24 @@ export class Terrains {
                     }
                 }
             }
+        }
+
+        this.#rest();
+    }
+
+    // The rest of the world's trails found, wherever they are: one at a time, the next asked for
+    // as the last comes back, so that heights wanted meanwhile wait behind one at the most
+    #rest() {
+        if (!this.worker || !this.trails || this.resting !== null) {
+            return;
+        }
+
+        const trail = this.trails.all.find((each) => each.points === null && each.given === null && !this.routing.has(each.id));
+
+        if (trail) {
+            this.resting = trail.id;
+            this.routing.add(trail.id);
+            this.worker.postMessage({ trail: { id: trail.id, from: trail.from, to: trail.to, box: trail.box, avoid: trail.avoid } });
         }
     }
 

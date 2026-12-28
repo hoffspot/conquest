@@ -12,19 +12,24 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildDungeon } from "../client/js/core/dungeons/build.js";
 import { DELVES } from "../client/js/core/dungeons/play.js";
+import { DAY } from "../client/js/core/daytime.js";
 import { nearestFree, squaresOf } from "../client/js/core/grid.js";
+import { dueOf } from "../client/js/core/hellrift.js";
 import { dungeonFrom } from "../client/js/core/insides.js";
 import { bakeTile } from "../client/js/core/navigation/bake.js";
 import { loadRecast } from "../client/js/core/navigation/recast.js";
 import { floorOf, floorWants, KEEP_ROOMS, keepRooms, navigatorOf } from "../client/js/core/navigation.js";
 import { CHUNK, CHUNKS, KEEP, buildWorld } from "../client/js/core/overworld.js";
+import { install, Probes, uninstall } from "../client/js/core/probe.js";
 import { WorldRunner } from "../client/js/core/runner.js";
 import { layoutTown, SETTLEMENT_KINDS } from "../client/js/core/setpieces/town.js";
 import { CORNERS } from "../client/js/core/terrain/ground.js";
 import { heightsOf } from "../client/js/core/terrain/height.js";
 import { HOST_PLAYER, Host, MUSTER, SOON } from "../client/js/core/host.js";
+import { routeTrail } from "../client/js/core/trails.js";
 import { startFor } from "../client/js/core/worldplan/plan.js";
 import { NavBaker } from "../client/js/world/navbaker.js";
+import { Terrains } from "../client/js/world/terrains.js";
 import { AHEAD, Ahead } from "../server/ahead.js";
 import { installWorkers, ThreadWorker } from "../server/workers.js";
 
@@ -223,6 +228,59 @@ describe("made ahead on the world server (server/ahead.js, server/workers.js)", 
         ahead.terrains.want([[cx + 9, cy], [cx + 9, cy]]);
         assert.ok(await until(() => overworld.ground.has(cx + 9, cy)), "(given)");
         ahead.dispose();
+    });
+
+    it("finds every trail in the world on the worker, those near no one too, so that a hell rift torn open far off finds none in the step it opens in; and it opens where it would have", async () => {
+        // (The rift of the world's second day, opened with the trails found ahead or not)
+        const opened = async (found) => {
+            const world = buildWorld({ seed: 2 });
+            const { trails } = world.maps.town;
+            const host = new Host(world, { populate: false });
+
+            host.join({ id: HOST_PLAYER, hero: HERO });
+            host.populate();
+
+            if (found) {
+                // (The finder alone, not all that's made ahead: with no pump played here, a way
+                // waiting on its worker's tiles would wait for good)
+                const terrains = new Terrains(world.plan, world.maps.town.ground, trails);
+                const { x, y } = host.battle.actor(HOST_PLAYER);
+
+                assert.ok(terrains.worker, "(on a worker)");
+                terrains.ahead(Math.floor(x / CHUNK), Math.floor(y / CHUNK));
+                assert.ok(await until(() => trails.all.every(({ points, given }) => points !== null || given !== null)), "every one found");
+
+                for (const trail of trails.all.filter(({ given }) => given !== null)) {
+                    assert.deepEqual(trail.given || null, routeTrail(world.plan, trail, trails.keepOut), `${trail.id}, as it's found here`);
+                }
+
+                terrains.dispose();
+            }
+
+            const due = DAY.length - DAY.start + dueOf(host.battle.seed, 1) + 500;
+
+            Object.assign(host.war, { turn: Math.floor(due / 60000), clock: due % 60000 });
+
+            const probes = install(new Probes({ clock: () => performance.now() }));
+
+            try {
+                for (let t = 0; t < 1000 && !host.hellRifts.open; t += 50) {
+                    host.advance(50);
+                }
+            } finally {
+                uninstall();
+            }
+
+            assert.ok(host.hellRifts.open, "(open)");
+
+            return { found: probes.counts.get("trails.found") ?? 0, rift: host.hellRifts.open, sum: host.checksum() };
+        };
+        const [before, after] = [await opened(false), await opened(true)];
+
+        assert.ok(before.found >= 1, "not found ahead: found in the step, and counted");
+        assert.equal(after.found, 0, "found ahead: none in the step");
+        assert.deepEqual(after.rift, before.rift);
+        assert.equal(after.sum, before.sum, "and the world's the same");
     });
 
     it("makes the ground a town's soldiers will stand on before a player's near enough to bring them out, after what's round the players; and is told what's wanted by the host alone", async () => {
