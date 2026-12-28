@@ -9641,6 +9641,7 @@ test("a hired adventurer knocked down, up again with the player by them, wounded
     await page.locator("#menubutton").click();
     await page.locator("#optionsbutton").click();
     await page.locator("#gameplaybutton").click();
+    await page.locator("#mercsbutton").click();
     await expect(page.locator("#chatterswitch")).toBeChecked();
     await expect(page.locator("#mortaloption")).toBeVisible();
     await expect(page.locator("#mortalswitch")).not.toBeChecked();
@@ -12106,7 +12107,11 @@ test("the barracks of the town the player starts in, held by the orcs at war wit
                 // (The fallen taken away a while after: down too)
                 const next = window.barracks.ids.find((id) => game.battle.actor(id) && !game.battle.actor(id).dead);
 
-                if (next && game.battle.actor("player").order?.target !== next) {
+                const order = game.battle.actor("player").order;
+
+                // (Auto Target sets them on the next as the last falls, but where they stand: sent
+                // up to it all the same)
+                if (next && (order?.target !== next || order.stand)) {
                     game.host.command("player", { type: "engage", target: next });
                 }
 
@@ -16302,7 +16307,7 @@ test("Game options: its groups at the top, each a page of its own, short enough 
         sound: ["#soundswitch", "#effectsvolume", "#environmentvolume", "#musicvolume"],
         controls: ["#stickswitch", "#floatswitch", "#tapmoveswitch", "#zoomswitch", "#minimapswitch"],
         camera: ["#followswitch", "#flyinswitch", "#battlecamswitch", "#dragslider", "#invertswitch"],
-        gameplay: ["#snagswitch", "#snagbutton", "#lockswitch", "#resistswitch"],
+        gameplay: ["#snagswitch", "#snagbutton", "#lockswitch", "#autotargetswitch", "#resistswitch", "#mercsbutton"],
         chat: ["#chatfeedswitch", "#partydmswitch", "#worlddmswitch", "#duelswitch", "#refuseswitch", "#messengerswitch", "#nannybutton", "#blockedbutton"],
     };
     const back = { arrow: (group) => page.locator(`#menu${group} .menu-back`), button: (group) => page.locator(`#${group}back`) };

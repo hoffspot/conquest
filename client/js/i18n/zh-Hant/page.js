@@ -509,6 +509,8 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Auto Target<0>When your target falls, whoever struck it down, the nearest enemy you can see becomes your target at once, ready for your next spell or ability</0>": "自動選取目標<0>目標倒下時，無論是誰擊倒的，你看得見的最近的敵人會立即成為新目標，方便接著施放法術或使用能力</0>",
     "Show whom foes are on<0>Rings round foes' icons (red: on you); counts on your party's</0>": "顯示敵人在攻擊誰<0>敵人圖示外的圓環（紅色：攻擊你）；隊友圖示上的數字</0>",
     "Resist all summons<0>Another player's Summon: said no to, without asking</0>": "抵抗所有召喚<0>其他玩家的召喚：直接拒絕，不再詢問</0>",
+    "Mercenaries<0>Their chatter, and whether they can die</0>": "傭兵<0>他們的閒聊，以及是否會死亡</0>",
+    "Mercenaries": "傭兵",
     "Mercenaries' chatter<0>Your hired adventurers say a word now and then over their heads: knocked down, up again, a level gained, an old foe met again</0>": "傭兵閒聊<0>你僱用的冒險者偶爾會在頭頂說上一句：被擊倒、重新站起、升級、再遇舊敵</0>",
     "Mercenaries can die<0>In this world, a hired adventurer's third fall is their last, rather than sending them home to mend. Only the world's host or an owner can change it</0>": "傭兵會死亡<0>在這個世界裡，受僱的冒險者第三次倒下即為終結，而不是回家養傷。只有世界的房主或所有者可以更改</0>",
     "Chat and players": "聊天與玩家",

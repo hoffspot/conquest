@@ -509,6 +509,8 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Auto Target<0>When your target falls, whoever struck it down, the nearest enemy you can see becomes your target at once, ready for your next spell or ability</0>": "Alvo automático<0>Quando o seu alvo cai, não importa quem o derrubou, o inimigo mais próximo que você vê vira o seu alvo na hora, pronto para o sua próxima magia ou habilidade</0>",
     "Show whom foes are on<0>Rings round foes' icons (red: on you); counts on your party's</0>": "Mostrar quem os inimigos atacam<0>Anéis em volta dos ícones dos inimigos (vermelho: atacando você); números nos do seu grupo</0>",
     "Resist all summons<0>Another player's Summon: said no to, without asking</0>": "Resistir a todas as invocações<0>O Invocar de outro jogador: recusado, sem perguntar</0>",
+    "Mercenaries<0>Their chatter, and whether they can die</0>": "Mercenários<0>A conversa deles e se podem morrer</0>",
+    "Mercenaries": "Mercenários",
     "Mercenaries' chatter<0>Your hired adventurers say a word now and then over their heads: knocked down, up again, a level gained, an old foe met again</0>": "Conversa dos mercenários<0>Os aventureiros que você contratou dizem algo de vez em quando sobre a cabeça: ao cair, ao se levantar, ao subir de nível, ao rever um velho inimigo</0>",
     "Mercenaries can die<0>In this world, a hired adventurer's third fall is their last, rather than sending them home to mend. Only the world's host or an owner can change it</0>": "Mercenários podem morrer<0>Neste mundo, a terceira queda de um aventureiro contratado é a última, em vez de mandá-lo para casa se recuperar. Só o anfitrião do mundo ou um dono pode mudar isto</0>",
     "Chat and players": "Chat e jogadores",

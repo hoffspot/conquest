@@ -509,6 +509,8 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Auto Target<0>When your target falls, whoever struck it down, the nearest enemy you can see becomes your target at once, ready for your next spell or ability</0>": "자동 대상 지정<0>대상이 쓰러지면 누가 쓰러뜨렸든 보이는 적 중 가장 가까운 적이 바로 다음 대상이 되어, 주문이나 기술을 이어서 쓸 수 있어요</0>",
     "Show whom foes are on<0>Rings round foes' icons (red: on you); counts on your party's</0>": "적이 누구를 노리는지 표시<0>적 아이콘 둘레의 고리(빨간색: 나를 노림), 파티원 아이콘의 숫자</0>",
     "Resist all summons<0>Another player's Summon: said no to, without asking</0>": "모든 소환 거절<0>다른 플레이어의 소환을 묻지 않고 거절해요</0>",
+    "Mercenaries<0>Their chatter, and whether they can die</0>": "용병<0>용병의 말소리와 죽을 수 있는지 여부</0>",
+    "Mercenaries": "용병",
     "Mercenaries' chatter<0>Your hired adventurers say a word now and then over their heads: knocked down, up again, a level gained, an old foe met again</0>": "용병의 말소리<0>고용한 모험가가 가끔 머리 위로 한마디씩 해요. 쓰러지거나, 다시 일어나거나, 레벨이 오르거나, 옛 적을 다시 만날 때</0>",
     "Mercenaries can die<0>In this world, a hired adventurer's third fall is their last, rather than sending them home to mend. Only the world's host or an owner can change it</0>": "용병이 죽을 수 있음<0>이 월드에서는 고용한 모험가가 세 번째 쓰러지면 집에 가서 몸을 추스르는 대신 그대로 끝이에요. 월드의 호스트나 소유자만 바꿀 수 있어요</0>",
     "Chat and players": "채팅과 플레이어",
