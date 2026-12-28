@@ -518,6 +518,10 @@ const ATTACKERS = Object.freeze({ most: 6 });
 // the presses come within `keep` seconds of each other, not taken afresh as everyone moves
 const ENEMIES = Object.freeze({ reach: LOCK_REACH, every: 0.25, keep: 4 });
 
+// How long the game waits to hear that the player's set on their next target (#nextTarget: a world
+// elsewhere, s) before it's taken as not done
+const NEXT_TARGET_HEARD = 2;
+
 // How often the party menu, open, is shown again as those in it change (s); and how long someone's
 // drawn before their likeness is (s: game.js #likeness)
 const PARTY_MENU_EVERY = 0.25;
@@ -1886,6 +1890,11 @@ export class Game {
         // target wherever they go, till it falls or is 40 m off (battle.js `lock`, #keepLock).
         // Off, only an enemy whose icon's held is locked on
         this.autoLock = true;
+
+        // Whether the nearest foe in sight is set on as the player's target falls (Game options:
+        // Auto Target), and who that target is ({ id, locked, until }: #nextTarget)
+        this.autoTarget = true;
+        this.setUpon = null;
 
         // Whether a tap or click on the ground walks the player there (Game options, Controls:
         // Tap/Click to Move). Off, only the stick, the keys or a controller do; tapping someone, a
@@ -8064,6 +8073,7 @@ export class Game {
 
         // (The enemies list follows the battle: `fresh`, #update)
         if (this.fresh) {
+            this.#nextTarget();
             this.#attackers();
         }
 
@@ -10192,6 +10202,60 @@ export class Game {
         this.#endTalk();
         this.approaching = null;
         this.#command({ type: "engage", target: id, stand: true, ...this.#locking() });
+        this.sound?.play("lock");
+    }
+
+    // The player's target fallen, whoever struck it down: the nearest foe they can see set on at
+    // once, if they'd have it so (Game options: Auto Target), ready for their next spell or blow.
+    // As a tap on its icon sets them (#setOn), but what they're doing is kept: walking somewhere,
+    // they walk on, locked on it if they were on the last (battle.js `onward`). Nothing if they let
+    // go of the last themselves, or it got away
+    #nextTarget() {
+        const player = this.battle.actor(this.me);
+        const last = this.setUpon;
+        const target = this.#target();
+
+        if (!player || player.dead) {
+            this.setUpon = null;
+
+            return;
+        }
+
+        if (target) {
+            this.setUpon = { id: target.id, locked: player.lock === target.id, until: 0 };
+
+            return;
+        }
+
+        if (!last) {
+            return;
+        }
+
+        if (!this.battle.actor(last.id)?.dead) {
+            // (Set on it, but the world's yet to say so: a moment)
+            if (this.clock >= last.until) {
+                this.setUpon = null;
+            }
+
+            return;
+        }
+
+        this.setUpon = null;
+
+        if (!this.autoTarget) {
+            return;
+        }
+
+        const [next] = this.#enemiesSeen(player, { now: true });
+
+        if (next === undefined) {
+            return;
+        }
+
+        const locked = last.locked || this.autoLock;
+
+        this.setUpon = { id: next, locked, until: this.clock + NEXT_TARGET_HEARD };
+        this.#command({ type: "engage", target: next, stand: true, onward: true, ...(locked ? { lock: true } : {}) });
         this.sound?.play("lock");
     }
 
@@ -23160,15 +23224,8 @@ export class Game {
         this.effects.markTarget(ox + goal[0] + 0.5, oz + goal[1] + 0.5);
     }
 
-    // What the player does, sent to the host (core/host.js command): { ok }, or { ok: false,
-    // reason } if it can't be done
-    // A command of the player's, to the host: `then` hears what came of it (at once, playing alone
-    // or hosting; joined to another's world, once the host's done it and it's been done here too)
-    #command(command, then = null) {
-        // (What follows the battle looked at again in the next frame, whether it steps or not:
-        // a tap answers at once, #update's `fresh`)
-        this.followDue = true;
-
+    // What the player does themselves (`command`: #command) ends of what's done for them
+    #ownDoing(command) {
         // (Anything else the player does themselves lets Buff all's buffs still to come go)
         if (!this.buffCasting && BUFF_STOPS.includes(command.type)) {
             this.buffing = null;
@@ -23187,6 +23244,22 @@ export class Game {
         this.toLectern = null;
         this.toSign = null;
         this.toShrine = null;
+    }
+
+    // What the player does, sent to the host (core/host.js command): { ok }, or { ok: false,
+    // reason } if it can't be done
+    // A command of the player's, to the host: `then` hears what came of it (at once, playing alone
+    // or hosting; joined to another's world, once the host's done it and it's been done here too)
+    #command(command, then = null) {
+        // (What follows the battle looked at again in the next frame, whether it steps or not:
+        // a tap answers at once, #update's `fresh`)
+        this.followDue = true;
+
+        // (Their next target, chosen for them as the last fell, isn't something they did
+        // themselves: #nextTarget)
+        if (!command.onward) {
+            this.#ownDoing(command);
+        }
 
         // (Joined: told to the forecast too, which has the hero do it as the host will, as soon as
         // the host will: app/forecast.js)

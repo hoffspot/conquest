@@ -165,6 +165,9 @@ export const SETTINGS_DEFAULTS = Object.freeze({
     // (Auto target lock: whoever the player sets on stays their target as they run from it, till it
     // falls or is 40 m off; off, only an enemy's icon held locks on: app/game.js `autoLock`)
     autoLock: true,
+    // (Auto Target: the player's target fallen, whoever struck it down, the nearest foe in sight is
+    // set on at once: app/game.js `autoTarget`)
+    autoTarget: true,
     // The camera (app/game.js cameraSettings): whether it follows round behind the player as they
     // walk (off, for everyone: it stays turned the way it's left, and R or a tap on the thumb stick
     // puts it back behind them); whether in a fight it frames it, three-quarters on and clear of
@@ -235,7 +238,7 @@ export const SETTINGS_DEFAULTS = Object.freeze({
  * camera's turned by hand and follows, which go by whether it's touched or pointed at with a
  * mouse.
  */
-export const PLAY_SETTINGS = Object.freeze(["autoSnag", "snagGrades", "snagKinds", "autoLock", "resistSummons", "refuseInvites", "acceptDuels", "messengers", "hearShouts", "refusePartyDms", "refuseWorldDms", "battleCam", "openWay", "invertTilt", "shake"]);
+export const PLAY_SETTINGS = Object.freeze(["autoSnag", "snagGrades", "snagKinds", "autoLock", "autoTarget", "resistSummons", "refuseInvites", "acceptDuels", "messengers", "hearShouts", "refusePartyDms", "refuseWorldDms", "battleCam", "openWay", "invertTilt", "shake"]);
 
 /** How many blocked players are kept (in every world together), and the longest word of one kept (blocksOf). */
 export const BLOCKS = Object.freeze({ most: 200, length: 120 });

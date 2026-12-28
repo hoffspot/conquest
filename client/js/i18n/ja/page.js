@@ -506,6 +506,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Auto-snag<0>Loot from a fight picked up as soon as you're near enough to pick it up, without tapping it</0>": "自動回収<0>戦闘の戦利品を、拾える距離まで近づくと、タップしなくてもすぐに拾います</0>",
     "What auto-snag takes<0>Everything</0>": "自動回収の対象<0>すべて</0>",
     "Auto target lock<0>The enemy you pick stays your target as you run from it, till it falls or is 40 m away; tap its icon on the right to let go. Off, hold an enemy's icon to lock on</0>": "自動ターゲットロック<0>選んだ敵は、離れても、倒れるか40 m離れるまで標的のままです。解除するには右側のアイコンをタップします。オフのときは、敵のアイコンを長押しするとロックします</0>",
+    "Auto Target<0>When your target falls, whoever struck it down, the nearest enemy you can see becomes your target at once, ready for your next spell or ability</0>": "自動ターゲット<0>標的が倒れると、誰が倒したかにかかわらず、見える中で一番近い敵がすぐに次の標的になり、続けて呪文やアビリティを使えます</0>",
     "Show whom foes are on<0>Rings round foes' icons (red: on you); counts on your party's</0>": "敵の狙いを表示<0>敵のアイコンを囲む輪（赤：あなたを狙っている）と、パーティメンバーのアイコンに付く数</0>",
     "Resist all summons<0>Another player's Summon: said no to, without asking</0>": "召喚をすべて拒否<0>ほかのプレイヤーからの「召喚」を、確認なしで断ります</0>",
     "Mercenaries' chatter<0>Your hired adventurers say a word now and then over their heads: knocked down, up again, a level gained, an old foe met again</0>": "傭兵のひとこと<0>雇った冒険者が、ときどき頭上でひとこと喋ります。倒れたとき、立ち上がったとき、レベルが上がったとき、因縁の敵に再会したときなど</0>",

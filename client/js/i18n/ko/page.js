@@ -506,6 +506,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "Auto-snag<0>Loot from a fight picked up as soon as you're near enough to pick it up, without tapping it</0>": "자동 줍기<0>싸움의 전리품을 터치하지 않아도, 주울 만큼 가까이 가면 바로 주워요</0>",
     "What auto-snag takes<0>Everything</0>": "자동으로 줍는 것<0>모두</0>",
     "Auto target lock<0>The enemy you pick stays your target as you run from it, till it falls or is 40 m away; tap its icon on the right to let go. Off, hold an enemy's icon to lock on</0>": "자동 대상 고정<0>고른 적은 달아나도 대상으로 남아요. 쓰러지거나 40 m 멀어질 때까지요. 오른쪽의 아이콘을 터치하면 놓아요. 끄면 적의 아이콘을 길게 눌러 고정해요</0>",
+    "Auto Target<0>When your target falls, whoever struck it down, the nearest enemy you can see becomes your target at once, ready for your next spell or ability</0>": "자동 대상 지정<0>대상이 쓰러지면 누가 쓰러뜨렸든 보이는 적 중 가장 가까운 적이 바로 다음 대상이 되어, 주문이나 기술을 이어서 쓸 수 있어요</0>",
     "Show whom foes are on<0>Rings round foes' icons (red: on you); counts on your party's</0>": "적이 누구를 노리는지 표시<0>적 아이콘 둘레의 고리(빨간색: 나를 노림), 파티원 아이콘의 숫자</0>",
     "Resist all summons<0>Another player's Summon: said no to, without asking</0>": "모든 소환 거절<0>다른 플레이어의 소환을 묻지 않고 거절해요</0>",
     "Mercenaries' chatter<0>Your hired adventurers say a word now and then over their heads: knocked down, up again, a level gained, an old foe met again</0>": "용병의 말소리<0>고용한 모험가가 가끔 머리 위로 한마디씩 해요. 쓰러지거나, 다시 일어나거나, 레벨이 오르거나, 옛 적을 다시 만날 때</0>",

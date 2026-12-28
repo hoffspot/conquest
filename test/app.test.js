@@ -486,7 +486,7 @@ describe("saving (save.js)", () => {
         assert.ok(PLAY_SETTINGS.every((key) => key in SETTINGS_DEFAULTS));
         assert.ok(!PLAY_SETTINGS.some((key) => ["sound", "musicVolume", "stick", "quality", "fullscreen", "minimap", "cameraFollows", "dragSpeed", "tiltSpeed"].includes(key)), "the screen, the sound, the stick, and the camera turned by hand and following, this device's");
         assert.deepEqual(playSettingsOf({ autoSnag: true, battleCam: false, openWay: false, dragSpeed: 1.5, cameraFollows: true, snagGrades: ["legendary"], snagKinds: null, sound: false, quality: "low" }), { autoSnag: true, battleCam: false, openWay: false, snagGrades: ["legendary"], snagKinds: null });
-        assert.deepEqual(playSettingsOf({ autoSnag: "yes", openWay: Number.NaN, snagGrades: [3], shake: null, autoLock: 1 }), {});
+        assert.deepEqual(playSettingsOf({ autoSnag: "yes", openWay: Number.NaN, snagGrades: [3], shake: null, autoLock: 1, autoTarget: "on" }), {});
         assert.deepEqual([playSettingsOf(null), playSettingsOf(["autoSnag"])], [{}, {}]);
         assert.deepEqual(Object.keys(playSettingsOf(SETTINGS_DEFAULTS)), [...PLAY_SETTINGS], "every one of them, as they start");
         assert.ok(["refuseInvites", "refusePartyDms", "refuseWorldDms", "hearShouts"].every((key) => PLAY_SETTINGS.includes(key)), "whose invites, direct messages and shouts they take, theirs");

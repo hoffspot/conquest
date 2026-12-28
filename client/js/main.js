@@ -1045,6 +1045,7 @@ function showPlaySettings() {
     showNanny();
     $("#snagswitch").checked = settings.autoSnag;
     $("#lockswitch").checked = settings.autoLock;
+    $("#autotargetswitch").checked = settings.autoTarget;
     $("#snagbutton").hidden = !settings.autoSnag;
     $("#followswitch").checked = settings.cameraFollows;
     $("#battlecamswitch").checked = settings.battleCam;
@@ -1840,6 +1841,7 @@ async function playing(save, { world, place, war }) {
     game.keys = keysOf(settings.keyBindings);
     game.snagFilter = snagChoiceOf();
     game.autoLock = settings.autoLock;
+    game.autoTarget = settings.autoTarget;
     game.quickAlways = settings.quickAlways;
     game.chatter = settings.chatter;
     game.tapToMove = settings.tapToMove;
@@ -3785,6 +3787,7 @@ async function playingJoined(save, welcome, joining, { server = false, kept = fa
     game.keys = keysOf(settings.keyBindings);
     game.snagFilter = snagChoiceOf();
     game.autoLock = settings.autoLock;
+    game.autoTarget = settings.autoTarget;
     game.quickAlways = settings.quickAlways;
     game.chatter = settings.chatter;
     game.tapToMove = settings.tapToMove;
@@ -6924,6 +6927,7 @@ $("#blockedbutton").addEventListener("click", () => menuPage("blocked"));
 $("#nannybutton").addEventListener("click", () => menuPage("nanny"));
 $("#snagswitch").addEventListener("change", (event) => applySetting("autoSnag", event.target.checked));
 $("#lockswitch").addEventListener("change", (event) => applySetting("autoLock", event.target.checked));
+$("#autotargetswitch").addEventListener("change", (event) => applySetting("autoTarget", event.target.checked));
 $("#snagbutton").addEventListener("click", openSnag);
 $("#snagall").addEventListener("click", () => snagChanged({ all: true }));
 $("#snaggrades").addEventListener("change", () => snagChanged());
@@ -7737,7 +7741,7 @@ function applySetting(key, value) {
             tellPlaySettings();
             showBlocked();
         }
-    } else if (key === "messengers" || key === "resistSummons" || key === "refuseInvites" || key === "acceptDuels" || key === "autoSnag" || key === "autoLock" || key === "quickAlways" || key === "chatter" || key === "showEnmity") {
+    } else if (key === "messengers" || key === "resistSummons" || key === "refuseInvites" || key === "acceptDuels" || key === "autoSnag" || key === "autoLock" || key === "autoTarget" || key === "quickAlways" || key === "chatter" || key === "showEnmity") {
         if (state.game) {
             state.game[key] = value;
         }

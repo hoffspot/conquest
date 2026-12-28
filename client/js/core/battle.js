@@ -2651,8 +2651,27 @@ export class Battle {
                 const target = this.actor(order.target);
 
                 if (!target || target.dead || !this.hostile(actor, target)) {
-                    actor.order = null;
+                    if (!order.onward) {
+                        actor.order = null;
+                    }
+
                     break;
+                }
+
+                // (Onward: their next target, chosen for them as the last fell (Game options: Auto
+                // Target). Whoever they've set on themselves since is kept; and so is wherever
+                // they're going, or their being unseen: only locked on it, not stopped to strike)
+                if (order.onward) {
+                    const set = this.actor(actor.order?.type === "engage" ? actor.order.target : actor.lock);
+
+                    if (set && !set.dead && set.map === actor.map && this.hostile(actor, set)) {
+                        break;
+                    }
+
+                    if ((actor.order && actor.order.type !== "engage") || this.buffOf(actor, "invisibility")) {
+                        actor.lock = order.lock ? order.target : null;
+                        break;
+                    }
                 }
 
                 actor.order = { type: "engage", target: order.target, run: Boolean(order.run), ...(order.stand ? { stand: true } : {}) };
