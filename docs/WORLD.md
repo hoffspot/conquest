@@ -531,9 +531,11 @@ plan's cell under it:
   are reached first, and each from its road or from a site reached already, whichever's nearer,
   so trails branch from one another rather than running side by side (27 on seed 1). Each is
   found the first time anything's wanted of a chunk its room reaches (`#roadsIn`), or ahead of
-  then in the terrain worker (`world/terrains.js`: those within five chunks of the player) and
+  then in the terrain worker (`world/terrains.js`: those within five chunks of the player first,
+  then every other in the world, one at a time: about a second's work in all) and
   handed over: the same way either way, so every player's world agrees. It's walked as a road
-  and drawn as one, and levelled into the ground as roads are (below).
+  and drawn as one, and levelled into the ground as roads are (below). One found in a step after
+  all is counted (`core/probe.js` `trails.found`): one alone can take 150 ms.
   - **To the site's front:** the site's turned to face the way its trail comes, and the trail
     ends 2 m before its front, where its way in is (a cave's mouth, a ruin's door, a ruined
     castle's gate); trails branching from it start there too. A cave or lair cut into a

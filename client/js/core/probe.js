@@ -169,6 +169,9 @@ export const COUNTERS = Object.freeze([
     "packs.wild",
     "bodies.asks",
     "bodies.actors",
+    // (The hill trails found in the step that first wanted one, not ahead of it: core/trails.js
+    // find. Up to 150 ms each; none, where they're all found ahead: world/terrains.js)
+    "trails.found",
     "messengers.actors",
     "motion.pairs",
     // (The view feed, where it's run: frames made, their bytes and records, and how many were known of, each player each step: core/viewfeed.js)
