@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { FRAME, Meter } from "../client/js/app/measure.js";
 import { PHASES } from "../client/js/app/telemetry.js";
+import { SPEAKS } from "../client/js/core/netplay.js";
 import { CRITICAL_TESTS, criticalEntry } from "../server/criticaltests.js";
 import { SERVER_VERSION } from "../server/storage/versions.js";
 import { WorldServer } from "../server/world-server.js";
@@ -52,9 +53,9 @@ test.afterAll(async () => {
     await rm(folder, { recursive: true, force: true });
 });
 
-// A call to the play port's API, as a player's game makes it: { status, json }
+// A call to the play port's API, as a player's game makes it (it reads views): { status, json }
 async function enter(body) {
-    const response = await fetch(`http://127.0.0.1:${server.port}/api/v1/enter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const response = await fetch(`http://127.0.0.1:${server.port}/api/v1/enter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ speaks: SPEAKS, ...body }) });
 
     return { status: response.status, json: await response.json() };
 }

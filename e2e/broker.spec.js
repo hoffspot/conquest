@@ -145,8 +145,10 @@ test("a player's own world through the server's broker: listed on it, joined fro
     await expect.poll(() => host.evaluate(() => window.pellagos.game.others().length), { timeout: 30000 }).toBe(1);
 
     // (Point to point, the world came compressed: each end said it reads compressed messages as
-    // its channel opened, and what the host put on the channel, the world and all that's been
-    // done since, is under half its text; the world itself, a fifth)
+    // its channel opened, and what the host's saved of its text on the channel comes to two
+    // thirds of the welcome at the least. A joiner sent views is welcomed with the world's
+    // summary, 32,000 characters, where a copy of the world was over 50,000; the views after it
+    // are bytes already, and go as they are)
     expect(await guest.evaluate(() => window.pellagos.together.link.channel.packs)).toBe(true);
 
     const sent = await host.evaluate(() => {
@@ -158,8 +160,9 @@ test("a player's own world through the server's broker: listed on it, joined fro
 
     test.info().annotations.push({ type: "bandwidth", description: `to one joined point to point: ${sent.text} characters said (the welcome ${sent.welcome}), ${sent.wire} on the channel` });
     expect(sent.packs).toBe(true);
-    expect(sent.welcome).toBeGreaterThan(50000);
-    expect(sent.wire).toBeLessThan(sent.text / 2);
+    expect(sent.welcome).toBeGreaterThan(20000);
+    expect(sent.welcome).toBeLessThan(50000);
+    expect(sent.wire).toBeLessThan(sent.text);
     expect(sent.wire - (sent.text - sent.welcome)).toBeLessThan(sent.welcome / 3);
 
     // Nanny Mode as the server the world's found through says of each of them (the scaling plan's

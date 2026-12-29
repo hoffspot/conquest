@@ -539,12 +539,17 @@ test("the server's own address shows its worlds on the title: one open to anyone
 
         bytes[0] = 0;
 
-        // (Half a minute for it: none back fails here, not at the test's eleven minutes)
+        // (Half a minute for it: none back fails here, not at the test's eleven minutes. The world's
+        // views come as bytes too, none of them beginning with a 0: the game's, as ever)
+        const views = link.onBinary;
         const back = await new Promise((resolve) => {
-            link.onBinary = resolve;
+            link.onBinary = (heard) => (new Uint8Array(heard)[0] === 0 ? resolve(heard) : views?.(heard));
             setTimeout(() => resolve(new ArrayBuffer(0)), 30000);
             link.sendBinary(bytes);
         });
+
+        link.onBinary = views;
+
         const heard = new Uint8Array(back);
 
         return { spoken: link.spoken, buffer: back instanceof ArrayBuffer, length: heard.length, same: heard.every((byte, k) => byte === bytes[k]) };
