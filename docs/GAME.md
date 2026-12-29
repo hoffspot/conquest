@@ -8867,8 +8867,9 @@ device, never which one: the browser's agent itself isn't kept.
 feature of the same name (docs/SERVER.md): the list of runs development is waiting on from real
 devices, each one of the tests measured where the player is. One tap in a world on a world
 server plays every one that world can, in turn, four seconds apart, and each is sent to that
-server as it ends: in a lockstep world `p2-shadow` then `p3-mirror` (9 minutes), in a replicated
-one `p4-forecast` then `p5-session` (15). What a test asks for is switched on as it begins and
+server as it ends: `p4-forecast` then `p5-session` (15 minutes), in a replicated world, as every
+world is unless its server's switched to the backup. (`p2-shadow` and `p3-mirror`, which need a
+lockstep one, were on the list till 29 December 2026 and can still be run singly.) What a test asks for is switched on as it begins and
 off as it ends (unless the page's own link, `?shadow` or `?mirror`, asked for it), and the
 overlay says what to do meanwhile and which runs this world can't play. The list is managed as
 the server's is (contribution.md, section 2): an entry's added when a real device's numbers are

@@ -4191,12 +4191,13 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     times told (`forecast`).
   - **Not yet:** how it looks on a phone, which is the owner's to say (P3).
 - **A player's own world played by views** (`app/together.js`; the scaling plan's `3-35`). A
-  world hosted in a browser is **Classic** unless its host turns that off in the invite dialog
-  (kept with that world, on its record: `app/save.js` `worldClassic`; a game played with no world
-  kept has the device's, the `hostClassic` setting): lockstep, each who joins playing a copy of
-  the whole world. Off, it's opened `replicated`: its `Hosting` runs the view feed beside its own
-  copy (`views.mode` on, `session.netcode` replicated), and each who joins is sent frames of
-  what's near their hero and no world. The host plays its own copy as ever.
+  world hosted in a browser is opened `replicated` (since 29 December 2026, `3-39`): its `Hosting`
+  runs the view feed beside its own copy (`views.mode` on, `session.netcode` replicated), and each
+  who joins is sent frames of what's near their hero and no world. The host plays its own copy as
+  ever. The backup is **Classic**, which its host turns on in the invite dialog (kept with that
+  world, on its record: `app/save.js` `worldClassic`; a game played with no world kept has the
+  device's, the `classicHosting` setting): lockstep, each who joins playing a copy of the whole
+  world.
   - **How a joiner knows.** One who joins by a code has no card to read, so before its hello it
     asks the host (`how`), which answers how the world's played (`played`, with its `netcode`),
     and it comes as a `Viewing` link or a `Joining` one (`playedHow`). A host that says nothing in
@@ -4207,11 +4208,15 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     message of bytes: `#` and base64 (`frameText`, `frameOf`), which no other message begins with.
   - **Changing it.** The switch opens the world again, under a new code, if nobody else is in
     it; with others in, it's for the next time it's opened, and says so.
-  - **Not built:** holding back for a slow link by what waits on a channel (`views.waiting`, the
-    server's `3-27`); the broker's listing doesn't show how a world's played.
+  - **Held back for a slow link** as a server's players are (`3-27`): each step the host asks what's
+    still to go to each joiner (`Hosting`'s `unsent`; `app/peer.js` `Unsent`), counting only what
+    was said to them at least `UNSENT.ms` (40 ms of the page's turns) ago, since a channel's own
+    count rises as it's spoken into. While 2 KB or more of that waits, theirs wait too, and the
+    others' go on.
+  - **Not built:** the broker's listing doesn't show how a world's played.
 - **A replicated world** (`core/viewing.js`; the scaling plan's `3-21`). The first world played
-  from views alone: a world whose `netcode` is `replicated`, on a server whose replication is
-  on. Experimental, for the owner's own server: 8 players at the most, as any world.
+  from views alone, and now how every world on a server is played unless it's switched to the backup
+  (`worldsPlayed`, docs/SERVER.md): 8 players at the most, as any world.
   - **No copy:** the game's welcomed with its own record and the summary (33 KB where a
     snapshot's 146 KB), and then sent a frame a step. It's sent no world, no ops and no sums,
     and plays no step itself. A world played this way refuses a game that asks for all of it,

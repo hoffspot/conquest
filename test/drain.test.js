@@ -186,7 +186,7 @@ describe("the server's restart with notice (server/manage.js drain)", () => {
         const server = await serve({ restarts: true, onRestart: () => restarted++ });
         const told = someoneIn(server, 3);
         const world = await server.createWorld({ name: "Thornwick", seed: 5, race: "human", heroes: "brought" });
-        const enter = () => raw(server.port, { method: "POST", route: "/api/v1/enter", body: { world: world.world, key: world.playerKey } });
+        const enter = () => raw(server.port, { method: "POST", route: "/api/v1/enter", body: { world: world.world, key: world.playerKey, speaks: SPEAKS } });
 
         assert.equal((await enter()).status, 200);
 
@@ -238,7 +238,7 @@ describe("the server's restart with notice (server/manage.js drain)", () => {
         assert.deepEqual(told.slice(1), [["restarting", true]]);
         assert.equal(server.restarting, true);
         assert.equal(server.manage.drainState().draining.ending, true);
-        assert.equal((await raw(server.port, { method: "POST", route: "/api/v1/enter", body: { world: world.world, key: world.playerKey } })).json.error, "server-restarting");
+        assert.equal((await raw(server.port, { method: "POST", route: "/api/v1/enter", body: { world: world.world, key: world.playerKey, speaks: SPEAKS } })).json.error, "server-restarting");
         await assert.rejects(server.manage.cancelDrain(), { status: 409, error: "drained" });
         assert.match(await readFile(path.join(server.root, SERVER_JOURNAL), "utf8"), /The server's drained to restart: no players sent out/);
     });
