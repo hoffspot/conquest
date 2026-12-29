@@ -1026,21 +1026,24 @@ describe("a replicated world's link (core/viewing.js)", () => {
         assert.ok(ann.link.heard > heard + 30, "and on from where the world is");
 
         // (And where whoever hosts is asked it each step instead, a browser that does: Hosting
-        // `unsent`, of each player for themselves)
-        const asked = [];
+        // `unsent`, of each player for themselves. Only a feed beside its world asks: one on a
+        // thread of its own is a world server's, which is told, as above)
+        if (!APART) {
+            const asked = [];
 
-        views.hosting.unsent = (peer) => (asked.push(peer), peer === "a" ? 5000 : 0);
-        cleared();
+            views.hosting.unsent = (peer) => (asked.push(peer), peer === "a" ? 5000 : 0);
+            cleared();
 
-        const held = [ann.link.heard, bea.link.heard];
+            const held = [ann.link.heard, bea.link.heard];
 
-        pass(30);
-        assert.deepEqual([ann.link.heard, sentBytes], [held[0], 0], "nothing more to her");
-        assert.ok(bea.link.heard >= held[1] + 25, "and none the less to the other");
-        assert.ok(asked.includes("a") && asked.includes("b"));
-        views.hosting.unsent = null;
-        pass(30);
-        assert.ok(ann.link.heard > held[0] + 30);
+            pass(30);
+            assert.deepEqual([ann.link.heard, sentBytes], [held[0], 0], "nothing more to her");
+            assert.ok(bea.link.heard >= held[1] + 25, "and none the less to the other");
+            assert.ok(asked.includes("a") && asked.includes("b"));
+            views.hosting.unsent = null;
+            pass(30);
+            assert.ok(ann.link.heard > held[0] + 30);
+        }
 
         // (The line free again: back, a level at a time, to every step's frame)
         rate = Infinity;
