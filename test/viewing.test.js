@@ -61,7 +61,7 @@ function replicated({ netcode = "replicated", mode = "on", line = null } = {}) {
         // Someone come in: `Link` the kind of link they ask with
         come(peer, who, Link = Viewing) {
             const link = new Link({ send: (text) => hosting.hear(peer, text), clock: () => now });
-            const game = { link, events: [], welcome: null };
+            const game = { link, events: [], partied: [], welcome: null };
 
             games.set(peer, game);
             link.onRefused = (reason, more) => refused.set(peer, { reason, netcode: more?.netcode });
@@ -89,6 +89,9 @@ function replicated({ netcode = "replicated", mode = "on", line = null } = {}) {
                 for (const game of games.values()) {
                     for (let events; (events = game.link.host ? game.link.step() : null); ) {
                         game.events.push(...events);
+
+                        // (And whom their party had in it, and who led it, as each word of it came)
+                        game.partied.push(...events.filter(({ type, id }) => type === "party" && id === game.link.me).map(({ change }) => [change, game.link.host.partyFor(game.link.me)?.leader ?? null, game.link.host.partyFor(game.link.me)?.members.length ?? 0]));
                     }
                 }
             }
@@ -605,6 +608,20 @@ describe("a replicated world's link (core/viewing.js)", () => {
         assert.deepEqual(cal.link.host.partyFor(beaId)?.members, host.partyFor(annId).members, "a party's anyone's to know of");
         assert.equal(mine.invitation(beaId), null);
         assert.ok(bea.events.some((event) => event.type === "party" && event.change === "joined"), "and its events are its members' to hear");
+        // (Each as it was by the time it was said: "You join Ann's party" with whose it is known)
+        assert.deepEqual([ann, bea].map(({ partied }) => partied.filter(([change]) => change === "joined")), [[["joined", annId, 2]], [["joined", annId, 2]]]);
+        // (Put out of it, and none left to be in it: known at the word of it too)
+        for (const them of [ann, bea]) {
+            them.partied.length = 0;
+        }
+        ann.link.command({ type: "party", do: "remove", who: beaId });
+        world.play(30);
+        assert.deepEqual(bea.partied.at(-1).slice(1), [null, 0]);
+        assert.deepEqual([ann, bea, cal].map(({ link }) => link.host.partyFor(beaId)), [null, null, null]);
+        ann.link.command({ type: "party", do: "invite", who: beaId });
+        world.play(30);
+        bea.link.command({ type: "party", do: "accept" });
+        world.play(30);
 
         // One of her party gone far out of sight: no longer in her game's battle, and where they are still told
         const there = host.battle.actor(annId);

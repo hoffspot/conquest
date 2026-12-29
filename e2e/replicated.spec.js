@@ -530,7 +530,7 @@ test("Run Critical Tests in a replicated world: the debug overlay plays the phon
         await una.locator("#debugcritical").click();
         await expect(una.locator("#debugtestsaid")).toContainText("P4: the forecast in a replicated world: measuring for 0.1 minutes.");
         await expect(una.locator("#debugtestsaid")).toContainText("2 critical tests");
-        await expect(una.locator("#debugtestsaid")).toContainText("Not run here: P2: shadow in a lockstep world (it needs a lockstep world, and this one's replicated)");
+        await expect(una.locator("#debugtestsaid")).not.toContainText("Not run here");
 
         // (Her hero sent somewhere meanwhile, for the forecast to look ahead)
         expect((await command(una, { type: "move", to: [Math.floor(began.at[0]) - 4, Math.floor(began.at[1]) + 2], run: true })).ok).toBe(true);

@@ -26,7 +26,7 @@
 // Pure: no DOM, no network, no trigonometry.
 
 import { shareOf } from "./afflictions.js";
-import { SummaryTeller } from "./summary.js";
+import { partiedOf, SummaryTeller } from "./summary.js";
 import { dressOf, KNOWN } from "./viewfeed.js";
 import { decode } from "./wire.js";
 
@@ -336,6 +336,7 @@ export class FeedTap {
         // (Each player: [id, peer, viewing, what they were last told of themself if it's new,
         // the summary's patches and the step it's whole as of if it was looked at, epoch])
         const players = [];
+        const partied = partiedOf(events);
 
         for (const id of host.players.keys()) {
             const peer = peers.get(id);
@@ -348,7 +349,7 @@ export class FeedTap {
             if (battle.actor(id)) {
                 const viewer = this.viewers.get(id) ?? this.#viewer(id);
 
-                looked = this.summaries.look(id, { step, phase: viewer.phase, level: viewer.level, shadowing: this.shadowing.has(id), viewing, acted: viewing && session.done.get(peer) !== viewer.done, happened: events.length > 0 });
+                looked = this.summaries.look(id, { step, phase: viewer.phase, level: viewer.level, shadowing: this.shadowing.has(id), viewing, acted: viewing && session.done.get(peer) !== viewer.done, happened: events.length > 0, partied: partied.has(id) });
 
                 if (self) {
                     viewer.done = self.seq;

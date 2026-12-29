@@ -12,7 +12,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import { RESTART, restartTrying, restartWait } from "../client/js/app/rejoin.js";
 import { SERVER_REFUSALS } from "../client/js/app/servers.js";
-import { NOTICES, PAUSES } from "../client/js/core/netplay.js";
+import { NOTICES, PAUSES, SPEAKS } from "../client/js/core/netplay.js";
 import { DRAIN_DRILL, drainDrill, drillWords, judgeDrill, percentile } from "../scripts/drain-drill.js";
 import { REFUSED } from "../server/access/policy.js";
 import { ADMIN_HEADER, ADMIN_VALUE } from "../server/admin.js";

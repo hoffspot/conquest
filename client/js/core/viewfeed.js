@@ -13,7 +13,7 @@ import { sift } from "./eventscope.js";
 import { EventPacker } from "./hotevents.js";
 import { interestOf } from "./interest.js";
 import { count } from "./probe.js";
-import { patchesText, SUMMARY, SummaryTeller, WORLD_PARTS } from "./summary.js";
+import { partiedOf, patchesText, SUMMARY, SummaryTeller, WORLD_PARTS } from "./summary.js";
 import { encodeFrame, NONE, originFor, SECTION_MOST, VIEW, ViewState, whoOf } from "./view.js";
 import { decode, encode } from "./wire.js";
 
@@ -360,6 +360,7 @@ export class ViewFeed {
         const { battle } = host;
         const world = { players: host.players, partyOf: (id) => host.parties?.get(host.partyIds?.get(id))?.members };
         const events = this.pending;
+        const partied = partiedOf(events);
         const session = this.hosting.session ?? null;
         // (Whose link each player's is, for what the session's told them of their own: none, for
         // a player of the host's own game)
@@ -425,7 +426,7 @@ export class ViewFeed {
             // and something happening every step was a fifth of all the world's thread did.
             // Whoever reads the host says: core/summary.js SummaryTeller)
             const viewing = Boolean(session?.viewing?.has(viewer.peer));
-            const looked = this.summaries.look(id, { step, phase: viewer.phase, level: viewer.lag.level, shadowing: this.shadowing.has(id), viewing, acted: viewing && session.done.get(viewer.peer) !== viewer.done, happened: events.length > 0 });
+            const looked = this.summaries.look(id, { step, phase: viewer.phase, level: viewer.lag.level, shadowing: this.shadowing.has(id), viewing, acted: viewing && session.done.get(viewer.peer) !== viewer.done, happened: events.length > 0, partied: partied.has(id) });
 
             if (looked) {
                 this.#summarise(viewer, looked.patches, looked.at);
@@ -962,7 +963,8 @@ export class ViewFeed {
             const waits = viewer.lag.seen >= 0 && viewer.summarySent !== null && viewer.lag.seen < viewer.summarySent && step - viewer.summarySent < SUMMARY_WAIT;
 
             for (const [key, patch] of viewer.patches) {
-                if ((waits || (paced && viewer.allowed <= 0)) && SHARED_PARTS.has(patch[0])) {
+                // (But who's in which party, a few names: said with the word of what's happened in it)
+                if ((waits || (paced && viewer.allowed <= 0)) && SHARED_PARTS.has(patch[0]) && patch[0] !== "parties") {
                     continue;
                 }
 

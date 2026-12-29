@@ -4121,6 +4121,9 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     happening in the world, each player in a step of their own of those. (It was every step
     anything happened in: with a hundred players something always has, and making a hundred
     records into text twenty times a second was a fifth of all the world's thread did.)
+    And told the rest at once when something's happened in its party (`partiedOf`), who's in
+    which party not waiting on a slow link: a joiner read "You join their's party", the word of
+    it come up to a second before whose it was.
   - **What it costs, and what was done about it** (docs/SERVER.md, *The view feed made
     cheaper*): a player's own record looked at as above, and what all their records share
     made once a step; a kept record that doesn't build the followers it leaves out, nor copy
