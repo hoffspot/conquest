@@ -1003,14 +1003,24 @@ describe("a replicated world's link (core/viewing.js)", () => {
         // sent her till they've gone, then how things are)
         pass(20);
 
-        views.waiting("a", 30000);
-        pass(30);
+        // (What was on its way before let come: as long as the line takes over it, a frame with
+        // much of the summary in it thirty steps and more by itself)
+        const cleared = () => {
+            for (let k = 0; k < 400 && waiting.length; k++) {
+                pass(1);
+            }
 
-        // (What was on its way before has come by now)
+            assert.equal(waiting.length, 0, "all that was on its way come");
+            sentBytes = 0;
+        };
+
+        views.waiting("a", 30000);
+        cleared();
+
         const heard = ann.link.heard;
 
         pass(30);
-        assert.equal(ann.link.heard, heard, "nothing more while they wait");
+        assert.deepEqual([ann.link.heard, sentBytes], [heard, 0], "nothing more while they wait");
         views.waiting("a", 0);
         pass(30);
         assert.ok(ann.link.heard > heard + 30, "and on from where the world is");
@@ -1020,12 +1030,12 @@ describe("a replicated world's link (core/viewing.js)", () => {
         const asked = [];
 
         views.hosting.unsent = (peer) => (asked.push(peer), peer === "a" ? 5000 : 0);
-        pass(30);
+        cleared();
 
         const held = [ann.link.heard, bea.link.heard];
 
         pass(30);
-        assert.equal(ann.link.heard, held[0], "nothing more to her");
+        assert.deepEqual([ann.link.heard, sentBytes], [held[0], 0], "nothing more to her");
         assert.ok(bea.link.heard >= held[1] + 25, "and none the less to the other");
         assert.ok(asked.includes("a") && asked.includes("b"));
         views.hosting.unsent = null;
