@@ -87,8 +87,8 @@ function feedOf(hosting) {
 
         assert.ok(frame, "a frame that reads back");
         assert.equal(frame.step, step);
-        // (What its budget holds, and beside it those who've left and who's come)
-        assert.ok(bytes.length <= feed.budget + KNOWN.most + ENTERS.frame + 8, `${bytes.length} bytes`);
+        // (What its budget holds, and beside it those who've left and who's come: more of those in the first)
+        assert.ok(bytes.length <= feed.budget + KNOWN.most + (mirror.size ? ENTERS.frame : ENTERS.first) + 8, `${bytes.length} bytes`);
 
         for (const index of frame.leaves) {
             assert.ok(mirror.delete(index), `${index} left, and was known`);
@@ -125,6 +125,7 @@ describe("the view feed (core/viewfeed.js)", () => {
 
     it("makes every player a frame of what's changed among those near their hero, each record as the character stands that step; all within a budget", () => {
         const told = new Map();
+        const met = new Set();
         let records = 0;
         const { hosting, host } = played(200, "dark", (hosting, step) => {
             const feed = hosting.views;
@@ -135,7 +136,8 @@ describe("the view feed (core/viewfeed.js)", () => {
                 const viewer = feed.viewers.get(id);
 
                 assert.equal(at, hosting.step());
-                assert.ok(bytes.length <= VIEW.budget + (frame.sections.enters ? ENTERS.frame + 8 : 0), `${bytes.length} bytes`);
+                assert.ok(bytes.length <= VIEW.budget + (frame.sections.enters ? (met.has(id) ? ENTERS.frame : ENTERS.first) + 8 : 0), `${bytes.length} bytes`);
+                met.add(id);
 
                 for (const record of frame.records) {
                     const { actor } = viewer.byIndex[record.index];
@@ -283,7 +285,8 @@ describe("the view feed (core/viewfeed.js)", () => {
         const told = (pace) => {
             const me = someone(0, 0);
             const crowd = Array.from({ length: 200 }, (_, k) => someone(10 + (k % 20) * 3, Math.floor(k / 20) * 3, { name: `Soldier of the Ninth Company ${k}` }));
-            const { feed } = feedOf(worldOf([me, ...crowd], [me]));
+            const actors = [me];
+            const { feed } = feedOf(worldOf(actors, [me]));
             const seconds = [];
             const base = feed.onFrame;
 
@@ -296,7 +299,11 @@ describe("the view feed (core/viewfeed.js)", () => {
                 seconds[Math.floor(step / 20)] = (seconds[Math.floor(step / 20)] ?? 0) + (decodeFrame(bytes).sections.enters?.length ?? 0);
             };
 
-            for (let step = 0; step < 100; step++) {
+            // (The player told of themself first: the crowd comes after)
+            feed.flush(0);
+            actors.push(...crowd);
+
+            for (let step = 1; step < 100; step++) {
                 feed.flush(step);
             }
 
@@ -315,6 +322,38 @@ describe("the view feed (core/viewfeed.js)", () => {
         // (What a second brings, what was saved, and the one that's told while any's left)
         assert.ok(paced <= PACE.second + PACE.saved * each + 400, `${paced} bytes in a second, paced`);
         assert.ok(paced >= PACE.second * 0.8, `${paced} bytes: no slower than its pace`);
+    });
+
+    it("tells the first frame of everyone about at once, the nearer first, as many as ENTERS.first holds and the rest a frame's worth at a time, whichever its pace: a game's made of it, a fight's soldiers with it", () => {
+        for (const pace of PACE.paces) {
+            const me = someone(0, 0);
+            const crowd = Array.from({ length: 200 }, (_, k) => someone(5 + k * 0.5, 0, { name: `Soldier of the Ninth Company ${k}` }));
+            const { feed, mirrors } = feedOf(worldOf([me, ...crowd], [me]));
+            const frames = [];
+            const base = feed.onFrame;
+
+            feed.pace = pace;
+            feed.onFrame = (id, bytes, step) => {
+                base(id, bytes, step);
+                frames.push(decodeFrame(bytes).sections.enters?.length ?? 0);
+            };
+            feed.flush(0);
+
+            const { enters } = feed.viewers.get(me.id);
+
+            assert.ok(enters > 80 && enters < 201, `${pace}: ${enters} told of in the first`);
+            assert.ok(frames[0] <= ENTERS.first && frames[0] > ENTERS.first - 200, `${pace}: ${frames[0]} bytes`);
+            // (Those told of are the nearest)
+            assert.deepEqual([...feed.viewers.get(me.id).ids].sort(), [me, ...crowd.slice(0, enters - 1)].map(({ id }) => id).sort());
+
+            for (let step = 1; step < 100; step++) {
+                feed.flush(step);
+            }
+
+            assert.ok(frames.slice(1).every((bytes) => bytes <= ENTERS.frame + 2), `${pace}: a frame's worth after`);
+            assert.equal(feed.viewers.get(me.id).enters, 201, "everyone in the end");
+            assert.equal(mirrors.get(me.id).size, 201);
+        }
     });
 
     it("keeps whom the hero's aiming at and whoever's aiming at it however far off, and says whom someone's aiming at once the player knows of them", () => {

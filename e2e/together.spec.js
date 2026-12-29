@@ -108,18 +108,17 @@ test("a world opened to others: an elf joins it by its code, is brought in by th
     await join.getByRole("button", { name: "Join", exact: true }).click();
     await playing(guest, null, LONGER);
 
-    // In the guest's world: themselves, of the elves, by the elves' town; and the host's player,
-    // drawn once the first of what's near them has come (they're sent it once they've loaded)
-    await expect.poll(() => guest.evaluate(() => window.pellagos.game.avatars.has("player") && window.pellagos.game.avatars.has(window.pellagos.game.me)), { timeout: 60000 }).toBe(true);
+    // In the guest's world: themselves, of the elves, by the elves' town, drawn; and the host's
+    // player among those playing, but leagues off by the humans', so not sent as one to draw
 
     const joined = await guest.evaluate(() => {
         const { game } = window.pellagos;
         const me = game.battle.actor(game.me);
 
-        return { me: game.me, team: me.team, players: [...game.host.players.keys()].sort(), drawn: game.avatars.has("player") && game.avatars.has(game.me), start: game.world.start.race };
+        return { me: game.me, team: me.team, players: [...game.host.players.keys()].sort(), drawn: game.avatars.has(game.me), hostDrawn: game.avatars.has("player"), start: game.world.start.race };
     });
 
-    expect(joined).toEqual({ me: "guest-1", team: "elf", players: ["guest-1", "player"], drawn: true, start: "human" });
+    expect(joined).toEqual({ me: "guest-1", team: "elf", players: ["guest-1", "player"], drawn: true, hostDrawn: false, start: "human" });
 
     // The host's told, and has them in the world, where the guest's copy has them
     await expect(host.locator("#banner")).toContainText("Syl has come into the world, of the Elves.", { timeout: 30000 });
@@ -2144,7 +2143,7 @@ test("two players walk about a while in a world hosted as Classic (the backup): 
 });
 
 for (const classic of [false, true]) {
-test(`${classic ? "hosted as Classic (the backup), " : ""}a world joined in the thick of an invasion: the guest's game holds no more of its soldiers in full than there's room for, the rest drawn in their crowds as their figures are made, the fallen never dressed; the figures of the kinds of those near her made ${classic ? "while she loads, so they're seen from the first frame" : "as soon as she's sent them"}; and only Wenches and Ale's floors built, though the world comes with others' plans`, async ({ ownBrowser: browser }) => {
+test(`${classic ? "hosted as Classic (the backup), " : ""}a world joined in the thick of an invasion: the guest's game holds no more of its soldiers in full than there's room for, the rest drawn in their crowds as their figures are made, the fallen never dressed; the figures of the kinds of those near her made while she loads, so they're seen from the first frame; and only Wenches and Ale's floors built, though the world comes with others' plans`, async ({ ownBrowser: browser }) => {
     const hostContext = await browser.newContext();
     const guestContext = await browser.newContext();
     const host = await hostContext.newPage();
@@ -2235,16 +2234,6 @@ test(`${classic ? "hosted as Classic (the backup), " : ""}a world joined in the 
                 mustering: game.timings.figures ?? 0,
             };
         }, fell);
-
-    // (By views, she's sent those near her once she's loaded, not with the world: their figures are
-    // begun then, the nearest's first, more of each frame theirs while any wait unseen. How long,
-    // by the game's own clock)
-    const from = await guest.evaluate(() => window.pellagos.game.clock);
-
-    if (!classic) {
-        await expect.poll(async () => (await held()).crowded, { timeout: 180000, intervals: [250] }).toBeGreaterThan(0);
-        expect((await guest.evaluate(() => window.pellagos.game.clock)) - from).toBeLessThan(10);
-    }
 
     const joined = await held();
 

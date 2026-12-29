@@ -4448,8 +4448,11 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     are first: their id, kind, name, people, map, weapon, boots, whether they're one of the
     folk, their role and side, and their most health. Some nine a frame (`ENTERS.frame`, 1,000
     bytes), those pinned first and then the nearer, beside what the frame's budget holds, so
-    those already known of go on being told of while a crowd comes in. No one's told how
-    someone is before who; and anyone who's no longer who the player was told (renamed, on
+    those already known of go on being told of while a crowd comes in. The first frame that
+    tells a player of anyone holds 16,000 (`ENTERS.first`, some hundred and forty): a game's
+    made on it, those round its hero drawn behind its loading card. (Nine at a time, a game
+    joined in the thick of an invasion knew of none of its soldiers till it was playing, and
+    drew none for its first 220 frames.) No one's told how someone is before who; and anyone who's no longer who the player was told (renamed, on
     another map) is told of again, at the same index.
   - **A first reading of each kind.** No game reads these yet. The table is held to nothing but
     having every kind; whether each audience is right is for the shadow's comparator (`3-17`)

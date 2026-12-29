@@ -50,9 +50,13 @@ export const EVENTS = Object.freeze({ must: 900, may: 160, one: 800, big: 60000 
  * Who's come into a player's known set is told `frame` bytes of them a frame at the most (some
  * nine), those pinned first, then the nearer: beside what the frame's budget holds, not out of
  * it, so those already known of go on being told of while a crowd comes in. No one's told how
- * someone is before they're told who.
+ * someone is before they're told who. But the first frame that tells a player of anyone holds
+ * `first` bytes of them (some hundred and forty): a game's made on that frame, those round its
+ * hero drawn behind its loading card. Told nine at a time, a game joined in the thick of a fight
+ * knew of hardly any of its soldiers till it was playing, and saw none for as long as their
+ * figures took to make a few milliseconds a frame.
  */
-export const ENTERS = Object.freeze({ frame: 1000 });
+export const ENTERS = Object.freeze({ frame: 1000, first: 16000 });
 
 /**
  * What's told of the world at large and of who's come, held to so many bytes a second for each
@@ -894,6 +898,8 @@ export class ViewFeed {
         if (viewer.entering) {
             const texts = [];
             const told = new Set();
+            const first = viewer.enters === 0;
+            const most = first ? ENTERS.first : ENTERS.frame >> viewer.lag.level;
             let size = 2;
 
             for (const entry of viewer.list) {
@@ -912,11 +918,11 @@ export class ViewFeed {
                     const text = as ? `[${entry.index},${JSON.stringify(who)},${as}]` : `[${entry.index},${JSON.stringify(who)}]`;
                     const length = bytesOf(text) + 1;
 
-                    if ((size + length > ENTERS.frame >> viewer.lag.level && texts.length) || (paced && viewer.allowed <= 0)) {
+                    if ((size + length > most && texts.length) || (paced && !first && viewer.allowed <= 0)) {
                         break;
                     }
 
-                    viewer.allowed -= paced ? length : 0;
+                    viewer.allowed -= paced && !first ? length : 0;
 
                     texts.push(text);
                     size += length;

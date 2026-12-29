@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
 import { WorldServer } from "../server/world-server.js";
 import { expect, keeping, playing, test } from "./fixtures.js";
 
@@ -1660,7 +1660,7 @@ test("a world's moderator: Moderate this world from the World panel shows the re
     const { key } = await server.access.issueKey(made.world, { label: "Moderators", role: "moderator" });
     const access = server.access.world(made.world);
     // Two others who've been in: a player, and the world's owner; and a report of each
-    const come = async (by) => (await (await fetch(`${base}/api/v1/enter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ world: made.world, key: by, net: NET_VERSION }) })).json()).player;
+    const come = async (by) => (await (await fetch(`${base}/api/v1/enter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ world: made.world, key: by, net: NET_VERSION, speaks: SPEAKS }) })).json()).player;
     const [pest, owner] = [await come(made.playerKey), await come(made.ownerKey)];
 
     expect([access.player(pest).role, access.player(owner).role]).toEqual(["player", "owner"]);
