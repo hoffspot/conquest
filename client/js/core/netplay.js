@@ -2402,15 +2402,20 @@ export class Hosting {
      * @param {function} [options.sendBinary] - Sends bytes to one who's joined (peer, a
      *   Uint8Array), where whoever runs it can (the world server's play socket): a view's frame,
      *   to a game that's asked for its shadow. None, no bytes are sent.
+     * @param {function} [options.unsent] - How many bytes wait unwritten to go to one who's joined
+     *   (peer), from before this step's: asked each step of a game played from views, which is sent
+     *   none while any do (core/viewfeed.js LAG). For a browser that hosts; a world server's thread
+     *   is told instead (views.waiting).
      * @param {function} [options.views] - Makes what stands as its view feed (`views`), given
      *   the hosting: a world whose frames are made on a thread of their own gives the feed's
      *   tap (core/feedtap.js). None, the feed itself (core/viewfeed.js).
      */
-    constructor(host, { send, sendAll = null, clock = null, sendBinary = null, views = null }) {
+    constructor(host, { send, sendAll = null, clock = null, sendBinary = null, unsent = null, views = null }) {
         this.host = host;
         this.send = send;
         this.sendAll = sendAll;
         this.sendBinary = sendBinary;
+        this.unsent = unsent;
 
         /** What's been sent (characters of text, to everyone together), by kind. */
         this.sent = {};

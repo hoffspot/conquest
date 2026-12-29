@@ -325,7 +325,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "List it on the server": "在伺服器上列出",
     "Players there see it among the server's worlds and join it with a tap; off, only those you give the code to come": "那裡的玩家會在伺服器的世界中看到它，點選即可加入；關閉時，只有你給了代碼的人能來",
     "Classic": "經典模式",
-    "Those who join each play a copy of your whole world, as ever. Off (experimental), they're sent only what's near their hero": "加入者各自執行整個世界的副本，一如既往。關閉（實驗性）時，只會收到自己英雄附近的內容",
+    "The old way of playing together, kept as a backup: those who join each play a copy of your whole world. Off, they're sent only what's near their hero": "舊的連線方式，留作備用：加入者各自執行整個世界的副本。關閉時，只會收到自己英雄附近的內容",
     "Who's here": "誰在這裡",
     "Close the world to others": "不再向他人開放世界",
     "About Pellagos": "關於Pellagos",

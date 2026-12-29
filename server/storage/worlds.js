@@ -109,7 +109,7 @@ export const isOffline = (meta) => meta?.state === "offline";
 /** Each netcode (core/netplay.js NETCODES) as the management page names it. */
 export const NETCODE_WORDS = Object.freeze({
     lockstep: "Lockstep: each game holds a copy of the whole world (8 players at most)",
-    replicated: "Replicated: each game is sent what's near its hero and holds no copy. Experimental: only while the server's replication is on (8 players at most)",
+    replicated: "Replicated: each game is sent what's near its hero and holds no copy (8 players at most)",
 });
 
 /**
@@ -140,7 +140,7 @@ export const WORLD_SETTINGS = Object.freeze({
     sharedDungeons: { kind: "boolean", default: false, about: "One run of each dungeon for everyone: with the Shared preset, don't give each party a run of its own of a dungeon, a hell or the keep (from when the world's next opened)" },
     trustedMayInvite: { kind: "boolean", default: false, about: "Trusted players may give others keys" },
     debugCommands: { kind: "boolean", default: false, about: "Its owners may use the debug commands (a field battle, say)" },
-    netcode: { kind: "choice", of: NETCODES, words: NETCODE_WORDS, default: "lockstep", about: "How it's played with those who come in (changed only while nobody's in it)" },
+    netcode: { kind: "choice", of: NETCODES, words: NETCODE_WORDS, default: "lockstep", about: "How it's played with those who come in, where the server plays each world by its own setting (its Settings, worldsPlayed; changed only while nobody's in it)" },
     preset: { kind: "choice", of: PRESETS, words: PRESET_WORDS, default: "company", about: "Its rules, set together (changed only while nobody's in it)" },
     public: { kind: "boolean", default: false, about: "Public: a world for strangers. Only with the Shared preset, on a server ready for public worlds (none is yet)" },
     trading: { kind: "boolean", default: true, about: "Players may trade with each other. Turned off, no new trade can be asked (one under way goes on to its end); shops aren't changed" },

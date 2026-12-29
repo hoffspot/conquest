@@ -14,10 +14,11 @@ import { after, before, describe, it } from "node:test";
 import { CHARACTER_EXTENSION, CHARACTER_FORMAT, exportOfKept, keptOfExport, readCharacterFile, salvageKept } from "../client/js/app/character-file.js";
 import { defaultHero } from "../client/js/app/heroes.js";
 import { isGuid } from "../client/js/core/guid.js";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
+import { VIEW_MODE } from "../client/js/core/viewfeed.js";
 import { decode, encode } from "../client/js/core/wire.js";
 import { ADMIN_HEADER, ADMIN_VALUE } from "../server/admin.js";
-import { PLAY_PROTOCOL } from "../server/play.js";
+import { PLAY_BINARY } from "../server/play.js";
 import { WorldServer } from "../server/world-server.js";
 
 const CHEAP = Object.freeze({ N: 2 ** 10, r: 8, p: 1, length: 32, maxmem: 32 * 1024 * 1024 });
@@ -77,7 +78,7 @@ function raw(port, { method = "GET", route, headers = {}, body = null }) {
 
 // Into a world by its players' key, as a game comes in: { session, player }
 async function enter(server, world, key) {
-    const { status, json } = await raw(server.port, { method: "POST", route: "/enter", body: { world, key, net: NET_VERSION } });
+    const { status, json } = await raw(server.port, { method: "POST", route: "/enter", body: { world, key, net: NET_VERSION, speaks: SPEAKS } });
 
     assert.equal(status, 200, JSON.stringify(json));
 
@@ -170,11 +171,11 @@ describe("a world's kept heroes as character files", () => {
     });
 
     it("brings a kept hero into the world as this version of the game plays them, telling its journal what changed", async () => {
-        const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`, PLAY_PROTOCOL);
+        const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`, PLAY_BINARY);
         const lines = [];
         const messages = [];
 
-        socket.onmessage = ({ data }) => (data.startsWith("data\n") ? messages.push(decode(data.slice(5))) : lines.push(data));
+        socket.onmessage = ({ data }) => typeof data === "string" && (data.startsWith("data\n") ? messages.push(decode(data.slice(5))) : lines.push(data));
         await new Promise((resolve, reject) => {
             socket.onopen = resolve;
             socket.onerror = reject;
@@ -182,7 +183,7 @@ describe("a world's kept heroes as character files", () => {
         socket.send(`enter ${world.world} ${ada.session}`);
         await until(() => lines.some((line) => line.startsWith("entered") || line.startsWith("closed")), "entered", 120000);
         assert.ok(lines.some((line) => line.startsWith("entered")), lines.join(" | "));
-        socket.send(`data\n${encode({ kind: "hello", version: NET_VERSION, character: { hero: { ...defaultHero(), name: "Ada", weapon: "bow" } }, hero: 1 })}`);
+        socket.send(`data\n${encode({ kind: "hello", version: NET_VERSION, mode: VIEW_MODE, speaks: SPEAKS, character: { hero: { ...defaultHero(), name: "Ada", weapon: "bow" } }, hero: 1 })}`);
         await until(() => messages.some((message) => message.kind === "welcome"), "welcome", 120000);
 
         const journal = path.join(server.worlds.get(world.world).folder, "journal.log");

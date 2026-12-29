@@ -998,6 +998,23 @@ describe("a replicated world's link (core/viewing.js)", () => {
         pass(30);
         assert.ok(ann.link.heard > heard + 30, "and on from where the world is");
 
+        // (And where whoever hosts is asked it each step instead, a browser that does: Hosting
+        // `unsent`, of each player for themselves)
+        const asked = [];
+
+        views.hosting.unsent = (peer) => (asked.push(peer), peer === "a" ? 5000 : 0);
+        pass(30);
+
+        const held = [ann.link.heard, bea.link.heard];
+
+        pass(30);
+        assert.equal(ann.link.heard, held[0], "nothing more to her");
+        assert.ok(bea.link.heard >= held[1] + 25, "and none the less to the other");
+        assert.ok(asked.includes("a") && asked.includes("b"));
+        views.hosting.unsent = null;
+        pass(30);
+        assert.ok(ann.link.heard > held[0] + 30);
+
         // (The line free again: back, a level at a time, to every step's frame)
         rate = Infinity;
         pass(2 * LAG.calm + 2 * LAG.settle + 60);

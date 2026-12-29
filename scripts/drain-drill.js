@@ -196,6 +196,9 @@ export async function drainDrill({ players: count = DRAIN_DRILL.players, notice 
         server = await open();
         await server.listen(0, "127.0.0.1");
         port = server.port;
+        // (Its bots play lockstep, the backup: the notice, the stop and the coming back are the
+        // server's doing, however a world's played. By views: e2e/restart.spec.js)
+        await server.settings.change({ worldsPlayed: "lockstep" });
 
         const made = await server.createWorld({ name: "The drill", seed, race: "human", heroes: "kept" });
 

@@ -431,7 +431,7 @@ const LINK = { netcode: "lockstep", rtt: 48.12, rttWorst: 90, late: 12.4, kbIn: 
 
 describe("the phone checkpoints as runs a device plays itself (devicetests.js DEVICE_CRITICAL, criticalFor, netOver, topologyOf, clientRuns)", () => {
     it("lists the runs waited on from real devices, each one of the tests measured where the player is, with what's wanted, why and since when", () => {
-        assert.deepEqual(DEVICE_CRITICAL.map(({ id, test }) => [id, test]), [["phone-p2", "p2-shadow"], ["phone-p3", "p3-mirror"], ["phone-p4", "p4-forecast"], ["phone-p5", "p5-session"]]);
+        assert.deepEqual(DEVICE_CRITICAL.map(({ id, test }) => [id, test]), [["phone-p4", "p4-forecast"], ["phone-p5", "p5-session"]]);
         assert.equal(new Set(DEVICE_CRITICAL.map(({ id }) => id)).size, DEVICE_CRITICAL.length);
 
         for (const entry of DEVICE_CRITICAL) {
@@ -465,10 +465,11 @@ describe("the phone checkpoints as runs a device plays itself (devicetests.js DE
     it("plays in a world those it can, and says why of the rest: nothing where the game isn't on a world server", () => {
         const ids = (of) => of.map((each) => (each.test ?? each).id);
 
-        assert.deepEqual([ids(criticalFor("lockstep").run), ids(criticalFor("lockstep").left)], [["p2-shadow", "p3-mirror"], ["p4-forecast", "p5-session"]]);
-        assert.deepEqual([ids(criticalFor("replicated").run), ids(criticalFor("replicated").left)], [["p4-forecast", "p5-session"], ["p2-shadow", "p3-mirror"]]);
+        assert.deepEqual([ids(criticalFor("lockstep").run), ids(criticalFor("lockstep").left)], [[], ["p4-forecast", "p5-session"]]);
+        assert.deepEqual([ids(criticalFor("replicated").run), ids(criticalFor("replicated").left)], [["p4-forecast", "p5-session"], []]);
+        // (A world played by the backup leaves them, and says why)
         assert.match(criticalFor("lockstep").left[0].why, /needs a replicated world, and this one's lockstep/);
-        assert.deepEqual([criticalFor(null).run, criticalFor(null).left.length], [[], 4]);
+        assert.deepEqual([criticalFor(null).run, criticalFor(null).left.length], [[], 2]);
         assert.match(criticalFor(null).left[0].why, /only in a world on a world server/);
         // (One whose test isn't measured where the player is, or isn't a test, is no run)
         assert.deepEqual(criticalFor("lockstep", [{ id: "x", test: "solo-low" }, { id: "y", test: "nothing" }]), { run: [], left: [] });
@@ -547,10 +548,10 @@ describe("the phone checkpoints as runs a device plays itself (devicetests.js DE
         assert.deepEqual([told.devices[0].last, told.devices[0].fail], [at(9).toISOString(), 1]);
         assert.deepEqual([told.devices[1].netcodes, told.devices[1].connections], [["replicated"], ["wifi"]]);
         assert.deepEqual([told.statistics.results, told.statistics.devices, told.statistics.differences, told.statistics.compared, told.statistics.rtt.worst], [3, 2, 2, 11900, 80]);
-        assert.deepEqual(told.critical.map(({ id, runs, devices, last }) => [id, runs, devices, last]), [["phone-p2", 2, 1, "fail"], ["phone-p3", 0, 0, null], ["phone-p4", 1, 1, told.critical[2].last], ["phone-p5", 0, 0, null]]);
+        assert.deepEqual(told.critical.map(({ id, runs, devices, last }) => [id, runs, devices, last]), [["phone-p4", 1, 1, told.critical[0].last], ["phone-p5", 0, 0, null]]);
         assert.ok(told.critical.every(({ label, wanted, since }) => label && wanted && since));
         // (Of nothing: nothing, and every run still waited on)
-        assert.deepEqual([clientRuns([]).devices, clientRuns([]).statistics.results, clientRuns([]).critical.length], [[], 0, 4]);
+        assert.deepEqual([clientRuns([]).devices, clientRuns([]).statistics.results, clientRuns([]).critical.length], [[], 0, 2]);
     });
 
     it("the overlay has Capture Critical Testing Data with Run Critical Tests, and the page plays them in turn where the player is", () => {

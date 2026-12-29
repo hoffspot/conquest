@@ -322,7 +322,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "List it on the server": "サーバーに掲載する",
     "Players there see it among the server's worlds and join it with a tap; off, only those you give the code to come": "サーバーにいるプレイヤーが、サーバーのワールド一覧でこのワールドを見つけ、タップで参加できます。オフにすると、コードを教えた人だけが入れます",
     "Classic": "クラシック",
-    "Those who join each play a copy of your whole world, as ever. Off (experimental), they're sent only what's near their hero": "参加者はそれぞれ、従来どおりワールド全体のコピーでプレイします。オフ（実験的）にすると、自分のキャラクターの近くにあるものだけが送られます",
+    "The old way of playing together, kept as a backup: those who join each play a copy of your whole world. Off, they're sent only what's near their hero": "以前のマルチプレイ方式で、予備として残しています。参加者はそれぞれ、ワールド全体のコピーでプレイします。オフにすると、自分のキャラクターの近くにあるものだけが送られます",
     "Who's here": "参加中のプレイヤー",
     "Close the world to others": "ワールドの開放を終了",
     "About Pellagos": "Pellagosについて",

@@ -3132,9 +3132,9 @@ async function invite({ via = undefined } = {}) {
 }
 
 // Whether the world being played is Classic when it's opened to others: its own choice, kept with
-// it (save.js worldClassic); played with no world kept, the device's (the hostClassic setting)
+// it (save.js worldClassic); played with no world kept, the device's (the classicHosting setting)
 function hostsClassic() {
-    return state.stay?.world ? worldClassic(state.stay.world.id) : settings.hostClassic !== false;
+    return state.stay?.world ? worldClassic(state.stay.world.id) : settings.classicHosting === true;
 }
 
 // The player's own world (`game`'s) opened to others: through the broker of a world server
@@ -3151,7 +3151,7 @@ async function openToOthers(game, { reclaim = null, via = undefined } = {}) {
 
     try {
         const world = await openWorld(game, {
-            // (How it's played with those who join: Classic, unless its switch is off)
+            // (How it's played with those who join: by views, unless its Classic switch is on)
             netcode: hostsClassic() ? "lockstep" : "replicated",
             ...(broker ? { broker: { address: broker.address, listing: { ...(await listingOf(game)), listed: Boolean(reclaim?.listed) }, ...(reclaim ? { reclaim } : {}) } } : {}),
             // (Those who come in: who they are and what they carry theirs, what this world remembers
@@ -3416,7 +3416,7 @@ function showInvite(problem = "") {
     $("#inviteclassicnote").textContent =
         code && others.length && (state.together.netcode === "replicated") === hostsClassic()
             ? t`Changed for the next time your world's opened to others: those here now play on as they are`
-            : (tr(state.lockstepNotice?.("host")) ?? t`Those who join each play a copy of your whole world, as ever. Off (experimental), they're sent only what's near their hero`);
+            : (tr(state.lockstepNotice?.("host")) ?? t`The old way of playing together, kept as a backup: those who join each play a copy of your whole world. Off, they're sent only what's near their hero`);
     $("#invitelistname").textContent = via ? t`List it on ${via.name}` : t`List it on the server`;
     $("#invitecode").hidden = !code;
     $("#invitecode").textContent = code ?? "";
@@ -6851,7 +6851,7 @@ $("#invitelist").addEventListener("change", (event) => {
 $("#inviteclassic").addEventListener("change", async (event) => {
     // (The world's own, kept with it; played with no world kept, the device's)
     if (!state.stay?.world || !keepWorldClassic(state.stay.world.id, event.target.checked)) {
-        applySetting("hostClassic", event.target.checked);
+        applySetting("classicHosting", event.target.checked);
     }
 
     const { together, game } = state;

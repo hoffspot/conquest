@@ -1981,7 +1981,7 @@ test("Nanny Mode by a player's own choice (the scaling plan's 6B-18): Bryn switc
     await guestContext.close();
 });
 
-test("two players walk about a while: the joined copy's checked against the host's every fifth of a second and never drifts; the guest's hero drawn going at once; what's sent measured", async ({ ownBrowser: browser }) => {
+test("two players walk about a while in a world hosted as Classic (the backup): the joined copy's checked against the host's every fifth of a second and never drifts; the guest's hero drawn going at once; what's sent measured", async ({ ownBrowser: browser }) => {
     const hostContext = await browser.newContext();
     const guestContext = await browser.newContext();
     const host = await hostContext.newPage();
@@ -1990,6 +1990,8 @@ test("two players walk about a while: the joined copy's checked against the host
     await cheaply(host, guest);
     // (The guest's debug overlay shown: how the link's going)
     await guest.addInitScript(() => localStorage.setItem("pellagos.settings", JSON.stringify({ quality: "low", renderScale: 0.5, shadows: false, debug: true })));
+    // (The backup, lockstep: the host's Classic switched on)
+    await host.addInitScript(() => localStorage.setItem("pellagos.settings", JSON.stringify({ quality: "low", renderScale: 0.5, shadows: false, classicHosting: true })));
 
     for (const page of [host, guest]) {
         page.on("pageerror", (error) => {
@@ -2680,7 +2682,7 @@ test("a duel between two players: asked from the Players tab, the other's asked 
     await guestContext.close();
 });
 
-test("a world opened to others with Classic off: its guest's sent views and no copy of the world, walks where they tap and is seen walking by the host, and sees the host walk; Classic put back, the world's opened again as it always was", async ({ ownBrowser: browser }) => {
+test("a world opened to others: its guest's sent views and no copy of the world, walks where they tap and is seen walking by the host, and sees the host walk; Classic, the backup, switched on and off again with nobody in, each opens it anew; switched on with a guest in, the next time it's opened", async ({ ownBrowser: browser }) => {
     const hostContext = await browser.newContext();
     const guestContext = await browser.newContext();
     const host = await hostContext.newPage();
@@ -2703,23 +2705,27 @@ test("a world opened to others with Classic off: its guest's sent views and no c
     const invite = host.locator("#invite");
     const classic = invite.locator("#inviteclassic");
 
-    // Classic to start with, as it always was
+    // By views to start with
     await expect(invite.locator("#invitecode")).toHaveText(/^[A-Z]{4}$/, { timeout: 15000 });
-    await expect(classic).toBeChecked();
-    expect(await host.evaluate(() => window.pellagos.together.netcode)).toBe("lockstep");
-
-    const first = await invite.locator("#invitecode").textContent();
-
-    // Off, with nobody else in it: opened again, by views, under another code; and kept for this device
-    await invite.locator("#inviteclassicoption").click();
     await expect(classic).not.toBeChecked();
-    await expect.poll(() => host.evaluate(() => window.pellagos.together?.netcode ?? null), { timeout: 30000 }).toBe("replicated");
-    await expect(invite.locator("#invitecode")).toHaveText(/^[A-Z]{4}$/, { timeout: 15000 });
+    expect(await host.evaluate(() => window.pellagos.together.netcode)).toBe("replicated");
 
-    const code = await invite.locator("#invitecode").textContent();
+    const codes = [await invite.locator("#invitecode").textContent()];
 
-    expect(code).not.toBe(first);
-    expect(await host.evaluate(() => JSON.parse(localStorage.getItem("pellagos.settings")).hostClassic)).toBe(false);
+    // The backup on, with nobody else in it, and off again: opened anew each time, under another
+    // code; and kept for this device
+    for (const [on, netcode] of [[true, "lockstep"], [false, "replicated"]]) {
+        await invite.locator("#inviteclassicoption").click();
+        await expect(classic).toBeChecked({ checked: on });
+        await expect.poll(() => host.evaluate(() => window.pellagos.together?.netcode ?? null), { timeout: 30000 }).toBe(netcode);
+        await expect(invite.locator("#invitecode")).toHaveText(/^[A-Z]{4}$/, { timeout: 15000 });
+        codes.push(await invite.locator("#invitecode").textContent());
+        expect(await host.evaluate(() => JSON.parse(localStorage.getItem("pellagos.settings")).classicHosting)).toBe(on);
+    }
+
+    const code = codes.at(-1);
+
+    expect(new Set(codes).size).toBe(3);
     expect(await host.evaluate(() => ({ netcode: window.pellagos.game.hosting.session.netcode, views: window.pellagos.game.hosting.views.mode }))).toEqual({ netcode: "replicated", views: "on" });
     await invite.getByRole("button", { name: "Back to the game" }).click();
 
@@ -2776,7 +2782,7 @@ test("a world opened to others with Classic off: its guest's sent views and no c
     await expect.poll(async () => Math.hypot((await has()).host[0] - came.host[0], (await has()).host[1] - came.host[1]), { timeout: 60000 }).toBeGreaterThan(4);
     expect((await has()).frames).toBeGreaterThan(came.frames + 10);
 
-    // Classic put back with the guest in: for the next time, said so, and nothing changes now
+    // Classic switched on with the guest in: for the next time, said so, and nothing changes now
     await host.locator("#menubutton").click();
     await host.locator("#invitebutton").click();
     await expect(invite.locator("#invitecode")).toHaveText(code);
@@ -2786,7 +2792,7 @@ test("a world opened to others with Classic off: its guest's sent views and no c
     await expect(invite.locator("#invitecode")).toHaveText(code);
     expect(await host.evaluate(() => window.pellagos.together.netcode)).toBe("replicated");
 
-    // Closed and opened again: Classic, as it always was
+    // Closed and opened again: Classic
     await invite.getByRole("button", { name: "Close the world to others" }).click();
     await host.locator("#menubutton").click();
     await host.locator("#invitebutton").click();

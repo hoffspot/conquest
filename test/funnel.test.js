@@ -12,7 +12,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
 import { Funnel, FUNNEL_REFUSALS, FUNNEL_TIMES, jittered } from "../server/funnel.js";
 import { createHash, randomBytes } from "node:crypto";
 import net from "node:net";
@@ -202,7 +202,7 @@ describe("the tunnel listener (server/world-server.js, guards.js)", () => {
 
         await until(() => server.funnel.state().url, "Funnel open");
 
-        const entered = await through(server, { method: "POST", route: "/api/v1/enter", body: { world: world.world, key: world.playerKey, net: NET_VERSION } });
+        const entered = await through(server, { method: "POST", route: "/api/v1/enter", body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS } });
 
         assert.equal(entered.status, 200, JSON.stringify(entered.json));
 
@@ -459,7 +459,7 @@ describe("a player's country from the front (server/play.js; the scaling plan's 
         await until(() => server.tunnelPort > 0, "the tunnel listening");
 
         const come = async (headers) => {
-            const entered = await through(server, { method: "POST", route: "/api/v1/enter", host: "play.example.com", forwarded: null, headers, body: { world: world.world, key: world.playerKey, net: NET_VERSION } });
+            const entered = await through(server, { method: "POST", route: "/api/v1/enter", host: "play.example.com", forwarded: null, headers, body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS } });
 
             assert.equal(entered.status, 200, JSON.stringify(entered.json));
 

@@ -1,6 +1,6 @@
-// A world's netcode and the server's replication switch (generated/multiplayer_scaling_plan.md
-// F-4): how a world's played with those who come in is a setting of its own, lockstep the only
-// choice there is, changed only while nobody's in it; a world may be marked experimental, said
+// How a world server's worlds are played (generated/multiplayer_scaling_plan.md 3-38, F-4): every
+// one by views as it ships, whatever it says itself, with lockstep the backup, one switch back
+// (worldsPlayed); or each by its own setting, changed only while nobody's in it; a world may be marked experimental, said
 // on its card; the server's `replication` turns every world's replicated views off at once; and
 // every such switch has a date it must be gone by.
 import assert from "node:assert/strict";
@@ -9,8 +9,12 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
+import { defaultHero } from "../client/js/app/heroes.js";
+import { Host } from "../client/js/core/host.js";
 import { NETCODES, NET_VERSION } from "../client/js/core/netplay.js";
-import { SERVER_REFUSALS } from "../client/js/app/servers.js";
+import { buildWorld } from "../client/js/core/overworld.js";
+import { Viewing } from "../client/js/core/viewing.js";
+import { addressOf, KnownServers, SERVER_REFUSALS, ServerClient } from "../client/js/app/servers.js";
 import { ADMIN_HEADER, ADMIN_VALUE } from "../server/admin.js";
 import { schemaReason, SETTINGS, settingReason } from "../server/storage/settings.js";
 import { netcodeOf, NETCODE_WORDS, settingsOf, WORLD_SETTINGS } from "../server/storage/worlds.js";
@@ -22,6 +26,8 @@ import { unexpired } from "./helpers.js";
 const SWITCHES = Object.freeze({
     "world netcode": "2027-11-12",
     "world experimental": "2027-11-12",
+    // (How every world here is played: replicated as it ships since 29 December 2026, the owner's ruling, lockstep the backup. 3-38)
+    "server worldsPlayed": "2027-11-12",
     "server replication": "2027-11-12",
     "server newWorlds": "2027-11-22",
     "world preset": "2027-11-22",
@@ -131,7 +137,7 @@ describe("the schema of a setting that's one of a few (server/storage/settings.j
     });
 });
 
-describe("a world's netcode and the server's replication, on a world server (server/api.js, manage.js)", () => {
+describe("a world's netcode and the server's replication, on a world server that plays each by its own (server/api.js, manage.js)", () => {
     let server;
     let admin;
     let world;
@@ -144,7 +150,7 @@ describe("a world's netcode and the server's replication, on a world server (ser
         server = await WorldServer.open(folder, { cost: CHEAP, awake: () => ({ stop() {} }) });
         made.push(folder);
         servers.push(server);
-        await server.settings.change({ setAsideMinutes: 0 });
+        await server.settings.change({ setAsideMinutes: 0, worldsPlayed: "each" });
         await server.listen(0, "127.0.0.1");
         await server.listenAdmin(0);
 
@@ -246,6 +252,154 @@ describe("a world's netcode and the server's replication, on a world server (ser
         assert.equal(back.status, 200);
         assert.equal(back.json.settings.netcode, "lockstep");
         assert.equal((await enter()).status, 200);
+    });
+});
+
+describe("how every world on a server is played (the worldsPlayed setting; the plan's 3-38)", () => {
+    const HERO = { ...defaultHero(), name: "Ada" };
+    let server;
+    let world;
+
+    const life = () => server.registry.lifeOf(world.world).life;
+    const memory = () => {
+        const items = new Map();
+
+        return { getItem: (key) => items.get(key) ?? null, setItem: (key, value) => items.set(key, String(value)), removeItem: (key) => items.delete(key) };
+    };
+    let client;
+
+    // In as a game goes in (app/servers.js), by the server's word of how the world's played: { entered, joining, welcome, closed, close() }
+    const play = async (hero) => {
+        const entered = await client.enter({ world: world.world, key: world.playerKey });
+        const game = { entered, closed: null, welcome: null };
+        const { joining, close } = await client.play({ world: world.world, session: entered.session, netcode: entered.card.netcode, character: { hero: HERO }, hero, onClosed: (reason) => (game.closed = reason) });
+
+        Object.assign(game, { joining, close });
+        joining.onRefused = (reason) => (game.closed = reason);
+        joining.onWelcome = (welcome) => {
+            game.welcome = welcome;
+
+            if (welcome.snapshot === undefined) {
+                joining.attach(new Host(buildWorld({ seed: welcome.seed, race: welcome.race }), { populate: false }), welcome);
+            }
+
+            // (As the page says, once it has its world: nothing's sent it till then)
+            joining.ready();
+        };
+        await until(() => game.welcome || game.closed, "the welcome", 60000);
+        assert.equal(game.closed, null);
+
+        return game;
+    };
+
+    before(async () => {
+        const folder = await mkdtemp(path.join(os.tmpdir(), "pellagos-played-"));
+
+        server = await WorldServer.open(folder, { cost: CHEAP, awake: () => ({ stop() {} }) });
+        made.push(folder);
+        servers.push(server);
+        await server.settings.change({ setAsideMinutes: 0 });
+        await server.listen(0, "127.0.0.1");
+        world = await server.createWorld({ name: "Everwick", race: "human", seed: 3 });
+
+        const known = new KnownServers(memory());
+
+        client = new ServerClient(known.remember(addressOf(`127.0.0.1:${server.port}`)), { servers: known, secure: false });
+    });
+
+    it("is replicated as it ships, for a world kept as lockstep too, with replication off as it ships; lockstep the backup, for every world; and each its own setting if that's asked", async () => {
+        assert.deepEqual(SETTINGS.worldsPlayed.of, ["replicated", "each", "lockstep"]);
+        assert.equal(SETTINGS.worldsPlayed.default, "replicated", "the owner's ruling, 29 December 2026");
+        assert.deepEqual(Object.keys(SETTINGS.worldsPlayed.words), SETTINGS.worldsPlayed.of);
+
+        const meta = server.metaOf(world.world);
+        const [views, lockstep, later] = ["replicated", "lockstep", "views.9"].map((netcode) => ({ settings: { netcode } }));
+        const says = () => [lockstep, views].map((one) => [server.playedAs(one), server.viewsFor(one)]);
+
+        assert.equal(netcodeOf(meta), "lockstep", "what it's kept as, as every world made before is");
+        assert.equal(server.settings.get("replication"), "off");
+        assert.deepEqual(says(), [["replicated", "on"], ["replicated", "on"]]);
+        // (A way only a newer server knows: never taken for one of these)
+        assert.deepEqual([server.playedAs(later), server.viewsFor(later)], ["views.9", "off"]);
+
+        await server.settings.change({ worldsPlayed: "each" });
+        assert.deepEqual(says(), [["lockstep", "off"], ["replicated", "off"]]);
+        await server.settings.change({ replication: "on" });
+        assert.deepEqual(says(), [["lockstep", "on"], ["replicated", "on"]]);
+
+        await server.settings.change({ worldsPlayed: "lockstep" });
+        assert.deepEqual(says(), [["lockstep", "off"], ["lockstep", "off"]]);
+        await server.settings.change({ replication: "dark" });
+        assert.deepEqual(says(), [["lockstep", "dark"], ["lockstep", "dark"]], "views still made and counted beside it");
+
+        await server.settings.change({ worldsPlayed: "replicated", replication: "off" });
+        assert.equal(netcodeOf(server.metaOf(world.world)), "lockstep", "and nothing about any world changed");
+    });
+
+    it("plays a world by views: in, seen where the world has them, out and the world set aside, and back to the same hero in the same place; switched to lockstep and back with them in it, sent out to come back as after a restart, everything of theirs kept", async () => {
+        const mute = await raw(server.port, { method: "POST", route: "/api/v1/enter", host: `127.0.0.1:${server.port}`, body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: ["lockstep"] } });
+
+        assert.deepEqual([mute.status, mute.json.error, mute.json.netcode], [409, "netcode", "replicated"], "a game that can't is told so");
+
+        let game = await play("new");
+        const { player } = game.entered;
+
+        assert.deepEqual([game.entered.card.netcode, game.entered.card.most], ["replicated", 8]);
+        assert.ok(game.joining instanceof Viewing);
+        assert.equal(game.welcome.snapshot, undefined, "no copy of the world");
+
+        const standing = (one) => {
+            while (one.joining.step()) {
+                // (Played)
+            }
+
+            const me = one.joining.host?.battle.actors.find(({ id }) => id === one.joining.me);
+
+            return me && one.joining.frames >= 5 ? [me.x, me.y] : null;
+        };
+
+        await until(() => standing(game), "their hero, from its frames", 60000);
+        game.close();
+        await until(() => life() === "stored", "set aside", 60000);
+
+        const kept = (await server.worlds.get(world.world).heroes.get(player, 1)).place;
+        const near = ([x, y], place) => Math.abs(x - place.x) < 1 && Math.abs(y - place.y) < 1;
+
+        // Back, by views still
+        game = await play(1);
+        assert.deepEqual([game.entered.player, game.entered.heroes.map(({ slot, name }) => [slot, name])], [player, [[1, "Ada"]]]);
+        await until(() => standing(game), "their hero again", 60000);
+        assert.ok(near(standing(game), kept), "where they left it");
+
+        // Lockstep, the backup, with them in it: out, told what a restart tells them (their game comes
+        // back by itself), the world saved and set aside; back in, and it's the whole world they're sent
+        await server.manage.changeSettings({ worldsPlayed: "lockstep" }, { by: "a test" });
+        await until(() => game.closed, "sent out");
+        assert.equal(game.closed, "server-restarting");
+        assert.equal(life(), "stored");
+
+        game = await play(1);
+        assert.equal(game.entered.card.netcode, "lockstep");
+        assert.ok(!(game.joining instanceof Viewing));
+
+        const actor = game.welcome.snapshot.battle.actors.find(({ id }) => id === game.welcome.id);
+
+        assert.ok(near([actor.x, actor.y], kept), "the same hero in the same place");
+
+        // And replicated again, from it
+        await server.manage.changeSettings({ worldsPlayed: "replicated" }, { by: "a test" });
+        await until(() => game.closed, "sent out again");
+        assert.equal(game.closed, "server-restarting");
+        game = await play(1);
+        assert.ok(game.joining instanceof Viewing);
+        await until(() => standing(game), "their hero once more", 60000);
+        assert.ok(near(standing(game), kept));
+
+        // (Set to what it is already: nobody's sent out)
+        await server.manage.changeSettings({ worldsPlayed: "replicated" }, { by: "a test" });
+        assert.equal(game.closed, null);
+        assert.equal(netcodeOf(server.metaOf(world.world)), "lockstep");
+        game.close();
     });
 });
 

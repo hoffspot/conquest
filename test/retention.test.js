@@ -8,7 +8,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
 import { newPlayerSecret, playerIdOf, proofOf, publicKeyOf } from "../client/js/core/player.js";
 import { publicReady } from "../server/access/cap.js";
 import { RETENTION } from "../server/retention.js";
@@ -59,7 +59,7 @@ describe("the retention job (server/retention.js)", () => {
         const made = await server.createWorld({ name: "Keepmere", seed: 5, race: "human" });
         const access = server.access.world(made.world);
         const stored = server.worlds.get(made.world);
-        const enter = (secret, name) => call("POST", "/enter", { body: { world: made.world, key: made.playerKey, net: NET_VERSION, player: proof(secret, name) } });
+        const enter = (secret, name) => call("POST", "/enter", { body: { world: made.world, key: made.playerKey, net: NET_VERSION, speaks: SPEAKS, player: proof(secret, name) } });
 
         assert.deepEqual(RETENTION, { addressDays: 30, crashDays: 30, everyHours: 6, freshHours: 24 });
 
@@ -124,7 +124,7 @@ describe("a player's own export and deletion (server/access/personal.js)", () =>
         const [ada, bryn, cole] = [newPlayerSecret(), newPlayerSecret(), newPlayerSecret()];
         const made = await server.createWorld({ name: "Ownmere", seed: 5, race: "human" });
         const access = server.access.world(made.world);
-        const enter = (secret, name) => call("POST", "/enter", { body: { world: made.world, key: made.playerKey, net: NET_VERSION, player: proof(secret, name) } });
+        const enter = (secret, name) => call("POST", "/enter", { body: { world: made.world, key: made.playerKey, net: NET_VERSION, speaks: SPEAKS, player: proof(secret, name) } });
         const [adaIn, brynIn] = [(await enter(ada, "Ada")).json, (await enter(bryn, "Bryn")).json];
 
         server.chat.add(made.world, { from: adaIn.player, identity: idOf(ada), name: "Ada", channel: "shout", text: "hello there", to: [brynIn.player] });

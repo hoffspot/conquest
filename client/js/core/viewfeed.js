@@ -515,7 +515,7 @@ export class ViewFeed {
     #holds(viewer, step) {
         const { lag } = viewer;
         const behind = this.behind(viewer.id, step);
-        const backed = lag.waiting > 0;
+        const backed = lag.waiting > 0 || (this.hosting.unsent?.(viewer.peer) ?? 0) > 0;
 
         if (backed || behind > LAG.lower) {
             lag.calm = step;

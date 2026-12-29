@@ -892,8 +892,8 @@ function heroesWords(world) {
     return RULE_WORDS[world.characters] ?? RULE_WORDS.own;
 }
 
-// A world's netcode (server/storage/worlds.js WORLD_SETTINGS netcode), in a word
-const NETCODE_NAMES = Object.freeze({ lockstep: "Lockstep" });
+// How a world's played (core/netplay.js NETCODES; server/world-server.js playedAs), in a word
+const NETCODE_NAMES = Object.freeze({ lockstep: "Lockstep", replicated: "Replicated" });
 
 function worldCard(world) {
     const going = world.life !== "stored" && world.life !== "waiting";
@@ -911,7 +911,7 @@ function worldCard(world) {
             ["Who can join", world.offline ? "Nobody: it's offline" : world.settings.open ? "Anyone who opens the server: no key needed" : "Those with its invite link or a key"],
             ["Listed", world.settings.listed || world.settings.open ? "Yes: anyone can see it" : "No: those with a key alone"],
             ["Most players", String(world.settings.mostPlayers)],
-            ["How it's played", `${NETCODE_NAMES[world.settings.netcode] ?? world.settings.netcode}${world.settings.experimental ? " (experimental)" : ""}`],
+            ["How it's played", `${NETCODE_NAMES[world.playedAs] ?? world.playedAs}${world.settings.experimental ? " (experimental)" : ""}`],
             ["Seed", String(world.seed)],
             ["Made", `${when(world.created)}${world.creator ? `, by ${world.creator}` : ""}`],
             ["Played", duration(world.played)],
@@ -2955,14 +2955,15 @@ function gatePanel(which, gate, { again, going, run }) {
             "p",
             { class: "muted small" },
             first
-                ? "What the plan asks before a replicated world opens to players: one world of 8, entered by key. The server reads what it can from its own tests and from what players' games have reported; the tests every release has passed hold some of it; the rest only you can know, and say here. Nothing's opened by this: a replicated world is opened by hand, with Replication (Settings) and a world's netcode."
+                ? "What the plan asks before a replicated world opens to players: one world of 8, entered by key. The server reads what it can from its own tests and from what players' games have reported; the tests every release has passed hold some of it; the rest only you can know, and say here. Since 29 December 2026 every world here is played replicated unless the server's Settings say otherwise (How worlds here are played), with lockstep the backup: the list's kept to say what was shown before that, and what still holds."
                 : "What the plan asks before a public, replicated world takes more than 8 players: 16 first. Read from how this server's set and kept, its tests and its performance runs; held by the build's tests; or yours to say. Meeting it raises nothing: the cap is raised a tier at a time by a release of the server, once you've signed this gate.",
         ),
         h("p", { id: `gate${which}`, class: gate.ready ? "good" : "warning" }, gate.ready ? `All ${gate.of} conditions are met.` : `${gate.met} of ${gate.of} conditions are met.`),
         facts(
             first
                 ? [
-                      ["Replication", { off: "Off: every world's played in lockstep", dark: "Dark: views made and counted, never sent", on: "On: worlds set to replicated may be played" }[gate.replication] ?? String(gate.replication)],
+                      ["How worlds here are played", { replicated: "Replicated, every one", each: "Each by its own setting", lockstep: "Lockstep, every one: the backup" }[gate.worldsPlayed] ?? String(gate.worldsPlayed)],
+                      ["Replication, where each world's own setting counts", { off: "Off: every world's played in lockstep", dark: "Dark: views made and counted, never sent", on: "On: worlds set to replicated may be played" }[gate.replication] ?? String(gate.replication)],
                       ["New worlds", gate.newWorlds === "replicated" ? "Replicated" : "Lockstep"],
                       ["Replicated worlds here", String(gate.replicated)],
                   ]

@@ -38,7 +38,7 @@ export function reportText({ gates, canary = null, results = [], runs = [], vers
         `Made: ${now.toISOString()}; server ${version}, NET_VERSION ${net}`,
         "",
         ...gateLines("Gate (a), the first replicated world", gates.a),
-        `  Replication ${gates.a.replication}; new worlds ${gates.a.newWorlds}; replicated worlds here ${gates.a.replicated}`,
+        `  Worlds here played: ${gates.a.worldsPlayed}; replication ${gates.a.replication}; new worlds ${gates.a.newWorlds}; replicated worlds here ${gates.a.replicated}`,
         "",
         ...gateLines("Gate (b), more than 8 in a public world", gates.b),
         `  The most a world here may take now: ${gates.b.cap}`,

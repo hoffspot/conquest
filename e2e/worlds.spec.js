@@ -557,7 +557,8 @@ test("the server's own address shows its worlds on the title: one open to anyone
 
 test("a game opened with ?shadow in a world whose server's views are dark is sent its player's frames beside lockstep and holds each to its copy: a minute's, and no difference", async ({ page }) => {
     await ready(page, save("Una", "human", "sword"));
-    await server.settings.change({ replication: "dark" });
+    // (Played by the backup, lockstep, with views made beside it: each world by its own setting)
+    await server.settings.change({ worldsPlayed: "each", replication: "dark" });
 
     try {
         const made = await server.createWorld({ name: "Shadefield", seed: 47, race: "human", heroes: "brought", settings: { open: true } });
@@ -606,13 +607,14 @@ test("a game opened with ?shadow in a world whose server's views are dark is sen
         // (And nothing of it in the debug log, there being nothing to say)
         expect(await page.evaluate(() => (JSON.parse(localStorage.getItem("pellagos.debuglog") ?? "[]") ?? []).filter((event) => event?.kind === "shadow").length)).toBe(0);
     } finally {
-        await server.settings.change({ replication: "off" });
+        await server.settings.change({ worldsPlayed: "replicated", replication: "off" });
     }
 });
 
 test("a game opened with ?mirror draws the others where its player's frames say they are, a little behind its copy and beside it; its own hero and lockstep as ever", async ({ page }) => {
     await ready(page, save("Una", "human", "sword"));
-    await server.settings.change({ replication: "dark" });
+    // (Played by the backup, lockstep, with views made beside it: each world by its own setting)
+    await server.settings.change({ worldsPlayed: "each", replication: "dark" });
 
     try {
         const made = await server.createWorld({ name: "Glassfield", seed: 47, race: "human", heroes: "brought", settings: { open: true } });
@@ -692,7 +694,7 @@ test("a game opened with ?mirror draws the others where its player's frames say 
         // (Lockstep as ever beside it, and its shadow sound)
         expect(await page.evaluate(() => Boolean(window.pellagos.inWorld) && !window.pellagos.together.joining.astray && window.pellagos.together.joining.shadow.differences === 0)).toBe(true);
     } finally {
-        await server.settings.change({ replication: "off" });
+        await server.settings.change({ worldsPlayed: "replicated", replication: "off" });
     }
 });
 
@@ -708,7 +710,8 @@ test("a replicated world: two players, neither's game holding a copy of it, see 
 
     const [una, bram] = pages;
 
-    await server.settings.change({ replication: "on" });
+    // (By its own setting, for the kill switch at the end)
+    await server.settings.change({ worldsPlayed: "each", replication: "on" });
 
     try {
         const made = await server.createWorld({ name: "Mirrormere", seed: 47, race: "human", heroes: "brought", settings: { open: true, netcode: "replicated", experimental: true } });
@@ -957,7 +960,7 @@ test("a replicated world: two players, neither's game holding a copy of it, see 
             await expect(page.locator("body")).toContainText("turned off on its server for now", { timeout: 30000 });
         }
     } finally {
-        await server.settings.change({ replication: "off" });
+        await server.settings.change({ worldsPlayed: "replicated", replication: "off" });
     }
 });
 

@@ -19,7 +19,7 @@ import { SAVE_VERSION } from "../client/js/app/save.js";
 import { addressOf, BRING_FORMAT as GAME_FORMAT, KnownServers, ServerClient, ServerRefusal } from "../client/js/app/servers.js";
 import { isGuid } from "../client/js/core/guid.js";
 import { Host } from "../client/js/core/host.js";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
 import { newPlayerSecret, playerIdOf, proofOf, publicKeyOf } from "../client/js/core/player.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { BRING_FORMAT, BRING_LIMIT } from "../server/manage.js";
@@ -131,7 +131,7 @@ describe("a player's own world brought to a world server", () => {
         // player, by the players' key, to none of theirs yet)
         const enter = async (body) => {
             const answer = await new Promise((resolve, reject) => {
-                const text = JSON.stringify({ ...body, world: json.world, net: NET_VERSION });
+                const text = JSON.stringify({ ...body, world: json.world, net: NET_VERSION, speaks: SPEAKS });
                 const request = http.request({ host: "127.0.0.1", port: server.port, path: "/api/v1/enter", method: "POST", headers: { Host: `localhost:${server.port}`, "Content-Type": "application/json", "Content-Length": Buffer.byteLength(text) } }, (response) => {
                     const parts = [];
 

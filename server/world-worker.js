@@ -344,10 +344,13 @@ if (ledgering.kept) {
     };
 }
 
-// (How the world's played with those who come in: its own setting, core/netplay.js NETCODES)
-hosting.session.netcode = settings.netcode ?? "lockstep";
+// (How the world's played with those who come in, core/netplay.js NETCODES: as its server says
+// it's played, world-server.js playedAs, for as long as it's open; else by its own setting)
+const played = workerData.netcode ?? settings.netcode ?? "lockstep";
+
+hosting.session.netcode = played;
 // (And whether its dungeon runs are capped: only where every game plays the whole world)
-host.runsCapped = runsCappedFor(settings);
+host.runsCapped = runsCappedFor({ netcode: played });
 // (And its chat's area channel: off in a public world till its typed chat's filtered and can be
 // reported, the scaling plan's 2-27, 6B-5 and 6B-6)
 hosting.session.areaChat = areaChatFor(settings);

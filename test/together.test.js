@@ -333,9 +333,10 @@ describe("a world hosted in a browser, played by views or Classic (the scaling p
         unexpired("the notice of lockstep's going (LOCKSTEP_ENDS)", "2027-11-22");
     });
 
-    it("is a switch that starts as it always was, and has its date", () => {
-        assert.equal(SETTINGS_DEFAULTS.hostClassic, true, "Classic till its host says otherwise");
-        unexpired("the host's Classic switch (hostClassic)", "2027-11-22");
+    it("is a switch that starts off, Classic the backup, and has its date (the plan's 3-39)", () => {
+        assert.equal(SETTINGS_DEFAULTS.classicHosting, false, "by views till its host says otherwise");
+        assert.equal(Object.hasOwn(SETTINGS_DEFAULTS, "hostClassic"), false, "and not by the name every device kept it on under");
+        unexpired("the host's Classic switch (classicHosting)", "2027-11-22");
     });
 
     it("takes a host that never says how its world's played for lockstep, after a wait; and one that names a way it doesn't know", async () => {

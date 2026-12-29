@@ -32,7 +32,7 @@ import tls from "node:tls";
 import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NETCODES, NET_VERSION } from "../client/js/core/netplay.js";
 import { isHome } from "./access/addresses.js";
 import { capReason, capWorld, mayPass, mostFor, publicReady, publicReason } from "./access/cap.js";
 import { ADMIN_PAGE, listenAdmin } from "./admin.js";
@@ -264,7 +264,7 @@ export class WorldServer {
             standing: () => this.settings.get("publicWorlds") === true && [...this.worlds.values()].some((stored) => stored.meta?.settings?.public === true && !isOffline(stored.meta)),
             // (Its worlds' threads told the most players they take: no more than the server's ceiling
             // as it stands when they're started; or, opened with one in place of their own setting's, that)
-            spawn: (stored, hooks) => new WorldThread(stored, hooks, { words: this.blockedWords, mostPlayers: this.limits.mostPlayers ?? null, ceiling: this.ceilingFor(stored.meta.settings), replication: this.settings.get("replication"), saveEvery: this.settings.get("saveEvery"), feedThread: this.settings.get("feedThread"), feedPace: this.settings.get("feedPace") }),
+            spawn: (stored, hooks) => new WorldThread(stored, hooks, { words: this.blockedWords, mostPlayers: this.limits.mostPlayers ?? null, ceiling: this.ceilingFor(stored.meta.settings), netcode: this.playedAs(stored.meta), replication: this.viewsFor(stored.meta), saveEvery: this.settings.get("saveEvery"), feedThread: this.settings.get("feedThread"), feedPace: this.settings.get("feedPace") }),
             onSend: (world, peer, text) => this.play?.send(world, peer, text),
             onBinary: (world, peer, bytes) => this.play?.sendBinary(world, peer, bytes),
             onClose: (world, peer, reason) => this.play?.kicked(world, peer, reason),
@@ -526,7 +526,7 @@ export class WorldServer {
      */
     replicatedGoing() {
         return this.registry.going
-            .filter(({ id }) => this.metrics.known.has(id) && netcodeOf(this.metaOf(id)) !== "lockstep")
+            .filter(({ id }) => this.metrics.known.has(id) && this.playedAs(this.metaOf(id)) !== "lockstep")
             .map(({ id }) => ({ id, players: this.metrics.world.players.with({ world: id }).value, again: this.metrics.passesOf(id).work["views.again"] ?? 0 }));
     }
 
@@ -608,6 +608,30 @@ export class WorldServer {
         return this.settings.get("newWorlds") === "replicated" && this.settings.get("replication") === "on" ? "replicated" : "lockstep";
     }
 
+    /**
+     * How a world here is played (core/netplay.js NETCODES), by its `meta`: as the server's
+     * worldsPlayed says every world is, or, where that's "each", by its own setting. One set to a
+     * way this server doesn't know (a newer server's) stays that, and lets nobody in.
+     */
+    playedAs(meta) {
+        const own = netcodeOf(meta);
+        const all = this.settings.get("worldsPlayed");
+
+        return all === "each" || !NETCODES.includes(own) ? own : all;
+    }
+
+    /**
+     * How a world's view feed runs (core/viewfeed.js VIEW_MODES): on where worldsPlayed has every
+     * world replicated; as the replication setting says where each is played by its own; and where
+     * all are lockstep, dark if that says so (views made and counted beside it), else off.
+     */
+    viewsFor(meta) {
+        const all = this.settings.get("worldsPlayed");
+        const mode = this.settings.get("replication");
+
+        return all === "each" ? mode : all === "replicated" && this.playedAs(meta) === "replicated" ? "on" : mode === "dark" ? "dark" : "off";
+    }
+
     /** Whether this server's ready for public worlds, and what it lacks (access/cap.js publicReady), told how it stands: its Nanny Mode, its retention job, its contact. */
     publicState() {
         return publicReady({ nanny: this.nannyReady(), retention: this.retention?.state() ?? null, contact: this.settings.get("contact") });
@@ -615,7 +639,7 @@ export class WorldServer {
 
     /** Whether a world of these settings may take more than 8 here (access/cap.js: replicated, public, shared, and the server ready for public worlds). */
     passesCap(settings) {
-        return mayPass(capWorld(settings), this.publicState().ready);
+        return mayPass(capWorld({ ...settings, netcode: this.playedAs({ settings }) }), this.publicState().ready);
     }
 
     /** The ceiling a world of these settings is held to here: the server's, and 8 unless it may pass that. */
@@ -636,7 +660,7 @@ export class WorldServer {
         }
 
         // (Above what a world's setting goes to at all, its schema says so itself)
-        return asked <= WORLD_SETTINGS.mostPlayers.max ? capReason(asked, capWorld({ ...kept, ...settings }), this.publicState().ready) : null;
+        return asked <= WORLD_SETTINGS.mostPlayers.max ? capReason(asked, capWorld({ ...kept, ...settings, netcode: this.playedAs({ settings: { ...kept, ...settings } }) }), this.publicState().ready) : null;
     }
 
     /**

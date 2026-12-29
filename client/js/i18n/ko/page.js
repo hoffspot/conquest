@@ -325,7 +325,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "List it on the server": "서버의 목록에 표시",
     "Players there see it among the server's worlds and join it with a tap; off, only those you give the code to come": "그곳의 플레이어가 서버의 월드 목록에서 보고 터치해서 참가해요. 끄면 코드를 준 사람만 들어올 수 있어요",
     "Classic": "클래식 방식",
-    "Those who join each play a copy of your whole world, as ever. Off (experimental), they're sent only what's near their hero": "참가한 사람마다 월드 전체의 사본을 플레이해요. 지금까지의 방식이에요. 끄면(실험적) 자기 캐릭터 근처의 것만 보내져요",
+    "The old way of playing together, kept as a backup: those who join each play a copy of your whole world. Off, they're sent only what's near their hero": "예전의 함께하기 방식으로, 예비용으로 남겨 두었어요. 참가한 사람마다 월드 전체의 사본을 플레이해요. 끄면 자기 캐릭터 근처의 것만 보내져요",
     "Who's here": "참가 중인 플레이어",
     "Close the world to others": "월드 개방 종료",
     "About Pellagos": "Pellagos 정보",
