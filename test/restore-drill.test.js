@@ -10,6 +10,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
+import { SPEAKS } from "../client/js/core/netplay.js";
 import { defaultHero } from "../client/js/app/heroes.js";
 import { RESTORE_DRILL, restoreDrill, restoreWords } from "../scripts/restore-drill.js";
 import { ADMIN_HEADER, ADMIN_VALUE } from "../server/admin.js";
@@ -91,7 +92,7 @@ const keptHero = (name, gold = 10) => ({
 
 // A player of a world, as the server knows one (their id)
 async function player(server, world) {
-    const { json } = await raw(server.port, { method: "POST", route: "/api/v1/enter", body: { world: world.world, key: world.playerKey } });
+    const { json } = await raw(server.port, { method: "POST", route: "/api/v1/enter", body: { world: world.world, key: world.playerKey, speaks: SPEAKS } });
 
     return json.player;
 }

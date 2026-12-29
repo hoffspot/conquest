@@ -16,7 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import tls from "node:tls";
 import { after, before, describe, it } from "node:test";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
 import { newKey, pem, pemOfKey, selfSigned } from "../server/net/x509.js";
 import { PLAY_PROTOCOL } from "../server/play.js";
 import { CERT_FILE, CERTIFICATES, KEY_FILE } from "../server/storage/certificates.js";
@@ -381,7 +381,7 @@ describe("the internet (server/guards.js, world-server.js, over TLS alone)", () 
     it("refuses the play socket plain, takes it over TLS, and sends out whoever's in from there when it's closed", async () => {
         assert.equal((await playSocket(server)).status, 403);
 
-        const entered = await ask(server, { secure: true, trust: certificate.cert, method: "POST", route: "/api/v1/enter", headers: { "Content-Type": "application/json" }, body: { world: world.world, key: world.playerKey, net: NET_VERSION } });
+        const entered = await ask(server, { secure: true, trust: certificate.cert, method: "POST", route: "/api/v1/enter", headers: { "Content-Type": "application/json" }, body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS } });
 
         assert.equal(entered.status, 200);
 

@@ -13,7 +13,8 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
+import { VIEW_MODE } from "../client/js/core/viewfeed.js";
 import { count, install, lap, uninstall } from "../client/js/core/probe.js";
 import { decode, encode } from "../client/js/core/wire.js";
 import { ADMIN_COOKIE, ADMIN_HEADER, ADMIN_VALUE, METRICS_PATH } from "../server/admin.js";
@@ -21,7 +22,7 @@ import { parseText, TEXT_TYPE } from "../server/metrics.js";
 import { guard, Refusal } from "../server/guards.js";
 import { CRASHES_PER_MINUTE, MEASURES_PER_MINUTE } from "../server/api.js";
 import { clockOf, EXPORT_FORMAT, IMPORT_LIMIT } from "../server/manage.js";
-import { PLAY_PROTOCOL } from "../server/play.js";
+import { PLAY_BINARY } from "../server/play.js";
 import { CRASHES, CRASHES_FILE } from "../server/storage/crashes.js";
 import { DEVICE_TESTS_FILE } from "../server/storage/devicetests.js";
 import { CRITICAL_TESTS, criticalEntry } from "../server/criticaltests.js";
@@ -133,10 +134,15 @@ const wifi = (server, method, route, { body, auth, headers = {} } = {}) =>
 
 // A player's game on the play socket, into a world by a session and hello'd as a new hero: { lines, line(start), close() }
 async function play(server, world, session) {
-    const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`, PLAY_PROTOCOL);
+    const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`, PLAY_BINARY);
     const game = { lines: [], messages: [] };
 
     socket.onmessage = ({ data }) => {
+        // (A view's frames are bytes)
+        if (typeof data !== "string") {
+            return;
+        }
+
         game.lines.push(data);
 
         if (data.startsWith("data\n")) {
@@ -151,7 +157,7 @@ async function play(server, world, session) {
     game.close = () => socket.close(1000);
     socket.send(`enter ${world} ${session}`);
     await until(() => game.line("entered") || game.line("closed"), "entered");
-    socket.send(`data\n${encode({ kind: "hello", version: NET_VERSION, character: { hero: HERO }, hero: "new" })}`);
+    socket.send(`data\n${encode({ kind: "hello", version: NET_VERSION, mode: VIEW_MODE, speaks: SPEAKS, character: { hero: HERO }, hero: "new" })}`);
     await until(() => game.messages.some((message) => message.kind === "welcome"), "welcome");
     socket.send(`data\n${encode({ kind: "ready" })}`);
 
@@ -397,20 +403,20 @@ describe("a world's management (server/manage.js)", () => {
 
     it("sends a player out, gives them a new ticket (the old no longer works), bans them and lifts it, and changes their part", async () => {
         // (A game of another version first: refused, saying the server's, for the game to say which is the newer)
-        const other = await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION + 1 } });
+        const other = await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION + 1, speaks: SPEAKS } });
 
         assert.equal(other.status, 409);
         assert.deepEqual({ error: other.json.error, net: other.json.net, version: other.json.version }, { error: "version", net: NET_VERSION, version: SERVER_VERSION });
 
-        // (And one that can't play the world the way it's played, lockstep: refused in words, told
-        // which way that is. One that doesn't say what it speaks, as below, speaks lockstep)
+        // (And one that can't play the world the way it's played, by views: refused in words, told
+        // which way that is. One that doesn't say what it speaks speaks lockstep alone)
         const mute = await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: ["views.1"] } });
 
         assert.equal(mute.status, 409);
-        assert.deepEqual({ error: mute.json.error, netcode: mute.json.netcode }, { error: "netcode", netcode: "lockstep" });
+        assert.deepEqual({ error: mute.json.error, netcode: mute.json.netcode }, { error: "netcode", netcode: "replicated" });
         assert.match(mute.json.message, /reload the game for the newest version/);
 
-        const entered = await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION } });
+        const entered = await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS } });
 
         assert.equal(entered.status, 200);
 
@@ -431,22 +437,22 @@ describe("a world's management (server/manage.js)", () => {
         // (A new ticket: the old no longer brings them back; the new does, as themselves)
         const { ticket } = (await admin.call("POST", `/worlds/${world.world}/players/${player}/ticket`, {})).json;
 
-        assert.equal((await wifi(server, "POST", "/enter", { body: { world: world.world, ticket: entered.json.ticket } })).json.error, "key");
+        assert.equal((await wifi(server, "POST", "/enter", { body: { speaks: SPEAKS, world: world.world, ticket: entered.json.ticket } })).json.error, "key");
 
-        const back = await wifi(server, "POST", "/enter", { body: { world: world.world, ticket } });
+        const back = await wifi(server, "POST", "/enter", { body: { speaks: SPEAKS, world: world.world, ticket } });
 
         assert.equal(back.status, 200);
         assert.equal(back.json.player, player);
 
         // (Banned: refused by their ticket; lifted: back)
         assert.equal((await admin.call("POST", `/worlds/${world.world}/players/${player}/ban`, {})).status, 200);
-        assert.equal((await wifi(server, "POST", "/enter", { body: { world: world.world, ticket } })).json.error, "banned");
+        assert.equal((await wifi(server, "POST", "/enter", { body: { speaks: SPEAKS, world: world.world, ticket } })).json.error, "banned");
         assert.equal((await admin.call("POST", `/worlds/${world.world}/players/${player}/role`, { role: "trusted" })).json.error, "banned");
         assert.equal((await admin.call("POST", `/worlds/${world.world}/players/${player}/unban`, {})).json.unbanned, true);
 
         // (Made trusted)
         assert.equal((await admin.call("POST", `/worlds/${world.world}/players/${player}/role`, { role: "trusted" })).status, 200);
-        assert.equal((await wifi(server, "POST", "/enter", { body: { world: world.world, ticket } })).json.role, "trusted");
+        assert.equal((await wifi(server, "POST", "/enter", { body: { speaks: SPEAKS, world: world.world, ticket } })).json.role, "trusted");
         assert.equal((await admin.call("POST", `/worlds/${world.world}/players/AAAAAAAAAA/kick`, {})).status, 404);
 
         await until(() => server.registry.lifeOf(world.world).life === "stored", "set aside once they're gone");
@@ -537,8 +543,8 @@ describe("a world's management (server/manage.js)", () => {
         assert.deepEqual((await server.worlds.get(brought.json.world).visitors.get("visitor-1", guid)).talks.knowledge, ["the ford"]);
 
         // (Its players come in by its own new keys: the old world's don't open it)
-        assert.equal((await wifi(server, "POST", "/enter", { body: { world: brought.json.world, key: world.playerKey } })).json.error, "key");
-        assert.equal((await wifi(server, "POST", "/enter", { body: { world: brought.json.world, key: brought.json.playerKey } })).status, 200);
+        assert.equal((await wifi(server, "POST", "/enter", { body: { speaks: SPEAKS, world: brought.json.world, key: world.playerKey } })).json.error, "key");
+        assert.equal((await wifi(server, "POST", "/enter", { body: { speaks: SPEAKS, world: brought.json.world, key: brought.json.playerKey } })).status, 200);
 
         // (Not a world's file; a newer server's; too big; and a player, who can't make worlds)
         const refused = async (bytes, headers = page) => {
@@ -569,7 +575,7 @@ describe("a world's management (server/manage.js)", () => {
         assert.equal(server.metaOf(world.world), null);
         assert.deepEqual(await readdir(path.join(server.root, "worlds")), []);
         assert.ok((await readdir(path.join(server.root, "backups", world.world))).some((name) => name.endsWith("before-delete")), "a last backup kept");
-        assert.equal((await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey } })).json.error, "no-world");
+        assert.equal((await wifi(server, "POST", "/enter", { body: { speaks: SPEAKS, world: world.world, key: world.playerKey } })).json.error, "no-world");
         assert.match((await admin.call("GET", "/server/journal")).json.activity[0].text, /"Thornwick Vale" .* was deleted by the admin, on the server's computer/);
     });
 });
@@ -589,7 +595,7 @@ describe("a world's crash reports (server/api.js, manage.js, storage/crashes.js)
     const log = (summary) => ({ build: "b1", code: "abc1234567", built: null, events: [{ kind: "crash", summary, at: "2026-10-27T11:00:00.000Z", state: { quality: "low" } }, { kind: "freeze", summary: "A freeze", at: "2026-10-27T10:58:00.000Z" }] });
 
     it("takes them from a player in the world alone, keeps them with it, and shows and clears them for the server's admin alone", async () => {
-        const entered = (await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION } })).json;
+        const entered = (await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS } })).json;
         const player = `Bearer ${entered.session}`;
         const route = `/worlds/${world.world}/crashes`;
 
@@ -683,7 +689,7 @@ describe("the device tests' results (server/api.js, storage/devicetests.js; clie
         );
 
     it("says on the way in whether this player may send, takes results from whoever the setting lets, and shows and clears them for the admin alone", async () => {
-        const enter = async (key) => (await wifi(server, "POST", "/enter", { body: { world: world.world, key, net: NET_VERSION } })).json;
+        const enter = async (key) => (await wifi(server, "POST", "/enter", { body: { world: world.world, key, net: NET_VERSION, speaks: SPEAKS } })).json;
         const [player, owner] = [await enter(world.playerKey), await enter(world.ownerKey)];
         const route = `/worlds/${world.world}/tests`;
         const as = (entered) => `Bearer ${entered.session}`;
@@ -754,7 +760,7 @@ describe("a world's measured runs (server/api.js, manage.js, storage/measures.js
     const report = (name) => ({ measure: 1, name, began: "2026-11-12T09:00:00.000Z", code: "abc1234567", build: "b1", quality: "high", minutes: 1, seconds: 60, done: true, frames: 3600, rows: [{ minute: 1, seconds: 60, frames: 3600, interval: [16.7, 17.1, 33.4, 51], draw: [4, 6, 9, 30] }], device: { agent: "test" } });
 
     it("takes them from a player in the world alone, keeps them with it, and shows and clears them for the server's admin alone", async () => {
-        const entered = (await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION } })).json;
+        const entered = (await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS } })).json;
         const player = `Bearer ${entered.session}`;
         const route = `/worlds/${world.world}/measures`;
 
@@ -919,7 +925,7 @@ describe("a world's late steps, on a server (generated/multiplayer_scaling_plan.
 
     it("lists a faked 70 ms pass by its name on Health, with its parts, and counts it on /metrics by that name alone", async () => {
         const world = (await admin.call("POST", "/worlds", { name: "Thornwick", race: "human", seed: 3 })).json;
-        const entered = await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION } });
+        const entered = await wifi(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS } });
         const game = await play(server, world.world, entered.json.session);
 
         // (The world's going, its thread saying how it is: with no late step yet, on a machine that keeps up)
@@ -1218,7 +1224,7 @@ describe("the management page's gate (a) (server/access/gate.js; docs/SERVER.md,
         const first = (await call("GET", "/server/gates")).json.a;
 
         assert.deepEqual([first.ready, first.met, first.of], [false, 13, 17]);
-        assert.deepEqual([first.replication, first.newWorlds, first.replicated], ["off", "lockstep", 0]);
+        assert.deepEqual([first.worldsPlayed, first.replication, first.newWorlds, first.replicated], ["replicated", "off", "lockstep", 0]);
         assert.equal(first.conditions.find(({ id }) => id === "shadow-reports").met, true);
 
         // (A shadow soak's result kept: read at once)

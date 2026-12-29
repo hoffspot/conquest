@@ -683,7 +683,7 @@ describe("the caps on runs, and the hoard a day (host.js RUNS most, hourly; the 
 
         assert.equal(host.runsCapped, true);
         assert.deepEqual([runsCappedFor({}), runsCappedFor({ netcode: "lockstep" }), runsCappedFor({ netcode: "replicated" })], [true, true, false]);
-        assert.ok(readFileSync(new URL("../server/world-worker.js", import.meta.url), "utf8").includes("host.runsCapped = runsCappedFor(settings);"));
+        assert.ok(readFileSync(new URL("../server/world-worker.js", import.meta.url), "utf8").includes("host.runsCapped = runsCappedFor({ netcode: played });"));
 
         for (const id of IDS.slice(0, RUNS.most)) {
             assert.ok(cross(id, front(site).door).ok, `${id} in`);

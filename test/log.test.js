@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { ACCESS_EVENTS, accessLine, FIELDS, Log, netOf, scrub } from "../server/log.js";
+import { SPEAKS } from "../client/js/core/netplay.js";
 import { PLAY_PROTOCOL } from "../server/play.js";
 import { WorldServer } from "../server/world-server.js";
 
@@ -177,7 +178,7 @@ describe("a world server's log, with players coming in (server/world-server.js)"
         secrets.push(issued.key);
         assert.equal((await call(server, "POST", "/enter", { body: { world: world.json.world, key: KEY } })).status, 401);
 
-        const entered = await call(server, "POST", "/enter", { body: { world: world.json.world, key: world.json.playerKey } });
+        const entered = await call(server, "POST", "/enter", { body: { world: world.json.world, key: world.json.playerKey, speaks: SPEAKS } });
 
         assert.equal(entered.status, 200);
         secrets.push(entered.json.session, entered.json.ticket);

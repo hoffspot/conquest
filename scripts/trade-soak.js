@@ -56,9 +56,10 @@ async function serve(folder, port) {
     const open = () => WorldServer.open(folder, { awake: () => ({ stop() {} }), router: false, funnel: false });
     let server = await open();
 
-    // (Its worlds in its database too: the setting takes effect as it starts)
+    // (Its worlds in its database too: the setting takes effect as it starts. Its bots play
+    // lockstep, the backup: what's kept of a trade is the world's doing, however it's played)
     if (server.settings.get("storage") !== "both") {
-        await server.settings.change({ storage: "both", setAsideMinutes: 0 });
+        await server.settings.change({ storage: "both", setAsideMinutes: 0, worldsPlayed: "lockstep" });
         await server.close();
         server = await open();
     }

@@ -252,6 +252,8 @@ export class Management {
             characters: ruleOf(meta),
             offline: isOffline(meta),
             settings: settingsOf(meta),
+            // (How it's played here, whatever its own setting says: world-server.js playedAs)
+            playedAs: this.server.playedAs(meta),
             played: state?.played ?? meta.played ?? 0,
             elapsed,
             ...clockOf(elapsed),
@@ -1219,9 +1221,10 @@ export class Management {
         return {
             a: {
                 ...first,
+                worldsPlayed: server.settings.get("worldsPlayed"),
                 replication: server.settings.get("replication"),
                 newWorlds: server.settings.get("newWorlds"),
-                replicated: [...server.worlds.keys()].filter((id) => netcodeOf(server.metaOf(id)) !== "lockstep").length,
+                replicated: [...server.worlds.keys()].filter((id) => server.playedAs(server.metaOf(id)) !== "lockstep").length,
             },
             // (Gate (b), the cap past 8 on a public replicated world: read from how the server's
             // set and kept, its tests and its performance runs. `cap` is what a world may take
@@ -2093,7 +2096,9 @@ export class Management {
      * and Bonjour's advert's made again under it (nearby.js refresh, after SETTLE).
      */
     async changeSettings(changes, { by = null } = {}) {
-        const changed = await this.server.settings.change(changes);
+        const { server } = this;
+        const playedWas = new Map(server.registry.going.map(({ id }) => [id, server.playedAs(server.metaOf(id))]));
+        const changed = await server.settings.change(changes);
 
         if (!changed.ok) {
             throw new Refused(400, "bad-request", changed.reasons.join(" "));
@@ -2103,10 +2108,28 @@ export class Management {
         // (Kept awake, or let sleep, as the settings now have it: registry.js awakeFor)
         this.server.registry.refreshAwake();
 
+        // (Played another way than it was, worldsPlayed changed: each world that's going saved and
+        // set aside, to open the way it's now played. Those in it are told what a restart tells
+        // them, so their games come back in by themselves)
+        if (Object.hasOwn(changes, "worldsPlayed")) {
+            await Promise.all(
+                [...playedWas].map(async ([id, was]) => {
+                    const now = server.playedAs(server.metaOf(id));
+
+                    if (now === was) {
+                        return;
+                    }
+
+                    server.closePlaces((place) => place.world === id, "server-restarting");
+                    await server.registry.setAside(id, `now played ${now}${by ? ` (changed by ${by})` : ""}`);
+                }),
+            );
+        }
+
         // (Replicated views turned dark or off: every running world told at once, with no restart)
-        if (Object.hasOwn(changes, "replication")) {
-            for (const { thread } of this.server.registry.entries.values()) {
-                thread?.replicate(changes.replication);
+        if (Object.hasOwn(changes, "replication") || Object.hasOwn(changes, "worldsPlayed")) {
+            for (const { id, thread } of server.registry.entries.values()) {
+                thread?.replicate(server.viewsFor(server.metaOf(id)));
             }
         }
 

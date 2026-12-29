@@ -322,7 +322,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "List it on the server": "Mostrarlo en la lista del servidor",
     "Players there see it among the server's worlds and join it with a tap; off, only those you give the code to come": "Los jugadores que estén allí lo ven entre los mundos del servidor y se unen con un toque; desactivado, solo entran aquellos a quienes des el código",
     "Classic": "Clásico",
-    "Those who join each play a copy of your whole world, as ever. Off (experimental), they're sent only what's near their hero": "Cada uno de los que se unen juega una copia de tu mundo entero, como siempre. Desactivado (experimental), solo se les envía lo que hay cerca de su héroe",
+    "The old way of playing together, kept as a backup: those who join each play a copy of your whole world. Off, they're sent only what's near their hero": "La manera antigua de jugar juntos, que se conserva como respaldo: cada uno de los que se unen juega una copia de tu mundo entero. Desactivado, solo se les envía lo que hay cerca de su héroe",
     "Who's here": "Quién está aquí",
     "Close the world to others": "Cerrar el mundo a los demás",
     "About Pellagos": "Acerca de Pellagos",

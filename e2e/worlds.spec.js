@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
 import { WorldServer } from "../server/world-server.js";
 import { expect, keeping, playing, test } from "./fixtures.js";
 
@@ -539,12 +539,17 @@ test("the server's own address shows its worlds on the title: one open to anyone
 
         bytes[0] = 0;
 
-        // (Half a minute for it: none back fails here, not at the test's eleven minutes)
+        // (Half a minute for it: none back fails here, not at the test's eleven minutes. The world's
+        // views come as bytes too, none of them beginning with a 0: the game's, as ever)
+        const views = link.onBinary;
         const back = await new Promise((resolve) => {
-            link.onBinary = resolve;
+            link.onBinary = (heard) => (new Uint8Array(heard)[0] === 0 ? resolve(heard) : views?.(heard));
             setTimeout(() => resolve(new ArrayBuffer(0)), 30000);
             link.sendBinary(bytes);
         });
+
+        link.onBinary = views;
+
         const heard = new Uint8Array(back);
 
         return { spoken: link.spoken, buffer: back instanceof ArrayBuffer, length: heard.length, same: heard.every((byte, k) => byte === bytes[k]) };
@@ -557,7 +562,8 @@ test("the server's own address shows its worlds on the title: one open to anyone
 
 test("a game opened with ?shadow in a world whose server's views are dark is sent its player's frames beside lockstep and holds each to its copy: a minute's, and no difference", async ({ page }) => {
     await ready(page, save("Una", "human", "sword"));
-    await server.settings.change({ replication: "dark" });
+    // (Played by the backup, lockstep, with views made beside it: each world by its own setting)
+    await server.settings.change({ worldsPlayed: "each", replication: "dark" });
 
     try {
         const made = await server.createWorld({ name: "Shadefield", seed: 47, race: "human", heroes: "brought", settings: { open: true } });
@@ -606,13 +612,14 @@ test("a game opened with ?shadow in a world whose server's views are dark is sen
         // (And nothing of it in the debug log, there being nothing to say)
         expect(await page.evaluate(() => (JSON.parse(localStorage.getItem("pellagos.debuglog") ?? "[]") ?? []).filter((event) => event?.kind === "shadow").length)).toBe(0);
     } finally {
-        await server.settings.change({ replication: "off" });
+        await server.settings.change({ worldsPlayed: "replicated", replication: "off" });
     }
 });
 
 test("a game opened with ?mirror draws the others where its player's frames say they are, a little behind its copy and beside it; its own hero and lockstep as ever", async ({ page }) => {
     await ready(page, save("Una", "human", "sword"));
-    await server.settings.change({ replication: "dark" });
+    // (Played by the backup, lockstep, with views made beside it: each world by its own setting)
+    await server.settings.change({ worldsPlayed: "each", replication: "dark" });
 
     try {
         const made = await server.createWorld({ name: "Glassfield", seed: 47, race: "human", heroes: "brought", settings: { open: true } });
@@ -692,7 +699,7 @@ test("a game opened with ?mirror draws the others where its player's frames say 
         // (Lockstep as ever beside it, and its shadow sound)
         expect(await page.evaluate(() => Boolean(window.pellagos.inWorld) && !window.pellagos.together.joining.astray && window.pellagos.together.joining.shadow.differences === 0)).toBe(true);
     } finally {
-        await server.settings.change({ replication: "off" });
+        await server.settings.change({ worldsPlayed: "replicated", replication: "off" });
     }
 });
 
@@ -708,7 +715,8 @@ test("a replicated world: two players, neither's game holding a copy of it, see 
 
     const [una, bram] = pages;
 
-    await server.settings.change({ replication: "on" });
+    // (By its own setting, for the kill switch at the end)
+    await server.settings.change({ worldsPlayed: "each", replication: "on" });
 
     try {
         const made = await server.createWorld({ name: "Mirrormere", seed: 47, race: "human", heroes: "brought", settings: { open: true, netcode: "replicated", experimental: true } });
@@ -957,7 +965,7 @@ test("a replicated world: two players, neither's game holding a copy of it, see 
             await expect(page.locator("body")).toContainText("turned off on its server for now", { timeout: 30000 });
         }
     } finally {
-        await server.settings.change({ replication: "off" });
+        await server.settings.change({ worldsPlayed: "replicated", replication: "off" });
     }
 });
 
@@ -1657,7 +1665,7 @@ test("a world's moderator: Moderate this world from the World panel shows the re
     const { key } = await server.access.issueKey(made.world, { label: "Moderators", role: "moderator" });
     const access = server.access.world(made.world);
     // Two others who've been in: a player, and the world's owner; and a report of each
-    const come = async (by) => (await (await fetch(`${base}/api/v1/enter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ world: made.world, key: by, net: NET_VERSION }) })).json()).player;
+    const come = async (by) => (await (await fetch(`${base}/api/v1/enter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ world: made.world, key: by, net: NET_VERSION, speaks: SPEAKS }) })).json()).player;
     const [pest, owner] = [await come(made.playerKey), await come(made.ownerKey)];
 
     expect([access.player(pest).role, access.player(owner).role]).toEqual(["player", "owner"]);

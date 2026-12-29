@@ -13,7 +13,7 @@ import { WorldRunner } from "../client/js/core/runner.js";
 import { SHADOW, SHADOW_COUNTS, SHADOW_FAULTS, Shadow } from "../client/js/core/shadow.js";
 import { SUMMARY, summaryOf, textsOf } from "../client/js/core/summary.js";
 import { decodeFrame, encodeFrame, VIEW, ViewState } from "../client/js/core/view.js";
-import { SHADOW_KIND } from "../client/js/core/viewfeed.js";
+import { ENTERS, SHADOW_KIND } from "../client/js/core/viewfeed.js";
 import { decode, encode } from "../client/js/core/wire.js";
 
 const character = (name, race) => ({ hero: { name, race, weapon: "sword", boots: false, shape: {}, look: {} } });
@@ -132,7 +132,10 @@ describe("a shadow (core/shadow.js)", () => {
 
         assert.ok(mine.every((frame, k) => k === 0 || frame.step === mine[k - 1].step + 1), "one a step");
         assert.equal(encodeFrame(new ViewState(), { step: 5, origin: [0, 0], always: true }).bytes.length, VIEW.header, "with nothing to say, the step alone");
-        assert.ok(sent.frames.every(({ frame }) => frame.length <= SHADOW.most + SUMMARY.frame + 64));
+        // (Each's first, of everyone about, may be longer: ENTERS.first)
+        const firsts = new Set(["p1", "p2"].map((id) => sent.frames.find(({ peer }) => peer === id)));
+
+        assert.ok(sent.frames.every((one) => one.frame.length <= SHADOW.most + SUMMARY.frame + 64 + (firsts.has(one) ? ENTERS.first - ENTERS.frame : 0)));
 
         // (And the world's summary, held to the copy's once a second: the war, the parties, who's
         // in the world, each player's own record, the props about them)

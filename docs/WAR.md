@@ -4121,6 +4121,9 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     happening in the world, each player in a step of their own of those. (It was every step
     anything happened in: with a hundred players something always has, and making a hundred
     records into text twenty times a second was a fifth of all the world's thread did.)
+    And told the rest at once when something's happened in its party (`partiedOf`), who's in
+    which party not waiting on a slow link: a joiner read "You join their's party", the word of
+    it come up to a second before whose it was.
   - **What it costs, and what was done about it** (docs/SERVER.md, *The view feed made
     cheaper*): a player's own record looked at as above, and what all their records share
     made once a step; a kept record that doesn't build the followers it leaves out, nor copy
@@ -4191,12 +4194,13 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     times told (`forecast`).
   - **Not yet:** how it looks on a phone, which is the owner's to say (P3).
 - **A player's own world played by views** (`app/together.js`; the scaling plan's `3-35`). A
-  world hosted in a browser is **Classic** unless its host turns that off in the invite dialog
-  (kept with that world, on its record: `app/save.js` `worldClassic`; a game played with no world
-  kept has the device's, the `hostClassic` setting): lockstep, each who joins playing a copy of
-  the whole world. Off, it's opened `replicated`: its `Hosting` runs the view feed beside its own
-  copy (`views.mode` on, `session.netcode` replicated), and each who joins is sent frames of
-  what's near their hero and no world. The host plays its own copy as ever.
+  world hosted in a browser is opened `replicated` (since 29 December 2026, `3-39`): its `Hosting`
+  runs the view feed beside its own copy (`views.mode` on, `session.netcode` replicated), and each
+  who joins is sent frames of what's near their hero and no world. The host plays its own copy as
+  ever. The backup is **Classic**, which its host turns on in the invite dialog (kept with that
+  world, on its record: `app/save.js` `worldClassic`; a game played with no world kept has the
+  device's, the `classicHosting` setting): lockstep, each who joins playing a copy of the whole
+  world.
   - **How a joiner knows.** One who joins by a code has no card to read, so before its hello it
     asks the host (`how`), which answers how the world's played (`played`, with its `netcode`),
     and it comes as a `Viewing` link or a `Joining` one (`playedHow`). A host that says nothing in
@@ -4207,11 +4211,15 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     message of bytes: `#` and base64 (`frameText`, `frameOf`), which no other message begins with.
   - **Changing it.** The switch opens the world again, under a new code, if nobody else is in
     it; with others in, it's for the next time it's opened, and says so.
-  - **Not built:** holding back for a slow link by what waits on a channel (`views.waiting`, the
-    server's `3-27`); the broker's listing doesn't show how a world's played.
+  - **Held back for a slow link** as a server's players are (`3-27`): each step the host asks what's
+    still to go to each joiner (`Hosting`'s `unsent`; `app/peer.js` `Unsent`), counting only what
+    was said to them at least `UNSENT.ms` (40 ms of the page's turns) ago, since a channel's own
+    count rises as it's spoken into. While 2 KB or more of that waits, theirs wait too, and the
+    others' go on.
+  - **Not built:** the broker's listing doesn't show how a world's played.
 - **A replicated world** (`core/viewing.js`; the scaling plan's `3-21`). The first world played
-  from views alone: a world whose `netcode` is `replicated`, on a server whose replication is
-  on. Experimental, for the owner's own server: 8 players at the most, as any world.
+  from views alone, and now how every world on a server is played unless it's switched to the backup
+  (`worldsPlayed`, docs/SERVER.md): 8 players at the most, as any world.
   - **No copy:** the game's welcomed with its own record and the summary (33 KB where a
     snapshot's 146 KB), and then sent a frame a step. It's sent no world, no ops and no sums,
     and plays no step itself. A world played this way refuses a game that asks for all of it,
@@ -4440,8 +4448,11 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     are first: their id, kind, name, people, map, weapon, boots, whether they're one of the
     folk, their role and side, and their most health. Some nine a frame (`ENTERS.frame`, 1,000
     bytes), those pinned first and then the nearer, beside what the frame's budget holds, so
-    those already known of go on being told of while a crowd comes in. No one's told how
-    someone is before who; and anyone who's no longer who the player was told (renamed, on
+    those already known of go on being told of while a crowd comes in. The first frame that
+    tells a player of anyone holds 16,000 (`ENTERS.first`, some hundred and forty): a game's
+    made on it, those round its hero drawn behind its loading card. (Nine at a time, a game
+    joined in the thick of an invasion knew of none of its soldiers till it was playing, and
+    drew none for its first 220 frames.) No one's told how someone is before who; and anyone who's no longer who the player was told (renamed, on
     another map) is told of again, at the same index.
   - **A first reading of each kind.** No game reads these yet. The table is held to nothing but
     having every kind; whether each audience is right is for the shadow's comparator (`3-17`)

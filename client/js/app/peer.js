@@ -376,6 +376,35 @@ export const frameText = (bytes) => `${FRAME_MARK}${toBase64(bytes)}`;
 export const frameOf = (text) => (typeof text === "string" && text[0] === FRAME_MARK ? fromBase64(text.slice(1)) : null);
 
 /**
+ * What of what's been said on a link should have gone by now and hasn't (a channel's or a
+ * socket's `bufferedAmount` counts what was said a moment ago with it): whatever was said within
+ * `ms` isn't waiting, nor is less than `least` bytes. For a host's view feed to hold back by
+ * (core/viewfeed.js LAG): one whose link is taking what it's sent is owed nothing from a step ago.
+ */
+export const UNSENT = Object.freeze({ ms: 40, least: 2000 });
+
+export class Unsent {
+    /** `later(then, ms)`: `then` once `ms` have gone by and the page has had a turn to send (setTimeout: a link sends nothing while a long frame's worked on, however long it takes). */
+    constructor(later = (then, ms) => setTimeout(then, ms)) {
+        this.later = later;
+        this.lately = 0;
+    }
+
+    /** `bytes` said just now. */
+    said(bytes) {
+        this.lately += bytes;
+        this.later(() => (this.lately -= bytes), UNSENT.ms);
+    }
+
+    /** How many of the `buffered` bytes still to go were said more than UNSENT.ms ago (0, if there are too few to count). */
+    left(buffered) {
+        const waiting = buffered - this.lately;
+
+        return waiting >= UNSENT.least ? waiting : 0;
+    }
+}
+
+/**
  * A data channel, sending in pieces and waiting when too much is waiting to go; closed, if more
  * than MOST.waiting is (whoever's at its other end isn't taking it). A long message is compressed
  * on its way, for one who's said they can read it (PACKED), and read back as it comes; either
@@ -400,6 +429,7 @@ export class Channel {
 
         /** What's been said on it (characters of text), and what was put on the channel for it (pieces, compressed or not). */
         this.sent = { text: 0, wire: 0 };
+        this.lately = new Unsent();
 
         /** Told each message heard (text), in the order they were said. */
         this.onText = () => {};
@@ -439,6 +469,7 @@ export class Channel {
 
         this.outbox.push(entry);
         this.sent.text += text.length;
+        this.lately.said(text.length);
 
         if (this.packs && text.length > PACKED.over && packs()) {
             packed(text).then((out) => {
@@ -463,8 +494,14 @@ export class Channel {
         }
 
         this.sent.text += bytes.byteLength;
+        this.lately.said(bytes.byteLength);
         this.outbox.push({ pieces: [bytes.slice()] });
         this.#said();
+    }
+
+    /** How many bytes said on it a step ago or more still wait to go (Unsent). */
+    get unsent() {
+        return this.lately.left(this.channel.bufferedAmount + this.queued);
     }
 
     // Whatever's ready at the head of what's been said put to go, in order; one too slow to take
@@ -571,6 +608,7 @@ class BrokerSocket {
 
         /** Told how long the broker took to answer a ping (ms). */
         this.onRtt = () => {};
+        this.lately = new Unsent();
         this.attach(socket);
     }
 
@@ -680,6 +718,7 @@ class BrokerSocket {
 
     send(text) {
         if (this.socket?.readyState === WebSocket.OPEN) {
+            this.lately.said(text.length);
             this.socket.send(text);
         }
     }
@@ -965,6 +1004,13 @@ export class BrokerHost extends BrokerSocket {
         } else if (place?.relayed) {
             this.send(`to ${peer}\n${frameText(bytes)}`);
         }
+    }
+
+    /** How many bytes said to one who's joined a step ago or more still wait to go: on their channel, or, relayed, on the broker's socket. */
+    unsent(peer) {
+        const place = this.peers.get(peer);
+
+        return place?.channel?.open ? place.channel.unsent : place?.relayed ? this.lately.left(this.socket?.bufferedAmount ?? 0) : 0;
     }
 
     /** Put one who's joined out. */

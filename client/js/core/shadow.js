@@ -20,7 +20,7 @@
 //               mirror holds them once the world says it's told everything as of a step,
 //               against the copy's own at that step: every part, every entry
 //   faults      what the mirror was told that couldn't be so; and a frame that isn't one
-//   over        a frame longer than SHADOW.most bytes
+//   over        a frame longer than SHADOW.most bytes (but the first, of everyone about: ENTERS.first)
 //
 // A frame may come before or after the copy plays its step: the copy's side of each step is kept
 // (a capture) till its frame comes, and a frame till its step's played.
@@ -32,7 +32,7 @@ import { sift } from "./eventscope.js";
 import { Mirror } from "./mirror.js";
 import { SUMMARY, summaryOf, textsOf } from "./summary.js";
 import { decodeFrame, NONE, quantised } from "./view.js";
-import { KNOWN } from "./viewfeed.js";
+import { ENTERS, KNOWN } from "./viewfeed.js";
 
 /**
  * A shadow's allowances: `slack` metres either side of the known set's edges and `patience`
@@ -365,8 +365,11 @@ export class Shadow {
         this.#faults = mirror.faults.length;
 
         // (Longer than a frame may be, but for one event that must be told and is long itself;
-        // the summary's patches are beside that, a frame's worth of their own)
-        if (bytes.length - (frame.sections.own?.length ?? 0) - (frame.sections.world?.length ?? 0) > SHADOW.most + Math.max(0, (frame.sections.events?.length ?? 0) + (frame.sections.hot?.length ?? 0) - 900)) {
+        // the summary's patches are beside that, a frame's worth of their own; and the first it's
+        // told anyone in tells of everyone about: core/viewfeed.js ENTERS.first)
+        const most = SHADOW.most + (knew.size ? 0 : ENTERS.first - ENTERS.frame);
+
+        if (bytes.length - (frame.sections.own?.length ?? 0) - (frame.sections.world?.length ?? 0) > most + Math.max(0, (frame.sections.events?.length ?? 0) + (frame.sections.hot?.length ?? 0) - 900)) {
             this.#say("over", step, `a frame of ${bytes.length} bytes`);
         }
 

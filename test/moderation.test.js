@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
 import { newPlayerSecret, playerIdOf, proofOf, publicKeyOf } from "../client/js/core/player.js";
 import { BAN_FOR, MODERATION_ACTIONS, MUTE_FOR, WORLD_ACTIONS, WORLD_FOR } from "../server/access/moderation.js";
 import { AUDIT, AUDIT_ACTIONS, AUDIT_FILE, AuditLog } from "../server/storage/audit.js";
@@ -79,7 +79,7 @@ describe("moderation (server/access/moderation.js, POST /server/moderation/<acti
     const someone = (name) => {
         const secret = newPlayerSecret();
 
-        return { name, identity: playerIdOf(publicKeyOf(secret)), enter: () => call("POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, player: proofOf(secret, { server: server.identity.id, name, at: stamp() }) } }) };
+        return { name, identity: playerIdOf(publicKeyOf(secret)), enter: () => call("POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS, player: proofOf(secret, { server: server.identity.id, name, at: stamp() }) } }) };
     };
     const last = () => server.audit.list(1)[0];
 
@@ -131,7 +131,7 @@ describe("moderation (server/access/moderation.js, POST /server/moderation/<acti
         assert.equal((await act("unmute", { identity: ada.identity })).json.unmuted, false);
 
         // (One who came in by a key alone has no record to hold a mute: said so)
-        const keyed = await call("POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION } });
+        const keyed = await call("POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS } });
         const refused = await act("mute", { world: world.world, player: keyed.json.player, for: "hour" });
 
         assert.deepEqual([refused.status, /key alone/.test(refused.json.message)], [400, true]);
@@ -167,7 +167,7 @@ describe("moderation (server/access/moderation.js, POST /server/moderation/<acti
         assert.deepEqual([refused.status, refused.json.error, refused.json.message], [403, "banished", "You've been banned from this server."]);
 
         const other = (await call("POST", "/worlds", { body: { name: "Elsewick", race: "human", seed: 12 }, admin: true })).json;
-        const there = await call("POST", "/enter", { body: { world: other.world, key: other.playerKey, net: NET_VERSION, player: proofOf(newPlayerSecret(), { server: server.identity.id, name: "Dee", at: stamp() }) } });
+        const there = await call("POST", "/enter", { body: { world: other.world, key: other.playerKey, net: NET_VERSION, speaks: SPEAKS, player: proofOf(newPlayerSecret(), { server: server.identity.id, name: "Dee", at: stamp() }) } });
 
         assert.equal(there.status, 200, "(nobody else is)");
 
@@ -254,13 +254,13 @@ describe("a world's own moderation (GET, POST /worlds/<id>/moderation; the plan'
     };
     // Someone come into the world by a key of it: their id there, and a session to ask by
     const come = async (key, into = world) => {
-        const { json } = await call("POST", "/enter", { body: { world: into.world, key, net: NET_VERSION } });
+        const { json } = await call("POST", "/enter", { body: { world: into.world, key, net: NET_VERSION, speaks: SPEAKS } });
 
         const one = { player: json.player, session: json.session, ticket: json.ticket, role: json.role };
 
         // (Come in again by their ticket: a new session to ask by, the old one's hours up or not)
         one.again = async () => {
-            const back = await call("POST", "/enter", { body: { world: into.world, ticket: json.ticket, net: NET_VERSION } });
+            const back = await call("POST", "/enter", { body: { world: into.world, ticket: json.ticket, net: NET_VERSION, speaks: SPEAKS } });
 
             one.session = back.json.session ?? one.session;
 

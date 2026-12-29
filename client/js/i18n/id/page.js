@@ -325,7 +325,7 @@ Object.assign(globalThis.PELLAGOS_WORDS, {
     "List it on the server": "Cantumkan di server",
     "Players there see it among the server's worlds and join it with a tap; off, only those you give the code to come": "Pemain di sana melihatnya di antara dunia server itu dan bergabung dengan sekali ketuk; kalau nonaktif, hanya yang kamu beri kode yang datang",
     "Classic": "Klasik",
-    "Those who join each play a copy of your whole world, as ever. Off (experimental), they're sent only what's near their hero": "Setiap yang bergabung memainkan salinan seluruh duniamu, seperti biasa. Kalau nonaktif (eksperimental), mereka hanya dikirimi yang ada di dekat pahlawannya",
+    "The old way of playing together, kept as a backup: those who join each play a copy of your whole world. Off, they're sent only what's near their hero": "Cara lama bermain bersama, disimpan sebagai cadangan: setiap yang bergabung memainkan salinan seluruh duniamu. Kalau nonaktif, mereka hanya dikirimi yang ada di dekat pahlawannya",
     "Who's here": "Siapa di sini",
     "Close the world to others": "Tutup dunia bagi orang lain",
     "About Pellagos": "Tentang Pellagos",

@@ -157,11 +157,12 @@ export const SETTINGS_DEFAULTS = Object.freeze({
     // (A crash in a world on a world server: what the debug log kept of it sent to that server as
     // the player comes back in, for its admin to see: app/crash-reports.js)
     sendCrashes: true,
-    // (Hosting a world for others, how it's played with them: Classic, each who joins playing a
-    // copy of the whole world, as it always was; off, they're sent views of what's near their
-    // hero, the netcode being built: the invite dialog's switch, the scaling plan's 3-35. Each
-    // world kept on the device has its own (worldClassic): this is for one played with none kept)
-    hostClassic: true,
+    // (Hosting a world for others, how it's played with them: off, they're sent views of what's
+    // near their hero; on, Classic, the backup, each who joins playing a copy of the whole world,
+    // as it was till 29 December 2026: the invite dialog's switch, the scaling plan's 3-39. Each
+    // world kept on the device has its own (worldClassic): this is for one played with none kept.
+    // Not the name it had, hostClassic, on to start with: every device's settings were kept with it)
+    classicHosting: false,
     // (Auto target lock: whoever the player sets on stays their target as they run from it, till it
     // falls or is 40 m off; off, only an enemy's icon held locks on: app/game.js `autoLock`)
     autoLock: true,
@@ -679,18 +680,18 @@ export function renameWorld(id, name) {
 
 /**
  * Whether a world kept on this device is Classic when it's opened to others (its record's
- * `classic`: main.js's invite dialog, the scaling plan's 3-35): each who joins playing a copy of
- * the whole world, as ever, unless it's been set otherwise. One that isn't kept is.
+ * `classic`: main.js's invite dialog, the scaling plan's 3-35 and 3-39): each who joins playing a
+ * copy of the whole world. Only if it's been set so: else they're sent views.
  */
 export function worldClassic(id) {
-    return loadLocalWorld(id)?.classic !== false;
+    return loadLocalWorld(id)?.classic === true;
 }
 
 /** Set whether a world kept on this device is Classic when it's opened to others. Returns false if it isn't kept. */
 export function keepWorldClassic(id, on) {
     const world = loadLocalWorld(id);
 
-    return Boolean(world) && write(`pellagos.${id}.about`, { ...world, classic: on !== false });
+    return Boolean(world) && write(`pellagos.${id}.about`, { ...world, classic: on === true });
 }
 
 /**
@@ -1403,6 +1404,9 @@ export function loadSettings() {
         delete saved.stick;
         delete saved.stickDefaults;
     }
+
+    // (What it was called while it was on to start with: classicHosting, above)
+    delete saved.hostClassic;
 
     return { ...SETTINGS_DEFAULTS, ...saved, blocked: blocksOf(saved.blocked) };
 }

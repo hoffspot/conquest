@@ -172,7 +172,7 @@ import { CRASHES } from "./storage/crashes.js";
 import { MEASURES } from "./storage/measures.js";
 import { SETTINGS } from "./storage/settings.js";
 import { SERVER_VERSION } from "./storage/versions.js";
-import { isOffline, netcodeOf, ruleOf, WORLD_SETTINGS } from "./storage/worlds.js";
+import { isOffline, ruleOf, WORLD_SETTINGS } from "./storage/worlds.js";
 
 /** Where on the server the API is. */
 export const API_PATH = "/api/v1";
@@ -319,7 +319,7 @@ export function apiHandler(server, { mac = false } = {}) {
     // A world's card, as a listing shows it: its name, home people, what it does with its players'
     // characters (`characters`: storage/worlds.js CHARACTER_RULES; and, as the game once read them,
     // its heroes mode and first-hero rule), players in it now, whether it's open to anyone or needs
-    // a key, whether it's offline, how it's played (`netcode`: storage/worlds.js netcodeOf) and
+    // a key, whether it's offline, how it's played (`netcode`: world-server.js playedAs) and
     // whether it's marked experimental
     const cardOf = (id) => {
         const meta = server.metaOf(id);
@@ -339,7 +339,7 @@ export function apiHandler(server, { mac = false } = {}) {
             life,
             open: meta.settings.open === true,
             offline: isOffline(meta),
-            netcode: netcodeOf(meta),
+            netcode: server.playedAs(meta),
             experimental: meta.settings.experimental === true,
             // (A world for strangers: the game asks a newcomer to save their player code first, 6B-2)
             public: meta.settings.public === true,
@@ -396,15 +396,15 @@ export function apiHandler(server, { mac = false } = {}) {
 
         // (A game that can't play the world the way it's played: one that doesn't say what it speaks
         // speaks lockstep alone. The words are for a game older than the reason)
-        if (!speaksOf(body.speaks).includes(netcodeOf(meta))) {
-            throw refuse("netcode", { message: "That world's played in a way your version of the game can't join: reload the game for the newest version, or open it from the server itself.", netcode: netcodeOf(meta) });
+        if (!speaksOf(body.speaks).includes(server.playedAs(meta))) {
+            throw refuse("netcode", { message: "That world's played in a way your version of the game can't join: reload the game for the newest version, or open it from the server itself.", netcode: server.playedAs(meta) });
         }
 
         // (The kill switch: a world not played in lockstep lets nobody in while the server's
         // replication is off, its save kept as it is; nor one played a way this server doesn't
         // know, a newer server's)
-        if (netcodeOf(meta) !== "lockstep" && (server.settings.get("replication") === "off" || !NETCODES.includes(netcodeOf(meta)))) {
-            throw refuse("replication", { message: "That world's way of playing is turned off on its server for now. It's saved: try again later, or ask the server's owner.", netcode: netcodeOf(meta) });
+        if (server.playedAs(meta) !== "lockstep" && (server.viewsFor(meta) === "off" || !NETCODES.includes(server.playedAs(meta)))) {
+            throw refuse("replication", { message: "That world's way of playing is turned off on its server for now. It's saved: try again later, or ask the server's owner.", netcode: server.playedAs(meta) });
         }
 
         const { state } = registry.lifeOf(world);

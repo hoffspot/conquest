@@ -8,7 +8,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, afterEach, describe, it } from "node:test";
-import { BrokerHost, BrokerJoin, brokerOf, BYTES_MOST, Channel, FRAME_MARK, frameOf, frameText, HIGH, MOST, PACKED, packed, PEER_TIMING, PIECE, Pieces, piecesOf, reachability, reachabilityOf, unpacked } from "../client/js/app/peer.js";
+import { BrokerHost, BrokerJoin, brokerOf, BYTES_MOST, Channel, FRAME_MARK, frameOf, frameText, HIGH, MOST, PACKED, packed, PEER_TIMING, PIECE, Pieces, piecesOf, reachability, reachabilityOf, unpacked, UNSENT, Unsent } from "../client/js/app/peer.js";
 import { joinWorld, openWorld } from "../client/js/app/together.js";
 import { STEP_MS } from "../client/js/core/battle.js";
 import { HOST_PLAYER, Host } from "../client/js/core/host.js";
@@ -221,6 +221,36 @@ describe("pieces", () => {
     };
     // (A world as it's sent: JSON, the same few words over and over)
     const WORLD = JSON.stringify({ kind: "welcome", snapshot: { actors: Array.from({ length: 2500 }, (_, k) => ({ id: `townsfolk:human-town-4/${k}`, x: k * 1.37, y: k * 2.11, hp: 100, team: "human", kind: "folk" })) } });
+
+    it("say what's still to go of what was said a step ago or more, and nothing of what was said just now, however it's held: a channel's buffer rises as it's spoken into", () => {
+        const waits = [];
+        const pass = () => waits.splice(0).forEach((then) => then());
+        const link = new Unsent((then, ms) => (assert.equal(ms, UNSENT.ms), waits.push(then)));
+
+        assert.equal(link.left(0), 0);
+        link.said(9000);
+        assert.equal(link.left(9000), 0, "said this step: on its way");
+        link.said(4000);
+        assert.equal(link.left(13000), 0, "two steps in one frame too");
+        pass();
+        assert.equal(link.left(13000), 13000, "and none of it gone since");
+        link.said(1000);
+        assert.equal(link.left(14000), 13000);
+        assert.equal(link.left(1000 + UNSENT.least - 1), 0, "a little left is nothing to wait for");
+        pass();
+        assert.equal(link.left(0), 0, "all gone");
+
+        // (A real channel's: its own buffer, and what's in its turn to go on it)
+        const data = { readyState: "open", bufferedAmount: 0, addEventListener: () => {}, send: () => {}, close: () => {} };
+        const channel = new Channel(data);
+
+        channel.lately = new Unsent((then) => waits.push(then));
+        channel.send("x".repeat(3000));
+        data.bufferedAmount = 3000;
+        assert.equal(channel.unsent, 0);
+        pass();
+        assert.equal(channel.unsent, 3000);
+    });
 
     it("carry bytes in their turn among the text, as bytes; ones too long for a message of them as text; and a relay's as text (the plan's 3-35)", async () => {
         const { one, two, wire, heard } = linked();

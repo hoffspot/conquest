@@ -13,7 +13,7 @@ import { sift } from "./eventscope.js";
 import { EventPacker } from "./hotevents.js";
 import { interestOf } from "./interest.js";
 import { count } from "./probe.js";
-import { patchesText, SUMMARY, SummaryTeller, WORLD_PARTS } from "./summary.js";
+import { partiedOf, patchesText, SUMMARY, SummaryTeller, WORLD_PARTS } from "./summary.js";
 import { encodeFrame, NONE, originFor, SECTION_MOST, VIEW, ViewState, whoOf } from "./view.js";
 import { decode, encode } from "./wire.js";
 
@@ -50,9 +50,13 @@ export const EVENTS = Object.freeze({ must: 900, may: 160, one: 800, big: 60000 
  * Who's come into a player's known set is told `frame` bytes of them a frame at the most (some
  * nine), those pinned first, then the nearer: beside what the frame's budget holds, not out of
  * it, so those already known of go on being told of while a crowd comes in. No one's told how
- * someone is before they're told who.
+ * someone is before they're told who. But the first frame that tells a player of anyone holds
+ * `first` bytes of them (some hundred and forty): a game's made on that frame, those round its
+ * hero drawn behind its loading card. Told nine at a time, a game joined in the thick of a fight
+ * knew of hardly any of its soldiers till it was playing, and saw none for as long as their
+ * figures took to make a few milliseconds a frame.
  */
-export const ENTERS = Object.freeze({ frame: 1000 });
+export const ENTERS = Object.freeze({ frame: 1000, first: 16000 });
 
 /**
  * What's told of the world at large and of who's come, held to so many bytes a second for each
@@ -360,6 +364,7 @@ export class ViewFeed {
         const { battle } = host;
         const world = { players: host.players, partyOf: (id) => host.parties?.get(host.partyIds?.get(id))?.members };
         const events = this.pending;
+        const partied = partiedOf(events);
         const session = this.hosting.session ?? null;
         // (Whose link each player's is, for what the session's told them of their own: none, for
         // a player of the host's own game)
@@ -425,7 +430,7 @@ export class ViewFeed {
             // and something happening every step was a fifth of all the world's thread did.
             // Whoever reads the host says: core/summary.js SummaryTeller)
             const viewing = Boolean(session?.viewing?.has(viewer.peer));
-            const looked = this.summaries.look(id, { step, phase: viewer.phase, level: viewer.lag.level, shadowing: this.shadowing.has(id), viewing, acted: viewing && session.done.get(viewer.peer) !== viewer.done, happened: events.length > 0 });
+            const looked = this.summaries.look(id, { step, phase: viewer.phase, level: viewer.lag.level, shadowing: this.shadowing.has(id), viewing, acted: viewing && session.done.get(viewer.peer) !== viewer.done, happened: events.length > 0, partied: partied.has(id) });
 
             if (looked) {
                 this.#summarise(viewer, looked.patches, looked.at);
@@ -515,7 +520,7 @@ export class ViewFeed {
     #holds(viewer, step) {
         const { lag } = viewer;
         const behind = this.behind(viewer.id, step);
-        const backed = lag.waiting > 0;
+        const backed = lag.waiting > 0 || (this.hosting.unsent?.(viewer.peer) ?? 0) > 0;
 
         if (backed || behind > LAG.lower) {
             lag.calm = step;
@@ -893,6 +898,8 @@ export class ViewFeed {
         if (viewer.entering) {
             const texts = [];
             const told = new Set();
+            const first = viewer.enters === 0;
+            const most = first ? ENTERS.first : ENTERS.frame >> viewer.lag.level;
             let size = 2;
 
             for (const entry of viewer.list) {
@@ -911,11 +918,11 @@ export class ViewFeed {
                     const text = as ? `[${entry.index},${JSON.stringify(who)},${as}]` : `[${entry.index},${JSON.stringify(who)}]`;
                     const length = bytesOf(text) + 1;
 
-                    if ((size + length > ENTERS.frame >> viewer.lag.level && texts.length) || (paced && viewer.allowed <= 0)) {
+                    if ((size + length > most && texts.length) || (paced && !first && viewer.allowed <= 0)) {
                         break;
                     }
 
-                    viewer.allowed -= paced ? length : 0;
+                    viewer.allowed -= paced && !first ? length : 0;
 
                     texts.push(text);
                     size += length;
@@ -962,7 +969,8 @@ export class ViewFeed {
             const waits = viewer.lag.seen >= 0 && viewer.summarySent !== null && viewer.lag.seen < viewer.summarySent && step - viewer.summarySent < SUMMARY_WAIT;
 
             for (const [key, patch] of viewer.patches) {
-                if ((waits || (paced && viewer.allowed <= 0)) && SHARED_PARTS.has(patch[0])) {
+                // (But who's in which party, a few names: said with the word of what's happened in it)
+                if ((waits || (paced && viewer.allowed <= 0)) && SHARED_PARTS.has(patch[0]) && patch[0] !== "parties") {
                     continue;
                 }
 

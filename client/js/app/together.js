@@ -10,7 +10,7 @@
 import { characterFrom, Hosting, Joining, NETCODES } from "../core/netplay.js";
 import { Viewing } from "../core/viewing.js";
 import { t } from "../core/words.js";
-import { BROKER_ERRORS, BrokerHost, BrokerJoin, frameOf, frameText, reachability } from "./peer.js";
+import { BROKER_ERRORS, BrokerHost, BrokerJoin, frameOf, frameText, reachability, Unsent } from "./peer.js";
 
 export { lockstepNotice, NET_KICKS, NET_REFUSALS, queuedWords, versionWords } from "../core/netplay.js";
 
@@ -156,6 +156,7 @@ export class RelayLink {
         this.protocol = protocol;
         this.waiting = null;
         this.closing = false;
+        this.lately = new Unsent();
 
         /** Its place in a room, to take back on a new link: { line (what's said to), code }. */
         this.place = null;
@@ -530,6 +531,11 @@ export class RelayLink {
         this.#send(`to ${peer}\n${text}`);
     }
 
+    /** As a host: how many bytes said a step ago or more still wait to go to the relay, whoever they're for (app/peer.js Unsent). */
+    unsent() {
+        return this.lately.left(this.socket?.bufferedAmount ?? 0);
+    }
+
     /** As a host: put one who's joined out. */
     kick(peer) {
         this.#send(`kick ${peer}`);
@@ -547,6 +553,7 @@ export class RelayLink {
 
     #send(text) {
         if (this.socket?.readyState === WebSocket.OPEN) {
+            this.lately.said(text.length);
             this.socket.send(text);
         }
     }
@@ -627,7 +634,7 @@ export async function openWorld(game, { address = null, broker = null, netcode =
     const hosting = new Hosting(game.host, {
         send: (peer, text) => link.to(peer, text),
         clock: () => performance.now(),
-        ...(replicated ? { sendBinary: (peer, bytes) => (link.toBytes ? link.toBytes(peer, bytes) : link.to(peer, frameText(bytes))) } : {}),
+        ...(replicated ? { sendBinary: (peer, bytes) => (link.toBytes ? link.toBytes(peer, bytes) : link.to(peer, frameText(bytes))), unsent: (peer) => link.unsent(peer) } : {}),
     });
 
     if (replicated) {

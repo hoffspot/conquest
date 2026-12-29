@@ -93,7 +93,7 @@ test("a pack of device tests runs itself from a link: each measured, judged and 
     await expect(debug.locator("label.field", { hasText: "Capture Critical Testing Data" }).locator("#debugcritical")).toHaveText("Run Critical Tests");
     await debug.locator("#debugcritical").click();
     await expect(debug.locator("#debugtestsaid")).toContainText("None of the critical tests can be run here.");
-    await expect(debug.locator("#debugtestsaid")).toContainText("P2: shadow in a lockstep world (only in a world on a world server)");
+    await expect(debug.locator("#debugtestsaid")).toContainText("P4: the forecast in a replicated world (only in a world on a world server)");
     // (And one of them asked for by itself says the same)
     await debug.locator("#debugtest").selectOption("p4-forecast");
     await debug.locator("#debugtestrun").click();

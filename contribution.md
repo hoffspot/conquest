@@ -858,9 +858,16 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
    - **Two netcodes side by side** (generated/multiplayer_scaling_plan.md, *How multiplayer
      stays playable at every merge*). While lockstep and the replicated views both ship, every
      change keeps to these:
-     - Everything new is behind a switch whose default is today's behaviour (a world's
-       `netcode`, the server's `replication`), and a world of 8 or fewer can always be opened
-       as lockstep again.
+     - Replicated is how every world is played, on a server and hosted in a browser, and
+       lockstep the backup (the owner's ruling, 29 December 2026): the server's `worldsPlayed`
+       and a hosted world's Classic (`classicHosting`) switch back. The backup must go on
+       working: nothing of lockstep's is deleted but on the owner's word, and a test that needs
+       it says so (`worldsPlayed: "lockstep"` or `"each"`, `classicHosting: true`).
+     - Everything else new is behind a switch whose default is today's behaviour, and a world
+       of 8 or fewer can always be opened as lockstep again.
+     - A test that joins a world by hand says what the game does: `speaks: SPEAKS` at
+       `/enter`, the byte socket (`PLAY_BINARY`), `mode: VIEW_MODE` in its hello, `ready` once
+       it has its world, or it's refused, or sent nothing. `ServerClient.play` does it all.
      - Every switch has an expiry: a date in a test that fails once it's passed, so the switch
        is taken out or its date argued for, never forgotten (`unexpired` in `test/helpers.js`;
        `test/netcode.test.js` holds the dates, and fails for a setting that's one of a few,

@@ -264,20 +264,20 @@ describe("saving (save.js)", () => {
         assert.equal(enterWorld(wren, "zzzz9999"), null);
         assert.equal(wren.world, vale.id);
 
-        // (How each is opened to others is its own: Classic till it's set otherwise, kept with
+        // (How each is opened to others is its own: by views till it's set to Classic, kept with
         // the world through a rename and a going in, and nothing to do with another's)
         const other = loadWorlds().find(({ id }) => id !== vale.id);
 
-        assert.deepEqual([worldClassic(vale.id), worldClassic(other.id), worldClassic("zzzz9999")], [true, true, true]);
-        assert.equal(keepWorldClassic(vale.id, false), true);
-        assert.deepEqual([worldClassic(vale.id), worldClassic(other.id)], [false, true]);
+        assert.deepEqual([worldClassic(vale.id), worldClassic(other.id), worldClassic("zzzz9999")], [false, false, false]);
+        assert.equal(keepWorldClassic(vale.id, true), true);
+        assert.deepEqual([worldClassic(vale.id), worldClassic(other.id)], [true, false]);
         assert.equal(renameWorld(vale.id, "Thornvale"), true);
         enterWorld(wren, vale.id);
-        assert.equal(worldClassic(vale.id), false, "kept with it");
+        assert.equal(worldClassic(vale.id), true, "kept with it");
         assert.equal(loadLocalWorld(vale.id).name, "Thornvale");
-        assert.equal(keepWorldClassic(vale.id, true), true);
-        assert.equal(worldClassic(vale.id), true);
-        assert.equal(keepWorldClassic("zzzz9999", false), false, "not one that isn't kept");
+        assert.equal(keepWorldClassic(vale.id, false), true);
+        assert.equal(worldClassic(vale.id), false);
+        assert.equal(keepWorldClassic("zzzz9999", true), false, "not one that isn't kept");
     });
 
     it("forgets a world for good: its war, and what it kept of each character who's been in it; the characters stay, in no world till they go into another", () => {

@@ -107,10 +107,12 @@ test("a game joined to another's world, through blinkers: brought in, the host's
     const errors = [];
 
     for (const page of [host, guest]) {
-        await page.addInitScript(() => localStorage.setItem("pellagos.settings", JSON.stringify({ quality: "low", renderScale: 0.5, shadows: false })));
+        await page.addInitScript(() => localStorage.setItem("pellagos.settings", JSON.stringify({ quality: "low", renderScale: 0.5, shadows: false, classicHosting: true })));
         page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
     }
 
+    // (Hosted as Classic, so that the guest's game holds a copy of the whole world for blinkers to
+    // hide: sent views, it's told of no one far off to begin with.)
     // (The guest's character: an elf, as e2e/together.spec.js's)
     await guest.addInitScript(
         (save) => localStorage.setItem("pellagos.save", JSON.stringify(save)),

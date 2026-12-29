@@ -246,7 +246,7 @@ describe("a world on a world server, from the game (app/servers.js ServerClient,
         assert.equal(servers.get(address.key).worlds[made.world].ticket, entered.ticket, "its ticket kept");
 
         let waited = null;
-        const { joining, close } = await client.play({ world: made.world, session: entered.session, character: { hero: HERO }, hero: "new", onWaiting: (n) => (waited = n) });
+        const { joining, close } = await client.play({ netcode: "replicated", world: made.world, session: entered.session, character: { hero: HERO }, hero: "new", onWaiting: (n) => (waited = n) });
         const heard = {};
 
         joining.onWelcome = (welcome) => (heard.welcome = welcome);
@@ -320,7 +320,7 @@ describe("a world on a world server, from the game (app/servers.js ServerClient,
 
         // (Sent out: told why)
         let closed = null;
-        const first = await client.play({ world: made.world, session: entered.session, character: { hero: HERO }, onClosed: (reason) => (closed = reason) });
+        const first = await client.play({ netcode: "replicated", world: made.world, session: entered.session, character: { hero: HERO }, onClosed: (reason) => (closed = reason) });
 
         await until(() => server.play.places.size === 1, "in");
         server.closePlaces(() => true, "kicked");
@@ -331,7 +331,7 @@ describe("a world on a world server, from the game (app/servers.js ServerClient,
         // (Its link dropped, and its place not kept: given up, not tried for ever)
         let dropped = false;
         const lost = [];
-        const second = await client.play({ world: made.world, session: (await client.enter({ world: made.world })).session, character: { hero: HERO }, onLink: (state) => lost.push(state), onDrop: () => (dropped = true) });
+        const second = await client.play({ netcode: "replicated", world: made.world, session: (await client.enter({ world: made.world })).session, character: { hero: HERO }, onLink: (state) => lost.push(state), onDrop: () => (dropped = true) });
 
         second.link.place.line = second.link.place.line.replace(/\S+$/, "not-its-token");
         second.link.socket.close(4000);

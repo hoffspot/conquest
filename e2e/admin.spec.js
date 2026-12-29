@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { FRAME, Meter } from "../client/js/app/measure.js";
 import { PHASES } from "../client/js/app/telemetry.js";
+import { SPEAKS } from "../client/js/core/netplay.js";
 import { CRITICAL_TESTS, criticalEntry } from "../server/criticaltests.js";
 import { SERVER_VERSION } from "../server/storage/versions.js";
 import { WorldServer } from "../server/world-server.js";
@@ -52,9 +53,9 @@ test.afterAll(async () => {
     await rm(folder, { recursive: true, force: true });
 });
 
-// A call to the play port's API, as a player's game makes it: { status, json }
+// A call to the play port's API, as a player's game makes it (it reads views): { status, json }
 async function enter(body) {
-    const response = await fetch(`http://127.0.0.1:${server.port}/api/v1/enter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const response = await fetch(`http://127.0.0.1:${server.port}/api/v1/enter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ speaks: SPEAKS, ...body }) });
 
     return { status: response.status, json: await response.json() };
 }
@@ -577,7 +578,7 @@ test("Server tests: the server's own suites listed by group; a quick look played
     const gate = tab.locator(".panel", { hasText: "The first replicated world: gate (a)" });
 
     await expect(gate.locator("#gatea")).toHaveText("13 of 17 conditions are met.");
-    await expect(gate.locator("dl.facts")).toContainText("ReplicationOff: every world's played in lockstep");
+    await expect(gate.locator("dl.facts")).toContainText("How worlds here are playedReplicated, every one");
     await expect(gate.locator('tr[data-gate="forecast"]')).toContainText("Met");
     await expect(gate.locator('tr[data-gate="forecast"]')).toContainText("Held by test/forecast.test.js");
     await expect(gate.locator('tr[data-gate="shadow"]')).toContainText("Not run here yet: Server tests, Shadow soak.");
@@ -1368,22 +1369,23 @@ test("Device tests: what players' devices made of the tests, by test and device,
     const built = { ...phone, gpu: "Apple GPU", view: "393x659", buffer: "1179x1977", cores: 6, touch: 5, texture: 16384, connection: "cellular", link: "4g", downlink: 9.5, saveData: false, installed: true };
     const checkpoint = JSON.parse(JSON.stringify(resultOf(deviceTest("p2-shadow"), { ...run(built, 19, 90), minutes: 5, seconds: 300, net: link }, { id: "e2e-p2", at: new Date(Date.UTC(2026, 11, 26, 9, 0)) })));
 
-    await server.deviceTests.add([checkpoint, result("solo-low", mac, 9, 80, 7)], { world: "w1", player: "p1", name: "Ada", role: "owner", from: "home" });
+    const walked = JSON.parse(JSON.stringify(resultOf(deviceTest("p4-forecast"), { ...run(built, 19, 90), minutes: 5, seconds: 300, net: { ...link, netcode: "replicated", shadow: null } }, { id: "e2e-p4", at: new Date(Date.UTC(2026, 11, 26, 9, 10)) })));
+
+    await server.deviceTests.add([checkpoint, walked, result("solo-low", mac, 9, 80, 7)], { world: "w1", player: "p1", name: "Ada", role: "owner", from: "home" });
     await page.locator('[data-tab="performance"]').click();
 
     const client = page.locator("#performance .panel", { has: page.getByRole("heading", { name: "Client test runs" }) });
 
     await expect(client).toContainText("Debug mode's overlay has Run Critical Tests (Capture Critical Testing Data)");
     await expect(client.locator("code")).toHaveText(server.deviceTests.file);
-    await expect(client.locator("dl.facts")).toContainText("Results kept2");
+    await expect(client.locator("dl.facts")).toContainText("Results kept3");
     await expect(client.locator("dl.facts")).toContainText("Devices2");
     await expect(client.locator("dl.facts")).toContainText("Round trip (ms)48.1 (worst 48.1)");
     await expect(client.locator("dl.facts")).toContainText("Shadow: frames held to a copy5900");
     await expect(client.locator("dl.facts")).toContainText("Shadow: differences0");
-    await expect(client.locator('#clientcritical tr[data-critical="phone-p2"]')).toContainText("P2: shadow in a lockstep world");
-    await expect(client.locator('#clientcritical tr[data-critical="phone-p2"]')).toContainText("1 from 1 device");
-    await expect(client.locator('#clientcritical tr[data-critical="phone-p2"]')).toContainText("Passed");
-    await expect(client.locator('#clientcritical tr[data-critical="phone-p4"]')).toContainText("None yet");
+    await expect(client.locator('#clientcritical tr[data-critical="phone-p4"]')).toContainText("1 from 1 device");
+    await expect(client.locator('#clientcritical tr[data-critical="phone-p4"]')).toContainText("Passed");
+    await expect(client.locator('#clientcritical tr[data-critical="phone-p5"]')).toContainText("None yet");
     await expect(client.locator("#clientdevices tbody tr")).toHaveCount(2);
 
     const device = client.locator('#clientdevices tr[data-device="iPhone 14 Pro, 15 or 16, iOS 18.1 (393x852 @3)"]');
@@ -1391,15 +1393,15 @@ test("Device tests: what players' devices made of the tests, by test and device,
     await expect(device.locator("td").nth(0)).toContainText("iOS, Safari");
     await expect(device.locator("td").nth(1)).toContainText("Apple GPU, 6 cores, textures to 16384");
     await expect(device.locator("td").nth(2)).toContainText("screen 393x852 @3, page 393x659, drawn 1179x1977, touch, installed");
-    await expect(device.locator("td").nth(3)).toContainText("cellular, 9.5 Mbit/s, lockstep");
-    await expect(device.locator("td").nth(4)).toContainText("1 passed");
+    await expect(device.locator("td").nth(3)).toContainText(/cellular, 9\.5 Mbit\/s, (lockstep, replicated|replicated, lockstep)/);
+    await expect(device.locator("td").nth(4)).toContainText("2 passed");
     await expect(device.locator("td").nth(7)).toContainText("9.77");
     await expect(device.locator("td").nth(8)).toHaveText("0");
 
     // (The file, as the page would save it: every result as kept)
     const file = await page.evaluate(async () => (await fetch("/api/v1/server/tests/file", { headers: { "x-pellagos": "manage" } })).json());
 
-    expect(file.results.map(({ id }) => id).sort()).toEqual(["e2e-7", "e2e-p2"]);
+    expect(file.results.map(({ id }) => id).sort()).toEqual(["e2e-7", "e2e-p2", "e2e-p4"]);
     expect(file.results.find(({ id }) => id === "e2e-p2").topology.gpu).toBe("Apple GPU");
 
     await client.getByRole("button", { name: "Clear client runs" }).click();

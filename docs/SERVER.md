@@ -1779,17 +1779,32 @@ started again tells you afresh of whatever is still wrong.
 
 ### How a world's played, and the replication switch
 
-A world is played in **lockstep** unless it says otherwise: each player's game holds a copy of
-the whole world and plays the server's steps, which is why a world takes 8 at the most. That's a
-setting of the world's own (**How it's played**, its `netcode`). The other choice is
-**replicated** (the scaling plan's `3-21`): each game is sent views of what's near its hero and
-holds no copy. It's experimental, playable only while **Replicated views** below is on, and still
-takes 8 at the most. The setting changes only while nobody's in the world (offline, or set
-aside), as its characters do. A game says which
-ways it can play when it asks to come in (`speaks`), and one that can't play a world's way is told
-so in words, with what to do (reload for the newest version), where it would otherwise have
-failed to understand what it was sent. A world can also be marked **Experimental**
-(`experimental`): its card says so in the game's lists, and nothing else changes.
+A world is played **replicated** (the scaling plan's `3-21`): each game is sent views of what's
+near its hero and holds no copy of the world. That's how every world here is played since 29
+December 2026, by the owner's ruling (the plan's `3-38`), those made before it too, whatever each
+one's own setting says. The backup is **lockstep**: each player's game holds a copy of the whole
+world and plays the server's steps.
+
+**Settings › How worlds here are played** (`worldsPlayed`) is the switch over all of them:
+
+- **Replicated**, as it is unless it's changed: every world, by views.
+- **Lockstep**: every world, the backup. This is the way back if the views turn out to have
+  something wrong with them.
+- **Each by its own setting**: a world's own **How it's played** (its `netcode`) counts, and the
+  two settings below it, **Replicated views** and **New worlds**, count too. With either of the
+  others they don't.
+
+No world's file is changed by it, so it can be switched there and back as often as needed: a save
+is the same however it's played. Changed with people in, each world now played another way is saved
+and set aside at once; their games say the server's restarting and go back in by themselves, as
+the same hero in the same place (`server/manage.js` `changeSettings`; `test/netcode.test.js`).
+Neither way raises how many a world takes: 8.
+
+A game says which ways it can play when it asks to come in (`speaks`), and one that can't play a
+world's way is told so in words, with what to do (reload for the newest version), where it would
+otherwise have failed to understand what it was sent. A world's own `netcode` changes only while
+nobody's in the world (offline, or set aside), as its characters do. A world can also be marked
+**Experimental** (`experimental`): its card says so in the game's lists, and nothing else changes.
 
 ### A world's preset, and public worlds
 
@@ -1831,8 +1846,10 @@ the server must be ready for public worlds (identity, moderation, Nanny Mode: th
 (b)), which no server is; asking for it is refused with what's missing
 (`server/access/cap.js` `publicReason`; `test/rules.test.js`).
 
-**Settings › Replicated views** (`replication`: off, dark or on) is the switch for the netcode
-being built for worlds of more than 8 (generated/multiplayer_scaling_plan.md). It's off.
+**Settings › Replicated views** (`replication`: off, dark or on) counts only where **How worlds
+here are played** is *Each by its own setting*, or lockstep with this dark (every world then in
+lockstep, its views made beside it). It was the switch for the replicated netcode while it was
+being built (generated/multiplayer_scaling_plan.md). It's off.
 
 - **Dark** (the plan's `3-14`): every world makes each player's views beside lockstep (the view
   feed, docs/WAR.md *The view feed*), counts them and lets them go. Nothing is sent, and no
@@ -1850,12 +1867,13 @@ being built for worlds of more than 8 (generated/multiplayer_scaling_plan.md). I
   do yet is in docs/WAR.md (*A replicated world*): its start town, moving, fighting and trading.
 
 **Settings › New worlds** (`newWorlds`: lockstep or replicated) is how a world made here is played
-when it isn't said as it's made (the plan's `3-34`). It's lockstep. Set to replicated, new worlds
+when it isn't said as it's made (the plan's `3-34`), again only where each world is played by its
+own setting. It's lockstep. Set to replicated, new worlds
 are replicated only while Replicated views is on; otherwise they're lockstep still, so that no new
 world is one nobody can come into. A world that says how it's played is played so, worlds already
 made don't change, and a replicated world takes 8 at the most like any other.
 
-What off means: a world set to be played any other way than lockstep lets nobody in, its save
+What off means there: a world set to be played any other way than lockstep lets nobody in, its save
 kept exactly as it is, until the switch is turned on again or the world is set back to lockstep.
 Turned off while such a world's being played, everyone in it is sent out at once and told why,
 and the world's saved as it stands: that's the kill switch. It's changed on the management page and takes effect at once, with no

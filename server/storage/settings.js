@@ -117,19 +117,26 @@ export const SETTINGS = Object.freeze({
     madeMost: { kind: "integer", min: 1, max: 500, default: 20, about: "How many worlds players may make here that way in all" },
     checkUpdates: { kind: "boolean", default: true, about: "Check once a day whether there's a new version" },
     autoUpdate: { kind: "boolean", default: true, about: "Install new versions by itself, at night when nobody's in (from the hour below, for two hours), or with notice to whoever is (the notice below)" },
+    worldsPlayed: {
+        kind: "choice",
+        of: ["replicated", "each", "lockstep"],
+        words: { replicated: "Replicated: every world here, each game sent what's near its hero", each: "Each world's own setting, with Replicated views and New worlds below as they're set", lockstep: "Lockstep, the backup: every world here, each game playing a copy of the whole world" },
+        default: "replicated",
+        about: "How worlds here are played with those who come in. Lockstep is how they were played before 29 December 2026, kept to go back to if anything's wrong: no world's save is different for it. Changed, each world that's going is saved and opened again, and those in it come back in by themselves",
+    },
     replication: {
         kind: "choice",
         of: ["off", "dark", "on"],
         words: { off: "Off: every world's played in lockstep", dark: "Dark: each player's views built and counted, never sent", on: "On: worlds set to replicated may be played, each game sent views" },
         default: "off",
-        about: "Replicated views, the netcode for worlds of more than 8 (generated/multiplayer_scaling_plan.md): the switch that turns them off for every world at once, with no update. Off, a world set to them lets nobody in, its save kept as it is",
+        about: "Replicated views, the netcode for worlds of more than 8 (generated/multiplayer_scaling_plan.md): the switch that turns them off for every world at once, with no update. Off, a world set to them lets nobody in, its save kept as it is. Only while worlds here are played by each one's own setting (above); with them all lockstep, Dark still makes and counts views",
     },
     newWorlds: {
         kind: "choice",
         of: ["lockstep", "replicated"],
         words: { lockstep: "Lockstep: a new world's played as worlds always were", replicated: "Replicated: a new world's played by views, while Replicated views is on" },
         default: "lockstep",
-        about: "New worlds: how a world made here is played unless it's said as it's made (generated/multiplayer_scaling_plan.md 3-34). Replicated holds only while Replicated views above is on: otherwise a new world's lockstep, so nobody's kept out of it. Worlds already made don't change, and any world's own setting can still be changed",
+        about: "New worlds: how a world made here is played unless it's said as it's made (generated/multiplayer_scaling_plan.md 3-34). Replicated holds only while Replicated views above is on: otherwise a new world's lockstep, so nobody's kept out of it. Worlds already made don't change, and any world's own setting can still be changed. It counts only while worlds here are played by each one's own setting (above)",
     },
     nanny: {
         kind: "choice",

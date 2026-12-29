@@ -589,6 +589,8 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
 
     try {
         await server.listen(0, "127.0.0.1");
+        // (Its bots play lockstep, the backup: each world by its own setting, not all by views)
+        await server.settings.change({ worldsPlayed: "each" });
 
         // (Its views dark, if that's asked: before the world's opened, so its thread begins so)
         if (replication || shadow) {

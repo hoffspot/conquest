@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
 import { newPlayerSecret, playerIdOf, proofOf, publicKeyOf } from "../client/js/core/player.js";
 import { adapterFault, AGE_REFUSED, AGECHECK, AGECHECK_FIELDS, AgeChecks, AgeRefusal, fakeProvider, keyNameOf, providerKey } from "../server/access/agecheck.js";
 import { nannyFor } from "../server/access/nanny.js";
@@ -274,7 +274,7 @@ describe("the age check's routes (server/api.js: /agecheck)", () => {
 
     // Into a world by their own identity (or a key alone), and onto its play socket: their session and their place
     async function come(server, world, secret = null) {
-        const entered = await call(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, ...(secret ? { player: proofOf(secret, { server: server.identity.id, name: "Wren" }) } : {}) } });
+        const entered = await call(server, "POST", "/enter", { body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS, ...(secret ? { player: proofOf(secret, { server: server.identity.id, name: "Wren" }) } : {}) } });
 
         assert.equal(entered.status, 200, JSON.stringify(entered.json));
 

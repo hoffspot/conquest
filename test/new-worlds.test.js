@@ -1,7 +1,9 @@
 // How a world made on a server is played unless it's said (generated/multiplayer_scaling_plan.md
 // 3-34; the server's newWorlds setting, WorldServer.newNetcode): lockstep, as worlds always were,
 // till the server's set to make them replicated, and then only while replicated views are on.
-// A world that says how it's played is played so; worlds already made don't change
+// A world that says how it's played is played so; worlds already made don't change. All of it
+// counts where the server plays each world by its own setting (worldsPlayed "each"): as it ships
+// every world's played replicated, whatever it says (test/netcode.test.js)
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";

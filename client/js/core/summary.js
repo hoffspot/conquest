@@ -362,6 +362,9 @@ export class Told {
     }
 }
 
+/** Whose party something's just happened in, by a step's events (core/host.js #tellParty): their ids. */
+export const partiedOf = (events) => new Set(events.filter(({ type }) => type === "party").map(({ id }) => id));
+
 /**
  * Who's told what of the summary, and when: each player's Told, and whether a look's due them
  * this step. It reads the host, so it's kept on the world's own thread wherever frames are made
@@ -398,12 +401,14 @@ export class SummaryTeller {
      * What's changed of a player's summary since they were last told, if it's looked at this
      * step: { patches, at (the step it's whole as of; null for their own record alone) }, or
      * null. A game sent its frames (`shadowing`) has the whole looked at once a second, half as
-     * often and half again for a link that isn't keeping up (`level`); one played from views
+     * often and half again for a link that isn't keeping up (`level`), and at once when
+     * something's happened in their party (`partied`), so that whoever's told "You join
+     * Ann's party" has whose it is, not a second on; one played from views
      * alone (`viewing`) its player's own record at once when a command of theirs has been done
      * (`acted`), and within SUMMARY.own steps of anything's happening in the world (`happened`),
      * each player in their own step of those (`phase`).
      */
-    look(id, { step, phase, level, shadowing, viewing, acted, happened }) {
+    look(id, { step, phase, level, shadowing, viewing, acted, happened, partied = false }) {
         // (What every player's are made from alike, made once a step)
         if (step !== this.#step) {
             [this.#step, this.#shared, this.#alike] = [step, null, {}];
@@ -411,7 +416,7 @@ export class SummaryTeller {
 
         const host = this.#host();
 
-        if (step % (SUMMARY.every << level) === 0 && shadowing) {
+        if (shadowing && (step % (SUMMARY.every << level) === 0 || (viewing && partied))) {
             const one = this.#one(id);
 
             this.#shared ??= worldParts(host);

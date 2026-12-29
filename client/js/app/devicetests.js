@@ -179,10 +179,10 @@ export const DEVICE_TESTS = Object.freeze([
  */
 export const DEVICE_CRITICAL = Object.freeze(
     [
-        { id: "phone-p2", test: "p2-shadow", wanted: "A phone in a lockstep world on the owner's server with shadow on, at home and on mobile data: differences, bytes a second, frame times.", why: "Gate (a)'s phone checkpoint P2, waived as a thing said by hand on 26 December 2026: its numbers are read from this run in its place.", since: "2026-12-26" },
-        { id: "phone-p3", test: "p3-mirror", wanted: "The same phone with others drawn from the mirror: its frames set against the shadow run's.", why: "Phone checkpoint P3, as P2.", since: "2026-12-26" },
-        { id: "phone-p4", test: "p4-forecast", wanted: "A phone walking, sprinting and fighting in a town of the replicated canary, on Wi-Fi and on mobile data: corrections, round trip, bytes a second.", why: "Phone checkpoint P4, as P2.", since: "2026-12-26" },
-        { id: "phone-p5", test: "p5-session", wanted: "A phone through a session on the replicated canary with a second device: a dungeon, a party, the page put away and brought back.", why: "Phone checkpoint P5, as P2.", since: "2026-12-26" },
+        // (phone-p2 and phone-p3, the shadow and the mirror beside a lockstep world, taken out on 29
+        // December 2026, never played: worlds are played by views since, so nobody waits on them)
+        { id: "phone-p4", test: "p4-forecast", wanted: "A phone walking, sprinting and fighting in a town of a world on the owner's server, on Wi-Fi and on mobile data: corrections, round trip, bytes a second.", why: "Gate (a)'s phone checkpoint P4, waived as a thing said by hand on 26 December 2026: its numbers are read from this run in its place.", since: "2026-12-26" },
+        { id: "phone-p5", test: "p5-session", wanted: "A phone through a session in a world on the owner's server with a second device: a dungeon, a party, the page put away and brought back.", why: "Phone checkpoint P5, as P4.", since: "2026-12-26" },
     ].map(Object.freeze),
 );
 

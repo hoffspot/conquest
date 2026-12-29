@@ -8,7 +8,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
-import { NET_VERSION } from "../client/js/core/netplay.js";
+import { NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
 import { newPlayerSecret, playerIdOf, proofOf, publicKeyOf } from "../client/js/core/player.js";
 import { NETWORKS, NETWORKS_FILE, Networks } from "../server/access/networks.js";
 import { WorldServer } from "../server/world-server.js";
@@ -125,7 +125,7 @@ describe("a public world's door, for visitors from the internet (server/api.js, 
         const proof = (secret, name) => proofOf(secret, { server: server.identity.id, name, at: new Date((time.now += 1000)).toISOString() });
         const idOf = (secret) => playerIdOf(publicKeyOf(secret));
         const age = (secret, name, from) => call("/players/age", { player: proof(secret, name), month: 6, year: 1990, rules: true }, from);
-        const enter = (secret, name, from) => call("/enter", { world: made.world, net: NET_VERSION, player: proof(secret, name) }, from);
+        const enter = (secret, name, from) => call("/enter", { world: made.world, net: NET_VERSION, speaks: SPEAKS, player: proof(secret, name) }, from);
         const [ada, bryn, cole, dana, eve, finn] = Array.from({ length: 6 }, () => newPlayerSecret());
 
         // Three new in a day from the one address; the fourth told to come back tomorrow, and nothing kept of them

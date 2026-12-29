@@ -260,7 +260,6 @@ export class Viewing extends Joining {
 
     }
 
-    // The players' parties as the summary has them, and which each player's in (the plan's 3-24)
     // The squads as the world's summary says (core/host.js SQUAD: each with who's asked to come
     // into it), kept as the host keeps them, for the game to read as it reads its own Host's
     #squads(squads) {
@@ -272,6 +271,7 @@ export class Viewing extends Joining {
         host.squadAsks = new Map(told.flatMap(({ id, asks = [] }) => asks.map(({ party, until }) => [party, { squad: id, until }])));
     }
 
+    // The players' parties as the summary has them, and which each player's in (the plan's 3-24)
     #parties(parties) {
         const { host } = this;
 
@@ -677,6 +677,7 @@ export class Viewing extends Joining {
         // frozen would do for seconds; its view's asked for again. Before its game's begun,
         // the first frames are played as they come: #begin)
         if (this.#frames.length > PACE.tooFar && !this.#started) {
+            this.skips++;
             this.resync();
 
             return null;

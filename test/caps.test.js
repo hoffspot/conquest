@@ -9,11 +9,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
-import { MOST_PLAYERS, NET_VERSION } from "../client/js/core/netplay.js";
+import { MOST_PLAYERS, NET_VERSION, SPEAKS } from "../client/js/core/netplay.js";
+import { VIEW_MODE } from "../client/js/core/viewfeed.js";
 import { decode, encode } from "../client/js/core/wire.js";
 import { LIMITS } from "../server/access/limits.js";
 import { ADMIN_HEADER, ADMIN_VALUE } from "../server/admin.js";
-import { PLAY_PROTOCOL } from "../server/play.js";
+import { PLAY_BINARY } from "../server/play.js";
 import { readJSON, writeJSON } from "../server/storage/files.js";
 import { CAPS, settingReason, SETTINGS } from "../server/storage/settings.js";
 import { WORLD_SETTINGS } from "../server/storage/worlds.js";
@@ -61,23 +62,23 @@ async function serve() {
 
 // A player's game into a world by its players' key, said hello, and welcomed or refused: { entered (the /enter answer), welcome, refused, close() }
 async function comeIn(server, world) {
-    const entered = await server.call("POST", "/enter", { auth: null, body: { world: world.world, key: world.playerKey, net: NET_VERSION } });
+    const entered = await server.call("POST", "/enter", { auth: null, body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS } });
 
     if (entered.status !== 200) {
         return { entered };
     }
 
-    const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`, PLAY_PROTOCOL);
+    const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`, PLAY_BINARY);
     const heard = [];
 
-    socket.onmessage = ({ data }) => heard.push(data);
+    socket.onmessage = ({ data }) => typeof data === "string" && heard.push(data);
     await new Promise((resolve, reject) => {
         socket.onopen = resolve;
         socket.onerror = reject;
     });
     socket.send(`enter ${world.world} ${entered.json.session}`);
     await until(() => heard.some((line) => line.startsWith("entered")), "entered");
-    socket.send(`data\n${encode({ kind: "hello", version: NET_VERSION, character: { hero: HERO }, hero: "new" })}`);
+    socket.send(`data\n${encode({ kind: "hello", version: NET_VERSION, mode: VIEW_MODE, speaks: SPEAKS, character: { hero: HERO }, hero: "new" })}`);
 
     const said = (kind) => heard.filter((line) => line.startsWith("data\n")).map((line) => decode(line.slice(5))).find((message) => message.kind === kind);
 
@@ -195,11 +196,11 @@ describe("how many a world server takes, as its settings (storage/settings.js CA
         assert.ok(first.welcome);
 
         // (A second player's socket: closed, "full", as a server with 64 in closes the 65th)
-        const entered = await server.call("POST", "/enter", { auth: null, body: { world: world.world, key: world.playerKey, net: NET_VERSION } });
-        const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`, PLAY_PROTOCOL);
+        const entered = await server.call("POST", "/enter", { auth: null, body: { world: world.world, key: world.playerKey, net: NET_VERSION, speaks: SPEAKS } });
+        const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`, PLAY_BINARY);
         const heard = [];
 
-        socket.onmessage = ({ data }) => heard.push(data);
+        socket.onmessage = ({ data }) => typeof data === "string" && heard.push(data);
         await new Promise((resolve, reject) => {
             socket.onopen = resolve;
             socket.onerror = reject;

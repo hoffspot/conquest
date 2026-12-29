@@ -108,15 +108,17 @@ test("a world opened to others: an elf joins it by its code, is brought in by th
     await join.getByRole("button", { name: "Join", exact: true }).click();
     await playing(guest, null, LONGER);
 
-    // In the guest's copy: themselves, of the elves, by the elves' town; and the host's player
+    // In the guest's world: themselves, of the elves, by the elves' town, drawn; and the host's
+    // player among those playing, but leagues off by the humans', so not sent as one to draw
+
     const joined = await guest.evaluate(() => {
         const { game } = window.pellagos;
         const me = game.battle.actor(game.me);
 
-        return { me: game.me, team: me.team, players: [...game.host.players.keys()].sort(), drawn: game.avatars.has("player") && game.avatars.has(game.me), start: game.world.start.race };
+        return { me: game.me, team: me.team, players: [...game.host.players.keys()].sort(), drawn: game.avatars.has(game.me), hostDrawn: game.avatars.has("player"), start: game.world.start.race };
     });
 
-    expect(joined).toEqual({ me: "guest-1", team: "elf", players: ["guest-1", "player"], drawn: true, start: "human" });
+    expect(joined).toEqual({ me: "guest-1", team: "elf", players: ["guest-1", "player"], drawn: true, hostDrawn: false, start: "human" });
 
     // The host's told, and has them in the world, where the guest's copy has them
     await expect(host.locator("#banner")).toContainText("Syl has come into the world, of the Elves.", { timeout: 30000 });
@@ -535,8 +537,9 @@ test("a guest taken over upstairs in Wenches and Ale from another device starts 
     })).toBeGreaterThan(0);
     expect(await host.evaluate(() => window.pellagos.game.battle.actors.filter(({ kind, map }) => kind === "folk" && map !== "taproom" && map !== "upstairs").length)).toBeGreaterThan(10);
 
-    // On the second: taken over, upstairs, the room shown; the tavern's twelve dressed as it loads,
-    // and a while later still no one else's folk
+    // On the second: taken over, upstairs, the room shown; the five there of the tavern's twelve
+    // dressed (those on the floor below aren't sent till they're gone down to), and a while
+    // later still no one else's folk
     await second.goto(`/?join=${code}`);
     await second.locator("#join").getByRole("button", { name: "Join", exact: true }).click();
     await playing(second, null, LONGER);
@@ -549,7 +552,7 @@ test("a guest taken over upstairs in Wenches and Ale from another device starts 
 
             return { map: game.battle.actor(game.me).map, shown: game.mapId, room: game.interiors.get("upstairs")?.object.visible ?? false, town: game.town.object.visible, folk: folk.map(({ map }) => map).sort() };
         });
-    const tavern = [...Array(7).fill("taproom"), ...Array(5).fill("upstairs")];
+    const tavern = Array(5).fill("upstairs");
 
     await expect.poll(seen, { timeout: 60000 }).toEqual({ map: "upstairs", shown: "upstairs", room: true, town: false, folk: tavern });
     await second.waitForTimeout(10000);
@@ -752,14 +755,14 @@ test("two players side by side trade face to face: one asks, the other says yes,
     await expect(host.locator(".pack-title")).toHaveText("Pack");
 
     for (const page of [host, guest]) {
+        // (In the host's world, both; in the guest's, their own: what another has isn't sent them)
         const held = await page.evaluate(() => {
-            const players = window.pellagos.game.host.players;
-            const [mine, theirs] = [players.get("player").progress, players.get("guest-1").progress];
+            const { game } = window.pellagos;
 
-            return [mine.gold, mine.held("wolfPelt"), theirs.gold, theirs.held("wolfPelt")];
+            return Object.fromEntries((game.viewed ? [game.me] : ["player", "guest-1"]).map((id) => [id, [game.host.players.get(id).progress.gold, game.host.players.get(id).progress.held("wolfPelt")]]));
         });
 
-        expect(held).toEqual([10, 2, 30, 0]);
+        expect(held).toEqual(page === host ? { player: [10, 2], "guest-1": [30, 0] } : { "guest-1": [30, 0] });
     }
 
     expect(await sentAgain(guest)).toBe(0);
@@ -1981,7 +1984,7 @@ test("Nanny Mode by a player's own choice (the scaling plan's 6B-18): Bryn switc
     await guestContext.close();
 });
 
-test("two players walk about a while: the joined copy's checked against the host's every fifth of a second and never drifts; the guest's hero drawn going at once; what's sent measured", async ({ ownBrowser: browser }) => {
+test("two players walk about a while in a world hosted as Classic (the backup): the joined copy's checked against the host's every fifth of a second and never drifts; the guest's hero drawn going at once; what's sent measured", async ({ ownBrowser: browser }) => {
     const hostContext = await browser.newContext();
     const guestContext = await browser.newContext();
     const host = await hostContext.newPage();
@@ -1990,6 +1993,8 @@ test("two players walk about a while: the joined copy's checked against the host
     await cheaply(host, guest);
     // (The guest's debug overlay shown: how the link's going)
     await guest.addInitScript(() => localStorage.setItem("pellagos.settings", JSON.stringify({ quality: "low", renderScale: 0.5, shadows: false, debug: true })));
+    // (The backup, lockstep: the host's Classic switched on)
+    await host.addInitScript(() => localStorage.setItem("pellagos.settings", JSON.stringify({ quality: "low", renderScale: 0.5, shadows: false, classicHosting: true })));
 
     for (const page of [host, guest]) {
         page.on("pageerror", (error) => {
@@ -2137,7 +2142,8 @@ test("two players walk about a while: the joined copy's checked against the host
     await guestContext.close();
 });
 
-test("a world joined in the thick of an invasion: the guest's game holds no more of its soldiers in full than there's room for, the rest drawn in their crowds as their figures are made, the fallen never dressed; the figures of the kinds of those near her made while she loads, so they're seen from the first frame; and only Wenches and Ale's floors built, though the world comes with others' plans", async ({ ownBrowser: browser }) => {
+for (const classic of [false, true]) {
+test(`${classic ? "hosted as Classic (the backup), " : ""}a world joined in the thick of an invasion: the guest's game holds no more of its soldiers in full than there's room for, the rest drawn in their crowds as their figures are made, the fallen never dressed; the figures of the kinds of those near her made while she loads, so they're seen from the first frame; and only Wenches and Ale's floors built, though the world comes with others' plans`, async ({ ownBrowser: browser }) => {
     const hostContext = await browser.newContext();
     const guestContext = await browser.newContext();
     const host = await hostContext.newPage();
@@ -2146,6 +2152,10 @@ test("a world joined in the thick of an invasion: the guest's game holds no more
     // (Both on Low, as the iPhone that let the game's tab go joining such a world was: 132 of its
     // soldiers dressed in full before the first frame, 582 MB, and 59 buildings' floors, 87 MB)
     await cheaply(host, guest);
+
+    if (classic) {
+        await host.addInitScript(() => localStorage.setItem("pellagos.settings", JSON.stringify({ quality: "low", renderScale: 0.5, shadows: false, classicHosting: true })));
+    }
 
     for (const page of [host, guest]) {
         page.on("pageerror", (error) => {
@@ -2295,6 +2305,7 @@ test("a world joined in the thick of an invasion: the guest's game holds no more
     await hostContext.close();
     await guestContext.close();
 });
+}
 
 test("two players in a party on the maps: what each had found before is the other's as they join, told; on the minimap the other's a dot in their own colour, as on their icon, and far off a badge at its edge with their initial and an arrow the way they are, tapped to say who and where; on the world map a pin with their name", async ({ ownBrowser: browser }) => {
     const hostContext = await browser.newContext();
@@ -2366,20 +2377,20 @@ test("two players in a party on the maps: what each had found before is the othe
 
     // (In each world, the host's and the guest's: told, if it isn't so, what that world has of it,
     // Ada's and Bryn's maps there, the party each is in and how often the guest's been sent the
-    // world again)
-    for (const [whose, page] of [
-        ["the host's", host],
-        ["the guest's", guest],
+    // world again. The guest's has Bryn's own map alone: Ada's isn't sent it, only the two of a party)
+    for (const [whose, page, has] of [
+        ["the host's", host, /"ada":true,"bryn":true,"parties":\["([^"]+)","\1"\]/],
+        ["the guest's", guest, /"ada":null,"bryn":true,"parties":\["([^"]+)","\1"\]/],
     ]) {
         const there = () =>
             page.evaluate(([x, y]) => {
                 const { game } = window.pellagos;
-                const been = (id) => game.host.players.get(id)?.explored.visitedAt(x, y) ?? null;
+                const been = (id) => game.host.players.get(id)?.explored?.visitedAt(x, y) ?? null;
 
                 return JSON.stringify({ ada: been("player"), bryn: been("guest-1"), parties: [game.host.partyIds?.get("player") ?? null, game.host.partyIds?.get("guest-1") ?? null], sentAgain: game.remote?.resyncs ?? null });
             }, far);
 
-        await expect.poll(there, { message: `Bryn's land on Ada's map in ${whose} world`, timeout: 30000, intervals: [250] }).toMatch(/"ada":true/);
+        await expect.poll(there, { message: `Bryn's land on Ada's map in ${whose} world`, timeout: 30000, intervals: [250] }).toMatch(has);
     }
 
     expect(await host.evaluate(([x, y]) => window.pellagos.game.explored.visitedAt(x, y), far)).toBe(true);
@@ -2477,7 +2488,12 @@ test("a request shared with the party from the journal: in a party, each request
                 .get("player")
                 .standing.take({ kind: "bounty", title: "Thin their numbers", from: { id: "reeve", name: "Ann Hale", title: "Reeve", town: town.id, townName: town.name, post: "hall" }, given: 0, state: "open", count: 2, key: "orc", target: { realm: "orc", need: 4 }, text: "Bring down 4 of the orcs.", until: 999, reward: { standing: 28, gold: 16 } });
         },
-        () => window.pellagos.game.host.war.hostile("human", "orc") && window.pellagos.game.host.players.get("player").standing.requests.some(({ title }) => title === "Thin their numbers"),
+        // (What the host carries is the host's to know: the guest's is sent the war alone)
+        () => {
+            const { game } = window.pellagos;
+
+            return game.host.war.hostile("human", "orc") && (game.viewed || game.host.players.get("player").standing.requests.some(({ title }) => title === "Thin their numbers"));
+        },
         home,
     );
 
@@ -2680,7 +2696,7 @@ test("a duel between two players: asked from the Players tab, the other's asked 
     await guestContext.close();
 });
 
-test("a world opened to others with Classic off: its guest's sent views and no copy of the world, walks where they tap and is seen walking by the host, and sees the host walk; Classic put back, the world's opened again as it always was", async ({ ownBrowser: browser }) => {
+test("a world opened to others: its guest's sent views and no copy of the world, walks where they tap and is seen walking by the host, and sees the host walk; Classic, the backup, switched on and off again with nobody in, each opens it anew; switched on with a guest in, the next time it's opened", async ({ ownBrowser: browser }) => {
     const hostContext = await browser.newContext();
     const guestContext = await browser.newContext();
     const host = await hostContext.newPage();
@@ -2703,23 +2719,27 @@ test("a world opened to others with Classic off: its guest's sent views and no c
     const invite = host.locator("#invite");
     const classic = invite.locator("#inviteclassic");
 
-    // Classic to start with, as it always was
+    // By views to start with
     await expect(invite.locator("#invitecode")).toHaveText(/^[A-Z]{4}$/, { timeout: 15000 });
-    await expect(classic).toBeChecked();
-    expect(await host.evaluate(() => window.pellagos.together.netcode)).toBe("lockstep");
-
-    const first = await invite.locator("#invitecode").textContent();
-
-    // Off, with nobody else in it: opened again, by views, under another code; and kept for this device
-    await invite.locator("#inviteclassicoption").click();
     await expect(classic).not.toBeChecked();
-    await expect.poll(() => host.evaluate(() => window.pellagos.together?.netcode ?? null), { timeout: 30000 }).toBe("replicated");
-    await expect(invite.locator("#invitecode")).toHaveText(/^[A-Z]{4}$/, { timeout: 15000 });
+    expect(await host.evaluate(() => window.pellagos.together.netcode)).toBe("replicated");
 
-    const code = await invite.locator("#invitecode").textContent();
+    const codes = [await invite.locator("#invitecode").textContent()];
 
-    expect(code).not.toBe(first);
-    expect(await host.evaluate(() => JSON.parse(localStorage.getItem("pellagos.settings")).hostClassic)).toBe(false);
+    // The backup on, with nobody else in it, and off again: opened anew each time, under another
+    // code; and kept for this device
+    for (const [on, netcode] of [[true, "lockstep"], [false, "replicated"]]) {
+        await invite.locator("#inviteclassicoption").click();
+        await expect(classic).toBeChecked({ checked: on });
+        await expect.poll(() => host.evaluate(() => window.pellagos.together?.netcode ?? null), { timeout: 30000 }).toBe(netcode);
+        await expect(invite.locator("#invitecode")).toHaveText(/^[A-Z]{4}$/, { timeout: 15000 });
+        codes.push(await invite.locator("#invitecode").textContent());
+        expect(await host.evaluate(() => JSON.parse(localStorage.getItem("pellagos.settings")).classicHosting)).toBe(on);
+    }
+
+    const code = codes.at(-1);
+
+    expect(new Set(codes).size).toBe(3);
     expect(await host.evaluate(() => ({ netcode: window.pellagos.game.hosting.session.netcode, views: window.pellagos.game.hosting.views.mode }))).toEqual({ netcode: "replicated", views: "on" });
     await invite.getByRole("button", { name: "Back to the game" }).click();
 
@@ -2776,7 +2796,7 @@ test("a world opened to others with Classic off: its guest's sent views and no c
     await expect.poll(async () => Math.hypot((await has()).host[0] - came.host[0], (await has()).host[1] - came.host[1]), { timeout: 60000 }).toBeGreaterThan(4);
     expect((await has()).frames).toBeGreaterThan(came.frames + 10);
 
-    // Classic put back with the guest in: for the next time, said so, and nothing changes now
+    // Classic switched on with the guest in: for the next time, said so, and nothing changes now
     await host.locator("#menubutton").click();
     await host.locator("#invitebutton").click();
     await expect(invite.locator("#invitecode")).toHaveText(code);
@@ -2786,7 +2806,7 @@ test("a world opened to others with Classic off: its guest's sent views and no c
     await expect(invite.locator("#invitecode")).toHaveText(code);
     expect(await host.evaluate(() => window.pellagos.together.netcode)).toBe("replicated");
 
-    // Closed and opened again: Classic, as it always was
+    // Closed and opened again: Classic
     await invite.getByRole("button", { name: "Close the world to others" }).click();
     await host.locator("#menubutton").click();
     await host.locator("#invitebutton").click();

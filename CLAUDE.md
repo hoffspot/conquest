@@ -48,12 +48,14 @@ Others contribute too, so a green pull request can go stale (contribution.md, se
 
 ## Multiplayer: two netcodes side by side
 
-Lockstep and the replicated views ship together until the plan's gates say otherwise
+Every world is played replicated, and lockstep is kept as the backup (the owner's ruling, 29
+December 2026): the server's `worldsPlayed` setting and a hosted world's Classic switch back to
+it. Nothing of lockstep is deleted but on the owner's word, and it must go on working
 (`generated/multiplayer_scaling_plan.md`; contribution.md, section 3, the version numbers):
 
 - Never use a name again: a message's kind or field, a refusal's reason, a name in `speaks`, a
   world's or the server's setting.
-- Everything new is behind a switch that defaults to today's behaviour, and every switch has an
+- Everything else new is behind a switch that defaults to today's behaviour, and every switch has an
   expiry test that fails after its date.
 - A new message kind or field needs no `NET_VERSION` bump only if it's additive and opted into,
   as contribution.md says; anything else bumps it. `VIEW_VERSION` moves only with a view
@@ -61,8 +63,7 @@ Lockstep and the replicated views ship together until the plan's gates say other
 - A change to what's replicated changes lockstep's op and the view's schema together.
 - No pull request for replication bumps `SNAPSHOT_VERSION`.
 - A change to the transport is tested in both netcodes.
-- No world takes more than 8 players until the replicated netcode exists (the owner's decision):
-  no setting may raise that. The rule for passing 8, and the test that pins the cap, are
+- No world takes more than 8 players till the owner signs gate (b): no setting may raise that. The rule for passing 8, and the test that pins the cap, are
   `server/access/cap.js` and `test/cap.test.js` (the plan's 3-33): change them together.
 
 ## Capture Critical Testing Data: keep its list to what's outstanding
