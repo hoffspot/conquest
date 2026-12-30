@@ -129,8 +129,9 @@ export class Controller {
         /** How fast the parts have come (bytes/s, smoothed; null till one has). */
         this.throughput = null;
 
-        /** When the next part may go (ms). */
+        /** When the next part may go (ms); and the last gone: from when it's counted (ms), and its bytes. */
         this.next = -Infinity;
+        this.gone = null;
     }
 
     /** Playing together, or alone again. Starting to play together, no faster than together's start. */
@@ -179,7 +180,20 @@ export class Controller {
         const speed = bytes / (ms / 1000);
 
         this.throughput = this.throughput === null ? speed : this.throughput + (speed - this.throughput) / 4;
+
+        // (Alone, no round trips are heard to add to the rate: it follows what the link carries, up
+        // to the rate it began at. One part held up, a link lost a moment, slowed everything after it
+        // to the least for good)
+        if (!this.together) {
+            this.rate = PACING.start.alone;
+        }
+
         this.#cap();
+
+        // (And the part last gone spaced by the rate as it is now: not a slow one's long wait still)
+        if (!this.together && this.gone) {
+            this.next = Math.min(this.next, this.gone.at + (this.gone.bytes / this.rate) * 1000);
+        }
     }
 
     // Never over its share of what the link's carried, nor under the least
@@ -209,7 +223,8 @@ export class Controller {
 
     /** A part of `bytes` gone at `at`: the next spaced after it, to keep to the rate. */
     sent(at, bytes) {
-        this.next = Math.max(this.next, at) + (bytes / this.rate) * 1000;
+        this.gone = { at: Math.max(this.next, at), bytes };
+        this.next = this.gone.at + (bytes / this.rate) * 1000;
     }
 }
 

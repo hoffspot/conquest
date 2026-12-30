@@ -250,6 +250,38 @@ describe("the downloader's controller", () => {
         assert.deepEqual(fetcher.quiet, []);
     });
 
+    it("alone, follows what the link carries up again as well as down: a part held up half a minute doesn't slow all that come after it", () => {
+        const controller = new Controller();
+
+        controller.sent(0, 256 * KB);
+        controller.delivered({ bytes: 256 * KB, ms: 30000 });
+        assert.equal(controller.rate, PACING.least);
+
+        // (The next as quick as the link is: the rate back to what it began at, no faster, and the
+        // one after it spaced by that, not by the slow one's)
+        controller.sent(30000, 256 * KB);
+        assert.equal(controller.wait(30000), 16000);
+        controller.delivered({ bytes: 256 * KB, ms: 20 });
+        assert.equal(controller.rate, PACING.start.alone);
+        assert.equal(controller.wait(30000), 250);
+
+        // (A link that's truly slow is kept to its share, as ever)
+        const slow = new Controller();
+
+        for (let k = 0; k < 10; k++) {
+            slow.delivered({ bytes: 100 * KB, ms: 1000 });
+        }
+
+        assert.equal(slow.rate, 80 * KB);
+
+        // (Playing together, only the round trips add to it)
+        const together = new Controller({ together: true });
+
+        together.delivered({ bytes: 256 * KB, ms: 30000 });
+        together.delivered({ bytes: 256 * KB, ms: 20 });
+        assert.equal(together.rate, PACING.least);
+    });
+
     it("sizes parts by what the link carries in a moment playing together, the largest alone; and spaces them to keep to the rate", () => {
         const together = new Controller({ together: true });
 
