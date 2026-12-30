@@ -110,6 +110,21 @@ describe("an invasion about to come due (core/host.js soon `ways`)", () => {
         assert.deepEqual(host.soon().ways, [], "none with one on");
     });
 
+    it("is looked for past the players whose time in towns isn't known (in a copy of someone else's world, another's isn't told: core/viewing.js)", () => {
+        const { host } = cityWith(SOON.invasion - 1000);
+        const mine = host.players.get("p1");
+        const known = host.soon().ways;
+
+        assert.ok(known.length >= 2);
+        // (Another in the same town, met first, of whom only what they wear and wield is known)
+        host.players.clear();
+        host.players.set("p0", { ...mine, progress: { worn: () => [], wielded: () => null } });
+        host.players.set("p1", mine);
+        assert.deepEqual(host.soon().ways, known);
+        host.players.delete("p1");
+        assert.deepEqual(host.soon().ways, []);
+    });
+
     it("has its tiles baked ahead by whoever makes the world, further off than anyone's reach: the step it comes in bakes none and makes no ground", async () => {
         const { world, host, navigation, overworld } = cityWith(SOON.invasion - 1000);
         const ahead = new Ahead(world, { host });
