@@ -284,7 +284,7 @@ export const MANIFEST = Object.freeze([
             ["js/core/variety.js", 1431, "b76cb33e16"],
             ["js/core/view.js", 26977, "eeb1a7baba"],
             ["js/core/viewfeed.js", 50273, "2294895b5d"],
-            ["js/core/viewing.js", 35663, "3fff5bcc4e"],
+            ["js/core/viewing.js", 36218, "0dead58360"],
             ["js/core/war/armies.js", 6415, "365228f2c5"],
             ["js/core/war/forts.js", 11737, "e322539893"],
             ["js/core/war/muster.js", 6984, "90a9625f87"],
