@@ -53,8 +53,14 @@ import { decode, encode } from "./wire.js";
  */
 export const VIEWING = Object.freeze({ kept: 60, late: 0.95, least: 2, most: 8 });
 
-/** How long a view asked for again goes unanswered before it's asked for again (ms). */
+/**
+ * How long a view asked for again goes unanswered before it's asked for again (ms); and the most
+ * of that one look between steps counts for, however long since the last: a page busy with a frame
+ * of its own (a slow device's first, seconds long) hears nothing meanwhile, and the answer it has
+ * yet to hear isn't the world's silence.
+ */
 export const VIEW_ASKS = 3000;
+const ASK_LOOK = 250;
 
 /**
  * What it says of the frames it takes, and keeps of how they come (the scaling plan's 3-27):
@@ -98,11 +104,14 @@ export class Viewing extends Joining {
 
     #sinceLook = 0;
 
-    // Its view asked for again and not yet told anew (resync), and when it was asked for; and
-    // whether everyone's still to be put where they are, a view told again (#again)
+    // Its view asked for again and not yet told anew (resync), how long it's waited for that (ms:
+    // ASK_LOOK), and when it last looked; and whether everyone's still to be put where they are, a
+    // view told again (#again)
     #stale = false;
 
-    #askedAt = 0;
+    #unanswered = 0;
+
+    #lookedAt = 0;
 
     #placing = false;
 
@@ -474,7 +483,8 @@ export class Viewing extends Joining {
             this.#frames = [];
             this.#took = [];
             this.#stale = true;
-            this.#askedAt = this.clock();
+            this.#unanswered = 0;
+            this.#lookedAt = this.clock();
         }
 
         super.resync();
@@ -651,9 +661,16 @@ export class Viewing extends Joining {
      */
     step() {
         // (Its view asked for again and not yet answered: asked again after a while)
-        if (this.#stale && this.clock() - this.#askedAt >= VIEW_ASKS) {
-            this.#askedAt = this.clock();
-            this.send(encode({ kind: "again" }));
+        if (this.#stale) {
+            const now = this.clock();
+
+            this.#unanswered += Math.min(ASK_LOOK, now - this.#lookedAt);
+            this.#lookedAt = now;
+
+            if (this.#unanswered >= VIEW_ASKS) {
+                this.#unanswered = 0;
+                this.send(encode({ kind: "again" }));
+            }
         }
 
         const heard = this.#stepped();
