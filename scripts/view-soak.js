@@ -32,9 +32,10 @@
 //                  the server's `feedPace` setting: the summary and who's come held to so many
 //                  bytes a second for each player (as it ships, so what's played without this),
 //                  or a frame's worth a frame
-//     --feed-thread own
+//     --feed-thread own | world
 //                  the server's `feedThread` setting: the frames made on a thread of their own
-//                  (server/feed-worker.js; the scaling plan's 4-12)
+//                  (server/feed-worker.js; the scaling plan's 4-12; as it ships, so what's
+//                  played without this), or on the world's own thread
 //
 // With more in a world than a world takes (8), the server is opened with that limit raised, as
 // the world server's soak raises it: an option of WorldServer.open, which no setting or request
@@ -66,6 +67,8 @@ export const VIEW_SOAK = Object.freeze({
     // long (ms) and asks again, this many times at the most
     wait: 2000,
     waits: 90,
+    // How long the first in has to be welcomed and make their copy of the ground (ms)
+    made: 60000,
     // A join storm (--storm): how long the world's left to settle with everyone in before it
     // (`settle`, ms: their ground made), how long those of the storm are out (`gone`), the time
     // they all say hello again within (`over`), how long each has to be sent a frame (`back`),
@@ -144,6 +147,13 @@ async function playViews({ port, world, key, players, fights, strangers = false 
         }
 
         bots.push(one);
+
+        // (The rest once the first has made their copy of the ground, as a game does as it loads:
+        // it holds this process for seconds, more on a busy machine, and one being let in
+        // meanwhile had their call given up on, "unreachable")
+        for (const until = performance.now() + VIEW_SOAK.made; worlds.size === 0 && !one.closed && performance.now() < until; ) {
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        }
     }
 
     // A join storm (--storm): everyone but the first (who keeps the world going) out, and, `gone`

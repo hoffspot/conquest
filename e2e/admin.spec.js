@@ -783,7 +783,7 @@ test("Capture Critical Testing Data: the runs development's waiting on listed wi
     await expect(panel.locator('tr[data-critical="views-flat-out"]')).toContainText("The view feed, flat out");
     await expect(panel.locator('tr[data-critical="views-flat-out"]')).toContainText("Wanted: What the view feed costs a step");
     await expect(panel.locator('tr[data-critical="gate-baseline"]')).toContainText("Why: Gate (a)'s first condition.");
-    await expect(panel.locator('tr[data-critical="worst-second-paced"]')).toContainText("25 players from views alone for 120 minutes, starting fights, the summary and arrivals paced by the second");
+    await expect(panel.locator('tr[data-critical="worst-second-paced"]')).toContainText("25 players from views alone for 120 minutes, starting fights, their views made on a thread of their own, the summary and arrivals paced by the second");
     await expect(panel.locator('tr[data-critical="worst-second-paced"]')).toContainText("about 2 hours; a performance run; waited on since 2026-12-23");
     await expect(rows.locator("td:last-child")).toHaveText(["Not yet", "Not yet", "Not yet"]);
     await expect(panel.locator("#copycritical")).toHaveCount(0);
@@ -805,7 +805,7 @@ test("Capture Critical Testing Data: the runs development's waiting on listed wi
     await expect(panel.locator("#criticallast")).toContainText("Last captured", { timeout: 30000 });
     await expect(rows.locator("td:last-child")).toHaveText(["Noted", "Passed", "Passed"]);
     expect(played.map(([script]) => script)).toEqual(["view-budget.js", "load.js", "view-soak.js"]);
-    expect(played[2]).toEqual(["view-soak.js", "--players", "25", "--minutes", "120", "--fights", "--feed-pace", "second", "--report-bytes"]);
+    expect(played[2]).toEqual(["view-soak.js", "--players", "25", "--minutes", "120", "--fights", "--feed-thread", "own", "--feed-pace", "second", "--report-bytes"]);
     await expect(page.locator('#servertestresults tr[data-test="load-gate"]')).toContainText("The baseline: this run, kept as this computer's first");
     await expect(page.locator('#servertestresults tr[data-test="view-budget"]')).toContainText("Noted");
     await panel.locator("#copycritical").click();
@@ -895,13 +895,14 @@ test("Performance: the soak asked for on the page (its players, minutes and the 
     await form.locator('[name="players"]').fill("60");
     await form.locator('[name="minutes"]').fill("6");
     await form.locator('[name="oneTown"]').check();
-    await form.locator('[name="feedThread"]').selectOption("own");
+    await expect(form.locator('[name="feedThread"]')).toHaveValue("own");
+    await form.locator('[name="feedThread"]').selectOption("world");
     await form.getByRole("button", { name: "Run the soak" }).click();
-    await expect(tab.locator("#performancegoing")).toContainText("Going: 60 players from views alone for 6 minutes, starting fights, all in one town, their views made on a thread of their own");
+    await expect(tab.locator("#performancegoing")).toContainText("Going: 60 players from views alone for 6 minutes, starting fights, all in one town, their views made on the world's own thread");
     await expect(tab.locator("#performancelines")).toContainText("60 players in, each sent views");
     await expect(tab.locator("progress")).toBeVisible();
     await expect(tab.getByRole("button", { name: "Stop" })).toBeVisible();
-    expect(asked).toEqual(["--players", "60", "--minutes", "6", "--fights", "--one-town", "--feed-thread", "own", "--feed-pace", "second", "--report-bytes"]);
+    expect(asked).toEqual(["--players", "60", "--minutes", "6", "--fights", "--one-town", "--feed-thread", "world", "--feed-pace", "second", "--report-bytes"]);
 
     // Ended: its run listed and shown of itself, with its statistics
     await expect.poll(() => Boolean(release)).toBe(true);

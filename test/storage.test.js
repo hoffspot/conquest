@@ -163,6 +163,30 @@ describe("the server's settings (server/storage/settings.js)", () => {
         assert.throws(() => again.get("relayLimit"), /no setting called "relayLimit"/);
     });
 
+    it("lets go of the two switches kept as they first shipped, the pace and the views' own thread, so a server that had them written in takes what ships now; and of nothing chosen since", async () => {
+        const folder = await scratch();
+        const file = path.join(folder, "server.json");
+        const copied = [];
+
+        // (An older server's: every default written in, as it was)
+        await writeFile(file, JSON.stringify({ configVersion: 1, writtenBy: "2.0.3405", port: 9100, feedPace: "frame", feedThread: "world", saveEvery: "half-turn", relayLimit: 12 }));
+
+        const settings = await Settings.open(file, { beforeMoving: async (at) => copied.push(at) });
+
+        assert.deepEqual([settings.get("feedPace"), settings.get("feedThread")], [SETTINGS.feedPace.default, SETTINGS.feedThread.default]);
+        assert.deepEqual([settings.get("feedPace"), settings.get("feedThread")], ["second", "own"]);
+        assert.deepEqual([settings.get("port"), settings.get("saveEvery"), (await readJSON(file)).relayLimit], [9100, "half-turn", 12], "(the rest as kept)");
+        assert.deepEqual(copied, [file], "a copy of it made first");
+        assert.deepEqual([(await readJSON(file)).configVersion, (await readJSON(file)).feedThread], [CONFIG_VERSION, "own"]);
+
+        // (Chosen since: kept)
+        await settings.change({ feedPace: "frame", feedThread: "world" });
+
+        const again = await Settings.open(file);
+
+        assert.deepEqual([again.get("feedPace"), again.get("feedThread")], ["frame", "world"]);
+    });
+
     it("fills in a setting added since, with its default; refuses a file with a value its setting can't have, or that isn't JSON", async () => {
         const folder = await scratch();
         const file = path.join(folder, "server.json");

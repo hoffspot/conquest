@@ -2452,29 +2452,29 @@ describe("a trade kept whole (the scaling plan's 6D-3; server/world-worker.js, s
 });
 
 describe("where a world's views are made (the server's feedThread setting; the scaling plan's 4-12)", () => {
-    it("is the world's own thread as it ships; set to a thread of their own, a world started after takes it, and one going already is as it was", async () => {
+    it("is a thread of their own as it ships (the owner's ruling, 30 December 2026); set to the world's own, a world started after takes it, and one going already is as it was", async () => {
         const server = await serve();
 
-        assert.equal(server.settings.get("feedThread"), "world");
+        assert.equal(server.settings.get("feedThread"), "own");
 
         const first = await server.createWorld({ name: "Onewick", race: "human", seed: 3 });
 
         await server.manage.start(first.world);
         await until(() => server.registry.lifeOf(first.world).state?.feedThread, "its thread to say where its views are made");
-        assert.equal(server.registry.lifeOf(first.world).state.feedThread, "world");
+        assert.equal(server.registry.lifeOf(first.world).state.feedThread, "own");
 
         assert.equal((await server.settings.change({ feedThread: "shared" })).ok, false, "(only what it knows of)");
-        assert.equal((await server.settings.change({ feedThread: "own" })).ok, true);
+        assert.equal((await server.settings.change({ feedThread: "world" })).ok, true);
 
         const second = await server.createWorld({ name: "Twowick", race: "human", seed: 4 });
 
         await server.manage.start(second.world);
         await until(() => server.registry.lifeOf(second.world).state?.feedThread, "its thread to say where its views are made");
-        assert.equal(server.registry.lifeOf(second.world).state.feedThread, "own");
-        assert.equal(server.registry.lifeOf(first.world).state.feedThread, "world", "(one going already is as it was till it's next started)");
+        assert.equal(server.registry.lifeOf(second.world).state.feedThread, "world");
+        assert.equal(server.registry.lifeOf(first.world).state.feedThread, "own", "(one going already is as it was till it's next started)");
 
         // (And set aside with its feed's thread running: closed as any world)
-        await server.manage.setAside(second.world);
+        await server.manage.setAside(first.world);
     });
 });
 

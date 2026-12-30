@@ -32,9 +32,10 @@
 //     --one-town   everyone human, in the humans' town
 //     --tunnel     everyone comes in through the tunnel listener (world-server.js listenTunnel:
 //                  where Tailscale Funnel brings the internet), so as the internet's, not home's
-//     --feed-thread own
+//     --feed-thread own | world
 //                  the server's `feedThread` setting: the views made on a thread of their own
-//                  (server/feed-worker.js; the scaling plan's 4-12), where they're made at all
+//                  (server/feed-worker.js; the scaling plan's 4-12; as it ships, so what's
+//                  played without this) or on the world's own thread, where they're made at all
 //     --replication dark
 //                  the server's `replication` setting dark: each player's views made and counted
 //                  beside lockstep, never sent (core/viewfeed.js; the scaling plan's 3-14). The
@@ -597,7 +598,7 @@ export async function soakServer({ seed = 2, minutes = 120, players: count = 8, 
             await server.settings.change({ replication: replication ?? "dark" });
         }
 
-        // (And made on a thread of their own, if that's asked: the server's feedThread)
+        // (And made where that's asked: the server's feedThread, a thread of their own if it isn't)
         if (feedThread) {
             await server.settings.change({ feedThread });
         }

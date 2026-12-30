@@ -32,8 +32,9 @@ export const PERFORMANCE = Object.freeze({
     players: Object.freeze({ least: 2, most: 100, usual: 25 }),
     minutes: Object.freeze({ least: 1, most: 120, usual: 10 }),
     feedThreads: Object.freeze(["world", "own"]),
+    // (Where a run's views are made, and its pace, unless it's asked another: the server's own, as it ships)
+    feedThread: "own",
     feedPaces: Object.freeze(["frame", "second"]),
-    // (The pace a run's given unless it's asked another: the server's own, as it ships)
     feedPace: "second",
     lines: 12,
     said: 20000,
@@ -61,7 +62,7 @@ const whole = (value, { least, most, usual }) => {
  * sure of: { players, minutes, fights, oneTown, feedThread, feedPace }. Throws if any isn't one it takes.
  */
 export function performanceOptions(asked = {}) {
-    const feedThread = asked?.feedThread ?? PERFORMANCE.feedThreads[0];
+    const feedThread = asked?.feedThread ?? PERFORMANCE.feedThread;
 
     if (!PERFORMANCE.feedThreads.includes(feedThread)) {
         throw new Error("That's not somewhere the views can be made.");
@@ -77,10 +78,10 @@ export function performanceOptions(asked = {}) {
 }
 
 /** The soak's arguments for a run's options (performanceOptions'). */
-export const performanceArgs = ({ players, minutes, fights, oneTown, feedThread, feedPace }) => ["--players", players, "--minutes", minutes, ...(fights ? ["--fights"] : []), ...(oneTown ? ["--one-town"] : []), ...(feedThread === "own" ? ["--feed-thread", "own"] : []), "--feed-pace", feedPace, "--report-bytes"];
+export const performanceArgs = ({ players, minutes, fights, oneTown, feedThread, feedPace }) => ["--players", players, "--minutes", minutes, ...(fights ? ["--fights"] : []), ...(oneTown ? ["--one-town"] : []), "--feed-thread", feedThread, "--feed-pace", feedPace, "--report-bytes"];
 
 /** A run's options in words. */
-export const performanceTitle = ({ players, minutes, fights, oneTown, feedThread, feedPace }) => `${players} players from views alone for ${minutes} minute${minutes === 1 ? "" : "s"}${fights ? ", starting fights" : ""}${oneTown ? ", all in one town" : ""}${feedThread === "own" ? ", their views made on a thread of their own" : ""}${feedPace === "second" ? ", the summary and arrivals paced by the second" : ", the summary and arrivals as fast as each link takes them"}`;
+export const performanceTitle = ({ players, minutes, fights, oneTown, feedThread, feedPace }) => `${players} players from views alone for ${minutes} minute${minutes === 1 ? "" : "s"}${fights ? ", starting fights" : ""}${oneTown ? ", all in one town" : ""}${feedThread === "own" ? ", their views made on a thread of their own" : ", their views made on the world's own thread"}${feedPace === "second" ? ", the summary and arrivals paced by the second" : ", the summary and arrivals as fast as each link takes them"}`;
 
 const finite = (value) => (Number.isFinite(value) ? value : null);
 const round = (value, digits = 2) => (Number.isFinite(value) ? Math.round(value * 10 ** digits) / 10 ** digits : null);
@@ -312,7 +313,7 @@ export class PerformanceRunner {
         const state = this.state;
 
         return {
-            limits: { players: PERFORMANCE.players, minutes: PERFORMANCE.minutes, feedThreads: [...PERFORMANCE.feedThreads], feedPaces: [...PERFORMANCE.feedPaces], feedPace: PERFORMANCE.feedPace },
+            limits: { players: PERFORMANCE.players, minutes: PERFORMANCE.minutes, feedThreads: [...PERFORMANCE.feedThreads], feedThread: PERFORMANCE.feedThread, feedPaces: [...PERFORMANCE.feedPaces], feedPace: PERFORMANCE.feedPace },
             going: Boolean(state),
             now: state && { options: state.options, title: state.title, started: new Date(state.started).toISOString(), by: state.by, minutes: state.options.minutes, lines: [...state.lines], stopping: state.stopped },
         };

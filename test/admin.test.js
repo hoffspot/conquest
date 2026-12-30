@@ -1099,7 +1099,7 @@ describe("the management page's Capture Critical Testing Data (server/criticalte
 
         // (Each played as listed: a server test by its script, the soak as asked for; the gate given the server's folder for its baseline)
         assert.equal(played.length, LISTED.length);
-        assert.deepEqual(played.find(([script]) => script === "view-soak.js"), ["view-soak.js", "--players", "25", "--minutes", "120", "--fights", "--feed-pace", "second", "--report-bytes"]);
+        assert.deepEqual(played.find(([script]) => script === "view-soak.js"), ["view-soak.js", "--players", "25", "--minutes", "120", "--fights", "--feed-thread", "own", "--feed-pace", "second", "--report-bytes"]);
         assert.ok(played.find((one) => one.includes("--gate")).includes("--baseline-kept"));
 
         const after = (await call("GET", "/server/critical")).json;
