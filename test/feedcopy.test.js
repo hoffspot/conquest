@@ -9,7 +9,7 @@ import { Host } from "../client/js/core/host.js";
 import { Mirror } from "../client/js/core/mirror.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { decodeFrame, quantised, whoOf } from "../client/js/core/view.js";
-import { KNOWN, ViewFeed } from "../client/js/core/viewfeed.js";
+import { ENTERS, KNOWN, ViewFeed } from "../client/js/core/viewfeed.js";
 import { startFor } from "../client/js/core/worldplan/plan.js";
 import { apart } from "./apart.js";
 import { mismatches } from "./replicated.js";
@@ -221,6 +221,68 @@ describe("the view feed's copy of a world (core/feedtap.js, core/feedcopy.js)", 
         assert.equal(frames[0][0], 1);
         assert.deepEqual(JSON.parse(frames[0][1].sections.enters).map(([index, who]) => [index, who.id]), [[0, "me"], [1, "o1"]], "their own hero first");
         assert.deepEqual(JSON.parse(frames[0][1].sections.world), { p: [["rules", "", { pvp: "optin" }]], at: 0 }, "and the summary with it, none of it let go");
+    });
+
+    it("tells the first frame of everyone about, as the feed beside the world does, once the world's said what they're all drawn as: a game come into the thick of a fight, and one told its view again", () => {
+        const me = someone("me", 500, 500);
+        const crowd = Array.from({ length: 60 }, (_, k) => someone(`s${k}`, 505 + (k % 20), 505 + Math.floor(k / 20), { kind: "soldier" }));
+        const hosting = worldOf([me, ...crowd], [me]);
+
+        // (Each drawn as more than the battle knows of them, so asked of the world)
+        hosting.host.soldiers = new Map(crowd.map(({ id }) => [id, { id, town: "t1" }]));
+
+        const { tap, copy } = apart(hosting);
+        const beside = new ViewFeed(hosting);
+        const told = [];
+        const near = [];
+        const enters = (bytes) => JSON.parse(decodeFrame(bytes).sections.enters ?? "[]").map(([index, who, as]) => [index, who.id, as?.soldier?.town ?? null]);
+
+        tap.mode = beside.mode = "dark";
+        tap.pace = beside.pace = "second";
+        copy.feed.onFrame = (id, bytes) => told.push(enters(bytes));
+        beside.onFrame = (id, bytes) => near.push(enters(bytes));
+
+        for (let step = 0; step < 3; step++) {
+            tap.flush(step);
+            beside.flush(step);
+        }
+
+        assert.equal(near[0].length, 61);
+        assert.deepEqual(told[0], near[0], "the same people in it, at the same indexes, drawn as the same");
+
+        // (Told again when what only some are drawn as is still known: a few come since)
+        const late = Array.from({ length: 5 }, (_, k) => someone(`n${k}`, 501, 501 + k, { kind: "soldier" }));
+
+        hosting.host.battle.actors.push(...late);
+        late.forEach(({ id }) => hosting.host.soldiers.set(id, { id, town: "t1" }));
+        tap.shadow("me", true);
+        told.length = 0;
+
+        for (let step = 3; step < 6; step++) {
+            tap.flush(step);
+        }
+
+        assert.equal(told[0].length, 66, "everyone about in the first again");
+    });
+
+    it("waits so long and no longer for what everyone's drawn as: one never answered for holds no one's first frame for good", () => {
+        const me = someone("me", 500, 500);
+        const hosting = worldOf([me, ...Array.from({ length: 6 }, (_, k) => someone(`o${k}`, 505, 505 + k))], [me]);
+        const { tap, copy } = apart(hosting);
+        const { dress } = copy.feed;
+        const told = [];
+        let step = 0;
+
+        tap.mode = "dark";
+        copy.feed.dress = (actor) => (actor.id === "o3" ? undefined : dress(actor));
+        copy.feed.onFrame = (id, bytes) => told.push([step, JSON.parse(decodeFrame(bytes).sections.enters ?? "[]").map(([, who]) => who.id)]);
+
+        for (; step < ENTERS.wait + 10; step++) {
+            tap.flush(step);
+        }
+
+        assert.ok(told[0][0] >= ENTERS.wait && told[0][0] <= ENTERS.wait + 2, `the first at step ${told[0][0]}`);
+        assert.deepEqual([told[0][1][0], told[0][1].length, told[0][1].includes("o3")], ["me", 4, false], "those whose turn's before the one it can't draw yet: the rest wait with them, in their order");
     });
 
     it("lets go of everything on both sides when it's turned off or stopped, and begins a player again from nothing when their game asks", () => {

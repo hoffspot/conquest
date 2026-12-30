@@ -4137,8 +4137,8 @@ to its mobile network, or losing its signal a moment, needn't end the game:
     `summaries` (`core/summary.js` `SummaryTeller`) and `dress`. A tap (`core/feedtap.js`)
     given as a hosting's `views` says each step what the feed reads, and a copy
     (`core/feedcopy.js`) runs the same feed over that: on a thread of its own
-    (`server/feed-worker.js`) where the server's `feedThread` setting is `own`, and nowhere
-    as it ships. `test/viewing-apart.test.js` plays every test of a replicated world's link
+    (`server/feed-worker.js`) where the server's `feedThread` setting is `own`, as it
+    ships since 30 December 2026; a browser's own world makes them beside itself. `test/viewing-apart.test.js` plays every test of a replicated world's link
     through them.
   - **The welcome** (`Session`, `ViewFeed.welcome`): a game whose hello says `mode: "view"` is
     welcomed with its id, the world's seed and people, the step, whether the world's stopped,

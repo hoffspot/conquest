@@ -51,7 +51,7 @@ const SWITCHES = Object.freeze({
     "server keepAwakeWhen": "2027-12-03",
     // (How often a world's saved while it's played: each war turn as it ships, or twice a turn. 6D-7)
     "server saveEvery": "2027-12-05",
-    // (Where a world's views are made: on its own thread as it ships, or a thread of their own. 4-12)
+    // (Where a world's views are made: a thread of their own as it ships since 30 December 2026, the owner's ruling, or the world's own. 4-12)
     "server feedThread": "2027-12-08",
     // (How a world's summary and arrivals are paced: so many bytes a second as it ships since 25 December 2026, the owner's ruling, or a frame's worth a frame. Gate (b)'s worst second)
     "server feedPace": "2027-12-23",

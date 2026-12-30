@@ -15,10 +15,21 @@ import { exists, readJSON, writeJSON } from "./files.js";
 import { checkVersion, forward, SERVER_VERSION } from "./versions.js";
 
 /** The settings file's version: bump it, with a step in SETTINGS_STEPS, when one's renamed or comes to mean something else. */
-export const CONFIG_VERSION = 1;
+export const CONFIG_VERSION = 2;
 
-/** The steps that bring an older server's settings forward: [n] takes them from version n to n + 1 (and returns them). */
-export const SETTINGS_STEPS = Object.freeze({});
+/**
+ * The steps that bring an older server's settings forward: [n] takes them from version n to n + 1 (and returns them).
+ *
+ * A server's file has every setting in it, its default written in as the setting's added. So a
+ * default changed later reaches no server that already has one, but by a step here that lets the
+ * old one go (to be filled in with the new).
+ */
+export const SETTINGS_STEPS = Object.freeze({
+    // (Two switches that shipped at one value and now ship at the other, by the owner's rulings:
+    // the pace, 25 December 2026, and the views' own thread, 30 December 2026. What was kept
+    // can't say whether it was chosen or only filled in, and it was as they shipped either way)
+    1: (values) => Object.fromEntries(Object.entries(values).filter(([key, value]) => !(key === "feedPace" && value === "frame") && !(key === "feedThread" && value === "world"))),
+});
 
 /**
  * The most a server takes, which its settings may lower and can't raise (generated/
@@ -44,7 +55,8 @@ export const SAVE_EVERY = Object.freeze(["turn", "half-turn"]);
 /**
  * Where a world's view feed makes its frames (the `feedThread` setting; the scaling plan's
  * 4-12, server/feed-worker.js): on the world's own thread, beside its steps, as it ever did; or
- * on a thread of its own, from a copy of what it reads that the world's thread says each step.
+ * on a thread of its own, from a copy of what it reads that the world's thread says each step,
+ * as it ships since 30 December 2026 (the owner's ruling: the plan's change 188).
  */
 export const FEED_THREADS = Object.freeze(["world", "own"]);
 
@@ -159,8 +171,8 @@ export const SETTINGS = Object.freeze({
         kind: "choice",
         of: FEED_THREADS,
         words: { world: "The world's own thread, beside its steps", own: "A thread of its own, from a copy of the world" },
-        default: "world",
-        about: "Where a world's views are made (generated/multiplayer_scaling_plan.md 4-12). With many players in a replicated world, making their frames is half of what its thread does each step: on a thread of their own the world keeps its steps, for one more of the computer's cores a world. Someone new to a player is then shown a twentieth of a second later. Nothing to gain under 25 players or so. A world takes it when it's next started",
+        default: "own",
+        about: "Where a world's views are made (generated/multiplayer_scaling_plan.md 4-12). With many players in a replicated world, making their frames is a third to a half of what its thread does each step: on a thread of their own the world keeps that time for its steps, for some of one more of the computer's cores a world. Someone new to a player is then shown a twentieth of a second later. There's little in it either way with 8 players, and more the more there are. A world takes it when it's next started",
     },
     feedPace: {
         kind: "choice",

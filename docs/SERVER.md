@@ -1435,9 +1435,10 @@ next started. The view soak plays the server's own pace unless it's given `--fee
 frame` or `second`, and says of its worst second when it fell, whose it was, and what its bytes were
 (by section, and the summary by its parts).
 
-**The thread, and its setting** (change 155). The server's **feedThread** setting is `world`
-as it ships: the feed on the world's own thread, as ever. Set to `own`, a world started after
-has a thread for its feed (`server/feed-worker.js`), begun by the world's thread, which gives
+**The thread, and its setting** (changes 155 and 188). The server's **feedThread** setting is
+`own` as it ships since 30 December 2026 (the owner's ruling; `world`, the feed on the world's
+own thread, until then, and still there to be set). With `own`, a world has a thread for its
+feed (`server/feed-worker.js`), begun by the world's thread, which gives
 its hosting the tap. Each step the world's thread says the step to it; it makes every
 player's frames and says back, in one word, the frames, what the tap needs, what it counted
 and how long it took. The world's thread sends the frames on to the supervisor as it does
@@ -1464,12 +1465,41 @@ player's summary looked at, and sending the frames on. The feed's thread takes l
 feed did beside the world: it has a core to itself, and none of the world's memory to share
 it with.
 
-It costs a core a world, where there's one to spare, and nothing's gained under 25 players
-or so. If the feed's thread falls more than 100 steps behind the world the journal says so,
+Measured again before it was made what ships (30 December 2026; the same machine, `npm run
+soak:view -- --fights`, two and a half minutes at 100 players and two at 8 and 25):
+
+| | 8 | 25 | 100 |
+| --- | --- | --- | --- |
+| The views, of a step on the world's thread: beside the world | 0.86 ms | 1.90 ms | 10.4 ms |
+| The same, on a thread of its own (and what the feed's takes) | 0.46 ms (0.56) | 0.90 ms (1.30) | 3.2 ms (7.9) |
+| Frames, at the worst player's: 95 in a hundred within, beside the world | 52 ms | 54 ms | 73 ms |
+| The same, on a thread of its own | 52 ms | 54 ms | 76 ms |
+
+Twenty in a join storm all had their view back with no step over 50 ms, whether they'd been in
+the world before or not; and four lockstep copies held 8,210 frames made on the thread to
+themselves with no difference. A step's 99th percentile is as it was at every size: what's late
+there is the battle's own step. It does no harm at 8 and gives the world's thread most back
+where it's busiest.
+
+**A player's first frame waits for everyone about** (the same change). A game's made on its
+first frame, so that one tells of everyone near (`core/viewfeed.js` `ENTERS`). On its own
+thread the feed knew what only the first dozen were drawn as by then, and the rest came some
+nine a frame: a game joined in the thick of an invasion saw hardly a soldier, the fault change
+187 had mended for a feed beside its world. The first frame now waits till what all of them are
+drawn as has been asked and answered, a step or two (a second at the most).
+
+**A server that was set up before.** Every setting's default is written into `server.json` as
+the setting's added, so a default changed later never reached a server that already had it: one
+kept `feedThread` `world`, and `feedPace` `frame` too if it had run a release of 23 to 25
+December, whatever ships now. Settings of version 2 (`server/storage/settings.js`
+`SETTINGS_STEPS`) let both go once, to be filled in as they ship, with a copy of the file made
+first (`backups/server/`). One set since is kept.
+
+It takes some of one more core a world, where there's one to spare. If the feed's thread falls more than 100 steps behind the world the journal says so,
 and when it's caught up; past 1,200 (a minute), or if it stops for a fault, the world's
 thread stops as for a fault of its own and the server opens the world again. `npm run
-soak:view -- --feed-thread own` and `npm run soak:server -- --shadow --feed-thread own` play
-it (a replicated world, and lockstep's copies holding their frames to themselves).
+soak:view` and `npm run soak:server -- --shadow` play
+it as it ships, and `--feed-thread world` the other (a replicated world, and lockstep's copies holding their frames to themselves).
 
 **Thirty minutes at a hundred, and what's left on the world's thread** (9 December 2026;
 change 156). `npm run soak:view -- --players 100 --minutes 30 --fights --feed-thread own`: the
@@ -2517,8 +2547,8 @@ goes: a server test's soak answers pass or fail with a few numbers; this keeps t
 
 - **What's asked for**: the players (2 to 100), the minutes (1 to 120; the first two aren't
   judged), whether the players start fights (field battles among them, on as the page opens),
-  whether they're all in one town, and where the views are made (the world's thread, as
-  shipped, or a thread of their own: the `feedThread` setting's two values, for that run only;
+  whether they're all in one town, and where the views are made (a thread of
+  their own, as shipped, or the world's thread: the `feedThread` setting's two values, for that run only;
   the server's own setting isn't changed), and how the war's news and who's come are paced (8 KB
   a second each, as shipped, or as fast as each link takes them: the `feedPace` setting's
   two values, the same way; a run always says which, so it never takes another).

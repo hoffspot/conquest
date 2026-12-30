@@ -54,9 +54,10 @@ export const EVENTS = Object.freeze({ must: 900, may: 160, one: 800, big: 60000 
  * `first` bytes of them (some hundred and forty): a game's made on that frame, those round its
  * hero drawn behind its loading card. Told nine at a time, a game joined in the thick of a fight
  * knew of hardly any of its soldiers till it was playing, and saw none for as long as their
- * figures took to make a few milliseconds a frame.
+ * figures took to make a few milliseconds a frame. Where the feed's on a thread of its own and
+ * must ask what they're drawn as, that first frame waits for them all, `wait` steps at the most.
  */
-export const ENTERS = Object.freeze({ frame: 1000, first: 16000 });
+export const ENTERS = Object.freeze({ frame: 1000, first: 16000, wait: 20 });
 
 /**
  * What's told of the world at large and of who's come, held to so many bytes a second for each
@@ -443,8 +444,12 @@ export class ViewFeed {
             // and not come yet: what they must hear of the step is kept for their next. Not for
             // a lockstep copy's shadow, though: it's held to its copy step for step from the
             // word it begins at, and what happened before that it has no frame to be held to;
-            // told a step late, it was told of what its copy had had already)
-            if (viewer.enters === 0 && viewer.list.length && this.dress(viewer.list[0].actor) === undefined) {
+            // told a step late, it was told of what its copy had had already. And not till
+            // everyone about can be told with them: the first frame is of all of them (ENTERS),
+            // and begun with the few known by then, the rest came a few a frame. For so long and
+            // no longer: a feed far behind its world has what it asked first go stale before the
+            // last of it comes, and might never know of them all at once)
+            if (viewer.enters === 0 && viewer.list.length && !this.#dressed(viewer) && (viewer.waited++ < ENTERS.wait || this.dress(viewer.list[0].actor) === undefined)) {
                 if (!this.shadowing.has(id)) {
                     this.#owe(viewer, hero, events, world);
                 }
@@ -513,6 +518,21 @@ export class ViewFeed {
         const lag = this.viewers.get(id)?.lag;
 
         return !lag?.unsaid.length || lag.seen < 0 ? 0 : Math.max(0, step - lag.unsaid[0] - (Number.isFinite(lag.least) ? lag.least : 0) - LAG.allowed);
+    }
+
+    // Whether what everyone a player may know of is drawn as is known: always, where the world's
+    // beside the feed. Where it's on another thread, each one not known yet is asked after here,
+    // and all of them are answered together, with the next step the world says
+    #dressed({ list }) {
+        let known = true;
+
+        for (const { actor } of list) {
+            if (this.dress(actor) === undefined) {
+                known = false;
+            }
+        }
+
+        return known;
     }
 
     // Whether a game played from views is sent nothing this step (LAG), its level changed
@@ -655,7 +675,7 @@ export class ViewFeed {
     }
 
     #viewer(id) {
-        const viewer = { id, phase: this.#joined++ % KNOWN.every, list: [], byActor: new Map(), byIndex: new Array(KNOWN.most).fill(null), free: Array.from({ length: KNOWN.most }, (_, k) => KNOWN.most - 1 - k), leaves: [], owed: [], ids: new Set(), done: null, self: null, selfKeys: null, summarySent: null, allowed: PACE.saved * (PACE.second / (1000 / STEP)), allowedAt: null, entering: 0, patches: new Map(), summaryAt: null, atTold: null, frames: 0, bytes: 0, records: 0, events: 0, dropped: 0, enters: 0, packer: new EventPacker(), lag: { level: 0, waiting: 0, seen: -1, unsaid: [], sent: -Infinity, changed: -Infinity, calm: 0, over: null, least: Infinity, before: Infinity, next: Infinity, since: 0 } };
+        const viewer = { id, phase: this.#joined++ % KNOWN.every, list: [], byActor: new Map(), byIndex: new Array(KNOWN.most).fill(null), free: Array.from({ length: KNOWN.most }, (_, k) => KNOWN.most - 1 - k), leaves: [], owed: [], ids: new Set(), done: null, self: null, selfKeys: null, summarySent: null, allowed: PACE.saved * (PACE.second / (1000 / STEP)), allowedAt: null, entering: 0, patches: new Map(), summaryAt: null, atTold: null, frames: 0, bytes: 0, records: 0, events: 0, dropped: 0, enters: 0, waited: 0, packer: new EventPacker(), lag: { level: 0, waiting: 0, seen: -1, unsaid: [], sent: -Infinity, changed: -Infinity, calm: 0, over: null, least: Infinity, before: Infinity, next: Infinity, since: 0 } };
 
         this.viewers.set(id, viewer);
 
