@@ -337,14 +337,54 @@ async function tellOf(browser, testInfo) {
     }
 }
 
+// What the games of the test being run said of frames whose work failed (app/game.js #fault): the
+// game says so in the console and plays on, the rest of that frame's work undone, so nothing else
+// need ever show it. (A worker runs one test at a time)
+const broken = [];
+
+// A browser whose pages' broken frames are kept in `broken`, whichever way each comes to be opened
+function heard(browser) {
+    const open = browser.newContext.bind(browser);
+
+    browser.newContext = async (...options) => {
+        const context = await open(...options);
+
+        context.on("console", (message) => {
+            if (message.type() === "error" && message.text().startsWith("A frame's work failed:")) {
+                broken.push(message.text());
+            }
+        });
+
+        return context;
+    };
+
+    return browser;
+}
+
 export const test = base.extend({
+    // Every test fails if a frame's work failed in any of its games
+    whole: [
+        // eslint-disable-next-line no-empty-pattern
+        async ({}, use, testInfo) => {
+            broken.length = 0;
+            await use();
+
+            if (testInfo.status === testInfo.expectedStatus) {
+                expect(broken, "frames whose work failed").toEqual([]);
+            }
+        },
+        { auto: true },
+    ],
+
+    browser: [async ({ browser }, use) => use(heard(browser)), { scope: "worker" }],
+
     // How the test's `page` draws the game: "cheap" (CHEAP, unless the test keeps settings of its
     // own), or "full", as the game draws it left to itself, for a spec that's all about what's
     // drawn: `test.use({ drawing: "full" })`, saying why
     drawing: ["cheap", { option: true }],
 
     ownBrowser: async ({ playwright, browserName, headless, launchOptions }, use, testInfo) => {
-        const browser = await playwright[browserName].launch({ headless, ...launchOptions });
+        const browser = heard(await playwright[browserName].launch({ headless, ...launchOptions }));
 
         try {
             await use(browser);
