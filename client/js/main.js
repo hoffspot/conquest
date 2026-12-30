@@ -137,7 +137,7 @@ const fetcher = new Fetcher();
 
 // What's been loaded and made: the loader, the game's modules, the view and character kit, the
 // heads-up display, and the game being played
-const state = { dismiss: null, loader: null, modules: null, session: null, hud: null, game: null, save: null, stay: null, joinAs: null, goAs: null, into: null, creator: null, readyCreator: null, worldMap: null, picking: null, travel: null, portal: null, plans: null, planned: null, together: null, joinAfter: null, joinAt: null, pageServer: null, pageRelay: null, building: false, servers: null, serversLoading: null, onServer: null, worldsAfter: null, worldAsk: null, inWorld: null, inWorldEvery: null, goingBackIn: null, everyone: false, hostAs: null, hostAfter: null, hostOn: null, deleting: null, ringKey: null, binding: null };
+const state = { dismiss: null, loader: null, modules: null, session: null, hud: null, game: null, save: null, stay: null, joinAs: null, goAs: null, into: null, trip: null, creator: null, readyCreator: null, worldMap: null, picking: null, travel: null, portal: null, plans: null, planned: null, together: null, joinAfter: null, joinAt: null, pageServer: null, pageRelay: null, building: false, servers: null, serversLoading: null, onServer: null, worldsAfter: null, worldAsk: null, inWorld: null, inWorldEvery: null, goingBackIn: null, everyone: false, hostAs: null, hostAfter: null, hostOn: null, deleting: null, ringKey: null, binding: null };
 
 // A game controller (app/padplay.js): read every frame once one's seen, working the game, its
 // windows and the title as touch and keys do
@@ -297,6 +297,11 @@ async function load() {
 
     refresh();
 
+    // (The world server this page came from asked for its worlds, and what lists them read, while the
+    // rest is made ready: they're at the top of the title as it's first shown, not put in over what's
+    // about to be pressed)
+    pageServer().then((card) => card && serverModules().catch(() => null));
+
     const steps = [];
     const step = (label, share) => {
         steps.push({ label, at: performance.now() });
@@ -438,9 +443,23 @@ function dropReadyCreator() {
     state.readyCreator = null;
 }
 
+// How many of its server's worlds the title shows, over the rest of its menu: a button has the rest
+const TITLE_WORLDS = 3;
+
+// A server's worlds (`record`: the server as it's known here; `listed`: those its card lists, by
+// id) in the order they're shown: the player's own, those they've a key or ticket for, the others
+function worldsInOrder(record, listed) {
+    const held = record.worlds ?? {};
+    const rank = (id) => (held[id]?.role === "owner" ? 0 : held[id]?.key || held[id]?.ticket ? 1 : 2);
+
+    return [...new Set([...Object.keys(held), ...listed.keys()])].sort((a, b) => rank(a) - rank(b));
+}
+
 // The game opened from a world server's own address (its front door): the server remembered, and
-// its worlds shown on the title, each joined with a tap: those open to anyone, those it lists, and
-// those a key or ticket's held for here (as Join a World Hosted on a Server shows them)
+// its worlds shown on the title, over its menu, each gone into with a tap: those open to anyone,
+// those it lists, and those a key or ticket's held for here (as Join a World Hosted on a Server
+// shows them). The first that can be gone into is what the title's for: drawn as its main button,
+// and pressed by Enter. With none to show, it says so under the menu, which is as it ever was
 async function frontDoor() {
     const card = await pageServer();
 
@@ -451,37 +470,89 @@ async function frontDoor() {
     const { addressOf } = await serversOf();
     const record = state.servers.remember(addressOf(location.origin), { name: card.server.name ?? null });
     const listed = new Map(card.worlds.map((world) => [world.id, world]));
-    const ids = [...new Set([...Object.keys(record.worlds ?? {}), ...listed.keys()])];
+    const ids = worldsInOrder(record, listed);
     const name = card.server.name ?? location.host;
+    const first = ids.find((id) => !listed.get(id)?.offline) ?? null;
 
     $("#titleservername").textContent = t`Worlds on ${name}`;
     $("#titleservernote").textContent = ids.length
         ? t`Tap one to go in. If it's your first time, you make a character first.`
         : t`None of its worlds is open to everyone. If you were sent an invite link, open that to go in; or ask the server's owner for one.`;
     $("#titleworlds").replaceChildren(
-        ...ids.map((id) => {
+        ...ids.slice(0, TITLE_WORLDS).map((id) => {
             const world = listed.get(id) ?? null;
             const held = record.worlds?.[id];
-            const row = document.createElement("li");
 
-            row.dataset.world = id;
-            row.append(
+            return rowOf(
                 worldCard({
                     name: world?.name ?? held?.name ?? id,
                     about: world ? (world.description ? t`${world.description} · ${world.players} of ${world.most} playing` : t`${world.players} of ${world.most} playing`) : t`Yours to come back to`,
                     badge: world ? badgeOf(world) : "",
                     when: world?.offline ? t`Offline for upkeep` : held?.role === "owner" ? t`You own it: carry on` : held?.key || held?.ticket ? t`Carry on` : world?.open ? t`Open to anyone: tap to join` : t`Needs an invite link or key`,
-                    onClick: async () => {
-                        await openWorlds();
-                        joinServerWorld(state.servers.get(record.key) ?? record, id, world);
-                    },
+                    className: id === first ? "primary" : "",
+                    onClick: () => goInFromTitle(state.servers.get(record.key) ?? record, id, world),
                 }),
+                { world: id },
             );
-
-            return row;
         }),
     );
+    $("#titleworldsmore").hidden = ids.length <= TITLE_WORLDS;
+    $("#titleworldsmore").textContent = t`All ${ids.length} worlds on ${name}`;
+
+    // (Over the menu, or under it with none to go into: moved, not only drawn there, so the keyboard
+    // and a screen reader come to it in its place too)
+    if (ids.length) {
+        $("#titlemenu").before($("#titleserver"));
+    } else {
+        $("#homescreen").after($("#titleserver"));
+    }
+
     $("#titleserver").hidden = false;
+    $("#continuebutton").classList.toggle("primary", !first);
+
+    // (What Enter presses: unless the player's gone on to something else meanwhile)
+    if (first && [null, document.body, $("#continuebutton"), $("#newbutton")].includes(document.activeElement) && !document.querySelector("dialog[open]")) {
+        $("#titleworlds .primary")?.focus();
+    }
+}
+
+// Into a world from the title's own list: no screen of worlds between, straight to who goes in.
+// How it goes is said in that dialog (`worldask`), and Back, there, gives it up (state.trip:
+// { name, gone, asked }), back on the title
+function goInFromTitle(record, id, world) {
+    joinAsKept();
+    state.trip = { name: world?.name ?? record.worlds?.[id]?.name ?? id, gone: false, asked: false };
+    joinServerWorld(record, id, world);
+}
+
+// Given up on the way in: whatever link it had made closed
+function giveUpTrip() {
+    const { trip } = state;
+
+    if (!trip) {
+        return;
+    }
+
+    trip.gone = true;
+    state.trip = null;
+
+    if (trip.asked) {
+        state.together?.close();
+        setTogether(null);
+        state.onServer = null;
+        fetcher.release("joining");
+    }
+}
+
+// How going into a world on a server goes, said where the player is: in its own dialog, gone into
+// from the title (`trip`); else on Join a World Hosted on a Server
+function sayGoingIn(words, trip = state.trip) {
+    if (!trip) {
+        $("#worldsstatus").textContent = words;
+    } else if (words && !trip.gone) {
+        askWorld({ title: t`Into ${trip.name}`, go: null });
+        $("#worldaskstatus").textContent = words;
+    }
 }
 
 // A kept character as the title's cards show them: their name, people, what they wield (as they
@@ -526,6 +597,7 @@ $("#newbutton").addEventListener("click", () => {
 
 $("#savedbutton").addEventListener("click", () => openCharacters("play"));
 $("#localworldsbutton").addEventListener("click", () => openLocalWorlds("list"));
+$("#titleworldsmore").addEventListener("click", () => openWorlds());
 
 // --- The characters kept ---
 
@@ -1221,6 +1293,7 @@ async function create({ replacing = null, into = null } = {}) {
     if (!hero) {
         state.joinAfter = null;
         state.worldsAfter = null;
+        state.trip = null;
         title();
 
         return;
@@ -1253,7 +1326,10 @@ async function create({ replacing = null, into = null } = {}) {
             return;
         }
 
-        await openWorlds();
+        if (!state.trip) {
+            await openWorlds();
+        }
+
         chooseHero(client, entered);
 
         return;
@@ -4160,11 +4236,13 @@ async function loadServers() {
     }
 }
 
+const serverModules = () => (state.serversLoading ??= loadServers());
+
 // (Kept for what's worked out as it's shown, with no waiting: serverState)
 let netOf = null;
 
 async function serversOf() {
-    const [servers, you, net] = await (state.serversLoading ??= loadServers());
+    const [servers, you, net] = await serverModules();
 
     netOf ??= { ...net, homeHost: servers.homeHost, baseOf: servers.baseOf, inviteLink: servers.inviteLink, refusals: servers.SERVER_REFUSALS };
 
@@ -4284,6 +4362,12 @@ function serverPage(record, world = null) {
     return netOf.inviteLink(`${netOf.baseOf(at)}/`, { address: at, id: record.id, world, ...(world ? { key: record.worlds?.[world]?.key ?? null, ticket: record.worlds?.[world]?.ticket ?? null } : {}) });
 }
 
+// Who comes into a world on a server: the one chosen last, if they're still kept, or the character
+// played last
+function joinAsKept() {
+    state.joinAs = loadCharacters(WEAPONS).find(({ id }) => id === state.joinAs?.id) ?? state.save;
+}
+
 /**
  * Join a World Hosted on a Server: each known server's worlds (those it lists, those open to
  * anyone, and those a key or ticket's held for here); an invite link pasted; who comes (as joining
@@ -4293,15 +4377,17 @@ async function openWorlds({ note = "", invite = null } = {}) {
     await serversOf();
 
     const dialog = $("#worlds");
-    const kept = loadCharacters(WEAPONS);
 
-    state.joinAs = kept.find(({ id }) => id === state.joinAs?.id) ?? state.save;
+    state.trip = null;
+    joinAsKept();
     showWorldsWho();
     $("#worldsstatus").textContent = note;
-    showWorlds();
+    await showWorlds();
 
     if (!dialog.open) {
         dialog.showModal();
+        // (The first world there, if there's one yet: not the box an invite link's pasted in, below)
+        $("#worldslist li[data-world] button:not(:disabled)")?.focus();
     }
 
     if (invite) {
@@ -4375,13 +4461,13 @@ function rowOf(child, data = {}) {
 
 // The known servers' worlds, as last heard: each server's name and how it is, with Enter a short
 // code (or, where this page can't play there, a way to open the game from the server itself), and
-// its worlds under it
+// its worlds under it. The server this page came from first
 async function showWorlds() {
-    await serversOf();
-
+    const { addressOf } = await serversOf();
+    const own = addressOf(location.origin)?.key;
     const rows = [];
 
-    for (const record of state.servers.list()) {
+    for (const record of state.servers.list().sort((a, b) => Number(b.key === own) - Number(a.key === own))) {
         const now = serverState(record);
         const { card } = now;
         const matched = now.state !== "version";
@@ -4412,9 +4498,8 @@ async function showWorlds() {
 
         // (Its worlds: those it lists, and those a key or ticket's held for here)
         const listed = new Map((card?.worlds ?? []).map((world) => [world.id, world]));
-        const ids = new Set([...listed.keys(), ...Object.keys(record.worlds ?? {})]);
 
-        for (const id of ids) {
+        for (const id of worldsInOrder(record, listed)) {
             const world = listed.get(id);
             const held = record.worlds?.[id];
 
@@ -4437,8 +4522,15 @@ async function showWorlds() {
         }
     }
 
+    // (Drawn again as each server answers: the world the keyboard's on kept so)
+    const on = document.activeElement?.closest?.("#worldslist li[data-world]")?.dataset.world;
+
     $("#worldslist").replaceChildren(...rows);
     $("#worldsnote").hidden = rows.length > 0;
+
+    if (on) {
+        rows.find((row) => row.dataset.world === on)?.querySelector("button")?.focus();
+    }
 }
 
 // Public Worlds (the scaling plan's 6B-12): every public world of the servers this game knows,
@@ -4796,7 +4888,12 @@ $("#worldaskform").addEventListener("submit", async (event) => {
         $("#worldaskgo").disabled = false;
     }
 });
-$("#worldaskback").addEventListener("click", () => $("#worldask").close());
+$("#worldaskback").addEventListener("click", () => {
+    giveUpTrip();
+    $("#worldask").close();
+});
+// (Escape, or a controller's Back)
+$("#worldask").addEventListener("cancel", () => giveUpTrip());
 
 // A short code, traded for its world and its key
 function askCode(record) {
@@ -5500,18 +5597,24 @@ function joinServerWorld(record, id, world = null) {
 }
 
 async function enterServerWorld(record, world, { key = null, code = null, ticket = null, expect = null } = {}) {
+    // (Gone into from the title, if it was: given up meanwhile, nothing more's said or asked)
+    const { trip } = state;
     const { ServerClient } = await serversOf();
     const client = new ServerClient(record, { servers: state.servers, player: state.you?.proving, expect });
 
-    $("#worldsstatus").textContent = t`Asking the server…`;
+    sayGoingIn(t`Asking the server…`, trip);
 
     let entered;
 
     try {
         entered = code ? await client.redeem(code) : await client.enter({ world, ...(key ? { key } : {}), ...(ticket ? { ticket } : {}) });
     } catch (error) {
+        if (trip?.gone) {
+            return;
+        }
+
         if (error.error === "version" && updatesFor(error.net)) {
-            $("#worldsstatus").textContent = UPDATING_WORDS;
+            sayGoingIn(UPDATING_WORDS, trip);
 
             return;
         }
@@ -5519,20 +5622,24 @@ async function enterServerWorld(record, world, { key = null, code = null, ticket
         // (A public world, before they first go in: when they were born, and its rules. Asked
         // once; then in as they were going. The scaling plan's 6B-4)
         if (error.error === "ageAsked" && !state.you.tooYoung()) {
-            $("#worldsstatus").textContent = "";
+            sayGoingIn("", trip);
             showWorlds();
             askAge(client, () => enterServerWorld(record, world, { key, code, ticket, expect }));
 
             return;
         }
 
-        $("#worldsstatus").textContent = error.error === "ageAsked" ? TOO_YOUNG_WORDS : tr(error.message);
+        sayGoingIn(error.error === "ageAsked" ? TOO_YOUNG_WORDS : tr(error.message), trip);
         showWorlds();
 
         return;
     }
 
-    $("#worldsstatus").textContent = "";
+    if (trip?.gone) {
+        return;
+    }
+
+    sayGoingIn("", trip);
     showWorlds();
     chooseHero(client, entered);
 }
@@ -5580,30 +5687,14 @@ function chooseHero(client, entered) {
     const rule = ruleOfCard(card);
     const kept = loadCharacters(WEAPONS);
 
-    // (A new one: made with the look of who they'd come as; with nobody kept here, made first)
-    const fresh = (about) =>
-        worldCard({
-            name: t`A new character`,
-            about: save ? about : t`Made in the character maker first`,
-            onClick: () => {
-                $("#worldask").close();
-
-                if (!save) {
-                    state.worldsAfter = { client, entered, hero: rule === "visiting" ? undefined : "new" };
-                    $("#worlds").close();
-                    create();
-
-                    return;
-                }
-
-                playServerWorld(client, entered, { save, hero: "new" });
-            },
-        });
+    // (A new one: made in the character maker first, and kept on this device as any other, then
+    // straight in as them, a new hero of the world's own)
     const makeFirst = (after) => {
         state.worldsAfter = { client, entered, ...after };
         $("#worlds").close();
         create();
     };
+    const fresh = () => worldCard({ name: t`A new character`, about: t`Made in the character maker first`, onClick: () => ($("#worldask").close(), makeFirst({ hero: "new" })) });
 
     if (rule === "visiting") {
         if (!kept.length) {
@@ -5656,7 +5747,7 @@ function chooseHero(client, entered) {
 
         if (room) {
             choices.push(worldCard({ name: t`Copy one from a file`, about: t`A character the game exported: a copy comes in and stays in ${name}`, onClick: () => bringFromFile(client, entered) }));
-            choices.push(fresh(t`Made new here, ${name}'s own, looking as ${save?.hero.name} does`));
+            choices.push(fresh());
         }
 
         askWorld({ title: t`Who goes into ${name}?`, note: t`${name} keeps a copy of each character brought in, once each. A copy is ${name}'s own: what it does there never comes back to the character on your device, and it stays in ${name}.`, choices, go: null });
@@ -5685,7 +5776,7 @@ function chooseHero(client, entered) {
     }
 
     if (room) {
-        choices.push(fresh(t`Made new here, ${name}'s own, looking as ${save?.hero.name} does`));
+        choices.push(fresh());
     }
 
     askWorld({ title: t`Who goes into ${name}?`, note: heroes.length ? t`Characters in ${name} are ${name}'s own, made there: choose one of yours, or start a new one.` : t`Characters in ${name} are ${name}'s own, made there. This is your first time in.`, choices, go: null });
@@ -6027,8 +6118,33 @@ async function sendCrashes(client, entered) {
 }
 
 // How going into a world on a server goes, told on the Worlds screen as ever: a line of words, the
-// screen closed once the world's come
+// screen closed once the world's come. Gone into from the title (state.trip), told in its own
+// dialog instead, where Back gives it up
 function worldsTell() {
+    const { trip } = state;
+
+    if (trip) {
+        return {
+            stage: (stage) => {
+                trip.asked = stage === "ask";
+
+                if (stage === "open") {
+                    sayGoingIn(t`Going in…`, trip);
+                }
+            },
+            waiting: (words) => sayGoingIn(words, trip),
+            problem: (words) => {
+                trip.asked = false;
+                sayGoingIn(words, trip);
+            },
+            done: () => {
+                state.trip = null;
+                $("#worldask").close();
+            },
+            gone: () => trip.gone,
+        };
+    }
+
     return {
         stage: (stage) => {
             if (stage === "open") {
@@ -6589,7 +6705,7 @@ function askAge(client, then) {
                 }
 
                 state.you.keepTooYoung();
-                $("#worldsstatus").textContent = TOO_YOUNG_WORDS;
+                sayGoingIn(TOO_YOUNG_WORDS);
                 showWorlds();
 
                 return true;

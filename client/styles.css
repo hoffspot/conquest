@@ -9565,8 +9565,11 @@ dialog.worlds input.text.code-entry {
     padding: 0;
     display: grid;
     gap: 8px;
-    max-height: min(36vh, 300px);
-    overflow-y: auto;
+}
+
+#titleworldsmore {
+    width: 100%;
+    margin-top: 8px;
 }
 
 /* An invite to a world on a server: its code to scan, its link, and what to do with it */
@@ -9790,10 +9793,12 @@ dialog.characters {
     width: min(440px, calc(100% - 32px));
 }
 
+/* (Padded by as much as it's drawn wider: the ring round the one the keyboard's on isn't cut off at
+   the list's own edge) */
 .character-list {
     list-style: none;
-    margin: 12px 0 14px;
-    padding: 0;
+    margin: 8px -4px 10px;
+    padding: 4px;
     display: grid;
     gap: 8px;
     max-height: min(60vh, 520px);
@@ -9829,6 +9834,44 @@ dialog.characters {
 .title-worlds .character:hover {
     background: rgba(255, 244, 220, 0.12);
     border-color: rgba(220, 180, 106, 0.5);
+}
+
+/* (Shorter than the lists' cards, so three leave the menu under them in reach: what a world does
+   with characters beside its name, where there's room) */
+.title-worlds .character {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    padding-block: 8px;
+}
+
+.title-worlds .name {
+    flex: 1 1 auto;
+}
+
+.title-worlds :is(.about, .when) {
+    flex: 1 0 100%;
+}
+
+/* (The first of the title's worlds: its main button, as gold as Continue is without them) */
+.title-worlds .character.primary {
+    color: #20170b;
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    border-color: #f6dca0;
+    box-shadow: 0 2px 10px rgba(220, 180, 106, 0.25);
+}
+
+.title-worlds .character.primary:hover {
+    background: linear-gradient(180deg, #fbe0a4, #e6c07a);
+}
+
+.title-worlds .character.primary :is(.name, .about, .when, .badge) {
+    color: inherit;
+}
+
+.title-worlds .character.primary .badge {
+    border-color: currentColor;
 }
 
 /* (The players blocked: Game options, Chat and players. Each says who; only Unblock's pressed) */

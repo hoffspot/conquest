@@ -51,6 +51,13 @@ test.beforeAll(async () => {
     base = `http://127.0.0.1:${server.port}`;
 });
 
+// (One server for them all, and its title shows three worlds: each test's are taken off its list after)
+test.afterEach(async () => {
+    for (const stored of server.worlds.values()) {
+        await stored.writeMeta({ settings: { ...stored.meta.settings, listed: false, open: false, public: false } });
+    }
+});
+
 test.afterAll(async () => {
     await server?.close();
     await rm(folder, { recursive: true, force: true });
@@ -77,6 +84,15 @@ async function ready(page, character) {
 // playing; and not drawn once it is: what's looked at here is who's let into which world, as whom,
 // in the menus and on the server)
 const LONGER = { timeout: 180000, drawn: false };
+
+// A new character made in the character maker, as `name`, for the world called `world`
+async function makeNew(page, name, world) {
+    await expect(page.locator("#createtitle")).toHaveText(`Your character for ${world}`, { timeout: 60000 });
+    await page.getByRole("button", { name: "Next: weapon" }).click();
+    await page.getByRole("button", { name: "Next: name" }).click();
+    await page.locator("#nameinput").fill(name);
+    await page.getByRole("button", { name: "Begin" }).click();
+}
 
 // The world's life on the server, and its clock
 const lifeOf = (world) => server.registry.lifeOf(world);
@@ -111,11 +127,12 @@ test("a world made on a server and shared by an invite link: both play in it, le
 
     const ask = owner.locator("#worldask");
 
-    // (A world whose characters are its own, and the owner's first time in: a new one, looking as Brand does)
+    // (A world whose characters are its own, and the owner's first time in: a new one, made in the character maker)
     await expect(ask.locator("#worldasktitle")).toHaveText("Who goes into Thornwick?", { timeout: 60000 });
     await expect(ask).toBeVisible();
     await expect(ask.locator("#worldasknote")).toHaveText("Characters in Thornwick are Thornwick's own, made there. This is your first time in.");
     await ask.getByRole("button", { name: /A new character/ }).click();
+    await makeNew(owner, "Brand", "Thornwick");
     await playing(owner, null, LONGER);
 
     const world = [...server.worlds.keys()][0];
@@ -165,6 +182,7 @@ test("a world made on a server and shared by an invite link: both play in it, le
     await expect(guest.locator("#worldask")).toBeVisible();
     expect(guest.url()).not.toContain("key=");
     await guest.locator("#worldask").getByRole("button", { name: /A new character/ }).click();
+    await makeNew(guest, "Syl", "Thornwick");
     await playing(guest, null, LONGER);
 
     const guestId = await guest.evaluate(() => window.pellagos.game.me);
@@ -329,24 +347,26 @@ test("a world that takes copies: a character on this device copied in once, told
     await page.keyboard.press("Escape");
     await expect(page.locator("#multiplayer")).toBeHidden();
 
-    // A world whose characters are its own: a new one, made there, looking as Ada does
+    // A world whose characters are its own: a new one, made in the character maker, and straight in
+    // as them (kept on this device too, as any made here)
     await into(own.world, "Ownby");
     await ask.getByRole("button", { name: /^A new character/ }).click();
+    await makeNew(page, "Una", "Ownby");
     await playing(page, null, LONGER);
 
     const [ownPlayer] = (await page.evaluate(() => window.pellagos.game.me)).split(".");
 
     await quit();
-    await expect.poll(async () => (await server.worlds.get(own.world).heroes.list(ownPlayer)).map(({ name }) => name), { timeout: 60000 }).toEqual(["Ada"]);
+    await expect.poll(async () => (await server.worlds.get(own.world).heroes.list(ownPlayer)).map(({ name }) => name), { timeout: 60000 }).toEqual(["Una"]);
 
     // Taken home: asked first, out of Ownby for good, a character of their own on this device
     await into(own.world, "Ownby");
     await ask.getByRole("button", { name: /^Take one home/ }).click();
     await expect(ask.locator("#worldasktitle")).toHaveText("Take which character home?");
-    await ask.getByRole("button", { name: /^Ada/ }).click();
-    await expect(ask.locator("#worldasktitle")).toHaveText("Take Ada home?");
-    await expect(ask.locator("#worldasknote")).toHaveText("Ada will leave Ownby for good and be kept on this device instead. A copy of Ownby as it is now comes with them, as one of the worlds on this device. This can't be undone.");
-    await ask.getByRole("button", { name: "Take Ada home" }).click();
+    await ask.getByRole("button", { name: /^Una/ }).click();
+    await expect(ask.locator("#worldasktitle")).toHaveText("Take Una home?");
+    await expect(ask.locator("#worldasknote")).toHaveText("Una will leave Ownby for good and be kept on this device instead. A copy of Ownby as it is now comes with them, as one of the worlds on this device. This can't be undone.");
+    await ask.getByRole("button", { name: "Take Una home" }).click();
 
     const imported = page.locator("#imported");
 
@@ -355,8 +375,10 @@ test("a world that takes copies: a character on this device copied in once, told
 
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("pellagos.characters")).ids.map((id) => JSON.parse(localStorage.getItem(`pellagos.${id}.save`))).map(({ hero, seed }) => [hero.name, seed, hero.guid]));
 
-    expect(kept.map(([name, seed]) => [name, seed]).sort()).toEqual([["Ada", 33], ["Ada", 777]]);
-    expect(new Set(kept.map(([, , guid]) => guid)).size).toBe(2);
+    // (Ada; Una as she was made here, in a land of her own; and the Una of Ownby's, in its)
+    expect(kept.map(([name]) => name).sort()).toEqual(["Ada", "Una", "Una"]);
+    expect(kept.filter(([, seed]) => seed === 33 || seed === 777).map(([name, seed]) => [name, seed]).sort()).toEqual([["Ada", 777], ["Una", 33]]);
+    expect(new Set(kept.map(([, , guid]) => guid)).size).toBe(3);
     expect(await server.worlds.get(own.world).heroes.list(ownPlayer)).toEqual([]);
 });
 
@@ -496,6 +518,109 @@ test("a newcomer with no character follows a world's invite link: makes a charac
     await playing(page, null, LONGER);
     expect(await page.evaluate(() => window.pellagos.game.hero.name)).toBe("Wren");
     expect(server.access.world(made.world).players().map(({ role }) => role)).toEqual(["player"]);
+});
+
+test("the title of a game from a world server: its worlds over the menu, theirs first and three at most, the first the main button; one tapped goes straight to who goes in, and Back to the title; the rest a button away, on Join a World Hosted on a Server, this server first and the invite link's box under the worlds", async ({ page }) => {
+    await ready(page, save("Ivo", "human", "sword"));
+
+    // (Another server known before this one, by an address nothing answers at)
+    const others = [{ key: "10.255.255.1:8480", host: "10.255.255.1", port: 8480, secure: false, name: "Elsewhere", seen: null, worlds: {} }];
+
+    await page.addInitScript((servers) => localStorage.getItem("pellagos.servers") ?? localStorage.setItem("pellagos.servers", JSON.stringify({ version: 1, servers })), others);
+
+    const primary = page.locator("#title .primary:visible");
+    const cards = page.locator("#titleworlds li[data-world]");
+    // (What's over what on the title: each one's top, down the card)
+    const order = (...ids) => page.evaluate((ids) => ids.map((id) => [id, document.querySelector(id).getBoundingClientRect().top]).sort((a, b) => a[1] - b[1]).map(([id]) => id), ids);
+
+    // None to go into: said under the menu, and Continue the main button, as from anywhere else
+    await page.goto(`${base}/`);
+    await expect(page.locator("#titleservernote")).toContainText("None of its worlds is open to everyone", { timeout: 60000 });
+    await expect(page.locator("#titleworldsmore")).toBeHidden();
+    expect(await order("#titlemenu", "#titleserver")).toEqual(["#titlemenu", "#titleserver"]);
+    await expect(primary).toHaveText(["Continue as Ivo"]);
+    await expect(page.locator("#continuebutton")).toBeFocused();
+
+    // Two: over the menu, the first of them the main button
+    const names = ["Ashcombe", "Birchmoor", "Coldwell", "Dunmere"];
+    const made = [];
+
+    for (const name of names.slice(0, 2)) {
+        made.push(await server.createWorld({ name, seed: 43, race: "human", characters: "own", settings: { open: true } }));
+    }
+
+    await page.goto(`${base}/`);
+    await expect(cards).toHaveCount(2, { timeout: 60000 });
+    expect(await order("#titlemenu", "#titleserver")).toEqual(["#titleserver", "#titlemenu"]);
+    await expect(primary).toHaveCount(1);
+    await expect(primary).toContainText("Ashcombe");
+    await expect(primary).toBeFocused();
+    await expect(page.locator("#titleworldsmore")).toBeHidden();
+
+    // Enter: straight to who goes in, no list of worlds between; Back, the title again
+    const ask = page.locator("#worldask");
+
+    await page.keyboard.press("Enter");
+    await expect(ask.locator("#worldasktitle")).toHaveText("Who goes into Ashcombe?", { timeout: 60000 });
+    await expect(page.locator("#worlds")).toBeHidden();
+    await ask.getByRole("button", { name: "Back" }).click();
+    await expect(ask).toBeHidden();
+    await expect(page.locator("#worlds")).toBeHidden();
+    await expect(page.locator("#title")).toBeVisible();
+
+    // Given up before the server's answered: nothing's asked once it does
+    let answer;
+    const held = new Promise((resolve) => (answer = resolve));
+
+    await page.route(`${base}/api/v1/enter`, async (route) => {
+        await held;
+        await route.continue();
+    });
+    await cards.nth(1).getByRole("button").click();
+    await expect(ask.locator("#worldasktitle")).toHaveText("Into Birchmoor");
+    await expect(ask.locator("#worldaskstatus")).toHaveText("Asking the server…");
+    await page.keyboard.press("Escape");
+    await expect(ask).toBeHidden();
+
+    const answered = page.waitForResponse(`${base}/api/v1/enter`);
+
+    answer();
+    await (await answered).finished();
+    await page.waitForTimeout(500);
+    await expect(ask).toBeHidden();
+    await page.unroute(`${base}/api/v1/enter`);
+
+    // Four, the last of them one they've been in: three shown, theirs first, and a button for them all
+    for (const name of names.slice(2)) {
+        made.push(await server.createWorld({ name, seed: 43, race: "human", characters: "own", settings: { open: true } }));
+    }
+
+    await page.evaluate(
+        ({ key, world, playerKey }) => {
+            const kept = JSON.parse(localStorage.getItem("pellagos.servers"));
+
+            kept.servers.find((one) => one.key === key).worlds = { [world]: { name: "Dunmere", key: playerKey } };
+            localStorage.setItem("pellagos.servers", JSON.stringify(kept));
+        },
+        { key: `127.0.0.1:${server.port}`, world: made[3].world, playerKey: made[3].playerKey },
+    );
+    await page.goto(`${base}/`);
+    await expect(cards).toHaveCount(3, { timeout: 60000 });
+    await expect(cards.first()).toContainText("Dunmere");
+    await expect(primary).toContainText("Dunmere");
+    await expect(page.locator("#titleworldsmore")).toHaveText(/^All 4 worlds on /);
+    await page.locator("#titleworldsmore").click();
+
+    // All of them on Join a World Hosted on a Server: this server and its worlds first, then the
+    // others known, and the invite link's box under them
+    const list = page.locator("#worldslist");
+
+    await expect(list.locator("li[data-world]")).toHaveCount(4, { timeout: 30000 });
+    await expect(list.locator("li").first()).toHaveAttribute("data-server", `127.0.0.1:${server.port}`);
+    await expect(list.locator('li[data-server="10.255.255.1:8480"]')).toBeAttached();
+    expect(await list.locator("li").evaluateAll((rows) => rows.slice(1, 5).map((row) => Boolean(row.dataset.world)))).toEqual([true, true, true, true]);
+    expect(await order("#worldslist", "#worldswho", "#worldsaddform", "#worldsback")).toEqual(["#worldslist", "#worldswho", "#worldsaddform", "#worldsback"]);
+    await expect(page.locator("#worldsaddress")).not.toBeFocused();
 });
 
 test("the server's own address shows its worlds on the title: one open to anyone joined with a tap, no key or link, choosing which of theirs visits it; its play socket speaks bytes, 1,500 echoed whole", async ({ page }) => {
@@ -1404,8 +1529,9 @@ test("a public world: a newcomer's player code shown to save first, once; a new 
     await door(page).getByRole("button").click();
     await expect(page.locator("#worldask").getByRole("button", { name: /^Wren/ })).toBeVisible({ timeout: 60000 });
     await expect(page.locator("#worldasktitle")).not.toHaveText("Save your player code first");
+    // (Back from there is the title: no screen of worlds between)
     await page.locator("#worldaskback").click();
-    await page.locator("#worldsback").click();
+    await expect(page.locator("#worldask")).toBeHidden();
     await expect(page.locator("#worlds")).toBeHidden();
 
     // A new code, under You: pressed twice; the server knows them by it, the same player of the world
@@ -1501,23 +1627,23 @@ test("a public world: asked the month and year they were born and its rules befo
     // Under 13: told they can't, the world not gone into; the server keeps the band alone
     await page.locator("#worldaskagree").check();
     await page.locator("#worldaskgo").click();
-    await expect(page.locator("#worldask")).toBeHidden({ timeout: 30000 });
-    await expect(page.locator("#worldsstatus")).toHaveText(young);
+    await expect(page.locator("#worldaskstatus")).toHaveText(young, { timeout: 30000 });
+    await expect(page.locator("#worldaskgo")).toBeHidden();
     await expect.poll(() => [known(), kept()]).toEqual([before + 1, 1]);
     expect(server.access.world(made.world).players()).toEqual([]);
 
     // Remembered: asked for the world again, they're told the same, and not asked
-    await page.locator("#worldsback").click();
+    await page.locator("#worldaskback").click();
     await door.getByRole("button").click();
-    await expect(page.locator("#worldsstatus")).toHaveText(young, { timeout: 30000 });
-    await expect(page.locator("#worldask")).toBeHidden();
+    await expect(page.locator("#worldaskstatus")).toHaveText(young, { timeout: 30000 });
+    await expect(page.locator("#worldaskmonth")).toHaveCount(0);
 
     // Remembered on the device too: as someone new (their identity gone), the question isn't asked again
     await page.evaluate(() => localStorage.removeItem("pellagos.player"));
     await page.goto(`${base}/`);
     await door.getByRole("button").click();
-    await expect(page.locator("#worldsstatus")).toHaveText(young, { timeout: 30000 });
-    await expect(page.locator("#worldask")).toBeHidden();
+    await expect(page.locator("#worldaskstatus")).toHaveText(young, { timeout: 30000 });
+    await expect(page.locator("#worldaskmonth")).toHaveCount(0);
     expect([known(), kept()]).toEqual([before + 1, 1]);
 
     await context.close();
