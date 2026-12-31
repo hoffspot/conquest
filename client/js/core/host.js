@@ -8370,8 +8370,10 @@ export class Host {
         }
 
         for (const player of this.players.values()) {
+            // (Not known of another player, in a copy of someone else's world: their time in towns
+            // is their own, and isn't told: core/viewing.js)
             const clock = player.progress.invasion;
-            const town = player.away || player.out || player.resting ? null : this.#townOf(player);
+            const town = !clock || player.away || player.out || player.resting ? null : this.#townOf(player);
 
             if (!town || clock.place !== town.id || !isDue({ ...clock, clock: clock.clock + within, here: clock.here + within }) || !this.#invadable(town, player)) {
                 continue;
@@ -8399,9 +8401,10 @@ export class Host {
     // it's rolled: the Behemoth of the Rift by night now and then, else bandFor's), the way out
     // of the town it comes down (`angle`), and the roll the rest of it is made with (`random`).
     // Nothing's changed by the asking: #invade's own first part, and what's foreseen of one due
-    // (soon's `ways`)
+    // (soon's `ways`). In a copy of someone else's world another's time in towns isn't known, so
+    // whether it's anyone's first there is as far as the game can tell
     #invasionWay(id, town, band = null) {
-        const there = [...this.players.values()].filter(({ progress }) => progress.invasion.place === town.id);
+        const there = [...this.players.values()].filter(({ progress }) => progress.invasion?.place === town.id);
         const random = createRandom([...`${id}:${town.id}`].reduce((hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) | 0, this.world.seed ?? 1) >>> 0);
         const place = this.#placeOf(town.id);
         const first = there.some(({ progress }) => !progress.invasion.seen);

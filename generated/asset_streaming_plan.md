@@ -185,7 +185,11 @@ anything is lost.
   - never over half the throughput measured on the last chunks while playing together, nor over
     80% playing alone. A chunk's throughput is its bytes over the time from asking to its last
     byte, round trip included: on the low side, which is the safe side playing together;
-  - never under 16 KB/s.
+  - never under 16 KB/s;
+  - playing alone, no round trips are heard to add to it, so it follows that 80% up again as well
+    as down, to the rate it started at at most, the wait after the last chunk with it. (Till
+    December 2026 it only went down: one chunk held up half a minute left the rest coming at 16 KB/s
+    for good, and a summoned creature drawn as its stand-in for minutes.)
 - **Starting rates:** 128 KB/s playing together, 1 MB/s alone. A 300 KB lower-detail dragon takes
   2–3 s; the full 1.2 MB about 10 s while playing together.
 - Each number is a constant to tune by measurement (§9), not by guesswork.

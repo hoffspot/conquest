@@ -7231,9 +7231,11 @@ export class Game {
         return this.battle.actor(this.me)?.mount?.horse ?? this.self?.progress.pack.find((stack) => stack?.id === "mountWhistle")?.horse ?? null;
     }
 
-    // Whether any player in the world carries a horse's whistle
+    // Whether any player in the world carries a horse's whistle, as far as the game's told: what
+    // another has in their pack isn't, in a copy of someone else's world (core/viewing.js), and
+    // their horse is fetched as it's called
     #whistlesAbout() {
-        return [...(this.worldview?.players?.values() ?? [])].some((player) => player.progress?.pack.some((stack) => stack?.id === "mountWhistle"));
+        return [...(this.worldview?.players?.values() ?? [])].some((player) => player.progress?.pack?.some((stack) => stack?.id === "mountWhistle"));
     }
 
     // Whether one of the wild's people-shaped creatures drawn as its stand-in (a character: a

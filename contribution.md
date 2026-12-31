@@ -417,6 +417,9 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium E2E_PORT=8096 \
   what it saw in its output folder (`e2e/fixtures.js`): a picture of each page, the game's
   messages and where everyone was (`game-N.json`), and its debug log; CI keeps the folder with
   the run (`e2e-failures-<share>`).
+- Every browser test fails if a frame's work failed in any of its games (`e2e/fixtures.js`,
+  `whole`): the game catches it, says so in the console and plays on with the rest of that frame
+  undone, so nothing else may show it. Mend what failed; don't silence it.
 - `/?play`'s hero is made from the world's seed (`client/js/app/heroes.js` `quickStartHero`), the
   same every time for a seed and people: `&hero=1`, `2`... for another body of the same seed.
 - They never reach the game's default world server (`pellagos.duckdns.org`, which every game

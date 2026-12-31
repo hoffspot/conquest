@@ -58,6 +58,33 @@ async function inHostsWorld(host, guest, done, had, arg = null) {
     await expect.poll(() => guest.evaluate(had, arg), { timeout: 30000 }).toBe(true);
 }
 
+// The guest walked to a square, there in the host's world and in their copy alike. Told to go again
+// if they've stopped short of it: whoever's going somewhere stops beside anyone who's there
+// (core/battle.js #standsAt), and a townsperson crossing the square as they came was enough
+async function walked(host, guest, to) {
+    const square = () => window.pellagos.game.battle.actor("guest-1").square;
+
+    await expect
+        .poll(
+            async () => {
+                const { at, stopped } = await host.evaluate(() => {
+                    const { square, path } = window.pellagos.game.battle.actor("guest-1");
+
+                    return { at: square, stopped: !path.length };
+                });
+
+                if (stopped && `${at}` !== `${to}`) {
+                    await guest.evaluate((to) => window.pellagos.game.remote.command({ type: "move", to }), to);
+                }
+
+                return at;
+            },
+            { timeout: 60000, intervals: [1000] },
+        )
+        .toEqual(to);
+    await expect.poll(() => guest.evaluate(square), { timeout: 60000 }).toEqual(to);
+}
+
 test("a world opened to others: an elf joins it by its code, is brought in by the elves' town, walks in the host's world, and leaves; closed, whoever's in it is told", async ({ ownBrowser: browser }) => {
     const hostContext = await browser.newContext();
     const guestContext = await browser.newContext();
@@ -197,8 +224,7 @@ test("a world opened to others: an elf joins it by its code, is brought in by th
         return to;
     });
 
-    await expect.poll(() => host.evaluate(() => window.pellagos.game.battle.actor("guest-1").square), { timeout: 60000 }).toEqual(to);
-    await expect.poll(() => guest.evaluate(() => window.pellagos.game.battle.actor("guest-1").square), { timeout: 60000 }).toEqual(to);
+    await walked(host, guest, to);
 
     // (Their copy's kept as the host's: never sent again, unless it was too far behind once it had loaded)
     expect(await sentAgain(guest)).toBe(0);
@@ -265,8 +291,7 @@ test("a world opened to others: an elf joins it by its code, is brought in by th
         return to;
     });
 
-    await expect.poll(() => host.evaluate(() => window.pellagos.game.battle.actor("guest-1").square), { timeout: 60000 }).toEqual(onward);
-    await expect.poll(() => guest.evaluate(() => window.pellagos.game.battle.actor("guest-1").square), { timeout: 60000 }).toEqual(onward);
+    await walked(host, guest, onward);
     expect(await host.evaluate(() => [...window.pellagos.game.host.players.keys()].sort())).toEqual(["guest-1", "player"]);
 
     // The guest goes back to the title: gone from the host's world
@@ -2545,8 +2570,12 @@ test("a request shared with the party from the journal: in a party, each request
     await told(host, "Shared with Bryn.");
     await told(guest, `${name} shared a request with you: Thin their numbers.`);
 
+    // (The guest's told of it at once, and what they carry a few steps after: core/summary.js
+    // SUMMARY.own)
     for (const page of [host, guest]) {
-        expect(await page.evaluate(() => window.pellagos.game.host.players.get("guest-1").standing.requests.map(({ kind, count, until, shared }) => ({ kind, count, until, shared })))).toEqual([{ kind: "bounty", count: 2, until: 999, shared: name }]);
+        await expect
+            .poll(() => page.evaluate(() => window.pellagos.game.host.players.get("guest-1").standing.requests.map(({ kind, count, until, shared }) => ({ kind, count, until, shared }))), { timeout: 10000 })
+            .toEqual([{ kind: "bounty", count: 2, until: 999, shared: name }]);
     }
 
     const theirs = guest.getByRole("dialog", { name: "Journal" });

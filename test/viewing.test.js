@@ -791,6 +791,49 @@ describe("a replicated world's link (core/viewing.js)", () => {
         assert.deepEqual(ann.link.mirror.faults, []);
     });
 
+    it("isn't told its view twice for one asking when a frame of its own is long, the world's answer come meanwhile and not yet heard: only time it might have heard in counts as the world's silence", async () => {
+        const world = replicated();
+        const [ann, bea] = [world.come("a", character("Ann")), world.come("b", character("Bea"))];
+
+        world.play(40);
+        await Promise.all([ann.link.started, bea.link.started]);
+
+        // (What comes to a page busy with a frame waits till that frame's done)
+        const { link } = ann;
+        const held = link.host;
+        const waiting = [];
+        const [hear, frame, send] = [link.hear.bind(link), link.frame.bind(link), link.send];
+        let asks = 0;
+
+        link.send = (text) => {
+            asks += decode(text).kind === "again" ? 1 : 0;
+            send(text);
+        };
+
+        // (Behind as it begins, as a slow device is: asked for as its first frame's played)
+        link.host = null;
+        world.play(300);
+        link.hear = (text) => waiting.push(() => hear(text));
+        link.frame = (bytes) => waiting.push(() => frame(bytes));
+        link.host = held;
+        world.play(1);
+        assert.deepEqual([asks, link.skips, link.resyncs], [1, 1, 0], "asked for, the answer on its way");
+
+        // (That frame then drawn for longer than an ask waits; the next begun before what's come is heard)
+        link.host = null;
+        world.play(Math.ceil(VIEW_ASKS / STEP_MS) + 20);
+        link.host = held;
+        world.play(1);
+        assert.equal(asks, 1, "not asked for again");
+
+        Object.assign(link, { hear, frame });
+        waiting.splice(0).forEach((heard) => heard());
+        world.play(20);
+        assert.deepEqual([link.skips, link.resyncs], [1, 1], "told once");
+        assert.equal(held.battle.time, world.host.battle.time);
+        assert.deepEqual(link.mirror.faults, []);
+    });
+
     it("lets go of whoever its view, told again, no longer tells of, and asks again when it's fallen further behind than it may catch up, never playing fast", async () => {
         const world = replicated();
         const [ann, bea] = [world.come("a", character("Ann")), world.come("b", character("Bea"))];
