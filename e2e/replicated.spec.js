@@ -50,6 +50,13 @@ test.beforeAll(async () => {
     base = `http://127.0.0.1:${server.port}`;
 });
 
+// (One server for them all, and its title shows three worlds: each test's are taken off its list after)
+test.afterEach(async () => {
+    for (const stored of server.worlds.values()) {
+        await stored.writeMeta({ settings: { ...stored.meta.settings, listed: false, open: false } });
+    }
+});
+
 test.afterAll(async () => {
     await server?.close();
     await rm(folder, { recursive: true, force: true });

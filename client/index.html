@@ -18,7 +18,7 @@
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="icon" href="images/icons/icon-192.png" type="image/png">
         <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
-        <link rel="stylesheet" href="styles.css?h=4c146a4a1e">
+        <link rel="stylesheet" href="styles.css?h=77918a23b6">
         <!-- The import map must come before any module script, and before any module's preloaded (Safari 16 and 17 ignore a map that comes after one). Three.js draws the world (vendored: see scripts/vendor-three.js): "three" and "three/addons/" are written here by hand; the rest (every module at its address with the hash of its bytes, so the page asks only for its own release's files: generated/game_delivery_plan.md) is written by npm run build:manifest, as are the style sheet's address above (by its hash too, and named in the map so the page's release lists it), the modules preloaded after the map (those main.js imports itself, so they're all asked for at once, not a level of imports at a time) and main.js's address below. -->
         <script type="importmap">
             {
@@ -35,7 +35,7 @@
                     "three/addons/utils/BufferGeometryUtils.js": "./vendor/three-r186/addons/utils/BufferGeometryUtils.js?h=aba9507c8d",
                     "three/addons/utils/SkeletonUtils.js": "./vendor/three-r186/addons/utils/SkeletonUtils.js?h=6c660e1682",
                     "three/addons/utils/WorkerPool.js": "./vendor/three-r186/addons/utils/WorkerPool.js?h=d46dc565a8",
-                    "./js/app/assets.js": "./js/app/assets.js?h=c2e3a24ead",
+                    "./js/app/assets.js": "./js/app/assets.js?h=0ce010997b",
                     "./js/app/attacknames.js": "./js/app/attacknames.js?h=cba0bd0a1a",
                     "./js/app/backdrop.js": "./js/app/backdrop.js?h=c9aa55b56c",
                     "./js/app/battlemap.js": "./js/app/battlemap.js?h=255f2fc9a5",
@@ -380,7 +380,7 @@
                     "./js/core/worldplan/terrain.js": "./js/core/worldplan/terrain.js?h=d0b35d7867",
                     "./js/core/worldview.js": "./js/core/worldview.js?h=464d88a860",
                     "./js/core/writings.js": "./js/core/writings.js?h=ab4829869d",
-                    "./js/main.js": "./js/main.js?h=738b45d5ef",
+                    "./js/main.js": "./js/main.js?h=1cdec20408",
                     "./js/world/ailments3d.js": "./js/world/ailments3d.js?h=1d60de08f8",
                     "./js/world/art/engine/atlas.js": "./js/world/art/engine/atlas.js?h=5086c15ffa",
                     "./js/world/art/engine/corners.js": "./js/world/art/engine/corners.js?h=cdfc8fe165",
@@ -543,7 +543,7 @@
                     "./js/world/wind.js": "./js/world/wind.js?h=48d9358cdc",
                     "./js/world/windowpools.js": "./js/world/windowpools.js?h=58c487d41f",
                     "./js/world/wounds.js": "./js/world/wounds.js?h=b7356b2c2f",
-                    "./styles.css": "./styles.css?h=4c146a4a1e",
+                    "./styles.css": "./styles.css?h=77918a23b6",
                     "./vendor/meshoptimizer-1.3.0/meshopt_simplifier.min.js": "./vendor/meshoptimizer-1.3.0/meshopt_simplifier.min.js?h=0edf7c5d6b",
                     "./vendor/recast-navigation-0.44.0/core.min.mjs": "./vendor/recast-navigation-0.44.0/core.min.mjs?h=33eb65a037",
                     "./vendor/recast-navigation-0.44.0/recast-navigation.wasm.js": "./vendor/recast-navigation-0.44.0/recast-navigation.wasm.js?h=991e05aec0",
@@ -565,7 +565,7 @@
         </script>
         <link rel="modulepreload" href="js/app/language.js?h=c9a85fb682">
         <link rel="modulepreload" href="js/core/words.js?h=4f8a17e72e">
-        <link rel="modulepreload" href="js/app/assets.js?h=c2e3a24ead">
+        <link rel="modulepreload" href="js/app/assets.js?h=0ce010997b">
         <link rel="modulepreload" href="js/app/shadowing.js?h=3b441bc05e">
         <link rel="modulepreload" href="js/core/blinkers.js?h=a0fe987cd1">
         <link rel="modulepreload" href="js/app/backdrop.js?h=c9aa55b56c">
@@ -710,7 +710,7 @@
                 }
             })();
         </script>
-        <script type="module" src="js/main.js?h=738b45d5ef"></script>
+        <script type="module" src="js/main.js?h=1cdec20408"></script>
     </head>
     <body>
         <!-- The world, and the character being made, are drawn here, behind every screen -->
@@ -764,7 +764,7 @@
                     <p class="note">An update to the game's downloaded.</p>
                     <button type="button" class="button quiet" id="updatebutton">Start it</button>
                 </div>
-                <div class="menu">
+                <div class="menu" id="titlemenu">
                     <button type="button" id="continuebutton" class="button primary" hidden>Continue</button>
                     <button type="button" id="newbutton" class="button">New character</button>
                     <button type="button" id="savedbutton" class="button">Characters on this device</button>
@@ -787,11 +787,12 @@
                         <button type="button" class="button quiet" id="homescreennever">Don't show again</button>
                     </div>
                 </div>
-                <!-- The game opened from a world server: its worlds, each joined with a tap -->
+                <!-- The game opened from a world server: its worlds, each joined with a tap (main.js frontDoor puts them over the menu while there are any) -->
                 <div class="title-server" id="titleserver" hidden>
                     <h2 class="title-server-name lettering" id="titleservername">Worlds on this server</h2>
                     <p class="note" id="titleservernote"></p>
                     <ul class="title-worlds world-list" id="titleworlds"></ul>
+                    <button type="button" class="button quiet" id="titleworldsmore" hidden></button>
                 </div>
                 <p class="note warning" id="titlenote" role="status" hidden></p>
                 <label class="switch" title="Show how fast the game runs and what it draws">
@@ -1075,6 +1076,11 @@
         <dialog id="worlds" class="together characters worlds" aria-labelledby="worldstitle">
             <h2 class="lettering" id="worldstitle">Join a World Hosted on a Server</h2>
             <p class="note">Worlds kept on a world server, a Mac at home or a friend's, that go on when everyone's left and wait for you to come back. Each known server's worlds are below it: tap one to go in.</p>
+            <ul class="character-list world-list" id="worldslist"></ul>
+            <p class="note" id="worldsnote">No servers known yet: add one in Known Servers, by its address.</p>
+            <p class="note" id="worldswho"></p>
+            <button type="button" class="button quiet" id="worldschange" hidden>Change who comes</button>
+            <p class="note warning" id="worldsstatus" role="status"></p>
             <form id="worldsaddform" class="worlds-add">
                 <label class="field" for="worldsaddress">Sent an invite link? Paste it here</label>
                 <div class="worlds-row">
@@ -1082,11 +1088,6 @@
                     <button type="submit" class="button" id="worldsadd">Go</button>
                 </div>
             </form>
-            <ul class="character-list world-list" id="worldslist"></ul>
-            <p class="note" id="worldsnote">No servers known yet: add one in Known Servers, by its address.</p>
-            <p class="note" id="worldswho"></p>
-            <button type="button" class="button quiet" id="worldschange" hidden>Change who comes</button>
-            <p class="note warning" id="worldsstatus" role="status"></p>
             <div class="menu">
                 <button type="button" class="button quiet" id="worldsservers">Known Servers</button>
                 <button type="button" class="button" id="worldsback">Back</button>
@@ -1299,7 +1300,7 @@
                         <li><strong>You hold a key to it</strong>, or <strong>You own it</strong>: tap it to go back in.</li>
                         <li><strong>Offline for upkeep</strong>: nobody can come in till its owner brings it back.</li>
                     </ul>
-                    <p><strong>An invite link</strong> is the easiest. Its owner gets it from the world's menu (<strong>World</strong>, then <strong>Invite link</strong>), with a square code to scan. Open it, or scan it with your phone's camera, or paste it at the top here. The game opens from the server itself, so it's always the server's own version; the first time, you make or choose a character, then you're in.</p>
+                    <p><strong>An invite link</strong> is the easiest. Its owner gets it from the world's menu (<strong>World</strong>, then <strong>Invite link</strong>), with a square code to scan. Open it, or scan it with your phone's camera, or paste it at the bottom here. The game opens from the server itself, so it's always the server's own version; the first time, you make or choose a character, then you're in.</p>
                     <p class="guide-example"><strong>Example.</strong> <code>https://pellagos.duckdns.org:8480/#server=pellagos.duckdns.org%3A8480&amp;secure=1&amp;world=…&amp;key=…</code> opens the game from that server and takes you into the world it names, with the key it carries. What follows the <code>#</code> stays on your device: it's never sent anywhere.</p>
                     <p><strong>A short code</strong> is eight letters and numbers, easy to say aloud, for someone who has the game open already. The world's owner makes one (the world's menu, <strong>World</strong>, <strong>Make a short code</strong>; or as they make it, in Host on a Server). It works once, for half an hour: tap the server's <strong>Enter a short code</strong>, type <code>7KQM-2XWD</code> (the dash, and capitals, don't matter) and <strong>Enter</strong>.</p>
                     <p><strong>A key</strong> is long, like <code>K7Q2M-…</code>: an <strong>owner's</strong> (everything), a <strong>trusted</strong> player's (playing, and giving others keys, if the world allows it) or a <strong>player's</strong> (playing). An owner can take a key back, and whoever came by it is sent out.</p>

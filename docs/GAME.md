@@ -7744,7 +7744,8 @@ the Bindings page till one's chosen.
        one goes in as Join a World Hosted on a Server does, the server known from then on.
      - **Join a World Hosted on a Server** (`#worlds`): each known server's worlds (those it
        lists, those open to anyone, and those a key or ticket's held for here), an invite link
-       pasted, **Enter a short code** on a server, a key for a world; who comes.
+       pasted, **Enter a short code** on a server, a key for a world; who comes. The server the
+       game was opened from is first, and the invite link's box under them all.
      - **Known Servers** (`#servers`): every server known, asked how it is as it opens: up (its
        version, how far, the worlds it lists, whether it connects players and how many players'
        worlds are open, and whether anyone may make worlds there), still being asked, can't be
@@ -7771,7 +7772,19 @@ the Bindings page till one's chosen.
      reach it (playwright.config.js: its name doesn't resolve there).
    - **The title's worlds on its server** (the game opened from a world server: `#titleworlds`,
      main.js `frontDoor`) are cards, as Multiplayer's lists' are: each world's name, what it does
-     with its players' characters, who's playing, and how to go in.
+     with its players' characters, who's playing, and how to go in. They're over the title's menu,
+     the player's own first, then those they hold a key or ticket to, three at most (`TITLE_WORLDS`)
+     with a button for them all (`#titleworldsmore`: Join a World Hosted on a Server). The first
+     that can be gone into is the title's main button: gold, and what Enter presses; **Continue
+     as…** is an ordinary one under it. With none to show, it's said under the menu, and Continue's
+     the main one, as when the game's opened from anywhere else. The server's asked for them as the
+     game loads (`load`), so they're there as the title's first shown.
+   - **One tapped on the title goes straight to who goes in** (`#worldask`; main.js
+     `goInFromTitle`, `state.trip`): Join a World Hosted on a Server isn't shown between. Asking
+     the server, waiting in line, going in and what went wrong are said in that dialog, and Back
+     gives it up, to the title.
+   - **A new character** there is made in the character maker, kept on the device as any other,
+     then goes straight in, a new hero of the world's own (`chooseHero`).
    - **A server's API is never kept by the service worker** (sw.js `LIVE`: `/api/…` and `/relay`),
      so how a server is, and the worlds it lists, are always as it says now.
    - **Which server a world's opened through, and a code's looked for on** (app/multiplayer.js

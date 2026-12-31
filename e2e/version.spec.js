@@ -82,7 +82,7 @@ test("a server newer than the game turns it away: told to reload; with the updat
     await row.getByRole("button").click();
 
     // (No update downloaded: told which is the newer, and what to do)
-    await expect(page.locator("#worldsstatus")).toHaveText(/^That server plays a newer version of the game than yours\. Reload this page for the newest version/, { timeout: 30000 });
+    await expect(page.locator("#worldaskstatus")).toHaveText(/^That server plays a newer version of the game than yours\. Reload this page for the newest version/, { timeout: 30000 });
     expect(await page.evaluate(() => window.pellagos.updater.ready)).toBeNull();
 
     // (The update all downloaded, as the updater says once it is: the page's loaded again at once)
@@ -90,7 +90,8 @@ test("a server newer than the game turns it away: told to reload; with the updat
         window.before = true;
         window.pellagos.updater.ready = { release: "next" };
     });
-    await Promise.all([page.waitForEvent("load", { timeout: 60000 }), page.locator(`#worldslist li[data-world="${world}"]`).getByRole("button").click()]);
+    await page.locator("#worldaskback").click();
+    await Promise.all([page.waitForEvent("load", { timeout: 60000 }), row.getByRole("button").click()]);
     await expect(page.locator(`#titleserver li[data-world="${world}"]`)).toBeVisible({ timeout: 60000 });
     expect(await page.evaluate(() => window.before)).toBeUndefined();
 });
