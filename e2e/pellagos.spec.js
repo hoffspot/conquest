@@ -15495,7 +15495,9 @@ test("an ants' nest: its creatures' models got ready at its door, the card namin
         // (A trickle let start now, and a frame or two of its grains; what's played meanwhile. Where
         // it starts is picked at random near the player, under enough roof, a few tries a frame:
         // so it's let try afresh each frame till one has)
-        const before = game.effects.dust.live.length;
+        // (Those new since: dust from before, a creature's step or an earlier trickle's, settles
+        // meanwhile, and as much of it as there were grains hid them from a count of it all)
+        const before = new Set(game.effects.dust.live);
         const asked = [];
         const play = game.sound.play.bind(game.sound);
 
@@ -15521,7 +15523,7 @@ test("an ants' nest: its creatures' models got ready at its door, the card namin
             carried: { above: carried.position.y - at.y, over: Math.hypot(carried.position.x - at.x, carried.position.z - at.z), intensity: carried.intensity, shadows: carried.castShadow },
             air: { near: view.scene.fog.near, far: view.scene.fog.far, colour: view.scene.fog.color.getHex(), sees: view.camera.far, dust: [MIST.value.x, MIST.value.w] },
             motes: { kind: game.motes.kind, shown: game.motes.object.visible },
-            trickle: { running: Boolean(game.trickles.running), grains: game.effects.dust.live.length - before, under: game.trickles.running ? interior.roof(game.trickles.running.x, game.trickles.running.z) - game.trickles.running.top : null },
+            trickle: { running: Boolean(game.trickles.running), grains: game.effects.dust.live.filter((grain) => !before.has(grain)).length, under: game.trickles.running ? interior.roof(game.trickles.running.x, game.trickles.running.z) - game.trickles.running.top : null },
             heard: {
                 place: sound.place,
                 beds: [...sound.beds].filter(([, { gain }]) => gain > 0).map(([name]) => name).sort(),
