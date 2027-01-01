@@ -25,7 +25,7 @@
 //
 // Nothing of a server that's running is touched: its own folder (deleted after), its own ports.
 
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -1167,6 +1167,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     });
 
     if (values.out) {
+        await mkdir(path.dirname(path.resolve(values.out)), { recursive: true });
         await writeFile(values.out, `${JSON.stringify(report, null, 2)}\n`);
     }
 
