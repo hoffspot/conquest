@@ -704,6 +704,12 @@ export class Player {
             this.fail(`told ${faults.length} things that couldn't be so: ${faults[0]}`);
         }
 
+        const strays = this.joining.mirror?.strays ?? [];
+
+        if (strays.length) {
+            this.fail(`has ${strays.length} in its world it's told nothing of: ${strays.slice(0, 3).join(", ")}`);
+        }
+
         if (this.way.netcode === "lockstep" && this.joining.desyncs) {
             this.fail(`its copy of the world went astray ${this.joining.desyncs} times`);
         }
@@ -981,6 +987,34 @@ export const SCENARIOS = Object.freeze({
             ada.inTime();
             await sleep(1500);
             await agree(ada, bryn);
+        },
+    },
+    gone: {
+        about: "another gone from the world while a phone's put down and picked up, twice running: gone from its game too",
+        async play(stage) {
+            const ada = await stage.player("Ada");
+            const bryn = await stage.player("Bryn");
+
+            await ada.comeIn();
+            await bryn.comeIn();
+            await sleep(1500);
+            await agree(ada, bryn);
+
+            const her = bryn.joining.me;
+            const nap = ada.slept(1500, { dead: false });
+
+            await sleep(500);
+            bryn.leave();
+            await nap;
+            // (Again before the view it asked for as it was picked up is all told: RESET.wait)
+            await sleep(300);
+            await ada.slept(1400, { dead: false });
+            await ada.goingOn();
+            await sleep(5000);
+
+            if (ada.at(her)) {
+                ada.fail("still has Bryn, who left");
+            }
         },
     },
 });

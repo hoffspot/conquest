@@ -164,7 +164,7 @@ that file.
 | `test` | the licensed models fetched (below), `npm ci`, then `npm run lint` (ESLint) and `npm test` (Node's test runner, `test/*.test.js`, three files at a time); then its share of the browser tests (the last share, below) | `npm run check`, which runs both |
 | `e2e` (12 jobs side by side) | the licensed models fetched, then each job's share of the Playwright browser tests (`e2e/*.spec.js`: shares 1 to 12, below) | `npm run test:e2e`, or only the tests you touched (below) |
 | `motion` | `npm run check:motion`: the motion check (below), failing on anything worse than its baseline. Its report is kept with the run as `motion-report`. Then its share of the browser tests (the last share but one, with the licensed models) | `npm run check:motion` |
-| `netcode` (3 jobs: `replicated`, `replicated, one thread`, `lockstep`) | `npm run drill:net`: the network drill (below), its thirteen scenarios in that way of playing a world, then three minutes of anything at any time, from the same seed every run. About 8 minutes. Its reports are kept with a failed run as `net-drill-<n>` | `npm run drill:net` |
+| `netcode` (3 jobs: `replicated`, `replicated, one thread`, `lockstep`) | `npm run drill:net`: the network drill (below), its fourteen scenarios in that way of playing a world, then three minutes of anything at any time, from the same seed every run. About 8 minutes. Its reports are kept with a failed run as `net-drill-<n>` | `npm run drill:net` |
 | `ci` | Nothing of its own. It waits for every job above, whatever becomes of them, and passes only if each one passed (not failed, cancelled or skipped); its log says how each ended. It's there to be the one check `main`'s ruleset requires (section 6, *One required check*) | All of the above |
 
 **The browser tests' shares.** They're split fourteen ways, by how long each took on CI
@@ -812,7 +812,8 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser   # every GLB playe
      server's public world does; a world that knows none of it reads past a `report`.
      And for 3-35's `how` and `played`: one joining a world hosted in a browser asks how it's
      played before its hello, and only one that asks is answered; a host that doesn't know the
-     question says nothing, and is taken for lockstep after a wait (`HOW_WAIT`,
+     question says nothing, and is taken for lockstep once it's been asked a few times (`HOW_ASKS`,
+     `HOW_WAIT` apart: a busy device's answer can be slow,
      `client/js/app/together.js`; `test/together.test.js`).
    - `SNAPSHOT_VERSION` (`client/js/core/host.js`): what a snapshot of the world holds. A world
      kept by an older version is carried on, not lost (the world server keeps worlds): add a step

@@ -7817,6 +7817,14 @@ land. Below the boss's bar when that's shown */
     top: calc(var(--safe-top) + 108px);
 }
 
+/* (A phone upright: no room beside the minimap, so under it, clear of the party down the side) */
+@media (max-width: 720px) and (min-height: 501px) {
+    body[data-minimap="on"] #riftchip {
+        top: calc(var(--safe-top) + 12px + var(--minimap-size) + 10px);
+        left: calc(50% + 27px);
+    }
+}
+
 #riftchip .tear {
     width: 8px;
     height: 16px;
@@ -7973,6 +7981,58 @@ body[data-minimap="off"] #netstatus {
     }
 }
 
+/* A phone on its side: too short for the minimap, the party and the thumb stick one under another
+   down the left, or for the foes' icons over the player's card down the right. The minimap's as big
+   as there's room for over the stick (up over the quick actions), the party's beside it, and the
+   foes' icons are in a row under the buttons (app/hud.js partyFit, attackers) */
+@media (max-height: 500px) {
+    :root {
+        --minimap-size: clamp(96px, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 12px - 12px - var(--stick-size) - 10px - var(--quick-height) - 16px), 188px);
+    }
+
+    body[data-minimap="on"] #party {
+        top: calc(var(--safe-top) + 12px);
+        left: calc(var(--safe-left) + 12px + var(--minimap-size) + 18px);
+    }
+
+    /* (A great foe's bar along the top, between the party and the four buttons, the foes' icons
+       where it was) */
+    body[data-minimap] #bossbar {
+        top: calc(var(--safe-top) + 12px);
+        left: var(--beside-party);
+        right: calc(var(--safe-right) + 12px + 4 * 46px + 3 * 12px + 10px);
+    }
+
+    /* (Its name on one line, however long: over the foes' icons) */
+    #bossbar .name {
+        overflow: hidden;
+        font-size: 15px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    /* (A rift's time left, under the foes' icons, a great foe's bar or none) */
+    body[data-minimap] #riftchip {
+        top: calc(var(--safe-top) + 12px + 46px + 10px + 40px + 10px);
+        left: calc((100% + var(--beside-party) - var(--safe-right) - 12px) / 2);
+    }
+
+    #attackers {
+        top: calc(var(--safe-top) + 12px + 46px + 10px);
+        transform: none;
+        flex-flow: row-reverse wrap;
+        /* (Room for six in the one row, the most there are, on the smallest phone too) */
+        max-width: max(50vw - 90px - var(--safe-right), 300px);
+    }
+}
+
+@media (max-height: 500px) and (min-width: 721px) {
+    body[data-minimap="on"] #netstatus {
+        left: calc(var(--safe-left) + 12px + var(--minimap-size) + 18px + 46px + 8px);
+        max-width: calc(100% - var(--safe-left) - var(--safe-right) - 268px - var(--minimap-size) - 72px);
+    }
+}
+
 /* (A slow pulse: waiting, not stuck) */
 #netstatus::before {
     content: "";
@@ -8044,6 +8104,53 @@ body[data-stick="on"] #hud.quick-up .hint {
 
 body[data-zoom="off"] #hud .hint {
     max-width: calc(100% - 2 * (var(--safe-right) + 12px));
+}
+
+/* On a phone on its side, where the party's beside the minimap and not under it, the hint and a
+   message are in the middle of what's left to the right of it, never under its icons (hud.js
+   messageRoom reads where that is) */
+@media (max-height: 500px) {
+    body {
+        --beside-party: calc(var(--safe-left) + 12px + 46px + 10px);
+    }
+
+    body[data-minimap="on"] {
+        --beside-party: calc(var(--safe-left) + 12px + var(--minimap-size) + 18px + 46px + 10px);
+    }
+
+    body[data-minimap] #hud .hint,
+    body[data-minimap] #banner {
+        left: calc((100% + var(--beside-party) - var(--safe-right) - 12px) / 2);
+        max-width: calc(100% - var(--beside-party) - var(--safe-right) - 12px);
+    }
+
+    body[data-minimap] #banner {
+        max-width: min(100% - var(--beside-party) - var(--safe-right) - 12px, 640px);
+    }
+
+    /* (The hint's to the right of the thumb stick too, the minimap out or folded, so over the
+       player's card and no higher: clear of the foes' icons under the buttons) */
+    body[data-stick="on"][data-minimap="off"] #hud .hint {
+        --beside-party: calc(var(--safe-left) + 16px + var(--stick-size) + 10px);
+    }
+
+    body[data-minimap] #hud .hint {
+        bottom: calc(var(--safe-bottom) + 12px + 80px + 4px);
+        padding-block: 6px;
+        font-size: 13px;
+        line-height: 1.35;
+    }
+
+    body[data-minimap] #hud.quick-up .hint {
+        bottom: calc(var(--safe-bottom) + 12px + 80px + var(--quick-height) + 4px);
+    }
+}
+
+/* (The smallest phones: in four lines, clear of a rift's time left over it) */
+@media (max-height: 500px) and (max-width: 720px) {
+    body[data-minimap] #hud .hint {
+        font-size: 12px;
+    }
 }
 
 @keyframes fade {

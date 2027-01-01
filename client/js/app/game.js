@@ -3419,6 +3419,13 @@ export class Game {
             }
         }
 
+        // (And no bar kept for one who went before they were ever drawn)
+        for (const id of [...this.hud.tracked.keys()]) {
+            if (!this.battle.actor(id)) {
+                this.hud.untrack(id);
+            }
+        }
+
         for (const id of [...this.avatars.keys()]) {
             if (!this.battle.actor(id)) {
                 this.#undress(id);

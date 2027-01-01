@@ -557,6 +557,34 @@ test("the title of a game from a world server: its worlds over the menu, theirs 
     await expect(primary).toBeFocused();
     await expect(page.locator("#titleworldsmore")).toBeHidden();
 
+    // On a phone, where the card's longer than there's room for: its top shown, the language and the
+    // server's name over its worlds, though the first of them has the focus
+    const size = page.viewportSize();
+    const shown = (id) => page.evaluate((id) => {
+        const [card, at] = [document.querySelector("#title .card").getBoundingClientRect(), document.querySelector(id).getBoundingClientRect()];
+
+        return at.top >= card.top && at.bottom <= card.bottom;
+    }, id);
+
+    await page.setViewportSize({ width: 402, height: 620 });
+    await page.goto(`${base}/`);
+    await expect(cards).toHaveCount(2, { timeout: 60000 });
+    await expect(primary).toBeFocused();
+    expect(await page.evaluate(() => (({ scrollHeight, clientHeight }) => scrollHeight > clientHeight)(document.querySelector("#title .card"))), "more than there's room for").toBe(true);
+    expect(await shown("#titleservername"), "the server's name").toBe(true);
+    expect(await shown("#titlelanguage"), "the language").toBe(true);
+    expect(await shown("#continuebutton"), "Continue, further down than there's room for").toBe(false);
+
+    // (And come back to, the worlds there already: from making a character, given up)
+    await page.locator("#newbutton").click();
+    await expect(page.locator("#create")).toBeVisible({ timeout: 60000 });
+    await page.locator("#createback").click();
+    await expect(page.locator("#title")).toBeVisible();
+    await expect(primary).toBeFocused({ timeout: 30000 });
+    expect(await shown("#titleservername"), "the server's name, come back to").toBe(true);
+    expect(await shown("#titlelanguage"), "the language, come back to").toBe(true);
+    await page.setViewportSize(size);
+
     // Enter: straight to who goes in, no list of worlds between; Back, the title again
     const ask = page.locator("#worldask");
 

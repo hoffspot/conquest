@@ -539,6 +539,11 @@ export class Hud {
      * under a pennant).
      */
     track(id, { name, hp, maxHp, stamina = maxHp, maxStamina = maxHp, hostile = true, wild = null, kind = null, ally = false, rank = null }) {
+        // (One it has already let go, not left where it was with nothing to move it: one begun as the
+        // world was made, before its creature was drawn, stayed in the corner of the screen for good
+        // as the creature was given another)
+        this.tracked.get(id)?.remove();
+
         const level = wild?.tier ?? null;
         const plate = element("div", `floater plate${hostile ? " hostile" : ""}${ally ? " ally" : ""}${kind === "fort" || kind === "stakes" ? " fort" : ""}${wild?.elite || rank === "commander" ? " elite" : ""}${rank === "standard" ? " standard" : ""}`);
         const bar = element("div", "bar");
@@ -571,6 +576,9 @@ export class Hud {
         plate.batchable = kind === "player";
         plate.share = maxHp ? Math.max(0, hp / maxHp) : 0;
 
+        // (Not shown till it's placed, over their head: till they're drawn there's nowhere it is)
+        plate.hidden = true;
+        plate.classList.toggle("targeted", id === this.targeted);
         this.floaters.append(plate);
         this.tracked.set(id, plate);
         this.setHealth(id, hp, maxHp);
@@ -1240,14 +1248,18 @@ export class Hud {
             return;
         }
 
-        const { screen, width, height, under, quick, icons } = this.#messageRoom();
-        const [middle, usual, aside, low] = [screen.width / 2, screen.height * 0.28, MESSAGE_GAP + width / 2, screen.height * 0.45 - height / 2];
+        const { screen, width, height, middle, side, under, quick, icons } = this.#messageRoom();
+        // (On a phone on its side they're a row under the buttons, not a column down the side: under
+        // them, then, and nothing to keep clear of lower down)
+        const row = icons && icons.bottom < screen.top + screen.height / 2;
+        const below = row ? Math.max(under, icons.bottom - screen.top + MESSAGE_GAP) : under;
+        const [usual, aside, low] = [screen.height * 0.28, MESSAGE_GAP + width / 2, screen.height * 0.45 - height / 2];
         const places = [
             { x: middle, top: usual },
-            { x: middle, top: under },
+            { x: middle, top: below },
             { x: middle, top: quick - screen.top - MESSAGE_GAP - height },
-            { x: Math.min(middle, aside), top: low },
-            { x: Math.max(middle, (icons ? icons.left - screen.left : screen.width) - aside), top: low },
+            { x: Math.min(middle, side + aside), top: low },
+            { x: Math.max(middle, (icons && !row ? icons.left - screen.left : screen.width) - aside), top: low },
         ];
         const at = messagePlace(
             places,
@@ -1266,7 +1278,7 @@ export class Hud {
     // What a message is kept clear of that doesn't move with the fight (keepClear): the screen,
     // how big the message is, how far down the buttons along the top (and the minimap, where it
     // reaches under the message) come, where the Action Bar's top is (or the bottom), and the
-    // attackers' icons down the right. Six boxes read from the page, straight after the frame's
+    // attackers' icons (down the right, or in a row under the buttons). Seven boxes read from the page, straight after the frame's
     // written to it (the enemies list, the arrows), which made the browser lay the page out again
     // every frame a message was up in a fight: measured again only when what decides them changes
     // (the screen, the message, the minimap, the Action Bar up or down, how many icons), and for
@@ -1287,13 +1299,17 @@ export class Hud {
         const { offsetWidth: width, offsetHeight: height } = this.banner;
         // (Under the buttons, and the minimap too where it reaches under the message: a narrow screen)
         const map = !this.map.hidden && this.map.getBoundingClientRect();
-        const reaches = map && map.right > screen.left + (screen.width - width) / 2;
+        // (Where it goes as a rule is the middle of the screen; on a phone on its side, of what's to
+        // the right of the party, beside the minimap there: styles.css --beside-party)
+        const middle = this.banner.offsetLeft;
+        const side = middle > screen.width / 2 + 1 ? Math.max(0, this.partyButton.getBoundingClientRect().right - screen.left) : 0;
+        const reaches = map && map.right > screen.left + middle - width / 2;
         const under = Math.max(this.top?.getBoundingClientRect().bottom ?? screen.top, reaches ? map.bottom : screen.top) - screen.top + MESSAGE_GAP;
         const quick = quickUp ? this.quick.getBoundingClientRect().top : screen.bottom - MESSAGE_LOW;
         // (Clear of the attackers' icons down the right side, too)
         const icons = this.attackerColumn && !this.attackerColumn.hidden ? this.attackerColumn.getBoundingClientRect() : null;
 
-        this.room = { screen, width, height, under, quick, icons };
+        this.room = { screen, width, height, middle, side, under, quick, icons };
 
         return this.room;
     }
@@ -1519,8 +1535,9 @@ export class Hud {
         }
     }
 
-    // How the party's icons fit (partyFit) between where they start, under the minimap, and the
-    // thumb stick (if it's shown), the Action Bar (if it's up, under it) or the bottom:
+    // How the party's icons fit (partyFit) between where they start, under the minimap (on a phone
+    // on its side, beside it), and the thumb stick (if it's shown, and under them), the Action Bar
+    // (if it's up, under it) or the bottom:
     // measured again only when what decides it changes (how many, the screen, the stick, the
     // minimap, the Action Bar), and for a moment after, while things slide into place
     #partyFit(count) {
@@ -1537,10 +1554,12 @@ export class Hud {
         }
 
         const screen = this.root.getBoundingClientRect();
-        const top = this.partyButton.getBoundingClientRect().bottom + PARTY_ICON.gap;
+        const button = this.partyButton.getBoundingClientRect();
+        const top = button.bottom + PARTY_ICON.gap;
+        const over = (box) => box.left < button.right && box.right > button.left;
         const stick = body.stick === "on" ? this.root.querySelector("#stick")?.getBoundingClientRect() : null;
         const quick = quickUp && this.quick ? this.quick.getBoundingClientRect() : null;
-        const floor = Math.min(stick?.height ? stick.top - PARTY_ICON.gap * 2 : Infinity, quick && quick.left < screen.left + PARTY_ICON.most * 2 ? quick.top - PARTY_ICON.gap * 2 : Infinity, screen.bottom - PARTY_ICON.margin);
+        const floor = Math.min(stick?.height && over(stick) ? stick.top - PARTY_ICON.gap * 2 : Infinity, quick && over(quick) ? quick.top - PARTY_ICON.gap * 2 : Infinity, screen.bottom - PARTY_ICON.margin);
 
         this.partyFitted = partyFit(count, floor - top);
 

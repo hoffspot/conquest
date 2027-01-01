@@ -395,10 +395,12 @@ function title() {
 
         continueButton.textContent = t`Continue as ${save.hero.name}`;
         note.textContent = t`${about} · ${where}`;
-        continueButton.focus();
-    } else {
-        $("#newbutton").focus();
     }
+
+    // (What Enter presses, the card not scrolled to it: a phone's is longer than there's room for,
+    // and its top, the language and the server's worlds, is what's to be seen first)
+    (save ? continueButton : $("#newbutton")).focus({ preventScroll: true });
+    $("#title .card").scrollTop = 0;
 
     readyCreator();
     frontDoor();
@@ -501,6 +503,9 @@ async function frontDoor() {
 
     // (Over the menu, or under it with none to go into: moved, not only drawn there, so the keyboard
     // and a screen reader come to it in its place too)
+    const title = $("#title .card");
+    const atTop = title.scrollTop === 0;
+
     if (ids.length) {
         $("#titlemenu").before($("#titleserver"));
     } else {
@@ -512,7 +517,12 @@ async function frontDoor() {
 
     // (What Enter presses: unless the player's gone on to something else meanwhile)
     if (first && [null, document.body, $("#continuebutton"), $("#newbutton")].includes(document.activeElement) && !document.querySelector("dialog[open]")) {
-        $("#titleworlds .primary")?.focus();
+        $("#titleworlds .primary")?.focus({ preventScroll: true });
+    }
+
+    // (Its top still shown, if it was: not moved down by what's come over the menu)
+    if (atTop) {
+        title.scrollTop = 0;
     }
 }
 

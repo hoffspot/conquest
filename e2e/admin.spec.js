@@ -562,7 +562,7 @@ test("Server tests: the server's own suites listed by group; a quick look played
     const top = tab.locator(".panel", { hasText: "The server's own suites" });
 
     // Its suites, by group, each with about how long it takes; the pack in series; no results yet
-    await expect(tab.locator(".panel h2")).toHaveText(["Capture Critical Testing Data", "Server tests", "Load", "Step", "Soak", "Restart", "The whole report", "The first replicated world: gate (a)", "More than 8 in a public world: gate (b)", "Restore drill", "Results"]);
+    await expect(tab.locator(".panel h2")).toHaveText(["Capture Critical Testing Data", "Server tests", "Load", "Step", "Soak", "Restart", "Link", "The whole report", "The first replicated world: gate (a)", "More than 8 in a public world: gate (b)", "Restore drill", "Results"]);
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("Stage 1's gate");
     await expect(tab.locator('tr[data-test="load-gate"]')).toContainText("about 15 min");
     await expect(tab.locator('tr[data-test="soak-120"]')).toContainText("about 2 hours");

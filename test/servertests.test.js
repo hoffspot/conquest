@@ -64,7 +64,7 @@ function runner({ reports = {}, codes = {}, look, hold = null, kept = null } = {
 describe("the server's tests, as they're listed (server/servertests.js SERVER_TESTS)", () => {
     it("names each once, in a group, with what it's for, how long it takes and runs whose scripts are there and go in a release", () => {
         assert.equal(new Set(SERVER_TESTS.map(({ id }) => id)).size, SERVER_TESTS.length);
-        assert.deepEqual([...new Set(SERVER_TESTS.map(({ group }) => group))], ["Load", "Step", "Soak", "Restart"]);
+        assert.deepEqual([...new Set(SERVER_TESTS.map(({ group }) => group))], ["Load", "Step", "Soak", "Restart", "Link"]);
 
         for (const test of SERVER_TESTS) {
             assert.match(test.id, /^[a-z0-9-]{1,30}$/);
@@ -74,7 +74,7 @@ describe("the server's tests, as they're listed (server/servertests.js SERVER_TE
             for (const run of test.runs) {
                 assert.ok(SERVER_TEST_SCRIPTS.includes(run.script), `${run.script} goes in a release`);
                 assert.ok(existsSync(path.join(ROOT, "scripts", run.script)), run.script);
-                assert.ok(["load", "gate", "step", "viewbudget", "soak", "view", "drill", "trade"].includes(run.kind));
+                assert.ok(["load", "gate", "step", "viewbudget", "soak", "view", "drill", "trade", "net"].includes(run.kind));
                 assert.ok(!run.args.includes("--out"), "the runner says where its report's written");
             }
         }
@@ -125,6 +125,23 @@ describe("a run's numbers (server/servertests.js numbersOf)", () => {
         // (What the regression was held to: this computer's first gate run, kept: scripts/load.js --baseline-kept)
         assert.deepEqual(numbersOf("gate", { gate: true, met: true, failed: false, rows: [1], baselineFirst: true }).at(-1), ["The baseline", "this run, kept as this computer's first"]);
         assert.deepEqual(numbersOf("gate", { gate: true, met: true, failed: false, rows: [1], baselineKept: "2026-12-24T03:00:00.000Z" }).at(-1), ["The baseline", "this computer's first gate run, of 2026-12-24"]);
+        assert.deepEqual(
+            numbersOf("net", {
+                runs: [
+                    { scenario: "first", failures: [], players: [{ loads: [6300], firsts: [40], stillest: 210, back: 0 }] },
+                    { scenario: "cut", failures: ["Ada: x"], players: [{ loads: [5100, 700], firsts: [20, 90], stillest: 90, back: 6400 }] },
+                ],
+                failures: ["lockstep, cut: Ada: x"],
+            }),
+            [
+                ["Passed", "1 of 2"],
+                ["Coming in, the longest", "6.3 s"],
+                ["Welcome to first frame, the longest", "0.1 s"],
+                ["Stood still on a good link, the longest", "0.2 s"],
+                ["Back after a bad one, the longest", "6.4 s"],
+                ["Failed", "lockstep, cut: Ada: x"],
+            ],
+        );
         assert.deepEqual(numbersOf("step", { steps: { count: 1200, mean: 3.1, p99: 9, worst: 22 }, cpu: { worst: 18 }, over: [], heap: 210 }).map(([, much]) => much), ["1200", "3.10 ms", "9.0 ms", "22.0 ms", "18.0 ms", "0", "210 MB"]);
         assert.deepEqual(numbersOf("soak", { minutes: 10, options: { players: 4, thin: 25 }, judged: { worstP99: 20.5, pace: 1, latest: 500 * 2 ** 20, settled: 0, growth: 0 }, failures: [] }), [
             ["Players", "29"],
