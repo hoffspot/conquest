@@ -242,7 +242,7 @@ test("fighting and loot in a replicated world: the orc by the town falls in the 
                 if (event.type === "death" && event.id === "orc") {
                     window.fell.by = event.by ?? "";
                 } else if (event.type === "loot" && event.id === game.me) {
-                    window.fell.loot = { from: event.from, gold: event.gold };
+                    window.fell.loot = { from: event.from, gold: event.gold, potions: (event.items ?? []).filter(({ id }) => id === "potion").reduce((sum, { count }) => sum + (count ?? 1), 0) };
                 } else if (event.type === "hit" || event.type === "attack") {
                     window.fell.blows++;
                 }
@@ -275,6 +275,10 @@ test("fighting and loot in a replicated world: the orc by the town falls in the 
         expect((await has(page)).gold).toBe(99);
     }
 
+    // (An orc carries a healing draught now and then: theirs too, with what they brought)
+    const held = 2 + (fell.loot?.potions ?? 0);
+
+    await expect.poll(potions, { timeout: 30000 }).toBe(held);
     expect((await has(page)).dead).toBe(false);
 
     // Loot off the ground: a potion put down lies where they stand, in their game's word of
@@ -292,10 +296,10 @@ test("fighting and loot in a replicated world: the orc by the town falls in the 
 
     expect(dropped.ok).toBe(true);
     await expect.poll(() => lying(dropped.ground), { timeout: 30000 }).toEqual({ item: "potion", map: "town", near: true });
-    await expect.poll(potions, { timeout: 30000 }).toBe(1);
+    await expect.poll(potions, { timeout: 30000 }).toBe(held - 1);
     expect((await command(page, { type: "pickUp", ground: dropped.ground })).ok).toBe(true);
     await expect.poll(() => lying(dropped.ground), { timeout: 30000 }).toBeNull();
-    await expect.poll(potions, { timeout: 30000 }).toBe(2);
+    await expect.poll(potions, { timeout: 30000 }).toBe(held);
     sound(await has(page));
     await page.context().close();
 });
