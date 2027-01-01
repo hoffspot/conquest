@@ -190,7 +190,11 @@ test("joining and walking in a replicated world over a link that takes 300 ms th
     }, { timeout: 30000 }).toBeLessThan(1.5);
 
     // (Looked ahead from the frames' word of them as it came, the world's time reckoned from
-    // each: the scaling plan's 3-22; a few steps kept in hand, as many as cover the link)
+    // each: the scaling plan's 3-22; a few steps kept in hand, as many as cover the link. Each
+    // frame's word of the time counted as it comes, twenty a second: waited for, since the world
+    // doesn't go on till its first player's ready, and the walk's no more than some 30 of them)
+    await expect.poll(() => page.evaluate(() => window.pellagos.game.forecast.corrections.timed), { timeout: 60000 }).toBeGreaterThanOrEqual(100);
+
     const ahead = await page.evaluate(() => {
         const { game, together } = window.pellagos;
 
