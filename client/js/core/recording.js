@@ -95,7 +95,9 @@ export class Recorder {
         wrap("ready", () => note(EVENT.ready));
         wrap("command", (command) => note(EVENT.command, command));
         wrap("away", (hidden) => note(EVENT.away, Boolean(hidden)));
-        wrap("resync", () => note(EVENT.resync));
+        // (As its link comes back: one it asks of itself, its page shown again or too far behind, it
+        // asks again of itself as it's played again)
+        wrap("resync", ({ live = false } = {}) => live || note(EVENT.resync));
         wrap("ping", () => note(EVENT.ping));
 
         const step = link.step.bind(link);

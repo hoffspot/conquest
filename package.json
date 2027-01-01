@@ -27,6 +27,7 @@
     "soak:server": "node scripts/server-soak.js",
     "soak:view": "node scripts/view-soak.js",
     "drill:drain": "node scripts/drain-drill.js",
+    "drill:net": "node scripts/net-drill.js",
     "drill:restore": "node scripts/restore-drill.js",
     "soak:trade": "node scripts/trade-soak.js",
     "record:view": "node scripts/record-view.js",

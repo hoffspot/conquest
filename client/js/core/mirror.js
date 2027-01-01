@@ -467,6 +467,11 @@ export class Mirror {
         return gone.length;
     }
 
+    /** Whether it's been told where `id` is, since it was told who they are. */
+    placed(id) {
+        return (this.#byId.get(id)?.ring.length ?? 0) > 0;
+    }
+
     /** How many it's still to be told of again (reset). */
     get waiting() {
         return this.#waiting.size;

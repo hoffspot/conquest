@@ -16,6 +16,10 @@ name: Scale
 # night's is added to a ledger kept with the run (scripts/shadow-nights.js), and the run's
 # summary says how many nights running nothing has differed and their bot-hours.
 #
+# And the network drill's chaos (`chaos`; scripts/net-drill.js): 6 players for half an hour a night
+# in each way a world can be played, anything befalling any of their links at any time. CI plays
+# three minutes of it on every pull request.
+#
 # It isn't one of CI's jobs and isn't a required check (contribution.md, "The repository's
 # settings"): a hosted runner's clock differs by half from one machine to the next, so no time
 # here is a gate. What fails it is what's the same on any machine: a run that couldn't be made,
@@ -51,6 +55,7 @@ on:
       - client/js/core/probe.js
       - client/js/core/bot.js
       - scripts/shadow-nights.js
+      - scripts/net-drill.js
       - .github/workflows/scale.yml
 
 concurrency:
@@ -65,6 +70,36 @@ env:
   MINUTES_SHADOWED: ${{ github.event.inputs.shadow || (github.event_name == 'pull_request' && '2' || '110') }}
 
 jobs:
+  chaos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        way: ["replicated", "replicated, one thread", "lockstep"]
+    name: chaos (${{ matrix.way }})
+    env:
+      WAY: ${{ matrix.way }}
+      MINUTES: ${{ github.event_name == 'pull_request' && '2' || '30' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run drill:net -- --netcode "$WAY" --chaos "$MINUTES" --players ${{ github.event_name == 'pull_request' && '3' || '6' }} --seed "$GITHUB_RUN_NUMBER" --out test-results/net-drill/chaos.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: net-drill-chaos-${{ strategy.job-index }}
+          path: test-results/net-drill/
+          retention-days: 30
+          if-no-files-found: ignore
+
   scale:
     runs-on: ubuntu-latest
     # (The loads are a few minutes together and the three soaks ten each: an hour and a half is

@@ -81,6 +81,13 @@ import { installWorkers } from "./workers.js";
 export const WORKER = Object.freeze({ tick: 25, report: 1000, loading: 60000, behindEvery: 60000 });
 
 /**
+ * How many of its first frames a loading game played by views is owed, though no one's ready
+ * (look): the first says who its hero is, and the next, if that didn't, where they are, which is
+ * when the game's made (core/viewing.js #stands). One more to spare.
+ */
+export const FIRST_FRAMES = 3;
+
+/**
  * At a world's start, the ground of the heroes who were last in it is made ahead as if they were
  * waiting to come in (generated/multiplayer_scaling_plan.md 1-26): for `forMs` after it's opened
  * (as long as a place in the line is held: by then whoever's coming back has said hello, and is
@@ -207,14 +214,14 @@ feeder?.on("error", (error) => {
     throw error;
 });
 
-// Whoever's been told their view from nothing and is still loading: sent its first frame, the world
+// Whoever's been told their view from nothing and is still loading: sent its first frames, the world
 // can stop again, if that's all it was going for (look)
 function viewSent(peer) {
     const one = peers.get(peer);
 
     if (one?.owed) {
-        one.owed = false;
-        came = true;
+        one.owed--;
+        came ||= !one.owed;
     }
 }
 
@@ -505,7 +512,7 @@ hosting.onView = (peer) => {
     const one = peers.get(peer);
 
     if (one && !one.ready) {
-        one.owed = true;
+        one.owed = FIRST_FRAMES;
         came = true;
     }
 };
@@ -795,7 +802,7 @@ let restarting = false;
 // Who's present (in, linked, loaded, or loading too long to wait on), whether the world's clock
 // runs, and if it doesn't, why: the server's restarting; no one's ready yet; or alone in it, its
 // one player's menu is open or their page hidden. With no one ready, it still plays the step or few
-// that make the first frame of a game loading (`owed`): played by views, a game's made on that frame
+// that make the first frames of a game loading (`owed`): played by views, a game's made on those
 // and says it's ready only once it's made, and a frame's made only of a step. Each waited on the
 // other till WORKER.loading was up, a minute of "Building the world you've joined"
 function look() {

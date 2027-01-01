@@ -41,7 +41,7 @@ import { delveKey, Host } from "./host.js";
 import { Mirror } from "./mirror.js";
 import { Joining, NET_VERSION, PACE, pausedOf } from "./netplay.js";
 import { Legends } from "./rare.js";
-import { selfWith } from "./selfstate.js";
+import { placeOf, selfWith } from "./selfstate.js";
 import { ownRecord, PROPS } from "./summary.js";
 import { decodeFrame } from "./view.js";
 import { VIEW_MODE } from "./viewfeed.js";
@@ -114,6 +114,9 @@ export class Viewing extends Joining {
     #lookedAt = 0;
 
     #placing = false;
+
+    // Those of its player's commands asked before its link was last made again (their `seq` under this)
+    #lostBefore = 0;
 
     // The legends as last told (the summary's own value: made again only when that's another)
     #legends = null;
@@ -458,6 +461,30 @@ export class Viewing extends Joining {
         }
     }
 
+    // Whether its hero's where they are, which a game's not made before: the frame that first says
+    // who they are needn't have their place. It may, in what it says of their own state (put there
+    // by that), and the next has. (A game's built round where its hero stands. It was round the
+    // world's far corner, where whoever's place hasn't come is, and the land they were really on
+    // made only as they began to play)
+    #stands() {
+        const { mirror, host } = this;
+
+        if (mirror.placed(this.me)) {
+            return true;
+        }
+
+        const mine = host.battle.actor(this.me);
+        const { x, y, map } = mirror.self ? placeOf(mirror.self) : {};
+
+        if (!Number.isFinite(x) || !Number.isFinite(y) || map !== mine.map) {
+            return false;
+        }
+
+        Object.assign(mine, { x, y, square: [Math.floor(x), Math.floor(y)] });
+
+        return true;
+    }
+
     // The frames that have come played at once till its hero's in its world (who everyone is
     // comes over the first few), and whoever waits for that told
     #begin() {
@@ -476,7 +503,13 @@ export class Viewing extends Joining {
      * comes. Asked again if no answer's come in VIEW_ASKS (the world answers no oftener than
      * VIEW_AGAIN).
      */
-    resync() {
+    resync({ live = false } = {}) {
+        // (Its link made again: no answer's to come to what it asked before that, which went with
+        // the old one, or its answer did. On the link it had, they're still to come)
+        if (!live) {
+            this.#lostBefore = this.seq;
+        }
+
         // (Before it asks: the answer may come as it's asked)
         if (this.mirror) {
             this.dropped += this.#frames.length;
@@ -498,7 +531,7 @@ export class Viewing extends Joining {
         super.away(hidden);
 
         if (was && !this.hidden && this.mirror) {
-            this.resync();
+            this.resync({ live: true });
         }
     }
 
@@ -529,6 +562,15 @@ export class Viewing extends Joining {
         this.#own();
         this.#mine();
         this.#world();
+
+        // (What was asked before its link was lost, settled, as a lockstep game's is by the world
+        // come again: what came of it is in what it's told now)
+        for (const [seq, then] of [...this.pending]) {
+            if (seq < this.#lostBefore) {
+                this.pending.delete(seq);
+                then({ ok: true, again: true });
+            }
+        }
     }
 
     /**
@@ -698,7 +740,7 @@ export class Viewing extends Joining {
         // the first frames are played as they come: #begin)
         if (this.#frames.length > PACE.tooFar && !this.#started) {
             this.skips++;
-            this.resync();
+            this.resync({ live: true });
 
             return null;
         }
@@ -785,7 +827,7 @@ export class Viewing extends Joining {
         const told = mirror.events.filter(({ type }) => type !== "open" && type !== "close" && type !== "peopled" && type !== "vacated");
         const heard = [...opened, ...told, ...peopled, ...closed];
 
-        if (this.#started && host.battle.actor(this.me) && host.players.has(this.me)) {
+        if (this.#started && host.battle.actor(this.me) && host.players.has(this.me) && this.#stands()) {
             this.#started();
             this.#started = null;
         }

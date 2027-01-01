@@ -2682,6 +2682,9 @@ export class Joining {
         this.hidden = false;
         this.held = false;
 
+        /** Whether its game's said it's made, and playing (ready). */
+        this.saidReady = false;
+
         /** What its game keeps of its hero that isn't the world's (core/host.js OWN), as it's told the host. */
         this.mine = {};
 
@@ -2996,7 +2999,13 @@ export class Joining {
         this.send(encode({ kind: "again" }));
 
         // (And how its player is, said again, as what it said meanwhile may have been lost too:
-        // its page shown again, their menu shut)
+        // its page shown again, their menu shut; and that it's ready, first of all, or a phone put
+        // down while its world was built, its link dead by then, is waited on by a world that's
+        // stopped till it is)
+        if (this.saidReady) {
+            this.send(encode({ kind: "ready" }));
+        }
+
         this.send(encode({ kind: "away", hidden: this.hidden }));
         this.send(encode({ kind: "hold", held: this.held }));
 
@@ -3076,6 +3085,7 @@ export class Joining {
 
     /** Tell the host its copy of the world is made, and it's playing (on the world server: the world's clock starts, if it's stopped). */
     ready() {
+        this.saidReady = true;
         this.send(encode({ kind: "ready" }));
     }
 

@@ -113,6 +113,64 @@ describe("a replicated world's link (core/viewing.js)", () => {
         assert.equal(link.step(), null, "nothing to play before it has a world");
     });
 
+    it("has its hero where they are by the time its game can be made, within its first few frames", async () => {
+        // (Come in on an even step and an odd: their own state's told every other, so the frame
+        // that first says who they are has their place in it or hasn't)
+        for (const before of [0, 1]) {
+            const world = replicated();
+
+            world.play(before);
+
+            const ann = world.come("a", character("Ann"));
+            let started = false;
+
+            ann.link.started.then(() => (started = true));
+
+            for (let k = 0; k < 20 && !started; k++) {
+                world.play();
+                await null;
+                await null;
+            }
+
+            const [mine, is] = [ann.link, world].map(({ host }) => host.battle.actor(ann.link.me));
+
+            assert.deepEqual([mine.x, mine.y, mine.square], [is.x, is.y, is.square]);
+            assert.ok(ann.link.frames <= 3, `${ann.link.frames} frames`);
+        }
+    });
+
+    it("settles what was asked before its link was lost once its view's told again; on the link it had, each is still answered as it went", async () => {
+        const world = replicated();
+        const ann = world.come("a", character("Ann"));
+
+        world.play(40);
+        await ann.link.started;
+
+        const heard = [];
+        const [x, y] = world.host.battle.actor(ann.link.me).square;
+        const { send } = ann.link;
+
+        // (Asked as the link's gone: the world never hears it)
+        ann.link.send = () => {};
+        ann.link.command({ type: "move", to: [x + 2, y] }, (result) => heard.push(["lost", result]));
+        world.play(5);
+        assert.deepEqual(heard, []);
+        ann.link.send = send;
+        ann.link.resync();
+        ann.link.command({ type: "nonsense" }, (result) => heard.push(["after", result.ok]));
+        world.play(30);
+        assert.deepEqual(heard.sort(), [["after", false], ["lost", { ok: true, again: true }]]);
+
+        // (Put down and picked up, its link alive: what came of it, not that it can't be known)
+        heard.length = 0;
+        ann.link.away(true);
+        ann.link.command({ type: "nonsense" }, (result) => heard.push(result.ok));
+        ann.link.away(false);
+        world.play(60);
+        assert.deepEqual(heard, [false]);
+        assert.equal(ann.link.pending.size, 0);
+    });
+
     it("has two games move, fight and trade in a world neither holds a copy of: each sees the other where the world has them, its own record as the world keeps it, and what comes of its commands", async () => {
         const world = replicated();
         const [ann, bea] = [world.come("a", character("Ann")), world.come("b", character("Bea"))];

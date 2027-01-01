@@ -427,9 +427,11 @@ town (generated/multiplayer_scaling_plan.md, `1-26`, has what was measured).
 
 **Its first frame, before anyone's ready.** A world's clock waits for its first player's game to
 say it has finished loading. In a world played by views, that game is made on its first frame, and
-a frame is made only of a step. So with no one ready the world plays the step or few it takes to
-send a game still loading its first frame, and then stops again till it's ready: it doesn't go on
-round a hero no one's playing yet. (Each waited on the other till the minute was up, in every
+a frame is made only of a step. So with no one ready the world plays the few steps it takes to
+send a game still loading its first three frames (`server/world-worker.js` `FIRST_FRAMES`), and
+then stops again till it's ready: it doesn't go on round a hero no one's playing yet. Three,
+since the first says who its hero is and needn't say where they stand, and the game's made round
+where they stand. (Each waited on the other till the minute was up, in every
 replicated world with no one else in it: "Building the world you've joined", for 61 seconds.)
 
 As a world is opened, the same is done for the heroes who were last in it, for its first minute:

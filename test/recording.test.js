@@ -82,9 +82,10 @@ describe("a recorded session in a replicated world (core/recording.js)", () => {
         const unasked = replay({ ...recording, events: recording.events.filter((_, k) => k !== first) }, { attach });
 
         // (Its commands are numbered one behind the answers now, and each answer comes before the
-        // command of its number is given: none is heard)
+        // command of its number is given: none is heard, but that what they'd come to can't be
+        // known, of those its view was told again after)
         assert.equal(unasked.sent.filter(({ kind }) => kind === "command").length, count(recording.events, EVENT.command) - 1);
-        assert.equal(unasked.results.length, 0);
+        assert.deepEqual(unasked.results.filter((result) => result?.again !== true), []);
     });
 
     it("won't play a recording of another format, nor an event of a kind it doesn't know", () => {

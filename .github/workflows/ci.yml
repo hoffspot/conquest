@@ -172,8 +172,44 @@ jobs:
   # goes in its needs (test/contribution.test.js checks every one is there). It runs whatever
   # became of them (always()): left to itself it would be skipped when one of them failed, and
   # GitHub takes a required check that was skipped as passed
+  # The netcode played as a phone plays it (scripts/net-drill.js): players coming in as the game
+  # does, over links that are far, thin, held up, cut, dead without a word or asleep, in each way a
+  # world can be played; then three minutes of anything at any time, from the same seed every run (the
+  # nightly Scale run's are its own)
+  netcode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        way: ["replicated", "replicated, one thread", "lockstep"]
+    name: netcode (${{ matrix.way }})
+    env:
+      WAY: ${{ matrix.way }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run drill:net -- --netcode "$WAY" --together 2 --out test-results/net-drill/scenarios.json
+      - name: Anything at any time
+        if: ${{ !cancelled() }}
+        run: npm run drill:net -- --netcode "$WAY" --chaos 3 --players 3 --seed 7 --out test-results/net-drill/chaos.json
+      - name: Keep the reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: net-drill-${{ strategy.job-index }}
+          path: test-results/net-drill/
+          retention-days: 14
+          if-no-files-found: ignore
+
   ci:
-    needs: [test, motion, e2e]
+    needs: [test, motion, netcode, e2e]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

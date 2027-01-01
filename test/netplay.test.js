@@ -21,6 +21,7 @@ import { AGAIN, AREA_CHAT, CHAT, CHAT_REFUSED, REPORT_REFUSED, REPORT_WHYS, chat
 import { buildWorld } from "../client/js/core/overworld.js";
 import { selfOf } from "../client/js/core/selfstate.js";
 import { QUICK_CHAT, QUICK_MOST, QUICK_SHOWN, quickShown, quickText } from "../client/js/core/quickchat.js";
+import { Viewing } from "../client/js/core/viewing.js";
 import { decode, encode } from "../client/js/core/wire.js";
 import { startFor } from "../client/js/core/worldplan/plan.js";
 import { areaChatFor } from "../server/reopen.js";
@@ -482,6 +483,20 @@ describe("playing together (netplay.js)", () => {
             [fourth.peer, "player-b"],
         ]);
         assert.equal(fourth.joining.took, false);
+    });
+
+    it("says it's ready again as its link comes back, if it had: its word of it may have gone with the old one; never before it is", () => {
+        for (const Link of [Joining, Viewing]) {
+            const said = [];
+            const joining = new Link({ send: (text) => said.push(decode(text).kind) });
+
+            joining.resync();
+            assert.ok(said.includes("again") && !said.includes("ready"), "still being made");
+            joining.ready();
+            said.length = 0;
+            joining.resync();
+            assert.deepEqual(said.filter((kind) => ["again", "ready"].includes(kind)), ["again", "ready"]);
+        }
     });
 
     it("sets right a copy gone astray: at the next check it asks for the world again, and carries on from it", () => {
