@@ -161,8 +161,13 @@ export class RelayLink {
         /** Its place in a room, to take back on a new link: { line (what's said to), code }. */
         this.place = null;
 
-        /** Whether the relay answers pings (an older one doesn't: its link's never judged by them). */
-        this.answers = false;
+        /**
+         * Whether the relay answers pings (an older one doesn't: its link's never judged by them). A
+         * world server always has, and its link's judged from the first: one that died in its first
+         * few seconds, before a ping had been answered, was never found to be dead, and its game
+         * stood still for good.
+         */
+        this.answers = protocol !== undefined;
         this.pingedAt = null;
 
         /** When the ping being timed went (ms), to hear how long the relay took to answer it (onRtt). */

@@ -342,13 +342,79 @@ async function tellOf(browser, testInfo) {
 // need ever show it. (A worker runs one test at a time)
 const broken = [];
 
-// A browser whose pages' broken frames are kept in `broken`, whichever way each comes to be opened
+// How long a game in a replicated world may wait for its first frame once it's welcomed, and go
+// without one while its link's well (ms). The server makes both, in a moment: what's allowed is for
+// a machine drawing the game in software beside it. (No test said so till 1 January 2027: a game
+// that waited a minute passed every one, each of them giving a page three minutes to be playing.)
+const STANDING = Object.freeze({ first: 20000, still: 20000, quiet: 5000 });
+
+// What the worlds' links of the test being run did that they never should (watched)
+const stood = [];
+
+// A page's links to a world played by views, watched: a welcome whose first frame's long in coming,
+// or never comes; and frames that stop while the link's still answered, the world not stopped (its
+// player's page hidden, or their menu open) and the page still there
+function watched(page) {
+    page.on("websocket", (socket) => {
+        if (!socket.url().includes("/play")) {
+            return;
+        }
+
+        let welcomed = null;
+        let last = null;
+        let heard = 0;
+        let paused = false;
+        let over = false;
+
+        // (Since its last frame, or its welcome; held to only while it's otherwise heard from)
+        const look = () => {
+            const now = Date.now();
+            const since = last ?? welcomed;
+
+            // (Stopped with no one ready, it's to make a first frame all the same)
+            if (over || (paused && last !== null) || since === null || now - heard > STANDING.quiet) {
+                return;
+            }
+
+            if (now - since > (last === null ? STANDING.first : STANDING.still)) {
+                over = true;
+                stood.push(last === null ? `no first frame ${now - since} ms after the welcome` : `no frame for ${now - since} ms, the link still answered`);
+            }
+        };
+        const timer = setInterval(look, 1000);
+
+        socket.on("framereceived", ({ payload }) => {
+            heard = Date.now();
+
+            if (typeof payload !== "string") {
+                look();
+                last = heard;
+            } else if (payload.startsWith('data\n{"kind":"welcome"')) {
+                // (Not by views: lockstep's steps come as words, and nothing here's said of them)
+                welcomed = payload.slice(0, 2000).includes('"mode":"view"') ? heard : null;
+                last = null;
+                paused = !payload.includes('"paused":null') && !payload.includes('"paused":false');
+            } else if (payload.startsWith('data\n{"kind":"viewed"')) {
+                paused = !payload.includes('"paused":null') && !payload.includes('"paused":false');
+            } else if (payload.startsWith('data\n{"kind":"paused"')) {
+                paused = payload.includes('"paused":true');
+                last = last === null ? null : heard;
+            }
+        });
+        socket.on("close", () => clearInterval(timer));
+        page.on("close", () => clearInterval(timer));
+    });
+}
+
+// A browser whose pages' broken frames are kept in `broken`, whichever way each comes to be opened,
+// and their links to worlds watched
 function heard(browser) {
     const open = browser.newContext.bind(browser);
 
     browser.newContext = async (...options) => {
         const context = await open(...options);
 
+        context.on("page", watched);
         context.on("console", (message) => {
             if (message.type() === "error" && message.text().startsWith("A frame's work failed:")) {
                 broken.push(message.text());
@@ -362,15 +428,17 @@ function heard(browser) {
 }
 
 export const test = base.extend({
-    // Every test fails if a frame's work failed in any of its games
+    // Every test fails if a frame's work failed in any of its games, or a world one's in stood still
     whole: [
         // eslint-disable-next-line no-empty-pattern
         async ({}, use, testInfo) => {
             broken.length = 0;
+            stood.length = 0;
             await use();
 
             if (testInfo.status === testInfo.expectedStatus) {
                 expect(broken, "frames whose work failed").toEqual([]);
+                expect(stood, "worlds that stood still").toEqual([]);
             }
         },
         { auto: true },

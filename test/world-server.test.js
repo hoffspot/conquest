@@ -663,7 +663,8 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
         let [waits, its] = [null, null];
         const frame = () => world.thread.emit("message", { type: "binary", peer, buffer: new Uint8Array(200).fill(7).buffer });
 
-        // (What waits on its socket said for it here: a slow link's isn't to be had on one machine)
+        // (Its connection held up by hand, a slow link's not to be had on one machine: corked, what's
+        // written to it waits, and goes when it's let. Only how much is a great deal is said for it)
         world.waiting = (who, bytes) => (told.push([who, bytes]), said(who, bytes));
         Object.defineProperty(Socket.prototype, "waiting", {
             configurable: true,
@@ -679,33 +680,56 @@ describe("the world server on the Wi-Fi (server/world-server.js, api.js, play.js
             await until(() => game.frames.length === 1, "a frame");
             assert.deepEqual(told, [], "nothing waiting, nothing said");
 
-            // (Some waiting as the next is sent: the world told, once, and the frame sent on)
-            waits = 5000;
-            frame();
-            frame();
-            await until(() => game.frames.length === 3, "the frames");
-            assert.deepEqual(told, [[peer, 5000]]);
+            // (A moment's hold-up, one frame's bytes waiting as the next is sent: the world told, once)
+            const wire = its.socket;
 
-            // (All written: the world told so, once)
-            waits = 0;
-            its.socket.emit("drain");
-            its.socket.emit("drain");
-            assert.deepEqual(told, [[peer, 5000], [peer, 0]]);
+            wire.cork();
             frame();
-            await until(() => game.frames.length === 4, "a frame");
-            assert.equal(told.length, 2);
+            assert.deepEqual(told, [], "nothing was waiting as it was sent");
+            frame();
+            frame();
+            assert.equal(told.length, 1);
+            assert.ok(told[0][0] === peer && told[0][1] > 0 && told[0][1] < 1000, JSON.stringify(told));
 
-            // (Waiting again, it's told again; and with more than a game's let wait, it's let go)
-            waits = PLAY_LIMITS.frames;
+            // (Let go, and all written: the world told so, once, however little it was: a
+            // connection's own "drain" is said only past its high-water mark, and never comes)
+            assert.ok(wire.writableLength < wire.writableHighWaterMark);
+            wire.uncork();
+            await until(() => told.length === 2, "the world told they've gone");
+            assert.deepEqual(told[1], [peer, 0]);
+            await until(() => game.frames.length === 4, "the frames");
             frame();
             await until(() => game.frames.length === 5, "a frame");
-            assert.deepEqual(told.at(-1), [peer, PLAY_LIMITS.frames]);
+            assert.equal(told.length, 2);
+
+            // (Held up again, and back on a new link, the old one never let go: nothing waits on
+            // this one, and the world's told so)
+            wire.cork();
+            frame();
+            frame();
+            assert.equal(told.length, 3);
+
+            const again = await connect(server, [PLAY_BINARY, PLAY_PROTOCOL]);
+
+            again.send(`reenter ${made.json.world} ${peer} ${game.line("entered").split(" ")[2]}`);
+            await until(() => again.line("entered"), "back in");
+            assert.deepEqual(told.slice(3), [[peer, 0]]);
+            frame();
+            await until(() => again.frames.length >= 1, "a frame on the new link");
+
+            // (Waiting again, it's told again; and with more than a game's let wait, it's let go)
+            const had = again.frames.length;
+
+            waits = PLAY_LIMITS.frames;
+            frame();
+            await until(() => again.frames.length === had + 1, "a frame");
+            assert.deepEqual(told[4], [peer, PLAY_LIMITS.frames]);
             assert.equal(PLAY_LIMITS.frames, 256 * 1024);
             waits = PLAY_LIMITS.frames + 1;
             frame();
-            await until(() => game.closed, "closed");
-            assert.equal(game.closed, 1008);
-            assert.equal(game.frames.length, 5, "and sent no more");
+            await until(() => again.closed, "closed");
+            assert.equal(again.closed, 1008);
+            assert.equal(again.frames.length, had + 1, "and sent no more");
         } finally {
             Object.defineProperty(Socket.prototype, "waiting", real);
         }
@@ -2476,6 +2500,56 @@ describe("where a world's views are made (the server's feedThread setting; the s
         // (And set aside with its feed's thread running: closed as any world)
         await server.manage.setAside(first.world);
     });
+});
+
+describe("a game still loading, first into a world played by views", () => {
+    for (const feedThread of ["own", "world"]) {
+        it(`is sent its first frame at once, the world stopped again till it's ready (its views made on ${feedThread === "own" ? "a thread of their own" : "the world's own thread"})`, async () => {
+            const server = await serve({ feedThread });
+            const made = await server.createWorld({ name: "Firstwick", race: "human", seed: 3, settings: { open: true } });
+            const entered = await server.call("POST", "/enter", { body: { world: made.world, net: NET_VERSION, speaks: SPEAKS, key: made.playerKey } });
+            const game = await connect(server);
+            const time = () => server.registry.lifeOf(made.world).state?.worldTime;
+
+            game.viewed = true;
+            game.send(`enter ${made.world} ${entered.json.session}`);
+            await until(() => game.line("entered"), "entered", ENTERING);
+            game.say({ kind: "hello", version: NET_VERSION, mode: VIEW_MODE, speaks: SPEAKS, character: { hero: HERO }, hero: "new" });
+            await until(() => game.message("welcome") || game.message("refused"), "welcome", ENTERING);
+            assert.equal(game.message("welcome")?.mode, VIEW_MODE);
+
+            // (A game's made on its first frame, and is ready only once it's made: it waits for that
+            // frame while the world has no one ready. It was a minute, WORKER.loading, each waiting
+            // on the other)
+            const since = Date.now();
+
+            await until(() => game.frames.length > 0, "its first frame", 20000);
+            assert.ok(Date.now() - since < 20000);
+
+            // (And no more: the world doesn't go on round a hero no one's playing yet)
+            await until(() => server.registry.lifeOf(made.world).state?.running === false, "the world stopped");
+            // (What its last step or two had on their way from the feed's thread come)
+            await wait(500);
+
+            const [frames, stopped] = [game.frames.length, time()];
+
+            assert.ok(frames < 20, `${frames} frames`);
+            await wait(2500);
+            assert.deepEqual([game.frames.length, time()], [frames, stopped], "stopped as it was");
+
+            // (Told its view from nothing while it loads, as its link's come back: a first frame again)
+            game.say({ kind: "again" });
+            await until(() => game.message("viewed") && game.frames.length > frames, "its first frame again", 20000);
+            await until(() => server.registry.lifeOf(made.world).state?.running === false, "the world stopped again");
+
+            // (Ready: the world goes on)
+            const before = game.frames.length;
+
+            game.say({ kind: "ready" });
+            await until(() => game.frames.length > before + 20, "the world going on");
+            game.close();
+        });
+    }
 });
 
 describe("how a world's summary and arrivals are paced (the server's feedPace setting; core/viewfeed.js PACE)", () => {

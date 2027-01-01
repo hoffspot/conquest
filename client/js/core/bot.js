@@ -603,6 +603,9 @@ export class ViewBot {
         this.at = null;
         this.dead = false;
 
+        /** Whether it's said it's ready: once its first frames have come. */
+        this.readied = false;
+
         /** How long it's played (ms); the step of the first frame it took and of the last. */
         this.time = 0;
         this.first = -1;
@@ -699,7 +702,10 @@ export class ViewBot {
             this.me = welcome.id;
             this.mirror = new Mirror(new Battle(this.build({ seed: welcome.seed, race: welcome.race }), { seed: welcome.seed }), { stepMs: STEP_MS });
             this.mirror.welcome(welcome);
-            this.#say({ kind: "ready" });
+            // (Ready once its hero's in its frames, as a game is, which is made of them: never as
+            // it's welcomed. Every bot said so at once, and so none met a world that wouldn't
+            // make a first frame till someone was ready: a minute's wait, on a player's phone)
+            this.readied = false;
         } else if (kind === "viewed") {
             const again = decode(text);
 
@@ -746,6 +752,12 @@ export class ViewBot {
 
         this.#cameAt = now;
         this.frames++;
+
+        if (!this.readied && this.mirror.battle.actor(this.me)) {
+            this.readied = true;
+            this.#say({ kind: "ready" });
+        }
+
         this.bytes += bytes.length;
 
         // (The second it came in, by its own clock: what came in each, and the most in any)

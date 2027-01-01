@@ -7953,11 +7953,12 @@ land. Below the boss's bar when that's shown */
 }
 
 /* (With the minimap in the corner: beside it, between it and the buttons, where there's room;
-   else under it) */
+   else under it, beside the Party button: 46px, and a gap) */
 @media (max-width: 720px) {
     body[data-minimap="on"] #netstatus {
         top: calc(var(--safe-top) + 12px + var(--minimap-size) + 10px);
-        max-width: calc(100% - var(--safe-left) - var(--safe-right) - 24px);
+        left: calc(var(--safe-left) + 12px + 46px + 8px);
+        max-width: calc(100% - var(--safe-left) - var(--safe-right) - 24px - 54px);
     }
 }
 

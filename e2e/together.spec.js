@@ -780,14 +780,15 @@ test("two players side by side trade face to face: one asks, the other says yes,
     await expect(host.locator(".pack-title")).toHaveText("Pack");
 
     for (const page of [host, guest]) {
-        // (In the host's world, both; in the guest's, their own: what another has isn't sent them)
-        const held = await page.evaluate(() => {
+        // (In the host's world, both; in the guest's, their own: what another has isn't sent them,
+        // and their own's told within a second of its changing, where the trade's told at once)
+        const held = () => page.evaluate(() => {
             const { game } = window.pellagos;
 
             return Object.fromEntries((game.viewed ? [game.me] : ["player", "guest-1"]).map((id) => [id, [game.host.players.get(id).progress.gold, game.host.players.get(id).progress.held("wolfPelt")]]));
         });
 
-        expect(held).toEqual(page === host ? { player: [10, 2], "guest-1": [30, 0] } : { "guest-1": [30, 0] });
+        await expect.poll(held, { timeout: 30000 }).toEqual(page === host ? { player: [10, 2], "guest-1": [30, 0] } : { "guest-1": [30, 0] });
     }
 
     expect(await sentAgain(guest)).toBe(0);

@@ -153,6 +153,15 @@ export class Socket {
         /** Told once everything waiting to go has been written (null: no one's asked). */
         this.onDrain = null;
 
+        // (Heard after each write, not by the connection's "drain": that's said only once as much
+        // has waited as its high-water mark, 64 KB, and a moment's hold-up leaves less. Whoever
+        // held back for a few hundred bytes was never told they'd gone)
+        this.written = () => {
+            if (this.onDrain && this.open && this.socket.writableLength === 0) {
+                this.onDrain();
+            }
+        };
+
         socket.setNoDelay?.(true);
         socket.on("data", (data) => {
             this.incoming.push(data);
@@ -167,8 +176,6 @@ export class Socket {
             this.incomingLength = 0;
             this.#read();
         });
-        // (Everything waiting written: whoever held back for it is told, onDrain)
-        socket.on("drain", () => this.onDrain?.());
         socket.on("close", () => this.#closed());
         socket.on("error", () => this.#closed());
         socket.on("end", () => this.#closed());
@@ -300,7 +307,7 @@ export class Socket {
             header.writeBigUInt64BE(BigInt(length), 2);
         }
 
-        this.socket.write(Buffer.concat([header, payload]));
+        this.socket.write(Buffer.concat([header, payload]), this.written);
     }
 
     // The frames in what's come so far (a client's are always masked)
