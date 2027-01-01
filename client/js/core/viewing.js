@@ -39,7 +39,7 @@
 import { STEP_MS } from "./battle.js";
 import { delveKey, Host } from "./host.js";
 import { Mirror } from "./mirror.js";
-import { Joining, NET_VERSION, PACE } from "./netplay.js";
+import { Joining, NET_VERSION, PACE, pausedOf } from "./netplay.js";
 import { Legends } from "./rare.js";
 import { selfWith } from "./selfstate.js";
 import { ownRecord, PROPS } from "./summary.js";
@@ -520,6 +520,9 @@ export class Viewing extends Joining {
         this.#stale = false;
         this.#placing = true;
         this.#map = null;
+        // (Whether the world's stopped, as it is now: word of its going on again may have been
+        // lost with the link, and there's no other)
+        this.paused = pausedOf(again.paused);
         this.astray = false;
         this.farBehind = false;
         this.resyncs++;

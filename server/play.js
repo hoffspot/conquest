@@ -426,6 +426,14 @@ export function attachPlay(httpServers, server, { limits = PLAY_LIMITS, clock = 
         }
 
         playing(place);
+
+        // (Held back for what waited on the old link: nothing does on this one)
+        if (old.backed) {
+            old.backed = false;
+            old.onDrain = null;
+            registry.entries.get(world)?.thread?.waiting?.(peer, 0);
+        }
+
         registry.entries.get(world)?.thread?.back(peer);
         socket.send(`entered ${peer} ${token}`);
     };

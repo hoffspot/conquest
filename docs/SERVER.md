@@ -425,6 +425,13 @@ others already are waits for nothing. What's left for the step after they arrive
 themselves: a town's soldiers and its townsfolk are still brought out then, a few milliseconds a
 town (generated/multiplayer_scaling_plan.md, `1-26`, has what was measured).
 
+**Its first frame, before anyone's ready.** A world's clock waits for its first player's game to
+say it has finished loading. In a world played by views, that game is made on its first frame, and
+a frame is made only of a step. So with no one ready the world plays the step or few it takes to
+send a game still loading its first frame, and then stops again till it's ready: it doesn't go on
+round a hero no one's playing yet. (Each waited on the other till the minute was up, in every
+replicated world with no one else in it: "Building the world you've joined", for 61 seconds.)
+
 As a world is opened, the same is done for the heroes who were last in it, for its first minute:
 whoever its save still had in it (a server that stopped without their leaving), or else the
 heroes it kept last, those kept within ten seconds of the latest (a world set aside keeps
@@ -1404,6 +1411,12 @@ be done from a copy. Two things stand between the feed and the world now:
   link's held back, and what it needs answered: what those coming into a known set are drawn
   as (`dressOf`, which reads the host), and who's hostile to a hero with more than 256 about
   them (the battle's own answer).
+
+While bytes wait unwritten on a player's socket their frames are held back, and the feed's told
+once they've gone: as the socket's last write is done (`server/relay.js` `Socket.onDrain`), not by
+the connection's own "drain", which is said only once 64 KB has waited, and so never came after a
+moment's hold-up. A link that takes another's place has nothing waiting on it, and the feed's told
+that too.
 
 What's answered across comes a step later: someone new to a player is told of one frame
 (50 ms) after the feed beside the world would tell them, and a crowd is ranked by who was

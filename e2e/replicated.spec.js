@@ -472,6 +472,112 @@ test("a page hidden and shown in a replicated world: while it's hidden another p
     await bram.context().close();
 });
 
+test("a phone put down alone in a replicated world, its link dead as it's picked up: the world goes on, and the game doesn't go on saying it's paused; what it says while it's stopped clear of the Party button", async ({ ownBrowser: browser }) => {
+    const una = await player(browser, "Una");
+    const made = await world("Pausemere");
+    let deaf = null;
+    let links = 0;
+
+    await una.setViewportSize({ width: 390, height: 844 });
+    // (Her first link, once it's deaf: what the server says over it lost, and its closing never
+    // heard of there, as a phone's is that slept; the next one sound)
+    await una.routeWebSocket(/\/play/, (socket) => {
+        const upstream = socket.connectToServer();
+        const which = ++links;
+
+        socket.onMessage((message) => upstream.send(message));
+        socket.onClose((code, reason) => deaf === which || upstream.close({ code, reason }));
+        upstream.onMessage((message) => deaf === which || socket.send(message));
+    });
+    await comeIn(una, made, "Pausemere", "Una");
+
+    const before = links;
+    const status = una.locator("#netstatus");
+    const hide = (hidden) => {
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+        document.dispatchEvent(new Event("visibilitychange"));
+    };
+
+    await expect(status).toBeHidden({ timeout: 30000 });
+
+    // Put down: her world stopped, as she's alone in it, and her game told so
+    await una.evaluate(hide, true);
+    await expect(status).toHaveText("The game's paused.", { timeout: 30000 });
+
+    const [said, party] = [await status.boundingBox(), await una.locator("#partybutton").boundingBox()];
+
+    expect(said.x >= party.x + party.width || said.y >= party.y + party.height, "beside the Party button or under it").toBe(true);
+    expect(said.x + said.width).toBeLessThanOrEqual(390);
+
+    // Picked up, and Resume pressed at once: the world goes on, its word of that lost; then a new
+    // link made, and her view told again
+    deaf = before;
+    await una.evaluate(hide, false);
+    await una.evaluate(() => document.querySelector("#resumebutton").click());
+    expect(links, "pressed before the link's known to be dead").toBe(before);
+    await expect.poll(() => links, { timeout: 30000 }).toBeGreaterThan(before);
+
+    const { time } = await has(una);
+
+    await expect.poll(async () => (await has(una)).time, { timeout: 30000 }).toBeGreaterThan(time + 3000);
+    await expect(status).toBeHidden({ timeout: 10000 });
+    sound(await has(una));
+    await una.context().close();
+});
+
+test("a phone first into a replicated world no one's in, its link held up a moment now and then: in without waiting a minute on a world that waits on it, and the world never stops coming", async ({ ownBrowser: browser }) => {
+    const una = await player(browser, "Una");
+    const made = await world("Holdmere");
+    const wires = new Set();
+    const frames = [];
+    let welcomed = null;
+
+    await una.setViewportSize({ width: 390, height: 844 });
+    una.on("websocket", (socket) => {
+        if (socket.url().includes("/play")) {
+            socket.on("framereceived", ({ payload }) => {
+                if (typeof payload === "string") {
+                    welcomed ??= payload.includes('"welcome"') ? Date.now() : null;
+                } else {
+                    frames.push(Date.now());
+                }
+            });
+        }
+    });
+
+    // (The server's own ends of its links, to hold up: what's written to one waits, a few hundred
+    // bytes of it, as on a phone's Wi-Fi for a moment, and then goes)
+    const heard = (wire) => wires.add(wire);
+
+    server.http.on("upgrade", (_request, wire) => heard(wire));
+    await comeIn(una, made, "Holdmere", "Una");
+    expect(frames[0] - welcomed, "its first frame soon after its welcome").toBeLessThan(15000);
+
+    const cdp = await una.context().newCDPSession(una);
+
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 2 });
+
+    for (let k = 0; k < 8; k++) {
+        const { time } = await has(una);
+
+        for (const wire of wires) {
+            wire.cork();
+        }
+
+        await una.waitForTimeout(400);
+
+        for (const wire of wires) {
+            wire.uncork();
+        }
+
+        await expect.poll(async () => (await has(una)).time, { timeout: 15000, message: `going on after hold-up ${k + 1}` }).toBeGreaterThan(time + 1000);
+    }
+
+    await expect(una.locator("#netstatus")).toBeHidden({ timeout: 10000 });
+    sound(await has(una));
+    await una.context().close();
+});
+
 test("a game reloaded in a replicated world: straight back in as the same character where they stood, sent views again and no copy, the world counting them once", async ({ ownBrowser: browser }) => {
     const page = await player(browser, "Tamsin");
     const made = await world("Backmere");

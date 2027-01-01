@@ -757,8 +757,11 @@ describe("a replicated world's link (core/viewing.js)", () => {
         const [time, behind] = [mine.battle.time, ann.link.behind];
 
         assert.ok(behind > 500, `${behind} behind`);
+        // (As she last heard, the world's stopped: word of its going on lost with her link)
+        ann.link.paused = { why: "alone", by: null };
         ann.link.away(false);
         assert.equal(ann.link.resyncs, 1, "told again at once");
+        assert.equal(ann.link.paused, null, "and that the world's going on");
         assert.ok(ann.link.dropped >= 600, `${ann.link.dropped} frames let go`);
         assert.equal(mine.battle.time, time, "and nothing played of them");
 

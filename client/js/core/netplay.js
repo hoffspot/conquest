@@ -353,7 +353,7 @@ export const PAUSES = Object.freeze(["host", "away", "alone", "waiting", "restar
 export const NOTICES = Object.freeze(["restart", "update"]);
 
 // Why the host's world is stopped, as it said (`said`: { why, by }), or null if it isn't
-const pausedOf = (said) => (said ? { why: PAUSES.includes(said.why) ? said.why : null, by: typeof said.by === "string" ? said.by : null } : null);
+export const pausedOf = (said) => (said ? { why: PAUSES.includes(said.why) ? said.why : null, by: typeof said.by === "string" ? said.by : null } : null);
 
 /**
  * How many of the host's steps a joined game keeps in hand (the delay), made for a phone's link
@@ -808,6 +808,12 @@ export class Session {
         this.onReady = () => {};
         this.onAway = () => {};
         this.onHold = () => {};
+
+        /**
+         * Told as a game's being told its view from nothing (peer): what's next is its first frame,
+         * which one still loading can't be made without.
+         */
+        this.onView = () => {};
 
         /**
          * The part each who joins plays in the world (peer: core/host.js PLAYER_ROLES): a player,
@@ -1493,6 +1499,7 @@ export class Session {
 
         if (told) {
             this.#viewedAt.set(peer, now);
+            this.onView(peer);
             // (Counted: what the canary's held to, server/storage/canary.js)
             count("views.again");
             this.hosting.post(peer, "viewed", encode({ kind: "viewed", paused: this.paused, ...told }));
@@ -1511,6 +1518,7 @@ export class Session {
             if (this.viewing.has(peer)) {
                 const told = this.hosting.views.welcome(id);
 
+                this.onView(peer);
                 this.hosting.post(peer, "welcome", encode({ kind: "welcome", version: NET_VERSION, mode: VIEW_MODE, id, seed: world.seed, race: world.start?.race ?? "human", ...(took ? { took: true } : {}), paused: this.paused, ...told }));
 
                 continue;
@@ -2519,7 +2527,7 @@ export class Hosting {
 
 // Each of a hosting's parts' own, as the hosting's own: read and set there as they always were
 for (const [part, keys] of [
-    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "allowances", "overflow", "onFlood", "mayTrade", "tradesOff", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock", "filter"]],
+    ["session", ["clock", "players", "rtts", "done", "toldSelf", "heardAt", "quieted", "seq", "nextGuest", "allowance", "allowances", "overflow", "onFlood", "mayTrade", "tradesOff", "dropped", "hidden", "paused", "onJoin", "onLeave", "onKick", "most", "welcomes", "waiting", "ground", "loading", "placed", "idOf", "byCharacter", "characterOf", "onReady", "onAway", "onHold", "onView", "roleOf", "netcode", "onChat", "said", "dms", "restricted", "restrictedWhy", "onNannied", "nanniedTold", "onSaid", "muted", "reports", "onReport", "reportsTold", "blocks", "mayChat", "onBlock", "filter"]],
     ["feed", ["ops", "steps", "checkDue", "motionDue", "sendsPlaces", "asked", "worlds", "sparing", "taken"]],
 ]) {
     for (const key of keys) {
