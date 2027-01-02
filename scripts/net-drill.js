@@ -33,6 +33,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { addressOf, KnownServers, ServerClient } from "../client/js/app/servers.js";
 import { STEP_MS } from "../client/js/core/battle.js";
+import { nearestFree, squareKey } from "../client/js/core/grid.js";
 import { Host } from "../client/js/core/host.js";
 import { PACE } from "../client/js/core/netplay.js";
 import { buildWorld } from "../client/js/core/overworld.js";
@@ -86,6 +87,30 @@ const clock = () => {
 
     return now - heldUp;
 };
+
+/**
+ * Whether someone who left from `stood` is back where the world puts them, at `back` (core/host.js
+ * join): where they stood, or, that square being partly a wall's (they may stand against one) or
+ * someone else's by now, the middle of the clear square it finds by it. `others` is where everyone
+ * else is, all [x, y] (m).
+ */
+export function putBack(world, stood, back, others = []) {
+    if (!back) {
+        return false;
+    }
+
+    const near = ([x, y]) => Math.abs(back[0] - x) + Math.abs(back[1] - y) <= NET_DRILL.apart;
+
+    if (near(stood)) {
+        return true;
+    }
+
+    const map = world.maps?.town ?? world;
+    const taken = new Set(others.map(([x, y]) => squareKey(Math.floor(x), Math.floor(y))));
+    const clear = nearestFree(map, stood.map(Math.floor), { within: 8 });
+
+    return [clear, nearestFree(map, clear, { taken })].some(([x, y]) => Math.abs(back[0] - x - 0.5) < 0.05 && Math.abs(back[1] - y - 0.5) < 0.05);
+}
 
 /** Numbers from 0 to 1 from a seed, the same each time. */
 export function randomOf(seed) {
@@ -937,7 +962,10 @@ export const SCENARIOS = Object.freeze({
 
             const back = ada.at();
 
-            if (!back || Math.abs(back[0] - stood[0]) + Math.abs(back[1] - stood[1]) > NET_DRILL.apart) {
+            const { battle, world } = ada.joining.host;
+            const others = battle.actors.filter(({ id }) => id !== ada.joining.me).map(({ x, y }) => [x, y]);
+
+            if (!putBack(world, stood, back, others)) {
                 ada.fail(`left at ${stood}, and back at ${back}`);
             }
 
