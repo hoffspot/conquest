@@ -438,10 +438,12 @@ export class Mirror {
      * #viewAgain; `time`, ms): everything it knew of let go, to be told anew by the frames
      * that follow. Those in its battle stay there meanwhile, so no one's taken away and put
      * back, and each is taken up again as they're told of; whoever isn't within RESET.wait
-     * was gone while it wasn't looking, and is let go (expire).
+     * was gone while it wasn't looking, and is let go (expire). Asked for again before it's been
+     * told all of the last, those still waited for are waited for still: forgotten, they stayed
+     * in its game for good, never moved and never let go.
      */
     reset(again, time) {
-        this.#waiting = new Map(this.known.filter(Boolean).map(({ actor }) => [actor.id, actor]));
+        this.#waiting = new Map([...this.#waiting, ...this.known.filter(Boolean).map(({ actor }) => [actor.id, actor])]);
         this.#waitingSince = time;
         this.known = new Array(VIEW.most).fill(null);
         this.#byId = new Map();
@@ -470,6 +472,14 @@ export class Mirror {
     /** Whether it's been told where `id` is, since it was told who they are. */
     placed(id) {
         return (this.#byId.get(id)?.ring.length ?? 0) > 0;
+    }
+
+    /**
+     * The ids of those in its battle it's told nothing of, nor waiting to be: none, ever. One who
+     * was would stand in its game for good (the network drill's to look for: scripts/net-drill.js).
+     */
+    get strays() {
+        return this.battle.actors.filter(({ id }) => !this.#byId.has(id) && !this.#waiting.has(id)).map(({ id }) => id);
     }
 
     /** How many it's still to be told of again (reset). */

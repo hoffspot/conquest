@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import net from "node:net";
 import { describe, it } from "node:test";
 import { RelayLink } from "../client/js/app/together.js";
-import { NETCODES, netDrill, randomOf, SCENARIOS, Wire } from "../scripts/net-drill.js";
+import { buildWorld } from "../client/js/core/overworld.js";
+import { NETCODES, netDrill, putBack, randomOf, SCENARIOS, Wire } from "../scripts/net-drill.js";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -159,5 +160,27 @@ describe("the network drill (scripts/net-drill.js)", () => {
         assert.deepEqual(report.failures, []);
         assert.equal(report.runs.length, 2);
         assert.ok(report.runs.every(({ players }) => players[0].loads.length === 1 && players[0].answered > 0));
+    });
+});
+
+describe("who's back where they stood (scripts/net-drill.js putBack)", () => {
+    // (A spot by a wall in the drill's own world, its square partly the wall's: CI's run of 1
+    // January 2027 stopped there by chance, and its player was rightly put on the clear square by it)
+    const world = buildWorld({ seed: 3, race: "human" });
+    const wall = [4395.75, 5202.42];
+    const open = [4393.8, 5202.7];
+
+    it("is where they stood, or the middle of the clear square by it when that's partly a wall's", () => {
+        assert.ok(putBack(world, open, open));
+        assert.ok(putBack(world, open, [4393.5, 5202.5]));
+        assert.ok(putBack(world, wall, [4394.5, 5201.5]));
+    });
+
+    it("is the next clear one when someone else stands there, and nowhere else", () => {
+        assert.ok(putBack(world, open, [4392.5, 5201.5], [[4393.6, 5202.6]]));
+        assert.ok(!putBack(world, open, [4392.5, 5201.5]), "no one in the way");
+        assert.ok(!putBack(world, wall, [4393.5, 5200.5]), "further than the clear square");
+        assert.ok(!putBack(world, wall, [4300.5, 5201.5]));
+        assert.ok(!putBack(world, wall, null));
     });
 });

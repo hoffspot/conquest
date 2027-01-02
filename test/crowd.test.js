@@ -42,6 +42,7 @@ const { Avatar } = await import("../client/js/world/avatar.js");
 const { AS, CROWD, CROWD_CASTS, CROWD_KEEP, CROWD_PARTS, CROWD_SETS, Crowd, CrowdAvatar, FIGURE_MOST, figureHeld, figureOf, offstage, OFFSTAGE, onstage, packedFigure, recordingMoves, templateFrom } = await import("../client/js/world/crowd.js");
 const { folkFigureLook } = await import("../client/js/characters/folkcrowd.js");
 const { FigureStore } = await import("../client/js/world/figurestore.js");
+const { randomOf } = await import("../client/js/world/nestlife.js");
 const { released } = await import("../client/js/world/release.js");
 
 const humanFiles = readHumanFiles();
@@ -52,6 +53,10 @@ const kit = { human, atlas: new SkinAtlas(human, {}, 128) };
 function soldier() {
     const look = soldierLook({ people: "human", weapon: "sword", seed: 3 });
     const character = new Character(kit, { shape: look.shape, look: look.look, equipment: look.equipment, hairDetail: 0.2, merge: true });
+
+    // (Its gaze glances about by chance: the same chances every run, so how far its head's turned
+    // as one move ends and the next begins is too)
+    character.gaze.random = randomOf(7);
 
     character.sheathe(false);
 
@@ -427,7 +432,7 @@ describe("a kind's moves (crowd.js recordingMoves)", () => {
 
         // (Its hands on guard, ready, and onto guard and off it the same every time they're
         // recorded: each from the start of its guard's sway, not at random, so onto guard ends where
-        // on guard begins on every load, as above; its head turns as its gaze wanders, at random)
+        // on guard begins on every load, as above; its head turns as its gaze wanders, in play at random)
         const again = soldier();
         const twice = allAtOnce(recordingMoves(again.character, { walk: again.look.walk, guard: "sword", attack: WEAPONS.sword.attacks[0], reaction: "slash", cast: CROWD_CASTS.grimoire }));
 

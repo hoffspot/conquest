@@ -2480,7 +2480,8 @@ lull: game.js `#kept`, `FIGHT_VIEW`):
   `threats`): violet for one that shoots or throws at them (`--hostile-ranged`), and bigger and
   flashing quickly while a blow or shot at them is drawn back, not yet let go, as God of War's
   arrows say what's coming (still, asked for less motion).
-- **The foes about the player** each have an icon down the right side of the screen, the
+- **The foes about the player** each have an icon down the right side of the screen (on a
+  phone on its side, in a row under the top buttons, clear of the Action Bar and the stick), the
   first six (game.js `#attackers`, `ATTACKERS`; hud.js `attackers`, its group "Enemies"):
   whoever the player's set on first; then those attacking them, in the order they came to it;
   then the rest they can see within 40 m (as far as the lock holds, `ENEMIES.reach`; seen as
@@ -2544,7 +2545,7 @@ lull: game.js `#kept`, `FIGHT_VIEW`):
   Attack on their wheel, is locked on (the `engage` order's `lock`; battle.js `lock`). It stays
   their target wherever they go: walking or running off from it, it's still ringed, its bar
   lit, their spells and blows in the Action Bar aimed at it (game.js `#target`: who they're
-  set on, or else locked on), and its icon kept down the right, attacking them or not. Once they
+  set on, or else locked on), and its icon kept among the foes' down the right, attacking them or not. Once they
   stand again, it's struck if it's in reach, before whoever's nearer; out of reach, whoever is,
   as ever (`#obey`); they don't go back after it of their own accord. An Action Bar blow at
   it (a power strike, an aimed shot, a shield bash: docs/WAR.md *Abilities*) is struck where
@@ -5827,7 +5828,9 @@ on a wobbling halo.
 The map the player is on from above, north up, in the top left corner of the screen, level with
 the spellbook, journal, pack and menu buttons in the top right, any room along the top left
 between them (a canvas, a third of the screen's width on phones, up to 188 pixels; on a screen
-400 pixels wide or less, the gaps between the buttons 8 pixels, not 12): out in the world,
+400 pixels wide or less, the gaps between the buttons 8 pixels, not 12; on a phone on its side,
+no bigger than there's room for over the thumb stick, the party's column beside it, not under
+it: styles.css, `max-height: 500px`): out in the world,
 the 128 metres round the player; inside, the whole floor. Each square is coloured for its ground
 (grass in its land's colour, road, cobbles, soil, courtyard, water, bridges) or what stands on it
 (roofs over buildings, blue-grey for the tavern, church and other landmarks, props, trees), with

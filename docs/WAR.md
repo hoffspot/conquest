@@ -4204,7 +4204,10 @@ to its mobile network, or losing its signal a moment, needn't end the game:
   - **How a joiner knows.** One who joins by a code has no card to read, so before its hello it
     asks the host (`how`), which answers how the world's played (`played`, with its `netcode`),
     and it comes as a `Viewing` link or a `Joining` one (`playedHow`). A host that says nothing in
-    2.5 s (`HOW_WAIT`: one from before worlds could be played another way) is taken for lockstep.
+    2.5 s (`HOW_WAIT`) is asked again, eight times in all (`HOW_ASKS`), and only then taken for
+    lockstep (one from before worlds could be played another way). A busy device can be longer
+    than one wait in answering: taken for lockstep at once, its guests were turned away and told
+    to reload.
   - **How frames travel.** As bytes on the data channel where the two are linked directly
     (`Channel.sendBytes`, in their turn among the text, one message each up to `BYTES_MOST`); as
     text where they're relayed, by a server's broker or the old relay, and for one too long for a

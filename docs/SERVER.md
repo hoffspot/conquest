@@ -2495,6 +2495,7 @@ nothing of this server's worlds is touched.
 | Soak | Join storm into a replicated world | 6 min | Twice, 20 players saying hello within a second to a world one is in: 20 who'd been in and went out, then 20 strangers never yet in it. No step of the world's over its 50 ms as they come in, each sent their view. Gate (b) reads it. Not in the pack |
 | Restart | Drain and restart drill | 2 min | 25 players given 20 seconds' notice, drained, the server started again: back within 30 s at the 95th percentile, as who they were, no character lost (6C-3's gate) |
 | Restart | Trading while the server's killed | 3 min | A second world server of its own, keeping its worlds in its database too, with 4 players passing gold back and forth; its process killed dead 6 times with no warning and started again. Each time, and at the end, the heroes it kept have all their gold between them and no more (6D-4) |
+| Link | Network drill | 20 min | Players coming into a world and playing it as a phone does, over links that are far, thin, held up, cut, dead without a word or asleep: fourteen scenarios in a replicated world and again in lockstep, then five minutes of anything at any time in each (`npm run drill:net`, contribution.md section 2). Not in the pack |
 
 - **Run** plays one. **Run all in series** plays the pack one after another (the step budget,
   the table, the gate, the two 10-minute soaks, the replicated soak and the drill: about an
@@ -2517,7 +2518,7 @@ nothing of this server's worlds is touched.
   them all go.
 
 A release carries the scripts they play (`scripts/load.js`, `step-budget.js`, `view-budget.js`, `server-soak.js`,
-`view-soak.js`, `stage2.js`, `drain-drill.js`, `restore-drill.js`, `trade-soak.js`: the Mac app, the Linux archive and the Docker
+`view-soak.js`, `stage2.js`, `drain-drill.js`, `restore-drill.js`, `trade-soak.js`, `net-drill.js`: the Mac app, the Linux archive and the Docker
 image). The routes are the admin's alone: `GET /api/v1/server/servertests` (the tests, what's
 going, who's in, the results without their text), `POST {test}`, `{tests}` or `{pack: true}`
 (with players in, only with `confirmed: true`; else 409 `players-in`), `DELETE

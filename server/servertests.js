@@ -16,6 +16,8 @@
 //            and how fast they're back with no character lost (the plan's 6C-3 gate);
 //            scripts/trade-soak.js: players trading while the server's process is killed dead,
 //            again and again, and nothing had twice (the plan's 6D-4).
+//   Link     scripts/net-drill.js: players coming in and playing as a phone does, over links that
+//            are far, thin, held up, cut, dead without a word or asleep.
 // SERVER_PACK is the ones run by "Run all in series".
 //
 // A test takes the computer's processors (a soak, most of them) while it runs: the worlds going
@@ -33,7 +35,7 @@ import { NET_VERSION } from "../client/js/core/netplay.js";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** The scripts the tests play, in scripts/ (and the restore drill's, restoredrills.js): what a release of the server carries of them (scripts/build-mac-app.js copyServer). */
-export const SERVER_TEST_SCRIPTS = Object.freeze(["load.js", "step-budget.js", "view-budget.js", "server-soak.js", "view-soak.js", "stage2.js", "drain-drill.js", "restore-drill.js", "trade-soak.js"]);
+export const SERVER_TEST_SCRIPTS = Object.freeze(["load.js", "step-budget.js", "view-budget.js", "server-soak.js", "view-soak.js", "stage2.js", "drain-drill.js", "restore-drill.js", "trade-soak.js", "net-drill.js"]);
 
 const walk = (players, seconds = 120) => ({ title: `${players} players spread, walking, ${seconds} s, seed 2`, script: "load.js", kind: "load", args: ["--players", players, "--layout", "spread", "--activity", "walk", "--seconds", seconds, "--seed", 2] });
 const soak = (minutes, players, thin = 0) => ({ title: `${players} players${thin ? ` and ${thin} thin ones` : ""} for ${minutes} minutes`, script: "server-soak.js", kind: "soak", args: ["--minutes", minutes, "--players", players, ...(thin ? ["--thin", thin] : [])] });
@@ -60,6 +62,7 @@ export const SERVER_TESTS = Object.freeze(
         { id: "storm-view", group: "Soak", label: "Join storm into a replicated world", about: "Twice over, 20 players saying hello to a replicated world within a second, one already in it. First 20 who were in it and went out; then 20 strangers, let in at the door and never yet in the world, so the ground they come to hasn't been made for them. No step of the world's may take more than its 50 ms as they come in, and each must be sent their view. Gate (b) reads it.", minutes: 6, judged: true, runs: [{ title: "20 players back into a replicated world within a second", script: "view-soak.js", kind: "view", args: ["--minutes", 1, "--players", 21, "--storm"] }, { title: "20 strangers into a replicated world within a second", script: "view-soak.js", kind: "view", args: ["--minutes", 1, "--players", 21, "--storm", "--strangers"] }] },
         { id: "drain-drill", group: "Restart", label: "Drain and restart drill", about: "25 players given 20 seconds' notice, drained, the server started again: back within 30 s at the 95th percentile, as who they were, no character lost.", minutes: 2, judged: true, runs: [{ title: "25 players, 20 seconds' notice, a restart", script: "drain-drill.js", kind: "drill", args: [] }] },
         { id: "trade-soak", group: "Restart", label: "Trading while the server's killed", about: "A second world server in a folder of its own, keeping its worlds in its database too, with 4 players passing gold back and forth; its process killed dead 6 times with no warning and started again. Each time, and at the end, the heroes it kept have all their gold between them and no more: nothing had twice, nothing lost, everyone back.", minutes: 3, judged: true, runs: [{ title: "4 players trading, the server killed 6 times, 20 s apart", script: "trade-soak.js", kind: "trade", args: ["--players", 4, "--kills", 6, "--every", 20] }] },
+        { id: "drill-net", group: "Link", label: "Network drill", about: "Players coming into a world and playing it as a phone does, each over a link of their own: far away, thin, held up for a moment again and again, cut off, dead without a word, or the phone asleep, while coming in too. Thirteen scenarios in a replicated world and again in lockstep, then five minutes of anything at any time in each: everyone in promptly, never left standing still, back after each, and where they should be.", minutes: 20, judged: true, runs: [...["replicated", "lockstep"].map((way) => ({ title: `The fourteen scenarios, ${way}`, script: "net-drill.js", kind: "net", args: ["--netcode", way, "--together", 2] })), ...["replicated", "lockstep"].map((way) => ({ title: `Anything at any time for 5 minutes, 4 players, ${way}`, script: "net-drill.js", kind: "net", args: ["--netcode", way, "--chaos", 5, "--players", 4] }))] },
     ].map((test) => Object.freeze({ ...test, runs: Object.freeze(test.runs) })),
 );
 
@@ -167,6 +170,19 @@ export function numbersOf(kind, report) {
                     ["The server down", seconds(report.restart)],
                     ["Failures", String(Array.isArray(report.failures) ? report.failures.length : "?")],
                 ];
+            case "net": {
+                const players = report.runs.flatMap((run) => run.players);
+                const most = (of) => seconds(Math.max(0, ...players.flatMap(of)));
+
+                return [
+                    ["Passed", `${report.runs.filter(({ failures }) => !failures.length).length} of ${report.runs.length}`],
+                    ["Coming in, the longest", most(({ loads }) => loads)],
+                    ["Welcome to first frame, the longest", most(({ firsts }) => firsts)],
+                    ["Stood still on a good link, the longest", most(({ stillest }) => [stillest])],
+                    ["Back after a bad one, the longest", most(({ back }) => [back])],
+                    ...report.failures.map((text) => ["Failed", text]),
+                ];
+            }
             case "trade":
                 return [
                     ["Players", String(report.options?.players ?? "?")],

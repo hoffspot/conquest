@@ -30,6 +30,7 @@ COPY scripts/view-budget.js ./scripts/view-budget.js
 COPY scripts/server-soak.js ./scripts/server-soak.js
 COPY scripts/view-soak.js ./scripts/view-soak.js
 COPY scripts/stage2.js ./scripts/stage2.js
+COPY scripts/net-drill.js ./scripts/net-drill.js
 COPY scripts/drain-drill.js ./scripts/drain-drill.js
 COPY scripts/restore-drill.js ./scripts/restore-drill.js
 COPY scripts/trade-soak.js ./scripts/trade-soak.js

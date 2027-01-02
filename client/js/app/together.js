@@ -18,25 +18,36 @@ export { lockstepNotice, NET_KICKS, NET_REFUSALS, queuedWords, versionWords } fr
 const RELAY_TIMEOUT = 8000;
 
 /**
- * How long one joining waits for the host to say how its world's played (ms), before taking it
- * for lockstep: a host from before worlds could be played another way says nothing.
+ * How long one joining waits for the host to say how its world's played (ms), before asking again
+ * (HOW_ASKS), and at last taking it for lockstep: a host from before worlds could be played another way says nothing.
  */
 export const HOW_WAIT = 2500;
 
 /**
- * How the world at a link's other end is played (NETCODES), asked of its host before hello
- * (core/netplay.js `how`, `played`): what it says, or lockstep if it says nothing in `wait` ms or
- * names a way this game doesn't know. Nothing else is heard on the link meanwhile.
+ * How many times it's asked, HOW_WAIT apart, before a host that's said nothing is taken for one of
+ * those. A host's device that's busy (making its own world, or drawing it slowly) can be longer
+ * than one wait in answering: taken at once for lockstep, whoever was joining asked to come as a
+ * world played by views doesn't allow, and was told to reload for a newer version.
  */
-export function playedHow(link, wait = HOW_WAIT) {
+export const HOW_ASKS = 8;
+
+/**
+ * How the world at a link's other end is played (NETCODES), asked of its host before hello
+ * (core/netplay.js `how`, `played`): what it says, or lockstep if it's asked `asks` times, `wait`
+ * ms apart, and says nothing, or if it names a way this game doesn't know. Nothing else is heard
+ * on the link meanwhile.
+ */
+export function playedHow(link, wait = HOW_WAIT, asks = HOW_ASKS) {
     return new Promise((resolve) => {
         const heard = link.onData;
         const done = (netcode) => {
-            clearTimeout(timer);
+            clearInterval(timer);
             link.onData = heard;
             resolve(NETCODES.includes(netcode) ? netcode : "lockstep");
         };
-        const timer = setTimeout(() => done("lockstep"), wait);
+        const ask = () => link.data(JSON.stringify({ kind: "how" }));
+        let asked = 1;
+        const timer = setInterval(() => (asked++ < asks ? ask() : done("lockstep")), wait);
 
         link.onData = (text) => {
             let said = null;
@@ -51,7 +62,7 @@ export function playedHow(link, wait = HOW_WAIT) {
                 done(said.netcode);
             }
         };
-        link.data(JSON.stringify({ kind: "how" }));
+        ask();
     });
 }
 

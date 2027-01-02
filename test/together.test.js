@@ -13,7 +13,7 @@ import { HOST_PLAYER, Host } from "../client/js/core/host.js";
 import { CHECK_EVERY, Joining, LOCKSTEP_ENDS, lockstepNotice } from "../client/js/core/netplay.js";
 import { Viewing } from "../client/js/core/viewing.js";
 import { buildWorld } from "../client/js/core/overworld.js";
-import { HOW_WAIT, joinWorld, LINK_TIMING, openWorld, playedHow } from "../client/js/app/together.js";
+import { HOW_ASKS, HOW_WAIT, joinWorld, LINK_TIMING, openWorld, playedHow } from "../client/js/app/together.js";
 import { attachRelay, RELAY_LIMITS, RELAY_PATH } from "../server/relay.js";
 import { SETTINGS_DEFAULTS } from "../client/js/app/save.js";
 import { unexpired } from "./helpers.js";
@@ -339,14 +339,15 @@ describe("a world hosted in a browser, played by views or Classic (the scaling p
         unexpired("the host's Classic switch (classicHosting)", "2027-11-22");
     });
 
-    it("takes a host that never says how its world's played for lockstep, after a wait; and one that names a way it doesn't know", async () => {
+    it("takes a host that never says how its world's played for lockstep, asked a few times; and one that names a way it doesn't know", async () => {
         const quiet = { onData: () => {}, said: [], data: (text) => quiet.said.push(text) };
         const started = Date.now();
 
         assert.ok(HOW_WAIT >= 1000 && HOW_WAIT <= 5000);
+        assert.ok(HOW_WAIT * HOW_ASKS >= 15000, "a busy device's answer is waited for");
         assert.equal(await playedHow(quiet, 60), "lockstep");
-        assert.ok(Date.now() - started >= 50);
-        assert.deepEqual(quiet.said, ['{"kind":"how"}']);
+        assert.ok(Date.now() - started >= 50 * HOW_ASKS);
+        assert.deepEqual(quiet.said, Array(HOW_ASKS).fill('{"kind":"how"}'));
 
         const odd = { onData: () => {}, data: () => setTimeout(() => odd.onData('{"kind":"played","netcode":"views.9"}'), 5) };
 
@@ -358,5 +359,12 @@ describe("a world hosted in a browser, played by views or Classic (the scaling p
 
         assert.equal(await playedHow(told, 2000), "replicated");
         assert.equal(told.onData, mine);
+    });
+
+    it("waits for a host too busy to answer at once, and comes as its world's played: not as lockstep, to be turned away", async () => {
+        const busy = { onData: () => {}, asked: 0, data: () => (busy.asked++ ? null : setTimeout(() => busy.onData('{"kind":"played","netcode":"replicated"}'), 150)) };
+
+        assert.equal(await playedHow(busy, 40), "replicated");
+        assert.ok(busy.asked > 1, "asked again meanwhile: the first may have gone with a dropped link");
     });
 });

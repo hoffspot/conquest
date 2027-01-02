@@ -6,7 +6,7 @@ import { before, describe, it } from "node:test";
 import { Battle, STEP_MS } from "../client/js/core/battle.js";
 import { TAU } from "../client/js/core/exact.js";
 import { Host } from "../client/js/core/host.js";
-import { Mirror, Ring, RING, WIRED } from "../client/js/core/mirror.js";
+import { Mirror, RESET, Ring, RING, WIRED } from "../client/js/core/mirror.js";
 import { buildWorld } from "../client/js/core/overworld.js";
 import { encodeFrame, GOING, NONE, originFor, SECTION, VIEW, ViewState, WHO, whoOf } from "../client/js/core/view.js";
 import { ENTERS, ViewFeed } from "../client/js/core/viewfeed.js";
@@ -143,6 +143,28 @@ describe("the mirror (core/mirror.js)", () => {
         assert.equal(mirror.actor(was).target, null);
         assert.equal(mirror.known[was].target, NONE);
         assert.deepEqual(mirror.faults, []);
+    });
+
+    it("asked for again twice running, the second before the first's been told, still lets go whoever it isn't told of again", () => {
+        const [me, ann] = [someone(0, 0, { kind: "player", name: "Me", neutral: false }), someone(5, 5)];
+        const { mirror, run } = mirroredFew([me, ann]);
+
+        run(6);
+        assert.ok(mirror.battle.actor(ann.id));
+
+        // (She's gone from sight while it wasn't looking: its frames from here tell of its hero alone)
+        const after = mirroredFew([me]);
+
+        mirror.reset({ own: {}, world: {} }, 1000);
+        mirror.reset({ own: {}, world: {} }, 2000);
+        assert.equal(mirror.waiting, 2, "both still to be told of again");
+        assert.deepEqual(mirror.strays, []);
+        after.run(3);
+        after.frames.forEach((bytes) => mirror.apply(bytes));
+        assert.equal(mirror.waiting, 1, "its hero told of; not her");
+        assert.equal(mirror.expire(2000 + RESET.wait - 1), 0, "a while yet, from the last asking");
+        assert.equal(mirror.expire(2000 + RESET.wait), 1);
+        assert.deepEqual(mirror.battle.actors.map(({ id }) => id), [me.id], "she was left in the game for good, where she last stood");
     });
 
     it("lets a character be read only for what the wire says, where it's strict: the tests'", () => {
