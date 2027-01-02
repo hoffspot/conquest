@@ -121,6 +121,27 @@ test("a phone on its side, in a fight: the minimap, the party, the thumb stick, 
         }
     }
 
+    // (The hint as long as the longest language's, Spanish's and Portuguese's 361 letters, on the
+    // smallest phone: still under a rift's time left, and over the player's card)
+    const long = await page.evaluate(() => {
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const hint = document.querySelector("#hint");
+        const words = hint.innerHTML;
+
+        document.body.dataset.minimap = "on";
+        document.querySelector("#minimap").hidden = false;
+        hint.textContent = "Toque no chão para andar, duas vezes para correr. ".repeat(8).slice(0, 361);
+
+        const tip = box("#hint");
+
+        hint.innerHTML = words;
+
+        return { over: tip.top - box("#riftchip").bottom, under: box("#playerplate").top - tip.bottom };
+    });
+
+    expect(long.over, "the longest hint, under the rift's time left").toBeGreaterThanOrEqual(0);
+    expect(long.under, "and over the player's card").toBeGreaterThanOrEqual(0);
+
     // Upright: under one another down the side, as ever
     await page.setViewportSize({ width: 402, height: 874 });
     await page.evaluate(() => {
