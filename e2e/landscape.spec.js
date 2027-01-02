@@ -1,4 +1,4 @@
-import { expect, playing, test } from "./fixtures.js";
+import { expect, keeping, playing, test } from "./fixtures.js";
 
 // A phone on its side (an iPhone's 874 by 402): too short for the minimap, the party and the thumb
 // stick one under another, or for the foes' icons over the player's card. What's on the screen in a
@@ -34,6 +34,8 @@ test.use({ hasTouch: true, isMobile: true });
 
 test("a phone on its side, in a fight: the minimap, the party, the thumb stick, the foes' icons, a great foe's bar, a rift's time left and the player's card each clear of the rest, the minimap out or folded; upright, as it was", async ({ page }) => {
     await page.setViewportSize({ width: 874, height: 402 });
+    // (Never full screen, which a phone's game goes as it begins: a window that has isn't to be resized)
+    await keeping(page, { fullscreen: false });
     await playing(page, "/?play&seed=1");
     await page.evaluate(() => {
         const { game } = window.pellagos;
